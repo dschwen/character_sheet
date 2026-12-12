@@ -1,0 +1,18 @@
+[Unit]
+Description=Character Sheet campaign server
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Programs/character_sheet
+Environment=CAMPAIGN_DATA_DIR=%S/character-sheet
+EnvironmentFile=-%h/.config/character-sheet/campaign.env
+ExecStart=%h/.local/lib/character-sheet/runtime/bin/node apps/web/scripts/campaign-cli.mjs
+Restart=on-failure
+RestartSec=3
+StateDirectory=character-sheet
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

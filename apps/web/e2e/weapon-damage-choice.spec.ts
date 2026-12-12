@@ -48,7 +48,7 @@ for (const critical of [false, true]) {
       await page.evaluate(() => localStorage.getItem("dnd-character-manager.document.v1")),
     ).toBe(saved);
     // An ordinary roll invalidates the old comparison rather than leaving selectable stale pools.
-    const row = page.getByRole("row").filter({ has: controls });
+    const row = page.getByRole("article").filter({ has: controls });
     await row.getByRole("button", { name: "Crit", exact: true }).click();
     await expect(choice).toHaveCount(0);
   });
@@ -102,7 +102,7 @@ test("WebGL failure falls back to two complete pools without changing saved stat
   renderGuard.splice(renderGuard.indexOf(expected), 1);
   await selectFixture(page, "Fighter 1");
   await expect(choice).toHaveCount(0);
-  await expect(page.getByLabel("This benefit is unused this turn").first()).not.toBeChecked();
-  const unarmed = page.getByRole("row").filter({ hasText: "Unarmed Strike" });
+  await expect(controls.getByLabel("This benefit is unused this turn")).not.toBeChecked();
+  const unarmed = page.getByRole("article").filter({ hasText: "Unarmed Strike" });
   await expect(unarmed.getByRole("group", { name: /^Savage Attacker for/ })).toHaveCount(0);
 });

@@ -315,7 +315,7 @@ function protectDropToZero(
   };
 }
 
-function adjustStatusHitPoints(
+export function adjustStatusHitPoints(
   state: CharacterState,
   amount: number,
   dropToOneEffectId?: string,

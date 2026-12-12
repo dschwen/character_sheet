@@ -3,18 +3,54 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { characterDocumentSchema } from "@dnd/character-model";
+import { blessSpellId, blessTargetLimit, campaignBlessSlots } from "@dnd/rules-core";
+import { campaignEffects, endCampaignCast } from "./campaign-casting.mjs";
+import {
+  adaptBlessCommand,
+  adaptEncounterCommand,
+  adaptInitiativeCommand,
+  campaignCommandDefinitions,
+  runCampaignCommand,
+} from "./campaign-commands.mjs";
+import { RequestError } from "./campaign-errors.mjs";
+import {
+  backfillCampaignPins,
+  campaignRuleVersions,
+  legacySystem,
+  loadCampaignSystems,
+  parseRulesCharacter,
+  pinColumns,
+  resolveCampaignPin,
+  writeCampaignPin,
+} from "./campaign-rules.mjs";
+import { emptyTeamEncounter } from "../../../packages/system-workflows/encounter.mjs";
+import { campaignSheetEvents } from "./campaign-events.mjs";
+import { loadEncounter, touchEncounter } from "./campaign-encounters.mjs";
+import { syncCharacterTimers } from "./campaign-status-timers.mjs";
+import {
+  diceColor,
+  listCampaignRolls,
+  recordCampaignRoll,
+  saveDiceColor,
+} from "./campaign-rolls.mjs";
 import { serveExport } from "./serve-export.mjs";
+import {
+  accountAdmin,
+  authenticateAccount,
+  initAccounts,
+  redeemAccountToken,
+} from "./campaign-accounts.mjs";
+import {
+  deleteCampaign,
+  deleteCampaignCharacter,
+  initPersonalCharacters,
+  personalCharacters,
+  savePersonalCopy,
+} from "./campaign-characters.mjs";
 
 const day = 86400000;
 const token = () => randomBytes(32).toString("base64url");
 const digest = (value) => createHash("sha256").update(value).digest("hex");
-
-class RequestError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 export function openDatabase(filename) {
   const db = new DatabaseSync(filename);
@@ -28,10 +64,25 @@ export function openDatabase(filename) {
       hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users, expires INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS campaign_rules (
+      campaign_id TEXT PRIMARY KEY REFERENCES campaigns, engine_version TEXT NOT NULL, bundle_digest TEXT NOT NULL,
+      system_id TEXT NOT NULL DEFAULT 'dnd5e', edition TEXT NOT NULL DEFAULT '2024', package_version TEXT
+    );
+    CREATE TABLE IF NOT EXISTS campaign_encounters (
+      campaign_id TEXT PRIMARY KEY REFERENCES campaigns, revision INTEGER NOT NULL, state TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS members (
       campaign_id TEXT NOT NULL REFERENCES campaigns, user_id TEXT NOT NULL REFERENCES users,
       role TEXT NOT NULL CHECK(role IN ('gm','player')), PRIMARY KEY(campaign_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS removed_campaign_members (
+      campaign_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY(campaign_id,user_id),
+      FOREIGN KEY(campaign_id,user_id) REFERENCES members(campaign_id,user_id)
+    );
+    CREATE VIEW IF NOT EXISTS active_campaign_members AS
+      SELECT m.campaign_id,m.user_id,m.role FROM members m
+      LEFT JOIN removed_campaign_members r ON r.campaign_id=m.campaign_id AND r.user_id=m.user_id
+      WHERE r.user_id IS NULL;
     CREATE TABLE IF NOT EXISTS invitations (
       hash TEXT PRIMARY KEY, campaign_id TEXT NOT NULL REFERENCES campaigns, expires INTEGER NOT NULL
     );
@@ -41,7 +92,69 @@ export function openDatabase(filename) {
       UNIQUE(campaign_id,owner_id,source_id),
       FOREIGN KEY(campaign_id,owner_id) REFERENCES members(campaign_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS campaign_casts (
+      id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL REFERENCES campaigns,
+      caster_id TEXT NOT NULL REFERENCES characters, status_id TEXT NOT NULL,
+      ended INTEGER NOT NULL DEFAULT 0 CHECK(ended IN (0,1))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS campaign_active_caster ON campaign_casts(caster_id) WHERE ended=0;
+    CREATE TABLE IF NOT EXISTS campaign_cast_targets (
+      cast_id TEXT NOT NULL REFERENCES campaign_casts, target_id TEXT NOT NULL REFERENCES characters,
+      PRIMARY KEY(cast_id,target_id)
+    );
+    CREATE INDEX IF NOT EXISTS campaign_effect_target ON campaign_cast_targets(target_id);
+    CREATE TABLE IF NOT EXISTS campaign_character_timers (
+      character_id TEXT NOT NULL REFERENCES characters, kind TEXT NOT NULL,
+      effect_id TEXT NOT NULL, expires_round INTEGER NOT NULL,
+      PRIMARY KEY(character_id,kind,effect_id)
+    );
+    CREATE TABLE IF NOT EXISTS campaign_cast_timers (
+      cast_id TEXT PRIMARY KEY REFERENCES campaign_casts, expires_round INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS campaign_commands (
+      campaign_id TEXT NOT NULL REFERENCES campaigns, actor_id TEXT NOT NULL REFERENCES users,
+      request_id TEXT NOT NULL, payload TEXT NOT NULL, result TEXT NOT NULL,
+      PRIMARY KEY(campaign_id,actor_id,request_id)
+    );
+    CREATE TABLE IF NOT EXISTS dice_preferences (
+      user_id TEXT PRIMARY KEY REFERENCES users, color TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS campaign_rolls (
+      sequence INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id TEXT NOT NULL REFERENCES campaigns,
+      user_id TEXT NOT NULL REFERENCES users, request_id TEXT NOT NULL,
+      actor_name TEXT NOT NULL, character_name TEXT, color TEXT NOT NULL,
+      label TEXT NOT NULL, expression TEXT NOT NULL, detail TEXT NOT NULL,
+      total INTEGER NOT NULL, created_at TEXT NOT NULL,
+      UNIQUE(campaign_id,user_id,request_id)
+    );
+    CREATE INDEX IF NOT EXISTS campaign_roll_sequence ON campaign_rolls(campaign_id,sequence);
   `);
+  initAccounts(db);
+  initPersonalCharacters(db);
+  // Existing campaign databases acquire the same starting revision as newly imported sheets.
+  transaction(db, () => {
+    if (
+      !db
+        .prepare("PRAGMA table_info(characters)")
+        .all()
+        .some((column) => column.name === "revision")
+    )
+      db.exec(
+        "ALTER TABLE characters ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision >= 1)",
+      );
+    const columns = new Set(
+      db
+        .prepare("PRAGMA table_info(campaign_rules)")
+        .all()
+        .map(({ name }) => name),
+    );
+    if (!columns.has("system_id"))
+      db.exec("ALTER TABLE campaign_rules ADD COLUMN system_id TEXT NOT NULL DEFAULT 'dnd5e'");
+    if (!columns.has("edition"))
+      db.exec("ALTER TABLE campaign_rules ADD COLUMN edition TEXT NOT NULL DEFAULT '2024'");
+    if (!columns.has("package_version"))
+      db.exec("ALTER TABLE campaign_rules ADD COLUMN package_version TEXT");
+  });
   return db;
 }
 
@@ -57,7 +170,28 @@ export function createUser(db, name) {
   return key;
 }
 
-function transaction(db, operation) {
+export function rotateUserKey(db, name) {
+  const key = token();
+  return transaction(db, () => {
+    const user = db
+      .prepare(
+        `UPDATE users SET key_hash=? WHERE name=? AND id NOT IN
+        (SELECT user_id FROM account_auth WHERE deleted=1 OR password_hash IS NOT NULL) RETURNING id`,
+      )
+      .get(digest(key), nameValue(name));
+    if (!user) throw new RequestError(404, "Active legacy key account not found.");
+    db.prepare("DELETE FROM sessions WHERE user_id=?").run(user.id);
+    return key;
+  });
+}
+
+export function revokeUserSessions(db, name) {
+  const user = db.prepare("SELECT id FROM users WHERE name=?").get(nameValue(name));
+  if (!user) throw new RequestError(404, "Account not found.");
+  return db.prepare("DELETE FROM sessions WHERE user_id=?").run(user.id).changes;
+}
+
+export function transaction(db, operation) {
   db.exec("BEGIN IMMEDIATE");
   try {
     const result = operation();
@@ -89,10 +223,32 @@ async function jsonBody(request) {
 }
 
 export function campaignServer(db, { origin: configuredOrigin, root }) {
+  const systems = loadCampaignSystems();
+  const { rulesPackage } = systems.dnd5e;
+  const commands = new Map(
+    Object.values(systems)
+      .flatMap(campaignRuleVersions)
+      .map((rules) => [rules.bundleDigest, campaignCommandDefinitions(rules)]),
+  );
+  const events = campaignSheetEvents();
+  backfillCampaignPins(db, systems.dnd5e);
   const publicOrigin = () => configuredOrigin ?? "http://127.0.0.1:" + server.address().port;
   const cookie = (value, seconds) =>
     `campaign_session=${value}; HttpOnly; SameSite=Strict; Path=/api/; Max-Age=${seconds}${publicOrigin().startsWith("https:") ? "; Secure" : ""}`;
   const missing = () => new RequestError(404, "Campaign resource not found.");
+  const atomic = (operation) => transaction(db, operation);
+
+  function signIn(response, userId) {
+    const session = token();
+    db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
+    db.prepare("INSERT INTO sessions VALUES (?,?,?)").run(
+      digest(session),
+      userId,
+      Date.now() + 7 * day,
+    );
+    response.setHeader("Set-Cookie", cookie(session, 7 * 86400));
+    return {};
+  }
 
   async function api(request, response, path) {
     const method = request.method;
@@ -101,30 +257,86 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       throw new RequestError(403, "Origin is not permitted.");
     const body = method === "POST" ? await jsonBody(request) : {};
     if (path === "/api/login" && method === "POST") {
-      const user =
-        typeof body.key === "string" &&
-        db.prepare("SELECT id FROM users WHERE key_hash=?").get(digest(body.key));
-      if (!user) throw new RequestError(401, "Invalid access key.");
-      const session = token();
-      db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
-      db.prepare("INSERT INTO sessions VALUES (?,?,?)").run(
-        digest(session),
-        user.id,
-        Date.now() + 7 * day,
+      const id = await authenticateAccount(db, body);
+      if (!id)
+        throw new RequestError(
+          401,
+          typeof body.key === "string" ? "Invalid access key." : "Invalid username or password.",
+        );
+      return signIn(response, id);
+    }
+    if (method === "POST" && (path === "/api/register" || path === "/api/reset-password")) {
+      const id = await redeemAccountToken(
+        db,
+        atomic,
+        body,
+        path === "/api/register" ? "invite" : "reset",
       );
-      response.setHeader("Set-Cookie", cookie(session, 7 * 86400));
-      return {};
+      return signIn(response, id);
     }
     const session = /(?:^|;\s*)campaign_session=([\w-]+)/.exec(request.headers.cookie ?? "")?.[1];
     const user =
       session &&
       db
         .prepare(
-          "SELECT u.id,u.name FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.hash=? AND s.expires>?",
+          `SELECT u.id,u.name,coalesce(a.admin,0) AS admin FROM users u JOIN sessions s ON s.user_id=u.id
+           LEFT JOIN account_auth a ON a.user_id=u.id WHERE s.hash=? AND s.expires>? AND coalesce(a.deleted,0)=0`,
         )
         .get(digest(session), Date.now());
-    if (method === "GET" && path === "/api/session") return { signedIn: Boolean(user) };
-    if (!user) throw new RequestError(401, "Sign in with your access key.");
+    if (method === "GET" && (path === "/api/session" || path === "/api/session.json"))
+      return {
+        signedIn: Boolean(user),
+        available: true,
+        ...(user ? { userId: user.id, user } : {}),
+      };
+    if (!user) throw new RequestError(401, "Sign in to use this feature.");
+    if (body.expectedViewer !== undefined && body.expectedViewer !== user.id)
+      throw new RequestError(
+        401,
+        "Your signed-in account changed. Sign in again to sync this character.",
+      );
+    if (path === "/api/live-events" && method === "GET") {
+      const sessionHash = digest(session);
+      const isSignedIn = db.prepare(
+        `SELECT 1 FROM sessions s LEFT JOIN account_auth a ON a.user_id=s.user_id
+         WHERE s.hash=? AND s.expires>? AND coalesce(a.deleted,0)=0`,
+      );
+      const member = db.prepare(
+        "SELECT 1 FROM active_campaign_members WHERE campaign_id=? AND user_id=?",
+      );
+      events.subscribeChanges(
+        response,
+        () => isSignedIn.get(sessionHash, Date.now()) !== undefined,
+        (scope) => scope === user.id || member.get(scope, user.id) !== undefined,
+      );
+      return;
+    }
+    if (path.startsWith("/api/admin/")) {
+      const result = accountAdmin(db, path, method, body, user, atomic, publicOrigin());
+      for (const campaign of result.campaigns ?? []) {
+        touchEncounter(db, campaign.id);
+        events.notify(campaign.id);
+      }
+      return result;
+    }
+    if (path === "/api/characters" || path.startsWith("/api/characters/")) {
+      return personalCharacters(db, {
+        path,
+        method,
+        body,
+        user,
+        systems,
+        transaction: atomic,
+        events,
+        response,
+        sessionHash: digest(session),
+      });
+    }
+    if (path === "/api/dice-preferences") {
+      return method === "GET"
+        ? { color: diceColor(db, user.id) }
+        : saveDiceColor(db, user.id, body.color);
+    }
     if (path === "/api/logout" && method === "POST") {
       db.prepare("DELETE FROM sessions WHERE hash=?").run(digest(session));
       response.setHeader("Set-Cookie", cookie("", 0));
@@ -133,15 +345,35 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     if (path === "/api/campaigns" && method === "GET") {
       const campaigns = db
         .prepare(
-          "SELECT c.id,c.name,m.role FROM campaigns c JOIN members m ON m.campaign_id=c.id WHERE m.user_id=? ORDER BY c.name,c.id",
+          `SELECT c.id,c.name,m.role,${pinColumns} FROM campaigns c
+           JOIN active_campaign_members m ON m.campaign_id=c.id
+           JOIN campaign_rules r ON r.campaign_id=c.id WHERE m.user_id=? ORDER BY c.name,c.id`,
         )
-        .all(user.id);
-      return { user, campaigns };
+        .all(user.id)
+        .map((campaign) => ({
+          ...campaign,
+          rulesAvailable: !!resolveCampaignPin(systems, campaign),
+        }));
+      return {
+        user,
+        campaigns,
+        systems: Object.values(systems).map(({ systemId, edition, label, packageVersion }) => ({
+          systemId,
+          edition,
+          label,
+          packageVersion,
+        })),
+      };
     }
     if (path === "/api/campaigns" && method === "POST") {
+      const systemId = body.systemId === undefined ? legacySystem : body.systemId;
+      if (typeof systemId !== "string" || !Object.hasOwn(systems, systemId))
+        throw new RequestError(400, "Choose an installed game system.");
+      const rules = systems[systemId];
       const id = randomUUID();
       return transaction(db, () => {
         db.prepare("INSERT INTO campaigns VALUES (?,?)").run(id, nameValue(body.name));
+        writeCampaignPin(db, id, rules);
         db.prepare("INSERT INTO members VALUES (?,?,'gm')").run(id, user.id);
         return { id };
       });
@@ -156,30 +388,194 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
         const added = db
           .prepare("INSERT OR IGNORE INTO members VALUES (?,?,'player')")
           .run(invite.id, user.id);
-        if (!added.changes) throw new RequestError(409, "You already belong to this campaign.");
+        const restored = db
+          .prepare("DELETE FROM removed_campaign_members WHERE campaign_id=? AND user_id=?")
+          .run(invite.id, user.id);
+        if (!added.changes && !restored.changes)
+          throw new RequestError(409, "You already belong to this campaign.");
         db.prepare("DELETE FROM invitations WHERE hash=?").run(hash);
         return { id: invite.id };
       });
     }
-    const match = /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters)(?:\/([\w-]+))?)?$/.exec(
-      path,
-    );
+    const match =
+      /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters|commands|rolls|encounter|members|delete)(?:\/([\w-]+)(?:\/(edit\/events|edit|bless|action-options|delete|rename|unassign))?)?)?$/.exec(
+        path,
+      );
     if (!match) throw missing();
-    const [, id, action, characterId] = match;
+    const [, id, action, characterId, characterAction] = match;
     const membership = db
-      .prepare("SELECT role FROM members WHERE campaign_id=? AND user_id=?")
+      .prepare(
+        `SELECT role,${pinColumns}
+                FROM active_campaign_members m JOIN campaign_rules r ON r.campaign_id=m.campaign_id
+                WHERE m.campaign_id=? AND m.user_id=?`,
+      )
       .get(id, user.id);
     if (!membership) throw missing();
+    const installedRules = resolveCampaignPin(systems, membership);
+    function requireRules() {
+      if (!installedRules)
+        throw new RequestError(
+          503,
+          "This campaign's pinned rules build is unavailable. Members can still download their sheets.",
+        );
+      return installedRules;
+    }
+    function requireLegacyCombat() {
+      if (!systems[membership.systemId]?.legacyCombat)
+        throw new RequestError(
+          409,
+          "Automated encounters and casting are unavailable for this system.",
+        );
+    }
+    function executeCommand(command) {
+      const rules = requireRules();
+      const result = atomic(() =>
+        runCampaignCommand(
+          {
+            db,
+            rules,
+            definitions: commands.get(rules.bundleDigest),
+            campaignId: id,
+            user,
+            role: membership.role,
+          },
+          command,
+        ),
+      );
+      events.notify(id);
+      return result;
+    }
+    if (action === "delete" && !characterId && method === "POST") {
+      if (membership.role !== "gm")
+        throw new RequestError(403, "Only the GM can delete this campaign.");
+      if (body.confirm !== db.prepare("SELECT name FROM campaigns WHERE id=?").get(id).name)
+        throw new RequestError(400, "Confirm the campaign name.");
+      atomic(() => deleteCampaign(db, id));
+      events.notify(id);
+      return {};
+    }
+    if (action === "members" && characterId && !characterAction && method === "POST") {
+      if (membership.role !== "gm")
+        throw new RequestError(403, "Only the GM can manage membership.");
+      if (characterId === user.id || !["remove", "transfer-gm"].includes(body.action))
+        throw new RequestError(400, "Choose another campaign member and a membership action.");
+      transaction(db, () => {
+        const member = db
+          .prepare("SELECT user_id FROM active_campaign_members WHERE campaign_id=? AND user_id=?")
+          .get(id, characterId);
+        if (!member) throw missing();
+        if (body.action === "remove")
+          db.prepare("INSERT INTO removed_campaign_members VALUES (?,?)").run(id, characterId);
+        else {
+          db.prepare("UPDATE members SET role='player' WHERE campaign_id=? AND user_id=?").run(
+            id,
+            user.id,
+          );
+          db.prepare("UPDATE members SET role='gm' WHERE campaign_id=? AND user_id=?").run(
+            id,
+            characterId,
+          );
+        }
+        touchEncounter(db, id);
+      });
+      events.notify(id);
+      return {};
+    }
+    if (action === "rolls" && !characterAction) {
+      if (!characterId && method === "GET") return listCampaignRolls(db, id);
+      if (!characterId && method === "POST") {
+        if (body.kind === "initiative") {
+          requireLegacyCombat();
+          return executeCommand(adaptInitiativeCommand(body));
+        }
+        const result = transaction(db, () =>
+          recordCampaignRoll(db, id, user, membership.role, body),
+        );
+        events.notify(id);
+        return result;
+      }
+      if (characterId === "events" && method === "GET") {
+        const readCursor = db.prepare(
+          `SELECT (SELECT coalesce(max(sequence),0) FROM campaign_rolls WHERE campaign_id=m.campaign_id) AS cursor
+           FROM active_campaign_members m JOIN sessions s ON s.user_id=m.user_id
+           WHERE m.campaign_id=? AND s.hash=? AND s.expires>?`,
+        );
+        const sessionHash = digest(session);
+        events.subscribe(id, response, () => readCursor.get(id, sessionHash, Date.now())?.cursor);
+        return;
+      }
+      throw missing();
+    }
+    const rulesAvailable = !!installedRules;
+    if (action === "encounter" && !characterAction) {
+      const team = installedRules?.encounter;
+      if (!team || method === "POST") requireLegacyCombat();
+      const includePermissions = (state) => ({
+        ...state,
+        canManage: membership.role === "gm",
+        rulesAvailable,
+        ...(team
+          ? {
+              definition: team,
+              teamEncounter: state.teamEncounter ?? emptyTeamEncounter(),
+              delayedInitiative: installedRules.delayedInitiative,
+              initiativeBenefits:
+                state.teamEncounter?.id &&
+                state.initiativeBenefitUses?.encounterId !== state.teamEncounter.id
+                  ? undefined
+                  : installedRules.initiativeBenefits,
+            }
+          : {}),
+        characters:
+          membership.role === "gm"
+            ? db
+                .prepare(
+                  team
+                    ? `SELECT c.id,c.name FROM characters c JOIN active_campaign_members m
+                  ON m.campaign_id=c.campaign_id AND m.user_id=c.owner_id
+                  WHERE c.campaign_id=? ORDER BY c.name,c.id`
+                    : "SELECT id,name FROM characters WHERE campaign_id=? ORDER BY name,id",
+                )
+                .all(id)
+            : [],
+      });
+      if (!characterId && method === "GET") return includePermissions(loadEncounter(db, id));
+      if (!characterId && method === "POST") {
+        return includePermissions(executeCommand(adaptEncounterCommand(body)).encounter);
+      }
+      if (characterId === "events" && method === "GET") {
+        const sessionHash = digest(session);
+        const readCursor = db.prepare(
+          `SELECT COALESCE(e.revision,0) AS cursor FROM active_campaign_members m
+           JOIN sessions s ON s.user_id=m.user_id LEFT JOIN campaign_encounters e ON e.campaign_id=m.campaign_id
+           WHERE m.campaign_id=? AND s.hash=? AND s.expires>?`,
+        );
+        events.subscribe(id, response, () => readCursor.get(id, sessionHash, Date.now())?.cursor);
+        return;
+      }
+      throw missing();
+    }
     if (!action && method === "GET") {
       return {
+        viewerRole: membership.role,
+        rules: {
+          systemId: membership.systemId,
+          edition: membership.edition,
+          packageVersion: membership.packageVersion,
+          automatedCombat: systems[membership.systemId]?.legacyCombat === true,
+          teamEncounter: !!installedRules?.encounter,
+          engineVersion: membership.engineVersion,
+          bundleDigest: membership.bundleDigest,
+          available: rulesAvailable,
+        },
         members: db
           .prepare(
-            "SELECT u.name,m.role FROM members m JOIN users u ON m.user_id=u.id WHERE m.campaign_id=? ORDER BY u.name",
+            "SELECT u.id,u.name,m.role FROM active_campaign_members m JOIN users u ON m.user_id=u.id WHERE m.campaign_id=? ORDER BY u.name",
           )
           .all(id),
         characters: db
           .prepare(
-            "SELECT c.id,c.name,u.name AS owner FROM characters c JOIN users u ON c.owner_id=u.id WHERE c.campaign_id=? ORDER BY c.name,c.id",
+            "SELECT c.id,c.name,c.owner_id AS ownerId,u.name AS owner,c.revision FROM characters c JOIN users u ON c.owner_id=u.id WHERE c.campaign_id=? ORDER BY c.name,c.id",
           )
           .all(id),
       };
@@ -190,26 +586,186 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       db.prepare("INSERT INTO invitations VALUES (?,?,?)").run(digest(code), id, Date.now() + day);
       return { code };
     }
-    if (action === "characters" && !characterId && method === "POST") {
-      const parsed = characterDocumentSchema.safeParse(body.character);
-      if (!parsed.success) throw new RequestError(400, "Invalid character document.");
-      const character = parsed.data;
-      const copy = { ...character, id: randomUUID() };
-      const inserted = db
-        .prepare(
-          "INSERT INTO characters VALUES (?,?,?,?,?,?) ON CONFLICT(campaign_id,owner_id,source_id) DO NOTHING",
-        )
-        .run(copy.id, id, user.id, character.id, copy.name, JSON.stringify(copy));
-      if (!inserted.changes)
-        throw new RequestError(409, "This character has already been imported.");
-      return { id: copy.id };
+    if (action === "commands" && !characterId && method === "POST") {
+      if (body.kind === "cast-bless") {
+        requireLegacyCombat();
+        return executeCommand(adaptBlessCommand(body));
+      }
+      return executeCommand(body);
     }
-    if (action === "characters" && characterId && method === "GET") {
+    if (action === "characters" && !characterId && method === "POST") {
+      const rules = requireRules();
+      const { character } = parseRulesCharacter(rules, body.character);
+      const copy = { ...character, id: randomUUID() };
+      const result = transaction(db, () => {
+        const inserted = db
+          .prepare(
+            "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document) VALUES (?,?,?,?,?,?) ON CONFLICT(campaign_id,owner_id,source_id) DO NOTHING",
+          )
+          .run(copy.id, id, user.id, character.id, copy.name, JSON.stringify(copy));
+        if (!inserted.changes)
+          throw new RequestError(409, "This character has already been imported.");
+        if (rules.legacyCombat) syncCharacterTimers(db, rulesPackage, id, copy);
+        touchEncounter(db, id);
+        return { id: copy.id };
+      });
+      events.notify(id);
+      return result;
+    }
+    if (action === "characters" && characterId) {
       const row = db
-        .prepare("SELECT document FROM characters WHERE campaign_id=? AND id=?")
+        .prepare(
+          "SELECT name,document,revision,owner_id FROM characters WHERE campaign_id=? AND id=?",
+        )
         .get(id, characterId);
       if (!row) throw missing();
-      return JSON.parse(row.document);
+      if (!characterAction && method === "GET") return JSON.parse(row.document);
+      if (!characterAction) throw missing();
+      if (membership.role !== "gm" && row.owner_id !== user.id)
+        throw new RequestError(403, "Only the character owner or campaign GM can edit this sheet.");
+      if (characterAction === "delete" && method === "POST") {
+        if (body.expectedRevision !== row.revision)
+          throw new RequestError(409, "The sheet changed. Refresh the roster and try again.");
+        if (body.confirm !== row.name) throw new RequestError(400, "Confirm the character name.");
+        atomic(() => deleteCampaignCharacter(db, id, characterId));
+        events.notify(id);
+        return {};
+      }
+      if (characterAction === "unassign" && method === "POST") {
+        if (row.owner_id !== user.id)
+          throw new RequestError(403, "Only the owner can move this character.");
+        if (body.expectedRevision !== row.revision)
+          throw new RequestError(
+            409,
+            "The sheet changed. Refresh the character list and try again.",
+          );
+        atomic(() => {
+          savePersonalCopy(db, { ...row, id: characterId });
+          deleteCampaignCharacter(db, id, characterId);
+        });
+        events.notify(id);
+        events.notify(user.id);
+        return {};
+      }
+      if (["delete", "rename", "unassign"].includes(characterAction) && method !== "POST")
+        throw missing();
+      const rules = requireRules();
+      if (characterAction === "action-options") {
+        if (method !== "GET") throw missing();
+        const actionId = new URL(request.url, publicOrigin()).searchParams.get("action");
+        const definition = commands.get(rules.bundleDigest)?.get(actionId);
+        if (!definition?.presentation || !definition.options) throw missing();
+        const character = rules.schema.parse(JSON.parse(row.document));
+        const choices = definition.options(character);
+        const characters = db
+          .prepare(
+            "SELECT id,name,revision,document FROM characters WHERE campaign_id=? ORDER BY name,id",
+          )
+          .all(id)
+          .flatMap(({ id, name, revision, document }) => {
+            if (definition.eligibleTarget) {
+              const target = rules.schema.safeParse(JSON.parse(document));
+              if (!target.success || !definition.eligibleTarget(target.data)) return [];
+            }
+            return [{ id, name, revision }];
+          });
+        return { choices, revision: row.revision, characters };
+      }
+      if (characterAction === "edit/events") {
+        if (method !== "GET") throw missing();
+        const readRevision = db.prepare(
+          `SELECT c.revision FROM characters c
+           JOIN campaign_rules r ON r.campaign_id=c.campaign_id
+           JOIN active_campaign_members m ON m.campaign_id=c.campaign_id
+           JOIN sessions s ON s.user_id=m.user_id
+           WHERE c.campaign_id=? AND c.id=? AND s.hash=? AND s.expires>?
+             AND (m.role='gm' OR c.owner_id=m.user_id)
+             AND r.system_id=? AND r.edition=? AND r.engine_version=? AND r.bundle_digest=?
+             AND (r.package_version IS NULL OR r.package_version=?)`,
+        );
+        const sessionHash = digest(session);
+        events.subscribe(
+          id,
+          response,
+          () =>
+            readRevision.get(
+              id,
+              characterId,
+              sessionHash,
+              Date.now(),
+              rules.systemId,
+              rules.edition,
+              rules.engineVersion,
+              rules.bundleDigest,
+              rules.packageVersion,
+            )?.revision,
+        );
+        return;
+      }
+      if (characterAction === "bless") {
+        requireLegacyCombat();
+        if (method !== "GET") throw missing();
+        const character = characterDocumentSchema.parse(JSON.parse(row.document));
+        const slots = campaignBlessSlots({ character, packages: [rulesPackage] });
+        return {
+          slots,
+          choices: slots.map((value) => ({ value, maximumTargets: blessTargetLimit(value) })),
+          revision: row.revision,
+        };
+      }
+      if (method === "GET") {
+        const character = JSON.parse(row.document);
+        const targetedActions = [...commands.get(rules.bundleDigest).values()]
+          .filter(({ presentation, visible }) => presentation && (!visible || visible(character)))
+          .map(({ presentation }) => presentation);
+        return {
+          character,
+          revision: row.revision,
+          bundleDigest: rules.bundleDigest,
+          sheetFeatures: rules.sheetFeatures,
+          teamEncounter: !!rules.encounter,
+          effects: campaignEffects(db, id, characterId),
+          viewerId: user.id,
+          targetedActions,
+        };
+      }
+      if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1)
+        throw new RequestError(400, "A positive expected revision is required.");
+      const input =
+        characterAction === "rename"
+          ? { ...JSON.parse(row.document), name: nameValue(body.name) }
+          : body.character;
+      const { character, evaluation } = parseRulesCharacter(rules, input);
+      if (character.id !== characterId)
+        throw new RequestError(400, "Expected a valid document for this campaign character.");
+      const result = transaction(db, () => {
+        const updated = db
+          .prepare(
+            "UPDATE characters SET name=?, document=?, revision=revision+1 WHERE campaign_id=? AND id=? AND revision=? RETURNING revision",
+          )
+          .get(character.name, JSON.stringify(character), id, characterId, body.expectedRevision);
+        if (!updated) {
+          const current = db
+            .prepare("SELECT revision FROM characters WHERE campaign_id=? AND id=?")
+            .get(id, characterId);
+          throw new RequestError(
+            409,
+            `The server has revision ${current.revision}. Your edits are still open. Export your draft or reload the saved sheet before editing again.`,
+          );
+        }
+        if (rules.legacyCombat) {
+          if (
+            character.state.concentrationSpellId !== blessSpellId ||
+            evaluation.facts["condition.incapacitated.active"] === true
+          )
+            endCampaignCast(db, id, characterId);
+          syncCharacterTimers(db, rulesPackage, id, character);
+        }
+        if (row.name !== character.name) touchEncounter(db, id);
+        return { revision: updated.revision, effects: campaignEffects(db, id, characterId) };
+      });
+      events.notify(id);
+      return result;
     }
     throw missing();
   }
@@ -223,12 +779,15 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       response.setHeader("Cache-Control", "no-store");
       response.setHeader("Content-Type", "application/json; charset=utf-8");
       const result = await api(request, response, path);
-      response.end(JSON.stringify(result));
+      if (result !== undefined) response.end(JSON.stringify(result));
     } catch (error) {
       response.statusCode = error instanceof RequestError ? error.status : 500;
       if (response.statusCode === 500) console.error(error);
       response.end(
-        JSON.stringify({ error: response.statusCode === 500 ? "Server error." : error.message }),
+        JSON.stringify({
+          error: response.statusCode === 500 ? "Server error." : error.message,
+          issues: error instanceof RequestError ? error.issues : undefined,
+        }),
       );
     }
   });

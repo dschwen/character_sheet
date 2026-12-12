@@ -31,11 +31,21 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/scripts/{campaign-*,serve-export}.mjs"],
+    files: [
+      "apps/web/scripts/{campaign-*,serve-export}.mjs",
+      "packages/system-workflows/targeted-actions.mjs",
+    ],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       parserOptions: { projectService: false },
-      globals: { Buffer: "readonly", console: "readonly", process: "readonly", URL: "readonly" },
+      globals: {
+        Buffer: "readonly",
+        console: "readonly",
+        process: "readonly",
+        URL: "readonly",
+        setInterval: "readonly",
+        clearInterval: "readonly",
+      },
     },
   },
 );

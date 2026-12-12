@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "id": "identity",
+      "label": "Identity",
+      "sections": ["identity"]
+    },
+    {
+      "id": "cleric-order",
+      "label": "Cleric Order",
+      "sections": ["cleric-order"]
+    },
+    {
+      "id": "abilities",
+      "label": "Abilities",
+      "sections": ["attributes"]
+    },
+    {
+      "id": "proficiencies",
+      "label": "Proficiencies",
+      "sections": ["background", "trades", "languages"]
+    },
+    {
+      "id": "spells",
+      "label": "Spells",
+      "sections": ["spells"]
+    },
+    {
+      "id": "equipment",
+      "label": "Equipment & Notes",
+      "sections": ["starting-equipment", "adjustments", "notes"]
+    }
+  ],
+  "cardFields": [
+    "attributes.Might",
+    "attributes.Agility",
+    "attributes.Intelligence",
+    "attributes.Charisma"
+  ],
+  "searchableFields": ["spells"]
+}

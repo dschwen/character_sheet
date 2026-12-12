@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
+import type { DiceRoller } from "@dnd/webgl-dice";
 
 import { rollD20Fullscreen, rollDiceFullscreen, type PhysicalDiceThrow } from "./fullscreen-dice";
+
+const throwAndWait = vi.hoisted(() => vi.fn<DiceRoller["throwAndWait"]>());
+
+vi.mock("@dnd/webgl-dice", () => ({
+  DiceRoller: class {
+    clear = vi.fn();
+    throwAndWait = throwAndWait;
+  },
+}));
 
 function physicalThrows(...results: readonly number[][]): PhysicalDiceThrow {
   let index = 0;
@@ -90,5 +100,62 @@ describe("fullscreen physical dice result mapping", () => {
       bonusDiceRolls: [{ source: "Blessed", dice: [3] }],
       total: 21,
     });
+  });
+
+  it("throws labeled d10 pairs and reads each pair as one percentile result", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {});
+    throwAndWait
+      .mockResolvedValueOnce(["00", "0", "00", "7", "90", "9", "20", "0"])
+      .mockResolvedValueOnce(["16", "50", "2", "3"]);
+    try {
+      const pool = await rollDiceFullscreen(
+        { label: "Percentile pool", diceCount: 4, diceSize: 100 },
+        undefined,
+        "#ffffcc",
+      );
+      expect(pool).toMatchObject({ dice: [100, 7, 99, 20], total: 226 });
+      const specs = throwAndWait.mock.calls[0]?.[0];
+      const tens = ["00", "10", "20", "30", "40", "50", "60", "70", "80", "90"];
+      const ones = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+      expect(specs?.map(({ labels }) => labels)).toEqual([
+        tens,
+        ones,
+        tens,
+        ones,
+        tens,
+        ones,
+        tens,
+        ones,
+      ]);
+      expect(specs?.every(({ type, labelColor }) => type === "d10" && labelColor === "#111")).toBe(
+        true,
+      );
+
+      const mixed = await rollD20Fullscreen({
+        label: "Mixed dice",
+        mode: "normal",
+        modifier: 0,
+        bonusDice: [
+          { diceSize: 100, diceCount: 1, source: "Percentile" },
+          { diceSize: 4, diceCount: 1, source: "Other" },
+        ],
+      });
+      expect(throwAndWait.mock.calls[1]?.[0].map(({ type }) => type)).toEqual([
+        "d20",
+        "d10",
+        "d10",
+        "d4",
+      ]);
+      expect(mixed).toMatchObject({
+        kept: 16,
+        bonusDiceRolls: [{ dice: [52] }, { dice: [3] }],
+        total: 71,
+      });
+    } finally {
+      await vi.runAllTimersAsync();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "packageVersion": "3",
+  "grants": [
+    {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": { "type": "bonus-die", "sides": 6 }
+    },
+    {
+      "id": "first-round-advantage",
+      "label": "First-round advantage",
+      "trigger": "critical-success",
+      "duration": "first-round",
+      "effect": { "type": "advantage", "amount": 1 }
+    },
+    {
+      "id": "first-incoming-attack",
+      "label": "Advantage on the first incoming attack",
+      "trigger": "critical-failure",
+      "duration": "first-round",
+      "effect": { "type": "incoming-advantage" }
+    }
+  ]
+}

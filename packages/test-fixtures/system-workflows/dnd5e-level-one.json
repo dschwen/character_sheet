@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "systemId": "dnd5e",
+    "edition": "2024",
+    "version": "1",
+    "label": "D&D 5e (2024)"
+  },
+  "creation": {
+    "title": "Create a D&D character",
+    "editTitle": "Edit a D&D character",
+    "defaults": {
+      "speciesId": "srd521.species.human",
+      "abilitiesMethod": "standard",
+      "abilityScores": {
+        "strength": 15,
+        "dexterity": 14,
+        "constitution": 13,
+        "intelligence": 12,
+        "wisdom": 10,
+        "charisma": 8
+      },
+      "fighterSkills": ["srd521.skill.athletics", "srd521.skill.acrobatics"]
+    },
+    "catalogs": {
+      "species": [
+        {
+          "id": "srd521.species.human",
+          "label": "Human"
+        },
+        {
+          "id": "srd521.species.elf",
+          "label": "Elf"
+        }
+      ],
+      "abilityMethods": [
+        {
+          "id": "standard",
+          "label": "Standard array"
+        }
+      ],
+      "fighterSkills": [
+        {
+          "id": "srd521.skill.athletics",
+          "label": "Athletics"
+        },
+        {
+          "id": "srd521.skill.acrobatics",
+          "label": "Acrobatics"
+        },
+        {
+          "id": "srd521.skill.perception",
+          "label": "Perception"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "origin",
+        "label": "Origin",
+        "fields": [
+          {
+            "path": "speciesId",
+            "label": "Species",
+            "type": "choice",
+            "catalog": "species"
+          }
+        ]
+      },
+      {
+        "id": "abilities",
+        "label": "Ability scores",
+        "fields": [
+          {
+            "path": "abilitiesMethod",
+            "label": "Method",
+            "type": "choice",
+            "catalog": "abilityMethods"
+          },
+          {
+            "path": "abilityScores.strength",
+            "label": "Strength",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          },
+          {
+            "path": "abilityScores.dexterity",
+            "label": "Dexterity",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          },
+          {
+            "path": "abilityScores.constitution",
+            "label": "Constitution",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          },
+          {
+            "path": "abilityScores.intelligence",
+            "label": "Intelligence",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          },
+          {
+            "path": "abilityScores.wisdom",
+            "label": "Wisdom",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          },
+          {
+            "path": "abilityScores.charisma",
+            "label": "Charisma",
+            "type": "integer",
+            "min": 8,
+            "max": 15,
+            "select": true
+          }
+        ]
+      },
+      {
+        "id": "skills",
+        "label": "Fighter skill proficiencies",
+        "budgets": ["skills"],
+        "fields": [
+          {
+            "path": "fighterSkills",
+            "label": "Skills",
+            "type": "multiple",
+            "catalog": "fighterSkills",
+            "min": 0,
+            "max": 3
+          }
+        ]
+      }
+    ],
+    "budgets": [
+      {
+        "id": "skills",
+        "label": "skill selections",
+        "amount": 2,
+        "equality": true,
+        "message": "Choose two Fighter skills.",
+        "spends": [
+          {
+            "path": "fighterSkills",
+            "measure": "count"
+          }
+        ]
+      },
+      {
+        "id": "abilityScores",
+        "label": "ability score points",
+        "amount": 72,
+        "equality": true,
+        "message": "Assign the six scores in the standard array.",
+        "spends": [
+          {
+            "path": "abilityScores.strength",
+            "measure": "value"
+          },
+          {
+            "path": "abilityScores.dexterity",
+            "measure": "value"
+          },
+          {
+            "path": "abilityScores.constitution",
+            "measure": "value"
+          },
+          {
+            "path": "abilityScores.intelligence",
+            "measure": "value"
+          },
+          {
+            "path": "abilityScores.wisdom",
+            "measure": "value"
+          },
+          {
+            "path": "abilityScores.charisma",
+            "measure": "value"
+          }
+        ]
+      }
+    ],
+    "sortedMinimums": [
+      {
+        "when": {
+          "path": "abilitiesMethod",
+          "equals": "standard"
+        },
+        "fields": [
+          "abilityScores.strength",
+          "abilityScores.dexterity",
+          "abilityScores.constitution",
+          "abilityScores.intelligence",
+          "abilityScores.wisdom",
+          "abilityScores.charisma"
+        ],
+        "minimums": [15, 14, 13, 12, 10, 8],
+        "message": "Assign each standard array score exactly once."
+      }
+    ]
+  }
+}

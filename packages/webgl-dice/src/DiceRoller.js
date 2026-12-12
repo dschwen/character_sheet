@@ -61,8 +61,8 @@ function orientedLabelPlane(text, position, normal, radius, opts, scaleMultiplie
   const strength = opts.embossStrength ?? opts.embossDepth ?? 0.16;
   const bumpScale = emboss === false ? 0 : (emboss === 'raised' ? strength : -strength);
   const mat = new THREE.MeshStandardMaterial({
+    // The glyph texture already carries opacity in its alpha channel.
     map: colorMap,
-    alphaMap: colorMap,
     bumpMap: emboss === false ? null : heightMap,
     bumpScale,
     transparent: true,

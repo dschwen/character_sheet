@@ -14,8 +14,10 @@ test("create, persist, level up, trace, and round-trip a Fighter through the pro
   await openApp(page);
 
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await expect(builder).toBeVisible();
+  await expect(builder.getByRole("navigation", { name: "Character creation steps" })).toBeVisible();
   await builder.getByLabel("Character name").fill(CHARACTER_NAME);
   // The builder preselects a default class; make sure Fighter is the chosen one without
   // assuming which class that default is.

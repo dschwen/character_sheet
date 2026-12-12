@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "facts": {
+    "maximumHealth": { "kind": "add", "args": [8, { "kind": "ref", "path": "build.constitution" }] }
+  },
+  "resources": {
+    "health": {
+      "label": "Hit points",
+      "min": 0,
+      "max": { "kind": "ref", "path": "facts.maximumHealth" }
+    },
+    "levelOneSlots": { "label": "Level 1 spell slots", "min": 0, "max": 2 }
+  },
+  "actions": {
+    "use-slot": {
+      "type": "update",
+      "label": "Use a level 1 spell slot",
+      "changes": {
+        "levelOneSlots": {
+          "kind": "add",
+          "args": [{ "kind": "ref", "path": "state.levelOneSlots" }, -1]
+        }
+      }
+    },
+    "finish-long-rest": {
+      "type": "update",
+      "label": "Finish long rest",
+      "changes": { "health": { "kind": "ref", "path": "facts.maximumHealth" }, "levelOneSlots": 2 }
+    }
+  },
+  "summary": {
+    "subtitle": "D&D 5e (2024) · Level 1 Cleric",
+    "readouts": ["Maximum hit points {facts.maximumHealth}"]
+  },
+  "panels": [
+    {
+      "id": "spell-resources",
+      "title": "Spell resources",
+      "blocks": [
+        { "type": "resources", "ids": ["health", "levelOneSlots"] },
+        { "type": "actions", "ids": ["use-slot", "finish-long-rest"] }
+      ]
+    }
+  ]
+}

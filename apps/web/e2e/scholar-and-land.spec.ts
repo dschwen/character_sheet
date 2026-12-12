@@ -17,6 +17,7 @@ test("Scholar offers Expertise from Skilled and preserves it through reload and 
 }) => {
   await openApp(page);
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await builder.getByLabel("Character name").fill("History Scholar");
   await builder
@@ -38,8 +39,9 @@ test("Scholar offers Expertise from Skilled and preserves it through reload and 
   const expertise = builder
     .locator(".skill-choice-section")
     .filter({ has: page.getByRole("heading", { name: "Choose 1 Expertise skill", exact: true }) });
-  await expect(expertise.getByRole("button", { name: "History", exact: true })).toBeEnabled();
+  await expect(expertise.getByRole("button", { name: "History", exact: true })).toBeVisible();
   await expertise.locator("button.selected").click();
+  await expect(expertise.getByRole("button", { name: "History", exact: true })).toBeEnabled();
   await expertise.getByRole("button", { name: "History", exact: true }).click();
   await expect(expertise.getByRole("button", { name: "History", exact: true })).toHaveClass(
     "selected",
@@ -145,12 +147,16 @@ test("Circle land changes only on a Long Rest and supports Undo, spell-pool relo
   await page.reload();
   await openSection(page, "Spells");
   await page.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const preparation = page.locator(".preparation-editor");
+  const preparation = page.getByRole("dialog", { name: "Change preparation" });
   await expect(
-    preparation.locator("button.always-prepared").filter({ hasText: "Stinking Cloud" }),
+    preparation
+      .getByRole("group", { name: "Always prepared", exact: true })
+      .getByRole("button", { name: "Stinking Cloud" }),
   ).toHaveCount(1);
   await expect(
-    preparation.locator("button.always-prepared").filter({ hasText: "Sleet Storm" }),
+    preparation
+      .getByRole("group", { name: "Always prepared", exact: true })
+      .getByRole("button", { name: "Sleet Storm" }),
   ).toHaveCount(0);
   await preparation.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(await savedCharacter(page)).toEqual(saved);
@@ -163,6 +169,7 @@ test("a land/preparation collision requires an explicit spell replacement before
 }) => {
   await openApp(page);
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await builder.getByLabel("Character name").fill("Land Conflict");
   await builder
@@ -181,10 +188,12 @@ test("a land/preparation collision requires an explicit spell replacement before
   expect(await savedCharacter(page)).toEqual(before);
   await openSection(page, "Spells");
   await page.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const editor = page.locator(".preparation-editor");
+  const editor = page.getByRole("dialog", { name: "Change preparation" });
   await editor.getByRole("button", { name: /Fog Cloud/ }).click();
   await editor
-    .locator(".preparation-options button:not(.selected):not(.always-prepared):not([disabled])")
+    .getByRole("group", { name: "Prepared spells", exact: true })
+    .getByRole("button", { pressed: false })
+    .and(page.locator("button:enabled"))
     .filter({ hasNotText: /Fog Cloud|Hold Person|Sleet Storm/ })
     .first()
     .click();

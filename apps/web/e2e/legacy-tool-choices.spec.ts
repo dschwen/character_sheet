@@ -66,6 +66,7 @@ for (const className of ["Bard", "Monk"]) {
   }) => {
     await openApp(page);
     await page.getByRole("button", { name: "New character" }).click();
+    await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
     const builder = page.getByRole("dialog", { name: "Create a character" });
     await builder.getByLabel("Character name").fill(`Legacy ${className}`);
     await builder
@@ -81,6 +82,7 @@ for (const className of ["Bard", "Monk"]) {
     await page.evaluate((key) => {
       const character = JSON.parse(localStorage.getItem(key) ?? "null") as CharacterDocument;
       delete character.build.toolProficiencyChoices;
+      localStorage.removeItem("dnd-character-manager.current-browser-character");
       localStorage.setItem(key, JSON.stringify(character));
     }, storageKey);
     await page.reload();
@@ -114,6 +116,7 @@ for (const className of ["Bard", "Monk"]) {
         );
         if (!acquisitionLevel) throw new Error("Missing acquisition history in test character");
         delete acquisitionLevel.featSelections;
+        localStorage.removeItem("dnd-character-manager.current-browser-character");
         localStorage.setItem(key, JSON.stringify(character));
       },
       { key: storageKey, character: before },

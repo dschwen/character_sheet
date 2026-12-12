@@ -9,6 +9,7 @@ test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }
   await openApp(page);
 
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await expect(builder).toBeVisible();
   await builder.getByLabel("Character name").fill(CHARACTER_NAME);

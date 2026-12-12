@@ -25,8 +25,9 @@ The Next.js app in `apps/web` exports a static site to `apps/web/out`. It has a 
 same-class advancement, sheet/Combat/Spells/Play/Diagnostics views, inventory, import/export,
 source explanations, fullscreen physical dice and single-step Undo for persisted changes.
 Ordinary clicks roll; Shift-click inspects derived values. Character JSON is canonical, stored
-in browser local storage. Export before clearing browser data or moving machines; there is no
-cloud backup, account service or multi-character campaign synchronization.
+in browser local storage. Export before clearing browser data or moving machines. The optional campaign
+host provides accounts, a shared roster, and separately stored character copies with owner/GM editing.
+See the [campaign plan](multiplayer-plan.md) for deployment and the shared-spell roadmap.
 
 | Implemented creation/advancement limit | Classes                                                                |
 | -------------------------------------- | ---------------------------------------------------------------------- |

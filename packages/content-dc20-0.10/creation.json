@@ -1,0 +1,660 @@
+{
+  "schemaVersion": 1,
+  "manifest": {
+    "systemId": "dc20",
+    "edition": "0.10",
+    "version": "1",
+    "label": "DC20 Beta 0.10"
+  },
+  "creation": {
+    "title": "Create a DC20 character",
+    "editTitle": "Edit DC20 character",
+    "subtitle": "DC20 Beta 0.10 · Level 1",
+    "defaults": {
+      "level": 1,
+      "className": "Champion",
+      "ancestries": ["Human"],
+      "method": "point-buy",
+      "attributes": {
+        "Might": 3,
+        "Agility": 1,
+        "Intelligence": 0,
+        "Charisma": 0
+      },
+      "skills": [],
+      "trades": [],
+      "languages": [],
+      "skillConversions": 0,
+      "tradeConversions": 0,
+      "bonuses": {
+        "health": 0,
+        "precision": 0,
+        "area": 0,
+        "speed": 0,
+        "stamina": 0,
+        "mana": 0,
+        "physicalReduction": 0,
+        "elementalReduction": 0,
+        "mysticalReduction": 0
+      },
+      "notes": ""
+    },
+    "catalogs": {
+      "classes": [
+        {
+          "id": "Barbarian"
+        },
+        {
+          "id": "Bard"
+        },
+        {
+          "id": "Champion"
+        },
+        {
+          "id": "Cleric"
+        },
+        {
+          "id": "Commander"
+        },
+        {
+          "id": "Druid"
+        },
+        {
+          "id": "Hunter"
+        },
+        {
+          "id": "Monk"
+        },
+        {
+          "id": "Rogue"
+        },
+        {
+          "id": "Sorcerer"
+        },
+        {
+          "id": "Spellblade"
+        },
+        {
+          "id": "Warlock"
+        },
+        {
+          "id": "Wizard"
+        }
+      ],
+      "ancestries": [
+        {
+          "id": "Human"
+        },
+        {
+          "id": "Elf"
+        },
+        {
+          "id": "Dwarf"
+        },
+        {
+          "id": "Halfling"
+        },
+        {
+          "id": "Gnome"
+        },
+        {
+          "id": "Orc"
+        },
+        {
+          "id": "Dragonborn"
+        },
+        {
+          "id": "Giantborn"
+        },
+        {
+          "id": "Angelborn"
+        },
+        {
+          "id": "Fiendborn"
+        },
+        {
+          "id": "Beastborn"
+        }
+      ],
+      "attributeMethods": [
+        {
+          "id": "point-buy",
+          "label": "Point buy"
+        },
+        {
+          "id": "standard",
+          "label": "Standard array"
+        }
+      ],
+      "skills": [
+        {
+          "id": "Athletics"
+        },
+        {
+          "id": "Intimidation"
+        },
+        {
+          "id": "Acrobatics"
+        },
+        {
+          "id": "Trickery"
+        },
+        {
+          "id": "Stealth"
+        },
+        {
+          "id": "Investigation"
+        },
+        {
+          "id": "Medicine"
+        },
+        {
+          "id": "Survival"
+        },
+        {
+          "id": "Animal"
+        },
+        {
+          "id": "Insight"
+        },
+        {
+          "id": "Influence"
+        },
+        {
+          "id": "Awareness"
+        }
+      ],
+      "trades": [
+        {
+          "id": "Alchemy"
+        },
+        {
+          "id": "Arcana"
+        },
+        {
+          "id": "Blacksmithing"
+        },
+        {
+          "id": "Brewing"
+        },
+        {
+          "id": "Carpentry"
+        },
+        {
+          "id": "Cartography"
+        },
+        {
+          "id": "Cooking"
+        },
+        {
+          "id": "Cryptography"
+        },
+        {
+          "id": "Disguise"
+        },
+        {
+          "id": "Engineering"
+        },
+        {
+          "id": "Gaming"
+        },
+        {
+          "id": "Glassblowing"
+        },
+        {
+          "id": "Herbalism"
+        },
+        {
+          "id": "History"
+        },
+        {
+          "id": "Illustration"
+        },
+        {
+          "id": "Jeweler"
+        },
+        {
+          "id": "Leatherworking"
+        },
+        {
+          "id": "Lockpicking"
+        },
+        {
+          "id": "Masonry"
+        },
+        {
+          "id": "Musician"
+        },
+        {
+          "id": "Nature"
+        },
+        {
+          "id": "Occultism"
+        },
+        {
+          "id": "Religion"
+        },
+        {
+          "id": "Sculpting"
+        },
+        {
+          "id": "Theatre"
+        },
+        {
+          "id": "Tinkering"
+        },
+        {
+          "id": "Weaving"
+        },
+        {
+          "id": "Vehicles"
+        }
+      ],
+      "languages": [
+        {
+          "id": "Common Sign"
+        },
+        {
+          "id": "Human"
+        },
+        {
+          "id": "Dwarven"
+        },
+        {
+          "id": "Elvish"
+        },
+        {
+          "id": "Gnomish"
+        },
+        {
+          "id": "Halfling"
+        },
+        {
+          "id": "Orcish"
+        },
+        {
+          "id": "Giant"
+        },
+        {
+          "id": "Draconic"
+        },
+        {
+          "id": "Fey"
+        },
+        {
+          "id": "Elemental"
+        },
+        {
+          "id": "Celestial"
+        },
+        {
+          "id": "Fiend"
+        },
+        {
+          "id": "Deep Speech"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "identity",
+        "fields": [
+          {
+            "path": "className",
+            "label": "Class",
+            "type": "choice",
+            "catalog": "classes"
+          },
+          {
+            "path": "ancestries",
+            "label": "Ancestries",
+            "type": "multiple",
+            "catalog": "ancestries",
+            "min": 1,
+            "max": 2,
+            "slots": ["Ancestry", "Second ancestry"]
+          }
+        ]
+      },
+      {
+        "id": "attributes",
+        "label": "Starting attributes",
+        "budgets": ["attributes"],
+        "help": [
+          {
+            "text": "Start at −2 and spend 12 points. Maximum 3 per attribute.",
+            "when": {
+              "path": "method",
+              "equals": "point-buy"
+            }
+          },
+          {
+            "text": "Assign 3, 1, 0 and −2, then add two points. Maximum 3 per attribute.",
+            "when": {
+              "path": "method",
+              "equals": "standard"
+            }
+          }
+        ],
+        "fields": [
+          {
+            "path": "method",
+            "label": "Method",
+            "type": "choice",
+            "catalog": "attributeMethods"
+          },
+          {
+            "path": "attributes.Might",
+            "label": "Might",
+            "type": "integer",
+            "min": -2,
+            "max": 3,
+            "select": true
+          },
+          {
+            "path": "attributes.Agility",
+            "label": "Agility",
+            "type": "integer",
+            "min": -2,
+            "max": 3,
+            "select": true
+          },
+          {
+            "path": "attributes.Intelligence",
+            "label": "Intelligence",
+            "type": "integer",
+            "min": -2,
+            "max": 3,
+            "select": true
+          },
+          {
+            "path": "attributes.Charisma",
+            "label": "Charisma",
+            "type": "integer",
+            "min": -2,
+            "max": 3,
+            "select": true
+          }
+        ]
+      },
+      {
+        "id": "background",
+        "label": "Background masteries",
+        "budgets": ["skills", "trades", "languages"],
+        "fields": [
+          {
+            "path": "skills",
+            "label": "Skills",
+            "type": "multiple",
+            "catalog": "skills",
+            "min": 0,
+            "max": 8
+          },
+          {
+            "path": "skillConversions",
+            "label": "Skill points converted to trades",
+            "type": "integer",
+            "min": 0,
+            "max": 8
+          },
+          {
+            "path": "tradeConversions",
+            "label": "Trade points converted to languages",
+            "type": "integer",
+            "min": 0,
+            "max": 19
+          }
+        ]
+      },
+      {
+        "id": "trades",
+        "label": "Trades",
+        "collapsible": true,
+        "fields": [
+          {
+            "path": "trades",
+            "label": "Trade mastery",
+            "type": "ranked",
+            "catalog": "trades",
+            "ranks": [
+              {
+                "value": 1,
+                "label": "Novice (1 point)",
+                "cost": 1
+              },
+              {
+                "value": 2,
+                "label": "Adept (3 points)",
+                "cost": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "languages",
+        "label": "Languages",
+        "collapsible": true,
+        "help": [
+          {
+            "text": "Common is fluent by default."
+          }
+        ],
+        "fields": [
+          {
+            "path": "languages",
+            "label": "Language fluency",
+            "type": "ranked",
+            "catalog": "languages",
+            "ranks": [
+              {
+                "value": 1,
+                "label": "Limited (1 point)",
+                "cost": 1
+              },
+              {
+                "value": 2,
+                "label": "Fluent (2 points)",
+                "cost": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "adjustments",
+        "label": "Equipment and feature adjustments",
+        "collapsible": true,
+        "fields": [
+          {
+            "path": "bonuses.health",
+            "label": "Health",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.precision",
+            "label": "Precision defense",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.area",
+            "label": "Area defense",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.speed",
+            "label": "Speed",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.stamina",
+            "label": "Stamina",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.mana",
+            "label": "Mana",
+            "type": "integer",
+            "min": -99,
+            "max": 99
+          },
+          {
+            "path": "bonuses.physicalReduction",
+            "label": "Physical damage reduction",
+            "type": "integer",
+            "min": 0,
+            "max": 999
+          },
+          {
+            "path": "bonuses.elementalReduction",
+            "label": "Elemental damage reduction",
+            "type": "integer",
+            "min": 0,
+            "max": 999
+          },
+          {
+            "path": "bonuses.mysticalReduction",
+            "label": "Mystical damage reduction",
+            "type": "integer",
+            "min": 0,
+            "max": 999
+          }
+        ]
+      },
+      {
+        "id": "notes",
+        "help": [
+          {
+            "text": "Record equipment, spells, maneuvers and class features here. The beta grants five ancestry points for traits recorded at the table."
+          }
+        ],
+        "fields": [
+          {
+            "path": "notes",
+            "label": "Character notes",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 12000
+          }
+        ]
+      }
+    ],
+    "budgets": [
+      {
+        "id": "attributes",
+        "label": "attribute points",
+        "amount": 4,
+        "equality": true,
+        "message": "Spend all 12 points. The four attributes must add up to 4.",
+        "spends": [
+          {
+            "path": "attributes.Might",
+            "measure": "value"
+          },
+          {
+            "path": "attributes.Agility",
+            "measure": "value"
+          },
+          {
+            "path": "attributes.Intelligence",
+            "measure": "value"
+          },
+          {
+            "path": "attributes.Charisma",
+            "measure": "value"
+          }
+        ]
+      },
+      {
+        "id": "skills",
+        "label": "skill points",
+        "amount": 5,
+        "message": "Background skill choices and conversions exceed the starting skill budget.",
+        "gains": [
+          {
+            "path": "attributes.Intelligence",
+            "measure": "value"
+          }
+        ],
+        "spends": [
+          {
+            "path": "skills",
+            "measure": "count"
+          },
+          {
+            "path": "skillConversions",
+            "measure": "value"
+          }
+        ]
+      },
+      {
+        "id": "trades",
+        "label": "trade points",
+        "amount": 3,
+        "message": "Trade mastery and conversions exceed the starting trade budget.",
+        "gains": [
+          {
+            "path": "skillConversions",
+            "measure": "value",
+            "factor": 2
+          }
+        ],
+        "spends": [
+          {
+            "path": "trades",
+            "measure": "rank-cost"
+          },
+          {
+            "path": "tradeConversions",
+            "measure": "value"
+          }
+        ]
+      },
+      {
+        "id": "languages",
+        "label": "language points",
+        "amount": 2,
+        "message": "Language choices exceed the starting language budget.",
+        "gains": [
+          {
+            "path": "tradeConversions",
+            "measure": "value",
+            "factor": 2
+          }
+        ],
+        "spends": [
+          {
+            "path": "languages",
+            "measure": "rank-cost"
+          }
+        ]
+      }
+    ],
+    "sortedMinimums": [
+      {
+        "when": {
+          "path": "method",
+          "equals": "standard"
+        },
+        "fields": [
+          "attributes.Might",
+          "attributes.Agility",
+          "attributes.Intelligence",
+          "attributes.Charisma"
+        ],
+        "minimums": [3, 1, 0, -2],
+        "message": "Assign 3, 1, 0 and −2, then add exactly two points without exceeding 3."
+      }
+    ]
+  }
+}

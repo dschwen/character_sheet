@@ -29,3 +29,10 @@ export * from "./play-state.js";
 export * from "./inventory-management.js";
 export * from "./spell-preparation.js";
 export * from "./spell-healing.js";
+export {
+  blessSpellId,
+  blessTargetLimit,
+  campaignBlessSlots,
+  proposeCampaignBless,
+} from "./campaign-bless.js";
+export { effectDurationInRounds, expireCharacterRoundEffects } from "./round-expiry.js";

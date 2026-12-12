@@ -1,0 +1,7 @@
+[
+  { "id": "identity", "label": "Identity" },
+  { "id": "abilities", "label": "Abilities" },
+  { "id": "proficiencies", "label": "Proficiencies" },
+  { "id": "equipment", "label": "Spells & Equipment" },
+  { "id": "review", "label": "Review" }
+]

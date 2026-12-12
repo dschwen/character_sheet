@@ -313,7 +313,6 @@ for (const [spellName, spellId, statusName, statusId] of [
     const spell = page
       .locator(".play-spell-list > div")
       .filter({ has: page.getByText(spellName, { exact: true }) });
-    await spell.getByRole("combobox", { name: `Slot level for ${spellName}` }).selectOption("1");
     await spell.getByRole("button", { name: "Cast", exact: true }).click();
     const confirmation = page.locator(".cast-feedback");
     await expect(confirmation).toContainText(`Set "${statusName}" on the target's sheet.`);

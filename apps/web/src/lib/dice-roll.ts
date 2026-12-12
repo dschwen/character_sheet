@@ -282,3 +282,40 @@ export function rollDice(
   const dice = Array.from({ length: request.diceCount }, () => rollDie(request.diceSize, random));
   return resolveDicePoolRoll(request, dice);
 }
+
+export function rollExpression(result: DiceRollResult): string {
+  if (result.kind === "d20") {
+    const bonusTotal = (result.bonusDiceRolls ?? [])
+      .flatMap((bonus) => bonus.dice)
+      .reduce((total, die) => total + die, 0);
+    return `${String(result.effectiveKept ?? result.kept)}${bonusTotal === 0 ? "" : ` + ${String(bonusTotal)}`} ${result.modifier >= 0 ? "+" : "−"} ${String(Math.abs(result.modifier))} = ${String(result.total)}`;
+  }
+  return dicePoolRollExpression(result);
+}
+
+export function rollDetail(result: DiceRollResult): string {
+  if (result.kind === "d20") {
+    const dice =
+      result.dice.length === 1 ? "1d20" : `2d20 rolled: ${result.dice.map(String).join(", ")}`;
+    const rerolls = result.rerolls
+      ?.map((reroll) => `${String(reroll.original)} → ${String(reroll.replacement)}`)
+      .join(", ");
+    const bonusDice = result.bonusDiceRolls
+      ?.map(
+        (bonus) =>
+          `${bonus.source} ${String(bonus.diceCount)}d${String(bonus.diceSize)}: ${bonus.dice.map(String).join(", ")}`,
+      )
+      .join(" · ");
+    return [
+      dice,
+      ...(rerolls === undefined ? [] : [`${result.rerollSource ?? "Feature"} rerolled ${rerolls}`]),
+      ...(bonusDice === undefined ? [] : [bonusDice]),
+      ...(result.dieMinimum === undefined || result.effectiveKept === result.kept
+        ? []
+        : [
+            `${result.dieMinimum.sourceName}: ${String(result.kept)} → ${String(result.effectiveKept)} (treated, not rerolled)`,
+          ]),
+    ].join(" · ");
+  }
+  return dicePoolRollDetail(result);
+}

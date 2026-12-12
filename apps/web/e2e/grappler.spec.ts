@@ -4,6 +4,7 @@ import { expect, openApp, openSection, selectFixture, test, walkBuilderSteps } f
 async function create(page: Page, className: string) {
   await openApp(page);
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await builder.getByLabel("Character name").fill(`${className} Grappler`);
   const button = builder

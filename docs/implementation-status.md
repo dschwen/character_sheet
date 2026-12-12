@@ -39,8 +39,10 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   Blessed Warrior / Druidic Warrior alternatives. Shared conditional-choice metadata grants two
   own-class cantrips without consuming ordinary preparations and supports one replacement per
   later class level. See [Warrior choices](rules-engine/warrior-cantrips.md).
-- The local-first web builder, sheet, import/export, inventory, spell preparation, play-state,
+- The web builder, sheet, import/export, inventory, spell preparation, play-state,
   fullscreen dice, and guided same-class advancement are implemented in `apps/web`.
+- On the campaign host, signed-in players manage their server-stored characters from the sheet
+  header. The app uploads browser saves at sign-in and syncs queued edits after reconnecting.
 - The framework-independent evaluator and traced atomic action, spell-cast, and rest proposals
   are in `packages/rules-core` and have focused, property, and class integration tests.
 - Source-linked class progression tables cover levels 1–20, but implemented builder limits are
@@ -267,9 +269,9 @@ remains outside the UI: the builder and level-up read the research record but ne
 | 9: Items and complete play-state | Magic items support per-instance ownership, equipment, attunement, passive effects, item spells, a charged saving-throw reaction, dawn recharge, timed effects, and four healing potion potencies. The complete item catalog and broader item mechanics remain.                                                                                 |
 | 10: Beta hardening               | A critical/serious axe gate over the initial sheet and the builder runs in the CI `browser` job. The complete accessibility/mobile/print audit, migrations, profiling, threat model/CSP, backup and diagnostic bundle, clean reproducible generation in CI, and the public-beta completion audit remain.                                        |
 
-Optional cloud persistence and later homebrew/source-version upgrades retain their original plan
-scope; they have not been silently substituted for the local-first implementation. Monsters remain
-the plan's explicit deferred work, not a character-sheet completion gate.
+An optional SQLite campaign host provides authenticated rosters and revision-checked character editing.
+The [campaign plan](multiplayer-plan.md) tracks server rules validation, multi-character spells and
+deployment gates. Homebrew overlays, broader source-version upgrades and monsters remain later work.
 
 ## Working sequence
 

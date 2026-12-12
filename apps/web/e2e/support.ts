@@ -53,6 +53,14 @@ export async function openSection(page: Page, name: string): Promise<void> {
   await sectionNav(page).getByRole("button", { name, exact: true }).click();
 }
 
+export async function accountAction(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: /^Account menu for / }).click();
+  await page
+    .getByRole("navigation", { name: "Account menu" })
+    .getByRole("button", { name, exact: true })
+    .click();
+}
+
 export async function selectFixture(page: Page, needle: string): Promise<void> {
   const picker = page.getByLabel("Select sample character");
   const labels = await picker.locator("option").allTextContents();

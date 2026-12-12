@@ -1,0 +1,12 @@
+[
+  {
+    "file": "targeted-actions.json",
+    "workflowDigest": "e45794c124f70f4b5b593c20e63ec66f2496a8ebbe42767d0eaf5353cfae9237",
+    "runnerDigest": "c75f75dc61f11ffca84f714d6e72cebce66238716b95c49cc1e08cdaceaccb4c"
+  },
+  {
+    "file": "mass-heal.json",
+    "workflowDigest": "e9f3734e7d74c7a621b4d59b9d2c029cb640a89abb8535e9f10bc320bcefa059",
+    "runnerDigest": "c75f75dc61f11ffca84f714d6e72cebce66238716b95c49cc1e08cdaceaccb4c"
+  }
+]

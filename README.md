@@ -3,7 +3,7 @@
 A deterministic, versioned D&D SRD 5.2.1 rules engine and character manager. The repository
 currently provides strict schemas, reproducible source extraction, a validated content package,
 reviewable authoring IR, a traced declarative rules evaluator with atomic state-transition
-proposals, and a local-first web character sheet.
+proposals, and a web character sheet with browser and server storage.
 
 New developers: read the [handoff guide](docs/developer-handoff.md),
 [updated implementation plan](dnd_srd_character_manager_implementation_plan.md#0-current-execution-plan-and-handoff)
@@ -11,7 +11,11 @@ and [remaining milestone gates](docs/implementation-status.md) before choosing w
 
 ## Campaign play
 
-Run the optional campaign server to sign in, invite other players, and share character copies. See the [setup instructions and multiplayer roadmap](docs/multiplayer-plan.md).
+Sign in on the campaign server to keep your characters in your account. Use **Switch character**,
+**New character**, **Rename character**, and **Delete character** at the top of the sheet. Changes
+save automatically and pending browser edits sync after reconnecting. The server also supports
+campaign invitations, shared sheets and rolls, and GM initiative and round tracking with optional
+timed-status expiry. See the [setup instructions and multiplayer roadmap](docs/multiplayer-plan.md).
 
 ## Use it now
 
@@ -34,9 +38,9 @@ Spells expose structured attack, damage, and saving-throw details, while cast co
 the slot or free casting spent, remaining slots, and Concentration changes. The Combat view’s
 Equipment panel edits coin denominations, adds loot, purchases source-priced gear, adjusts stack
 quantities, and equips or removes inventory instances. Every saved character change advances the
-document revision, persists locally, and can be undone once. Imported characters stay in the
-browser's local storage; the app has no account, server, or database dependency. A production build
-is emitted as a static site in `apps/web/out` by `corepack pnpm build`.
+document revision, persists locally, and can be undone once. The standalone web app stores
+created and imported characters in the browser. A production build is emitted as a static site
+in `apps/web/out` by `corepack pnpm build`.
 
 Choose **New character** to open the guided Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin,
 Ranger, Rogue, Sorcerer, Warlock, and Wizard builder. It

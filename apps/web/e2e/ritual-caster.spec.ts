@@ -8,6 +8,7 @@ const variant2024 = "Ritual Caster (2024 PHB variant)";
 async function startWizardBuilder(page: Page): Promise<Locator> {
   await openApp(page);
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await expect(builder).toBeVisible();
   await builder.getByLabel("Character name").fill(CHARACTER_NAME);
@@ -99,8 +100,12 @@ async function expectGrantedSpell(
     .filter({ hasText: spellName })
     .filter({ hasText: variantName });
   await expect(entry.first()).toBeVisible();
-  await expect(entry.first().getByText(variantName, { exact: true })).toBeVisible();
-  await expect(entry.first().getByText(badge, { exact: true })).toBeVisible();
+  await expect(
+    entry.first().getByText(variantName, { exact: true }).and(page.locator("p")),
+  ).toBeVisible();
+  await expect(
+    entry.first().getByText(badge, { exact: true }).and(page.locator(".sheet-record-tag")),
+  ).toBeVisible();
 }
 
 test("the 2024 PHB variant fills the book at the Proficiency Bonus and grows only when it rises", async ({

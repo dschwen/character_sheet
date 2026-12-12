@@ -1,0 +1,24 @@
+[
+  {
+    "entity": "srd521.spell.bless",
+    "action": "cast-bless",
+    "placement": "entity",
+    "title": "Cast Bless",
+    "submit": "Cast Bless on targets",
+    "retry": "Retry casting",
+    "close": "Close spell dialog",
+    "resource": {
+      "input": "slotLevel",
+      "label": "Spell slot",
+      "option": "Level {value}"
+    },
+    "confirmation": {
+      "input": "rangeConfirmed",
+      "label": "Targets are within 30 feet and the caster has a Holy Symbol worth 5+ GP"
+    },
+    "info": "This cast replaces the caster’s current concentration.",
+    "unavailable": "{actor} cannot cast Bless with an available spell slot.",
+    "waitForSync": "Wait for the sheet to sync before casting Bless.",
+    "success": "{actor} cast Bless on {targets} using a level {value} slot."
+  }
+]

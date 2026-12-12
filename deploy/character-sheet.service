@@ -1,0 +1,21 @@
+[Unit]
+Description=Character Sheet campaign server
+After=network.target
+
+[Service]
+Type=simple
+User=character-sheet
+Group=character-sheet
+WorkingDirectory=/opt/character_sheet
+Environment=CAMPAIGN_DATA_DIR=/var/lib/character-sheet
+EnvironmentFile=-/etc/character-sheet/campaign.env
+ExecStart=/usr/bin/env node apps/web/scripts/campaign-cli.mjs
+Restart=on-failure
+RestartSec=3
+StateDirectory=character-sheet
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -21,6 +21,7 @@ test("the sheet and the builder report no critical or serious axe violations", a
   expect(await blockingViolations(page)).toEqual([]);
 
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await expect(builder).toBeVisible();
   expect(await blockingViolations(page)).toEqual([]);

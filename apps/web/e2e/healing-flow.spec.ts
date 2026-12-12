@@ -109,7 +109,6 @@ test("Cure Wounds confirms the slot cost and rolls healing without automatically
   const spell = page
     .locator(".play-spell-list > div")
     .filter({ has: page.getByText("Cure Wounds", { exact: true }) });
-  await spell.getByRole("combobox", { name: "Slot level for Cure Wounds" }).selectOption("1");
   await spell.getByRole("button", { name: "Cast", exact: true }).click();
   const confirmation = page.locator(".cast-feedback");
   await expect(confirmation).toContainText("Cure Wounds");
@@ -139,4 +138,75 @@ test("Cure Wounds confirms the slot cost and rolls healing without automatically
   await page.reload();
   expect(await savedCharacter(page)).toEqual(cast);
   await expect(confirmation).toHaveCount(0);
+});
+
+test("spell rows align their casts and let players explicitly spend a higher slot", async ({
+  page,
+}) => {
+  await openApp(page);
+  await selectFixture(page, "Cleric 5");
+  const before = await savedCharacter(page);
+  await openSection(page, "Spells");
+
+  const list = page.getByRole("region", { name: "Spell list", exact: true });
+  const guidance = list.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Guidance", exact: true }),
+  });
+  const cure = list.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Cure Wounds", exact: true }),
+  });
+  const cast = cure.getByRole("button", { name: "Cast", exact: true });
+  const cantrip = guidance.getByRole("button", { name: "Cast", exact: true });
+  const trigger = cure.getByRole("button", { name: "Upcast Cure Wounds" });
+  await expect(guidance.getByRole("button", { name: /Upcast/ })).toHaveCount(0);
+  await expect(cast).toHaveAccessibleDescription("Level 1 · 2 left");
+  expect((await cast.boundingBox())?.x).toBe((await cantrip.boundingBox())?.x);
+
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Upcast Cure Wounds" });
+  const upcast = menu.getByRole("menuitem", { name: "Cast +1 level", exact: true });
+  const highest = menu.getByRole("menuitem", { name: "Cast +2 levels", exact: true });
+  await expect(upcast).toBeFocused();
+  const menuBounds = await menu.boundingBox();
+  const triggerBounds = await trigger.boundingBox();
+  expect(menuBounds).not.toBeNull();
+  expect(triggerBounds).not.toBeNull();
+  if (menuBounds && triggerBounds) {
+    expect(menuBounds.x + menuBounds.width).toBeCloseTo(triggerBounds.x + triggerBounds.width, 0);
+    const distance = Math.min(
+      Math.abs(menuBounds.y - (triggerBounds.y + triggerBounds.height)),
+      Math.abs(triggerBounds.y - (menuBounds.y + menuBounds.height)),
+    );
+    expect(distance).toBeLessThan(8);
+  }
+  await upcast.press("ArrowDown");
+  await expect(highest).toBeFocused();
+  await highest.press("Enter");
+  await expect(page.locator(".notice")).toContainText("Cure Wounds was cast with a level 3 slot");
+  const afterHigherCast = await savedCharacter(page);
+  await trigger.press("ArrowUp");
+  await expect(highest).toBeFocused();
+  await expect(highest).toBeDisabled();
+  await highest.press("Enter");
+  expect(await savedCharacter(page)).toEqual(afterHigherCast);
+  await highest.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await cast.click();
+  await expect(cast).toHaveAccessibleDescription("Level 1 · 1 left");
+  await cast.click();
+  await expect(cast).toBeDisabled();
+  await expect(cast).toHaveAccessibleDescription("Level 1 · 0 left");
+  await trigger.click();
+  await expect(upcast).toHaveAccessibleDescription("Level 2 · 2 left");
+  await upcast.click();
+  await expect(menu).toBeHidden();
+  expect((await savedCharacter(page)).state.expendedSpellSlots).toEqual({
+    ...before.state.expendedSpellSlots,
+    "1": (before.state.expendedSpellSlots["1"] ?? 0) + 2,
+    "2": (before.state.expendedSpellSlots["2"] ?? 0) + 1,
+    "3": (before.state.expendedSpellSlots["3"] ?? 0) + 1,
+  });
 });

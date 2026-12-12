@@ -13,17 +13,19 @@ test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable an
     .getByRole("button", { name: "Cast", exact: true });
   await expect(lightningCast).toBeDisabled();
   await openSection(page, "Spells");
-  const control = page.locator(".preparation-control");
+  const control = page.getByRole("region", { name: "Spell preparation" });
   await expect(control).toContainText("9 / 9 chosen");
   await expect(control).toContainText("Selected from this character’s spellbook");
   const change = control.getByRole("button", { name: "Change preparation", exact: true });
-  const editor = control.locator(".preparation-editor");
+  const editor = page.getByRole("dialog", { name: "Change preparation" });
   const lightning = editor.getByRole("button", { name: /Lightning Bolt/ });
   const detect = editor.getByRole("button", { name: /Detect Magic/ });
   const save = editor.getByRole("button", { name: "Save preparation", exact: true });
   async function replaceSpell() {
     await change.click();
-    await expect(editor.locator(".preparation-options button")).toHaveCount(17);
+    await expect(
+      editor.getByRole("group", { name: "Prepared spells", exact: true }).getByRole("button"),
+    ).toHaveCount(17);
     await expect(editor.getByRole("button", { name: /Wish|Healing Word|Fire Bolt/ })).toHaveCount(
       0,
     );
@@ -31,7 +33,7 @@ test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable an
     await expect(detect).toHaveAttribute("aria-pressed", "true");
     await detect.click();
     await expect(save).toBeDisabled();
-    await expect(control).toContainText("8 / 9 chosen");
+    await expect(editor).toContainText("8 / 9 chosen");
     await expect(lightning).toBeEnabled();
     await lightning.click();
     await expect(save).toBeEnabled();
@@ -79,12 +81,14 @@ test("Cleric preparation offers the full legal list and keeps always-prepared sp
   await selectFixture(page, "Cleric 5");
   await openSection(page, "Spells");
   const before = await savedCharacter(page);
-  const control = page.locator(".preparation-control");
+  const control = page.getByRole("region", { name: "Spell preparation" });
   await expect(control).toContainText("9 / 9 chosen");
   await expect(control).toContainText("6 additional always prepared");
   await control.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const editor = control.locator(".preparation-editor");
-  await expect(editor.locator("button.always-prepared")).toHaveCount(6);
+  const editor = page.getByRole("dialog", { name: "Change preparation" });
+  await expect(
+    editor.getByRole("group", { name: "Always prepared", exact: true }).getByRole("button"),
+  ).toHaveCount(6);
   const bless = editor.getByRole("button", { name: /Bless/ });
   await expect(bless).toBeDisabled();
   await expect(bless).toHaveAttribute("aria-pressed", "true");
@@ -120,10 +124,10 @@ for (const className of ["Bard", "Sorcerer"]) {
     await selectFixture(page, `${className} 5`);
     await openSection(page, "Spells");
     const before = await savedCharacter(page);
-    const control = page.locator(".preparation-control");
+    const control = page.getByRole("region", { name: "Spell preparation" });
     await expect(control).toContainText("when gaining");
     await expect(control.getByRole("button", { name: "Change preparation" })).toHaveCount(0);
-    await expect(page.locator(".preparation-editor")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Change preparation" })).toHaveCount(0);
     expect(await savedCharacter(page)).toEqual(before);
   });
 }

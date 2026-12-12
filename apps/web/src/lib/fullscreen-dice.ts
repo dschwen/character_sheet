@@ -13,6 +13,10 @@ import {
 export type PhysicalDiceThrow = (diceSize: number, diceCount: number) => Promise<readonly number[]>;
 
 const supportedDiceSizes = new Set([4, 6, 8, 10, 12, 20]);
+const percentileTens = Array.from({ length: 10 }, (_, digit) =>
+  String(digit * 10).padStart(2, "0"),
+);
+const percentileOnes = Array.from({ length: 10 }, (_, digit) => String(digit));
 const origins = ["bottom-left", "bottom-right", "left", "right"] as const;
 let rollerPromise: Promise<DiceRoller> | undefined;
 let rollQueue: Promise<void> = Promise.resolve();
@@ -43,29 +47,51 @@ async function fullscreenRoller(): Promise<DiceRoller> {
   return rollerPromise;
 }
 
-function dieSpecs(diceSize: number, diceCount: number): DieSpec[] {
+export const defaultDiceColor = "#214f42";
+
+export function diceLabelColor(color: string): string {
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const luminance = [16, 8, 0].reduce((sum, shift, index) => {
+    const srgb = ((rgb >> shift) & 255) / 255;
+    const linear = srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    return sum + linear * ([0.2126, 0.7152, 0.0722][index] ?? 0);
+  }, 0);
+  return luminance > 0.179 ? "#111" : "#fffefa";
+}
+
+function dieSpecs(diceSize: number, diceCount: number, color: string): DieSpec[] {
   if (!Number.isInteger(diceCount) || diceCount < 1) {
     throw new RangeError("A physical roll requires at least one die.");
   }
-  const type = dieType(diceSize);
-  const radius = diceCount > 6 ? 0.55 : diceCount > 3 ? 0.68 : type === "d20" ? 0.82 : 0.88;
-  return Array.from({ length: diceCount }, () => ({
+  const percentile = diceSize === 100;
+  const type = dieType(percentile ? 10 : diceSize);
+  const physicalCount = percentile ? diceCount * 2 : diceCount;
+  const radius = physicalCount > 6 ? 0.55 : physicalCount > 3 ? 0.68 : type === "d20" ? 0.82 : 0.88;
+  const spec: DieSpec = {
     type,
     radius,
-    color: 0x214f42,
-    labelColor: "#fffefa",
+    color: Number.parseInt(color.slice(1), 16),
+    labelColor: diceLabelColor(color),
     emboss: "recessed",
     embossStrength: 0.22,
-  }));
+  };
+  return Array.from({ length: physicalCount }, (_, index) =>
+    percentile ? { ...spec, labels: index % 2 === 0 ? percentileTens : percentileOnes } : spec,
+  );
 }
 
-async function throwPhysicalDice(diceSize: number, diceCount: number): Promise<readonly number[]> {
-  const results = await throwPhysicalDiceGroups([{ diceSize, diceCount }]);
+async function throwPhysicalDice(
+  diceSize: number,
+  diceCount: number,
+  color: string,
+): Promise<readonly number[]> {
+  const results = await throwPhysicalDiceGroups([{ diceSize, diceCount }], color);
   return results[0] ?? [];
 }
 
 async function throwPhysicalDiceGroups(
   groups: readonly { diceSize: number; diceCount: number }[],
+  color: string,
 ): Promise<readonly (readonly number[])[]> {
   const roller = await fullscreenRoller();
   if (clearTimer !== undefined) clearTimeout(clearTimer);
@@ -73,8 +99,12 @@ async function throwPhysicalDiceGroups(
   const from = origins[throwIndex % origins.length] ?? "bottom-left";
   throwIndex += 1;
   const toward: ThrowOptions["toward"] = from.includes("left") ? "top-right" : "top-left";
-  const groupSpecs = groups.map(({ diceSize, diceCount }) => dieSpecs(diceSize, diceCount));
-  const labels = await roller.throwAndWait(groupSpecs.flat(), {
+  const groupSpecs = groups.map(({ diceSize, diceCount }) => ({
+    diceSize,
+    specs: dieSpecs(diceSize, diceCount, color),
+  }));
+  const specs = groupSpecs.flatMap((group) => group.specs);
+  const labels = await roller.throwAndWait(specs, {
     from,
     toward,
     velocity: 10,
@@ -83,16 +113,36 @@ async function throwPhysicalDiceGroups(
     spread: 0.75,
     timeout: 7000,
   });
+  if (labels.length !== specs.length)
+    throw new Error("The physical roll returned incomplete dice.");
   const values = labels.map((label) => {
     const value = Number(label);
     if (!Number.isInteger(value)) throw new Error(`The physical die returned ${label}.`);
     return value;
   });
   let offset = 0;
-  return groupSpecs.map((specs) => {
+  return groupSpecs.map(({ diceSize, specs }) => {
     const result = values.slice(offset, offset + specs.length);
     offset += specs.length;
-    return result;
+    if (diceSize !== 100) return result;
+    const percentiles: number[] = [];
+    for (let index = 0; index < result.length; index += 2) {
+      const tens = result[index];
+      const ones = result[index + 1];
+      if (
+        tens === undefined ||
+        tens < 0 ||
+        tens > 90 ||
+        tens % 10 !== 0 ||
+        ones === undefined ||
+        ones < 0 ||
+        ones > 9
+      ) {
+        throw new Error("The physical roll returned an invalid percentile pair.");
+      }
+      percentiles.push(tens + ones || 100);
+    }
+    return percentiles;
   });
 }
 
@@ -134,24 +184,29 @@ async function resolvePhysicalD20(
   return resolveD20Roll(request, initialDice, replacements, bonusDiceResults);
 }
 
-async function resolveFullscreenD20(request: D20RollRequest): Promise<D20RollResult> {
+async function resolveFullscreenD20(
+  request: D20RollRequest,
+  color: string,
+): Promise<D20RollResult> {
   const groups = [
     { diceSize: 20, diceCount: request.mode === "normal" ? 1 : 2 },
     ...(request.bonusDice ?? []).map(({ diceSize, diceCount }) => ({ diceSize, diceCount })),
   ];
-  const [initialDice = [], ...bonusDiceResults] = await throwPhysicalDiceGroups(groups);
+  const [initialDice = [], ...bonusDiceResults] = await throwPhysicalDiceGroups(groups, color);
   const rerollValues = new Set(request.rerollValues ?? []);
   const replacementCount = initialDice.filter((value) => rerollValues.has(value)).length;
-  const replacements = replacementCount === 0 ? [] : await throwPhysicalDice(20, replacementCount);
+  const replacements =
+    replacementCount === 0 ? [] : await throwPhysicalDice(20, replacementCount, color);
   return resolveD20Roll(request, initialDice, replacements, bonusDiceResults);
 }
 
 export function rollD20Fullscreen(
   request: D20RollRequest,
   throwDice?: PhysicalDiceThrow,
+  color = defaultDiceColor,
 ): Promise<D20RollResult> {
   return throwDice === undefined
-    ? enqueueRoll(() => resolveFullscreenD20(request))
+    ? enqueueRoll(() => resolveFullscreenD20(request, color))
     : resolvePhysicalD20(request, throwDice);
 }
 
@@ -165,23 +220,36 @@ async function resolvePhysicalDicePool(
 export function rollDiceFullscreen(
   request: DicePoolRollRequest,
   throwDice?: PhysicalDiceThrow,
+  color = defaultDiceColor,
 ): Promise<DicePoolRollResult> {
   return throwDice === undefined
-    ? enqueueRoll(() => resolvePhysicalDicePool(request, throwPhysicalDice))
+    ? enqueueRoll(() =>
+        resolvePhysicalDicePool(request, (size, count) => throwPhysicalDice(size, count, color)),
+      )
     : resolvePhysicalDicePool(request, throwDice);
+}
+
+export function rollDiceGroupsFullscreen(
+  groups: readonly Pick<DicePoolRollRequest, "diceSize" | "diceCount">[],
+  color = defaultDiceColor,
+) {
+  return enqueueRoll(() => throwPhysicalDiceGroups(groups, color));
 }
 
 export function rollDiceChoicesFullscreen(
   request: DicePoolRollRequest,
   count: number,
   throwDice?: PhysicalDiceThrow,
+  color = defaultDiceColor,
 ): Promise<DicePoolRollResult[]> {
   validatePoolChoiceCount(count);
   const roll = async () =>
     resolveDicePoolChoices(
       request,
       count,
-      await (throwDice ?? throwPhysicalDice)(request.diceSize, request.diceCount * count),
+      await (throwDice
+        ? throwDice(request.diceSize, request.diceCount * count)
+        : throwPhysicalDice(request.diceSize, request.diceCount * count, color)),
     );
   return throwDice === undefined ? enqueueRoll(roll) : roll();
 }

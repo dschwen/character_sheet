@@ -4,6 +4,7 @@ export interface DieSpec {
   type: DieType;
   radius?: number;
   color?: number;
+  labels?: readonly string[];
   labelColor?: string;
   emboss?: "recessed" | "raised" | false;
   embossStrength?: number;

@@ -1,83 +1,122 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
+import type { LoadedRulesPackage } from "@dnd/rules-api";
+import { CharacterLibrary, type OpenSheetActions } from "./character-library";
+import { ApiError, campaignRequest as request } from "../lib/campaign-api";
+import { characterLibraryChanged } from "../lib/character-library";
+import { ActionIcon } from "./action-icon";
+import { CampaignDicePanel } from "./campaign-dice-panel";
+import { LiveCampaignEncounter } from "./campaign-encounter";
+import { LiveTeamEncounter } from "./team-encounter";
+import {
+  characterRules,
+  gameSystemSchema,
+  storedCharacterSchema,
+  type StoredCharacter,
+} from "../lib/stored-character";
 
-const membership = z.object({ id: z.string(), name: z.string(), role: z.enum(["gm", "player"]) });
+const membership = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: z.enum(["gm", "player"]),
+  systemId: gameSystemSchema,
+  edition: z.string(),
+  rulesAvailable: z.boolean(),
+});
 const homeSchema = z.object({
-  user: z.object({ name: z.string() }),
+  user: z.object({ id: z.string(), name: z.string(), admin: z.number() }),
   campaigns: z.array(membership),
+  systems: z.array(
+    z.object({ systemId: gameSystemSchema, edition: z.string(), label: z.string() }),
+  ),
 });
 const rosterSchema = z.object({
-  members: z.array(z.object({ name: z.string(), role: z.string() })),
-  characters: z.array(z.object({ id: z.string(), name: z.string(), owner: z.string() })),
+  viewerRole: z.enum(["gm", "player"]),
+  rules: z.object({
+    available: z.boolean(),
+    packageVersion: z.string().nullable(),
+    automatedCombat: z.boolean(),
+    teamEncounter: z.boolean(),
+  }),
+  members: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() })),
+  characters: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      ownerId: z.string(),
+      owner: z.string(),
+      revision: z.number().int().positive(),
+    }),
+  ),
 });
 
-class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-async function request(path: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(
-    path,
-    body === undefined
-      ? { cache: "no-store" }
-      : {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-  );
-  if (!response.headers.get("content-type")?.includes("application/json"))
-    throw new Error("Campaigns require the campaign server. Open the address provided by your GM.");
-  const data: unknown = await response.json();
-  if (!response.ok)
-    throw new ApiError(response.status, z.object({ error: z.string() }).parse(data).error);
-  return data;
-}
-
-export function CampaignPanel({ character }: { character: CharacterDocument }) {
+export function CampaignPanel({
+  character,
+  rulesPackage,
+  openSheet,
+}: {
+  character: StoredCharacter;
+  rulesPackage: LoadedRulesPackage;
+  openSheet: OpenSheetActions | undefined;
+}) {
   const [home, setHome] = useState<z.infer<typeof homeSchema>>();
   const [campaign, setCampaign] = useState<z.infer<typeof membership>>();
   const [roster, setRoster] = useState<z.infer<typeof rosterSchema>>();
-  const [key, setKey] = useState("");
+  const [libraryVersion, refreshLibrary] = useState(0);
   const [name, setName] = useState("");
+  const [systemId, setSystemId] = useState("");
   const [code, setCode] = useState("");
   const [invite, setInvite] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(true);
-  const [available, setAvailable] = useState(true);
+  const openCampaignId = openSheet?.campaignId;
+  const currentRules = characterRules(character);
+
+  const selectCampaign = useCallback(
+    async (selected: z.infer<typeof membership>, signal?: AbortSignal) => {
+      const data = rosterSchema.parse(
+        await request("/api/campaigns/" + selected.id, undefined, signal),
+      );
+      if (signal?.aborted) return;
+      setCampaign({ ...selected, role: data.viewerRole, rulesAvailable: data.rules.available });
+      setRoster(data);
+      setInvite("");
+    },
+    [],
+  );
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     async function initialize() {
       try {
-        const { signedIn } = z
-          .object({ signedIn: z.boolean() })
-          .parse(await request("/api/session"));
-        if (!signedIn) return;
-        const data = homeSchema.parse(await request("/api/campaigns"));
-        if (active) setHome(data);
+        const data = homeSchema.parse(await request("/api/campaigns", undefined, signal));
+        if (signal.aborted) return;
+        setHome(data);
+        const selected = data.campaigns.find((entry) => entry.id === openCampaignId);
+        if (selected) {
+          await selectCampaign(selected, signal).catch((error: unknown) => {
+            if (!signal.aborted)
+              setMessage(
+                error instanceof Error ? error.message : "Could not load the campaign roster.",
+              );
+          });
+        }
       } catch (error) {
-        if (active && !(error instanceof ApiError && error.status === 401)) {
-          setAvailable(false);
+        if (!signal.aborted) {
           setMessage(error instanceof Error ? error.message : "Campaign server unavailable.");
         }
       } finally {
-        if (active) setBusy(false);
+        if (!signal.aborted) setBusy(false);
       }
     }
     void initialize();
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, []);
+  }, [openCampaignId, selectCampaign]);
 
   async function run(operation: () => Promise<void>) {
     setBusy(true);
@@ -97,11 +136,9 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
     }
   }
 
-  async function selectCampaign(selected: z.infer<typeof membership>) {
-    const data = rosterSchema.parse(await request("/api/campaigns/" + selected.id));
-    setCampaign(selected);
-    setRoster(data);
-    setInvite("");
+  function refreshCharacters() {
+    refreshLibrary((version) => version + 1);
+    characterLibraryChanged();
   }
 
   async function enterCampaign(path: string, body: object) {
@@ -110,6 +147,7 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
     setHome(data);
     setCode("");
     setName("");
+    setSystemId("");
     const selected = data.campaigns.find((entry) => entry.id === id);
     if (selected) await selectCampaign(selected);
   }
@@ -119,59 +157,13 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
       <div className="panel-heading">
         <h2>Campaigns</h2>
       </div>
-      <fieldset disabled={busy || !available}>
-        {home === undefined ? (
-          available && (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run(async () => {
-                  await request("/api/login", { key: key.trim() });
-                  setKey("");
-                  setHome(homeSchema.parse(await request("/api/campaigns")));
-                });
-              }}
-            >
-              <label>
-                Account access key
-                <input
-                  type="password"
-                  value={key}
-                  required
-                  onChange={(event) => {
-                    setKey(event.target.value);
-                  }}
-                />
-              </label>
-              <button className="button primary">Sign in</button>
-            </form>
-          )
-        ) : (
+      <fieldset disabled={busy}>
+        {home && (
           <>
-            <div>
-              <span>Signed in as {home.user.name}</span>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => {
-                  void run(async () => {
-                    await request("/api/logout", {});
-                    setHome(undefined);
-                    setCampaign(undefined);
-                    setRoster(undefined);
-                    setInvite("");
-                    setCode("");
-                    setName("");
-                  });
-                }}
-              >
-                Sign out
-              </button>
-            </div>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                void run(() => enterCampaign("/api/campaigns", { name }));
+                void run(() => enterCampaign("/api/campaigns", { name, systemId }));
               }}
             >
               <label>
@@ -184,6 +176,25 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
                     setName(event.target.value);
                   }}
                 />
+              </label>
+              <label>
+                Game system
+                <select
+                  required
+                  value={systemId}
+                  onChange={(event) => {
+                    setSystemId(event.target.value);
+                  }}
+                >
+                  <option value="" disabled>
+                    Choose a game system
+                  </option>
+                  {home.systems.map((entry) => (
+                    <option key={entry.systemId} value={entry.systemId}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               <button className="button primary">Create campaign</button>
             </form>
@@ -222,12 +233,121 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
             </div>
             {campaign && roster && (
               <>
-                <h3>{campaign.name}</h3>
+                <div className="campaign-roster-heading">
+                  <h3>{campaign.name}</h3>
+                  {campaign.role === "gm" && (
+                    <button
+                      className="button danger icon-button"
+                      type="button"
+                      aria-label="Delete campaign"
+                      title={`Delete ${campaign.name}`}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            `Delete ${campaign.name}? Its characters return to their owners. Campaign history will be deleted.`,
+                          )
+                        )
+                          return;
+                        void run(async () => {
+                          await request(`/api/campaigns/${campaign.id}/delete`, {
+                            confirm: campaign.name,
+                          });
+                          setHome(homeSchema.parse(await request("/api/campaigns")));
+                          setCampaign(undefined);
+                          setRoster(undefined);
+                          setInvite("");
+                          refreshCharacters();
+                          setMessage(`Deleted campaign ${campaign.name}.`);
+                        });
+                      }}
+                    >
+                      <ActionIcon name="delete" />
+                    </button>
+                  )}
+                </div>
+
                 <p>
                   {roster.members
                     .map((member) => member.name + " (" + member.role + ")")
                     .join(", ")}
                 </p>
+                <p>
+                  {home.systems.find(
+                    (entry) =>
+                      entry.systemId === campaign.systemId && entry.edition === campaign.edition,
+                  )?.label ?? `${campaign.systemId} ${campaign.edition}`}
+                  {roster.rules.packageVersion && ` · Rules package ${roster.rules.packageVersion}`}
+                </p>
+                {campaign.role === "gm" &&
+                  roster.members.some((member) => member.id !== home.user.id) && (
+                    <details>
+                      <summary>Manage campaign members</summary>
+                      <ul className="campaign-members">
+                        {roster.members
+                          .filter((member) => member.id !== home.user.id)
+                          .map((member) => (
+                            <li key={member.id}>
+                              {member.name}
+                              <button
+                                type="button"
+                                className="button secondary compact"
+                                onClick={() => {
+                                  if (
+                                    !window.confirm(
+                                      `Remove ${member.name} from this campaign? Their characters and rolls stay in the campaign.`,
+                                    )
+                                  )
+                                    return;
+                                  void run(async () => {
+                                    await request(
+                                      `/api/campaigns/${campaign.id}/members/${member.id}`,
+                                      { action: "remove" },
+                                    );
+                                    await selectCampaign(campaign);
+                                    setMessage(`${member.name} was removed.`);
+                                  });
+                                }}
+                              >
+                                Remove {member.name}
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary compact"
+                                onClick={() => {
+                                  if (
+                                    !window.confirm(
+                                      `Make ${member.name} the GM? You will become a player.`,
+                                    )
+                                  )
+                                    return;
+                                  void run(async () => {
+                                    await request(
+                                      `/api/campaigns/${campaign.id}/members/${member.id}`,
+                                      { action: "transfer-gm" },
+                                    );
+                                    setHome(
+                                      (current) =>
+                                        current && {
+                                          ...current,
+                                          campaigns: current.campaigns.map((entry) =>
+                                            entry.id === campaign.id
+                                              ? { ...entry, role: "player" }
+                                              : entry,
+                                          ),
+                                        },
+                                    );
+                                    await selectCampaign(campaign);
+                                    setMessage(`${member.name} is now the GM.`);
+                                  });
+                                }}
+                              >
+                                Make {member.name} GM
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    </details>
+                  )}
                 <div>
                   {campaign.role === "gm" && (
                     <button
@@ -268,60 +388,147 @@ export function CampaignPanel({ character }: { character: CharacterDocument }) {
                   </label>
                 )}
                 <h4>Characters</h4>
+                {!roster.rules.available && (
+                  <p role="status">
+                    The pinned rules build is unavailable. You can still download the saved sheets.
+                  </p>
+                )}
                 {roster.characters.length === 0 ? (
                   <p>No characters in this campaign yet.</p>
                 ) : (
-                  <ul>
+                  <ul className="campaign-character-list">
                     {roster.characters.map((entry) => (
                       <li key={entry.id}>
-                        {entry.name} · {entry.owner}{" "}
-                        <button
-                          type="button"
-                          className="button secondary compact"
-                          onClick={() => {
-                            void run(async () => {
-                              const copy = characterDocumentSchema.parse(
-                                await request(
-                                  "/api/campaigns/" + campaign.id + "/characters/" + entry.id,
-                                ),
-                              );
-                              const url = URL.createObjectURL(
-                                new Blob([JSON.stringify(copy, null, 2)], {
-                                  type: "application/json",
-                                }),
-                              );
-                              const link = document.createElement("a");
-                              link.href = url;
-                              link.download = entry.name + ".json";
-                              link.click();
-                              URL.revokeObjectURL(url);
-                            });
-                          }}
-                        >
-                          Download sheet
-                        </button>
+                        <span className="character-row-name">
+                          <strong>{entry.name}</strong>
+                          <small>{entry.owner}</small>
+                        </span>
+                        <div className="character-row-actions">
+                          {roster.rules.available &&
+                            (campaign.role === "gm" || entry.ownerId === home.user.id) && (
+                              <a
+                                className="button secondary icon-button"
+                                href={`/campaign-sheet?campaign=${encodeURIComponent(campaign.id)}&character=${encodeURIComponent(entry.id)}`}
+                                target="_blank"
+                                rel="noopener"
+                                aria-label={`Edit campaign sheet for ${entry.name}`}
+                                title={`Edit campaign sheet for ${entry.name}`}
+                              >
+                                <ActionIcon name="edit" />
+                              </a>
+                            )}
+                          <button
+                            type="button"
+                            className="button secondary icon-button"
+                            aria-label={`Download sheet for ${entry.name}`}
+                            title={`Download sheet for ${entry.name}`}
+                            onClick={() => {
+                              void run(async () => {
+                                const copy = storedCharacterSchema.parse(
+                                  await request(
+                                    "/api/campaigns/" + campaign.id + "/characters/" + entry.id,
+                                  ),
+                                );
+                                const url = URL.createObjectURL(
+                                  new Blob([JSON.stringify(copy, null, 2)], {
+                                    type: "application/json",
+                                  }),
+                                );
+                                const link = document.createElement("a");
+                                link.href = url;
+                                link.download = entry.name + ".json";
+                                link.click();
+                                URL.revokeObjectURL(url);
+                              });
+                            }}
+                          >
+                            <ActionIcon name="download" />
+                          </button>
+                          {(campaign.role === "gm" || entry.ownerId === home.user.id) && (
+                            <button
+                              className="button danger icon-button"
+                              type="button"
+                              aria-label={`Delete campaign character ${entry.name}`}
+                              title={`Delete ${entry.name} from this campaign`}
+                              onClick={() => {
+                                if (!window.confirm(`Delete ${entry.name} from this campaign?`))
+                                  return;
+                                void run(async () => {
+                                  await request(
+                                    `/api/campaigns/${campaign.id}/characters/${entry.id}/delete`,
+                                    { confirm: entry.name, expectedRevision: entry.revision },
+                                  );
+                                  await selectCampaign(campaign);
+                                  refreshCharacters();
+                                  setMessage(`Deleted ${entry.name}.`);
+                                });
+                              }}
+                            >
+                              <ActionIcon name="delete" />
+                            </button>
+                          )}
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
-                <button
-                  type="button"
-                  className="button primary"
-                  onClick={() => {
-                    void run(async () => {
-                      await request("/api/campaigns/" + campaign.id + "/characters", { character });
-                      await selectCampaign(campaign);
-                      setMessage("Campaign copy saved. Members can download this sheet.");
-                    });
-                  }}
-                >
-                  Import a copy of {character.name}
-                </button>
+                {!openSheet &&
+                  currentRules.systemId === campaign.systemId &&
+                  currentRules.edition === campaign.edition && (
+                    <button
+                      type="button"
+                      className="button primary"
+                      disabled={!roster.rules.available}
+                      onClick={() => {
+                        void run(async () => {
+                          await request("/api/campaigns/" + campaign.id + "/characters", {
+                            character,
+                          });
+                          await selectCampaign(campaign);
+                          refreshCharacters();
+                          setMessage("Campaign copy saved. Members can download this sheet.");
+                        });
+                      }}
+                    >
+                      Import a copy of {character.name}
+                    </button>
+                  )}
               </>
             )}
           </>
         )}
       </fieldset>
+      {home && (
+        <CharacterLibrary
+          key={home.user.id + ":" + String(libraryVersion)}
+          character={character}
+          campaigns={home.campaigns}
+          rulesPackage={rulesPackage}
+          openSheet={openSheet}
+          onCampaignChanged={async (id) => {
+            if (campaign?.id === id) await run(() => selectCampaign(campaign));
+          }}
+        />
+      )}
+      {campaign && (
+        <>
+          {roster?.rules.automatedCombat && (
+            <LiveCampaignEncounter
+              key={campaign.id}
+              path={`/api/campaigns/${campaign.id}/encounter`}
+            />
+          )}
+          {roster?.rules.teamEncounter && campaign.id !== openCampaignId && (
+            <LiveTeamEncounter key={campaign.id} path={`/api/campaigns/${campaign.id}/encounter`} />
+          )}
+          {campaign.id !== openCampaignId && (
+            <CampaignDicePanel
+              key={campaign.id + "/rolls"}
+              path={`/api/campaigns/${campaign.id}/rolls`}
+            />
+          )}
+        </>
+      )}
       <p role="status">{busy ? "Loading campaign…" : message}</p>
     </section>
   );

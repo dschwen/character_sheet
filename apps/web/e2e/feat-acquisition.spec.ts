@@ -5,6 +5,7 @@ import { expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support"
 async function start(page: Page, level: number): Promise<Locator> {
   await openApp(page);
   await page.getByRole("button", { name: "New character" }).click();
+  await page.getByRole("button", { name: "D&D 5e (2024)", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Create a character" });
   await dialog.getByLabel("Character name").fill("Feat Acquisition");
   const fighter = dialog
@@ -99,6 +100,27 @@ test("repeatable Skilled saves separate skill choices and preserves them through
   const after = await saved(page);
   expect(after.build.levels.slice(0, 4)).toEqual(before.build.levels);
   expect(after.build.proficiencyChoices).toEqual(before.build.proficiencyChoices);
+});
+
+test("a background-granted Magic Initiate can be configured during creation", async ({ page }) => {
+  const builder = await start(page, 1);
+  await builder.getByRole("button", { name: /^Background Sage/ }).click();
+  const choices = builder.getByRole("group", { name: "Magic Initiate (Wizard) spell choices" });
+  await choices.getByLabel("Spellcasting ability").selectOption("wisdom");
+  await choices.getByLabel("Level 1 spell").selectOption("srd521.spell.magic-missile");
+  await walkBuilderSteps(builder);
+  expect((await saved(page)).build.choices).toEqual(
+    expect.arrayContaining([
+      {
+        choiceId: "srd521.feat.origin.magic-initiate.wizard.choice.spellcasting-ability",
+        optionIds: ["srd521.ability.wisdom"],
+      },
+      {
+        choiceId: "srd521.feat.origin.magic-initiate.wizard.choice.level-one-spell",
+        optionIds: ["srd521.spell.magic-missile"],
+      },
+    ]),
+  );
 });
 
 test("new Magic Initiate during level up exposes ability and spell choices", async ({ page }) => {
