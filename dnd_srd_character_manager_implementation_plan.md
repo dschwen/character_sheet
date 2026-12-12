@@ -4,11 +4,11 @@
 
 **Target ruleset:** System Reference Document 5.2.1 (2024/“5.5e” rules)
 
-**Plan version:** 0.2 — implementation handoff
+**Plan version:** 0.4 — character management, campaign play, and multiple systems
 
 **Prepared:** 2026-07-29
 
-**Updated:** 2026-11-21. Implementation baseline: `92e5acf`.
+**Updated:** 2026-12-12. Campaign foundation checkpoint: `eb1f991`. The November 21 rules-coverage baseline below refers to `92e5acf`.
 
 ## 0. Current execution plan and handoff
 
@@ -19,11 +19,16 @@ The numbered design sections below retain the full product scope; illustrative i
 directory layouts, original estimates and initial tickets are not descriptions of finished code.
 The checked-in schemas, ADRs and package scripts describe the current implementation.
 
+See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 coverage and the package-driven architecture for character creation, sheets and campaign play.
+
 ### 0.1 Delivered versus verified
 
-- The local-first Next.js web frontend already exists, including creation, same-class advancement,
+- The Next.js web frontend includes creation, same-class advancement,
   sheet inspection, inventory, spell preparation, fullscreen dice and reversible play-state changes.
-  It exports a static site; accounts, cloud persistence and multiclass creation are not implemented.
+  It exports a static site. An optional campaign host adds accounts, invitations, a shared roster,
+  a SQLite-backed character library and automatic revision-checked saving by the owner or GM.
+  Signed-in players can switch, create, rename and delete characters from the sheet header.
+  Browser drafts sync on reconnect. Multiclass creation is open.
 - Implemented creation/advancement caps: Bard 11; Barbarian and Fighter 10; the other nine classes 9.
   See the generated [coverage report](docs/coverage/README.md) for exact per-class limits.
   Level-20 content tables do not establish level-20 workflow or mechanic support.
@@ -37,7 +42,7 @@ The checked-in schemas, ADRs and package scripts describe the current implementa
   Local untracked review decisions exist; transfer them deliberately and inspect the live queue
   before reconciling them. Do not infer absence of human work from the generated snapshot.
 
-### 0.2 Active implementation order
+### 0.2 Character generator and SRD coverage work
 
 1. **F5a — ordinary class cantrip replacement on advancement:** emit the existing shared level-up
    policy for Cleric, Druid and Sorcerer; validate at most one replacement, including count-growth
@@ -57,6 +62,24 @@ The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteri
 dependencies and acceptance criteria. Deliver each slice through source generators, shared schemas
 and resolvers, metadata-driven UI, positive/negative tests, browser verification, documentation and
 a checkpoint commit. No new per-class React rule branches or invented legacy choices.
+
+### 0.3 Campaign implementation order
+
+The local sheet and the campaign editor share the character document, generator and rules engine.
+SQLite owns campaign membership, character ownership and revisions. This track can advance
+independently of class coverage. Automated campaign spells depend on executable rules for
+the particular spell and its targets.
+
+| Stage | Deliverable | Exit test |
+| --- | --- | --- |
+| 1. Accounts and rosters | Provision users, create a campaign, invite a player and import an independent character. Delivered in `eb1f991`. | Two users share a roster after restart. A third account cannot read it. |
+| 2. Shared editing | Owners and GMs edit through the sheet with expected revisions. Implemented. | A stale save preserves the newer sheet and leaves the other editor's draft available. |
+| 3. Reproducible rules | Pin each campaign to an engine version and executable bundle. Validate writes on the server and verify a SQLite backup restore. Implemented for the installed build. | Invalid characters and unavailable bundles cannot change stored documents. Restoring preserves pins and revisions. |
+| 4. Campaign casting | Bless uses retry-safe commands, validated participants, atomic resource spending and effect instances. Implemented. | One Bless casting spends one slot and benefits another player's eligible rolls. |
+| 5. Shared play and operations | Live sheets, shared rolls, GM initiative, optional timed-status expiry, key recovery and member administration are implemented. Add campaign event history, targeted Undo and broader spell coverage. | A disconnected player catches up without losing a draft. Combat turn order advances the optional effect clock. Undo preserves later changes and another caster's effects. |
+
+The [multiplayer implementation plan](docs/multiplayer-plan.md) assigns storage, API, engine and
+browser responsibilities and defines migration, conflict and release tests for each stage.
 
 ---
 
@@ -1258,7 +1281,7 @@ Commands return a proposed patch, validation messages, and a trace. Persist an a
 
 The [campaign multiplayer plan](docs/multiplayer-plan.md) sets the delivery order and acceptance criteria for authenticated rosters, server storage, and cross-character spell effects.
 
-Start with IndexedDB/local storage through a repository abstraction. Add cloud sync later without changing the engine.
+Standalone sheets persist in browser local storage. A campaign import creates a separately owned SQLite document with a fresh ID. Owners and GMs save against its last observed revision. Members can download the saved document even when its original rules bundle is unavailable.
 
 ```ts
 export interface CharacterRepository {
@@ -1275,7 +1298,7 @@ Use optimistic concurrency for cloud edits.
 
 ## 12. API design
 
-The web app can run most evaluation locally. Server APIs are for storage, sharing, migration, and rendering.
+The standalone sheet evaluates locally. The campaign API owns authenticated reads, validates character writes, and will execute cross-character commands against campaign rules. The endpoints below illustrate the broader product API. Current routes and the proposed command contract are in the [multiplayer plan](docs/multiplayer-plan.md).
 
 ```text
 POST /api/evaluate-character
