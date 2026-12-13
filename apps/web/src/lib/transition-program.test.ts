@@ -229,3 +229,96 @@ describe("resolutions", () => {
     expect(() => resolve("undocking", { ship }, request)).toThrow(/no resolution undocking/);
   });
 });
+
+describe("evaluation steps", () => {
+  const parts = [
+    {
+      definitions: { "double(value)": "=value * 2", hullNames: "=hulls.map(hull => hull.name)" },
+      steps: {
+        size: [
+          {
+            derive: "size",
+            result: "=double(ship.length)",
+            nodes: [{ id: "length", operation: "double", inputs: "=[ship.length, ship.gone]" }],
+            sources: ["design"],
+          },
+          { $each: "=ship.notes", $as: "note", facts: "={[note]: true}" },
+        ],
+        refit: [
+          {
+            $when: "=partial.facts.size > 5",
+            derive: "size",
+            extend: true,
+            result: "=partial.facts.size + 1",
+            nodes: [{ id: "refit", operation: "add", inputs: "=[partial.facts.size, 1]" }],
+            sources: ["yard"],
+            append: { hulls: "=hullNames" },
+            set: { title: "=`Size ${partial.facts.size}`" },
+          },
+          {
+            $when: "=partial.facts.size > 5",
+            issue: { code: "TOO_LARGE", message: "Too large.", paths: ["length"] },
+          },
+        ],
+        lost: [{ append: { gone: [1] } }],
+      },
+    },
+  ];
+  const start = (ship: object) => {
+    const sheet = {
+      facts: {} as Record<string, unknown>,
+      values: {},
+      traces: {} as Record<
+        string,
+        { id: string; result: unknown; nodes: unknown[]; sourceReferences: unknown[] }
+      >,
+      validations: [] as unknown[],
+      hulls: ["first"],
+    };
+    const { evaluation } = loadTransitions(
+      { parts },
+      { inputs: ["ship", "hulls"], lasting: ["hulls"], document: "ship", functions: {} },
+    );
+    return { sheet, evaluation, ...evaluation({ ship, hulls: [{ name: "oak" }] }, sheet) };
+  };
+
+  it("builds a sheet in which later steps see earlier results", () => {
+    const { sheet, run, read } = start({ length: 3, notes: ["fast"] });
+    run("size");
+    expect(sheet.facts).toEqual({ size: 6, fast: true });
+    run("refit");
+    expect(sheet).toMatchObject({
+      facts: { size: 7 },
+      values: { size: { value: 7, traceId: "size" } },
+      hulls: ["first", "oak"],
+      title: "Size 6",
+      validations: [
+        { id: "too_large-1", code: "TOO_LARGE", severity: "error", message: { en: "Too large." } },
+      ],
+    });
+    expect(sheet.traces.size).toEqual({
+      id: "size",
+      result: 7,
+      nodes: [
+        { id: "size.length", operation: "double", inputs: [3, null], output: 6 },
+        { id: "size.refit", operation: "add", inputs: [6, 1], output: 7 },
+      ],
+      sourceReferences: ["design", "yard"],
+    });
+    expect(read("double", [4])).toBe(8);
+  });
+
+  it("drops values kept from a lasting input when it changes", () => {
+    const { evaluation, sheet, read } = start({});
+    expect(read("hullNames")).toEqual(["oak"]);
+    expect(evaluation({ ship: {}, hulls: [{ name: "pine" }] }, sheet).read("hullNames")).toEqual([
+      "pine",
+    ]);
+  });
+
+  it("refuses to add to a list the sheet does not have", () => {
+    expect(() => {
+      start({}).run("lost");
+    }).toThrow("The sheet has no list gone.");
+  });
+});

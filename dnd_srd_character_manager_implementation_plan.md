@@ -106,7 +106,12 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Inventory, attunement and material components | Done |
 | Spell preparation and healing, attack options, reactions and grappling | Done |
 | Feature, Expertise and tool choices | Done |
-| Character evaluation, in several parts | Next |
+| Character evaluation 1: abilities, status effects, conditions, movement, auras and feature benefits | Done |
+| Character evaluation 2: origins and progression checks | Next |
+| Character evaluation 3: equipment, Armor Class, attacks and rule records | Open |
+| Character evaluation 4: D20 tests and Hit Points | Open |
+| Character evaluation 5: spellcasting | Open |
+| Character evaluation 6: species traits | Open |
 | Casting Bless in a campaign, and its timer | Open |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format

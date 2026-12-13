@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { applyEntry } from "./evaluation-steps.mjs";
 import { isRecord } from "./expression.mjs";
 import { sameValue } from "./formula.mjs";
 import { loadProgram } from "./program.mjs";
@@ -137,6 +138,9 @@ const resolutionSchema = z
  * A resolution answers a request without changing the document, such as how to roll a declared
  * attack. Its `checks` are templates `{message}`, or lists of them. The first one found refuses the
  * request.
+ *
+ * The `steps` build the sheet of a character from nothing. Each is a list of templates that add to
+ * the sheet, as `evaluation-steps.mjs` describes. Each template sees the sheet so far as `partial`.
  */
 const programSchema = z.object({
   parts: z
@@ -144,6 +148,7 @@ const programSchema = z.object({
       definitions: z.record(z.unknown()).default({}),
       transitions: z.record(name, transitionSchema).default({}),
       resolutions: z.record(name, resolutionSchema).default({}),
+      steps: z.record(name, z.unknown().array()).default({}),
     })
     .strict()
     .array(),
@@ -218,15 +223,16 @@ function replaceAt(source, [step, ...rest], value) {
 
 /**
  * @param {unknown} data
- * @param {{ inputs: readonly string[], document: string,
+ * @param {{ inputs: readonly string[], lasting?: readonly string[], document: string,
  *   functions?: import("./program.mjs").Functions }} host `document` names the input that a
  *   transition changes. Formulas also see the checked `request`.
  */
-export function loadTransitions(data, { inputs, document, functions = {} }) {
+export function loadTransitions(data, { inputs, lasting, document, functions = {} }) {
   const { parts } = programSchema.parse(data);
   const program = loadProgram({
     definitions: mergeNamed(parts.map(({ definitions }) => definitions)),
     inputs: [...inputs, "request"],
+    ...(lasting && { lasting }),
     functions,
   });
 
@@ -276,6 +282,35 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
       },
     ]),
   );
+
+  const steps = Object.fromEntries(
+    Object.entries(mergeNamed(parts.map((part) => part.steps))).map(([id, entries]) => [
+      id,
+      entries.map((entry, index) =>
+        program.template([entry], `${id} entry ${String(index + 1)}`, ["partial"]),
+      ),
+    ]),
+  );
+
+  /**
+   * Builds a sheet step by step. `run` adds a step to it, and `read` reads a definition.
+   * @param {Values} values @param {import("./evaluation-steps.mjs").Sheet} sheet
+   */
+  function evaluation(values, sheet) {
+    const scope = program.bind(values);
+    /** @param {string} id */
+    function run(id) {
+      const step = Object.hasOwn(steps, id) ? steps[id] : undefined;
+      if (!step) throw new Error(`The package has no step ${id}.`);
+      for (const template of step) {
+        const entries = /** @type {unknown[]} */ (template(scope, { partial: sheet }));
+        for (const entry of entries.flat(Infinity)) applyEntry(sheet, entry);
+      }
+    }
+    /** @param {string} definition @param {readonly unknown[]} [args] */
+    const read = (definition, args) => program.read(scope, definition, args);
+    return { run, read };
+  }
 
   /** Answers a request, or throws the reason to refuse it.
    * @param {string} id @param {Values} values @param {unknown} request */
@@ -365,5 +400,5 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
   function read(definition, args, values = {}) {
     return program.read(program.bind(values), definition, args);
   }
-  return { propose, resolve, read };
+  return { propose, resolve, evaluation, read };
 }

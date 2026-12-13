@@ -183,18 +183,21 @@ A resolution answers a request without changing the character, such as how to ro
 
 Simpler changes, such as damage, are definitions that take the state and return the new one. `packages/rules-core` reads them by name.
 
+The sheet of a character is built by `steps`. Each step is a list of entries that add to it, and reads the sheet so far as `partial`. An entry can set a value with its explanation (`derive`), explain something else (`explain`), set `facts`, `append` to lists, `set` whole parts or report an `issue`. The [entry schema](../packages/system-workflows/evaluation-steps.mjs) describes each field. `character-evaluator.ts` still runs the steps between the parts that are code.
+
 Formulas call the parts of the engine that are still code as `rules.name(…)`. Digests leave the `rules` directory out until the whole engine is data. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
 
 ### Remaining D&D conversion
 
-| Part                                                                                         | State                                                                                                                                           |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms                                                     | Package data                                                                                                                                    |
-| Character sheet, rolls and spell preparation                                                 | Package data                                                                                                                                    |
-| Actions, spells, items, rests, damage and status effects                                     | Package data                                                                                                                                    |
-| Spell preparation, attack options, reactions, grappling, feature, Expertise and tool choices | Package data                                                                                                                                    |
-| Character evaluation                                                                         | Code in [`character-evaluator.ts`](../packages/rules-core/src/character-evaluator.ts)                                                           |
-| Casting Bless in a campaign, and its timer                                                   | Code in [`campaign-bless.ts`](../packages/rules-core/src/campaign-bless.ts) and the [campaign server](../apps/web/scripts/campaign-casting.mjs) |
+| Part                                                                                                        | State                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creation, level-up and tool choice forms                                                                    | Package data                                                                                                                                    |
+| Character sheet, rolls and spell preparation                                                                | Package data                                                                                                                                    |
+| Actions, spells, items, rests, damage and status effects                                                    | Package data                                                                                                                                    |
+| Spell preparation, attack options, reactions, grappling, feature, Expertise and tool choices                | Package data                                                                                                                                    |
+| Evaluating abilities, status effects, conditions, movement, auras and feature benefits                      | Package data                                                                                                                                    |
+| Evaluating origins, progression, equipment, attacks, D20 tests, Hit Points, spellcasting and species traits | Code in [`character-evaluator.ts`](../packages/rules-core/src/character-evaluator.ts)                                                           |
+| Casting Bless in a campaign, and its timer                                                                  | Code in [`campaign-bless.ts`](../packages/rules-core/src/campaign-bless.ts) and the [campaign server](../apps/web/scripts/campaign-casting.mjs) |
 
 Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
 

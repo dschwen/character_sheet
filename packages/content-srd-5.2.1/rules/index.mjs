@@ -3,10 +3,14 @@ import familiarStatBlocks from "../familiar-stat-blocks.json" with { type: "json
 import actions from "./actions.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
 import base from "./base.json" with { type: "json" };
+import character from "./character.json" with { type: "json" };
 import choices from "./choices.json" with { type: "json" };
+import effects from "./effects.json" with { type: "json" };
+import features from "./features.json" with { type: "json" };
 import grappling from "./grappling.json" with { type: "json" };
 import inventory from "./inventory.json" with { type: "json" };
 import items from "./items.json" with { type: "json" };
+import movement from "./movement.json" with { type: "json" };
 import playState from "./play-state.json" with { type: "json" };
 import preparation from "./preparation.json" with { type: "json" };
 import rest from "./rest.json" with { type: "json" };
@@ -18,10 +22,14 @@ export default {
     base,
     actions,
     attacks,
+    character,
     choices,
+    effects,
+    features,
     grappling,
     inventory,
     items,
+    movement,
     playState,
     preparation,
     rest,

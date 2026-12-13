@@ -141,6 +141,13 @@ function readSignature(signature) {
   };
 }
 
+/** Whether two values, or lists entry by entry, are the same objects.
+ * @param {unknown} left @param {unknown} right */
+function sameEntries(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right)) return left === right;
+  return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
 class DefinitionError extends Error {}
 
 /** Names the definition in which a formula failed. @template T
@@ -201,11 +208,12 @@ export function defineLazily(scope, name, compute) {
 
 /**
  * Loads definitions. Those that depend on an input are worked out for each set of inputs and the
- * others once.
+ * others once. `lasting` names inputs that seldom change, such as the content of a package. What
+ * depends on no other input is kept until they do.
  * @param {{ definitions: Record<string, unknown>, inputs: readonly string[],
- *   functions?: Functions }} source
+ *   lasting?: readonly string[], functions?: Functions }} source
  */
-export function loadProgram({ definitions, inputs, functions = {} }) {
+export function loadProgram({ definitions, inputs, lasting = [], functions = {} }) {
   const compiled = Object.entries(definitions).map(([signature, source]) => {
     const { name, parameters } = readSignature(signature);
     const { run, names } = compileTemplate(source, name);
@@ -232,32 +240,53 @@ export function loadProgram({ definitions, inputs, functions = {} }) {
   }
   for (const { name, needs } of compiled) check(needs, name);
 
-  const varying = new Set(inputs);
-  for (let size = -1; size !== varying.size;) {
-    size = varying.size;
-    for (const { name, needs } of compiled)
-      if (needs.some((needed) => varying.has(needed))) varying.add(name);
+  /** The names that depend on some of the inputs. @param {readonly string[]} some */
+  function dependents(some) {
+    const names = new Set(some);
+    for (let size = -1; size !== names.size;) {
+      size = names.size;
+      for (const { name, needs } of compiled)
+        if (needs.some((needed) => names.has(needed))) names.add(name);
+    }
+    return names;
   }
+  const varying = dependents(inputs.filter((input) => !lasting.includes(input)));
+  const kept = dependents(lasting);
+  const layers = [
+    compiled.filter(({ name }) => !varying.has(name) && !kept.has(name)),
+    compiled.filter(({ name }) => !varying.has(name) && kept.has(name)),
+    compiled.filter(({ name }) => varying.has(name)),
+  ];
 
-  /** @param {Scope} scope @param {boolean} changing */
-  function define(scope, changing) {
-    for (const { name, parameters, run } of compiled)
-      if (varying.has(name) === changing)
-        defineLazily(scope, name, () =>
-          parameters
-            ? definedFunction((inner) => located(name, () => run(inner)), parameters, scope)
-            : located(name, () => run(scope)),
-        );
+  /** @param {Scope} scope @param {number} layer */
+  function define(scope, layer) {
+    for (const { name, parameters, run } of layers[layer] ?? [])
+      defineLazily(scope, name, () =>
+        parameters
+          ? definedFunction((inner) => located(name, () => run(inner)), parameters, scope)
+          : located(name, () => run(scope)),
+      );
     return scope;
   }
-  const shared = define(Object.assign(childScope(null), builtin), false);
+  const shared = define(Object.assign(childScope(null), builtin), 0);
+  /** @type {Scope | undefined} */
+  let latest;
+
+  /** @param {Readonly<Record<string, unknown>>} values */
+  function lastingScope(values) {
+    if (latest && lasting.every((input) => sameEntries(latest?.[input], values[input])))
+      return latest;
+    latest = childScope(shared);
+    for (const input of lasting) latest[input] = values[input];
+    return define(latest, 1);
+  }
 
   /** A set of inputs. Inputs that are left out read as missing values.
    * @param {Readonly<Record<string, unknown>>} values */
   function bind(values) {
-    const scope = childScope(shared);
-    for (const input of inputs) scope[input] = values[input];
-    return define(scope, true);
+    const scope = childScope(lastingScope(values));
+    for (const input of inputs) if (!lasting.includes(input)) scope[input] = values[input];
+    return define(scope, 2);
   }
 
   /** Compiles a template that also sees some named values of the scope it runs in.

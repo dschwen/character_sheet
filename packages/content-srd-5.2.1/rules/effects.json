@@ -1,0 +1,325 @@
+{
+  "definitions": {
+    "statusFact(id)": "=`status.${slugOf(id).split('-').map((part, index) => index == 0 ? part : `${part.slice(0, 1).upper()}${part.slice(1)}`).join('')}.active`",
+    "statusFacts(ids, active)": "=object(ids.flatMap(id => [[`status.${slugOf(id)}.active`, active], [statusFact(id), active]]))",
+    "inactiveStatusFacts": "=statusFacts(statuses.map(status => status.id), false)",
+    "declaredStatuses": "=character.state.activeEffectIds.unique().map(id => findEntity(id)).filter(entry => entry.kind == 'status')",
+
+    "magicGear": [
+      {
+        "$each": "=character.loadout.inventory",
+        "$as": "item",
+        "$let": { "entity": "=findEntity(item.entityId)" },
+        "$when": "=entity.kind == 'magic-item' || entity.body.healingPotion != null",
+        "id": "=item.id",
+        "item": "=item",
+        "entity": "=entity",
+        "body": "=entity.body",
+        "equipped": "=item.id in character.loadout.equippedItemIds",
+        "isPotion": "=entity.body.statusPotionId != null || entity.body.healingPotion != null"
+      }
+    ],
+    "gearAttunement": "=attunement(character.loadout, object(magicGear.filter(gear => gear.body.requiresAttunement == true).map(gear => [gear.entity.id, nameOf(gear.entity)])))",
+    "wornGear": "=magicGear.filter(gear => !gear.isPotion && gear.equipped)",
+    "crowdedGearIds": "=wornGear.filter((gear, index) => gear.body.wearSlot != null && wornGear.slice(0, index).some(other => other.body.wearSlot == gear.body.wearSlot)).map(gear => gear.id)",
+    "usableGear": [
+      {
+        "$each": "=magicGear.filter(gear => !gear.isPotion)",
+        "$as": "gear",
+        "$let": {
+          "attuned": "=gearAttunement.attuned.some(item => item.id == gear.id)",
+          "usable": "=gear.equipped && !(gear.id in crowdedGearIds) && (gear.body.requiresAttunement != true || attuned)",
+          "timed": "=gear.body.timedPower",
+          "left": "=min(timed.maximumRounds, gear.item.timedPowerState.remainingRounds ?? timed.maximumRounds)",
+          "running": "=usable && left > 0 && gear.item.timedPowerState.active == true"
+        },
+        "$spread": "=gear",
+        "attuned": "=attuned",
+        "usable": "=usable",
+        "working": "=usable && (timed == null || running)",
+        "timedPower": "=timed == null ? null : {...timed, remainingRounds: left, available: usable && left > 0, active: running}"
+      }
+    ],
+    "workingGear": "=usableGear.filter(gear => gear.working).reduce((list, gear) => list.some(other => other.entity.id == gear.entity.id) ? list : [...list, gear], [])",
+    "gearPower(gear)": {
+      "$let": {
+        "power": "=gear.body.power",
+        "spell": "=findEntity(power.spellId)",
+        "limit": "=power.charges.maximum",
+        "charges": "=limit == null ? null : {...power.charges, current: min(gear.item.charges ?? limit, limit)}",
+        "available": "=gear.usable && (charges == null || charges.current > 0)"
+      },
+      "$value": "=power == null ? null : power.savingThrowAbility != null ? {kind: 'saving-throw-reaction', ability: power.savingThrowAbility, available, charges} : {kind: 'spell', spellId: power.spellId, spellName: spell.name.en ?? power.spellId, available: available && spell.kind == 'spell', selfStatusId: power.selfStatusId, baseDarts: power.baseDarts, charges}"
+    },
+    "gearSummaries": "=object([...magicGear.filter(gear => gear.isPotion).map(gear => [gear.id, gear.body.statusPotionId != null ? {statusPotionId: gear.body.statusPotionId} : {healingPotion: gear.body.healingPotion}]), ...usableGear.map(gear => [gear.id, {requiresAttunement: gear.body.requiresAttunement == true, attuned: gear.attuned, magicActive: workingGear.some(other => other.id == gear.id), power: gearPower(gear), timedPower: gear.timedPower}])])",
+
+    "activeStatuses": "=[...declaredStatuses, ...workingGear.map(gear => gear.entity)]",
+
+    "conditionsFrom(found, ids)": "=let added = ids.unique().without(found); added.length == 0 ? found : conditionsFrom([...found, ...added], added.flatMap(id => findEntity(id).body.grantsConditions ?? []))",
+    "declaredConditionIds": "=conditionsFrom([], [...character.state.conditionIds, ...activeStatuses.flatMap(status => status.body.grantsConditions ?? []), ...(character.state.currentHitPoints == 0 && lifeStatus(character.state) != 'dead' ? ['srd521.condition.unconscious'] : []), ...(character.state.exhaustion > 0 ? ['srd521.condition.exhaustion'] : [])])",
+    "isCondition(id)": "=findEntity(id).kind == 'condition'",
+    "grantedAuras": "=grantedFeatures.filter(entry => entry.body.savingThrowAura != null)",
+    "auraImmunities": "=grantedFeatures.flatMap(entry => (entry.body.auraConditionImmunities ?? []).map(immunity => {entry, immunity, auraSource: grantedAuras.find(source => source.body.savingThrowAura.auraId == immunity.auraId)})).filter(found => found.auraSource != null)",
+    "conditionImmunities": "=[...[...declaredConditionIds.map(id => findEntity(id)), ...activeStatuses].flatMap(source => (source.body.conditionImmunities ?? []).map(id => {id, sources: [source], unless: []})), ...grantedFeatures.flatMap(source => (source.body.activeEffectConditionImmunities ?? []).filter(immunity => immunity.activeEffectId in character.state.activeEffectIds).flatMap(immunity => immunity.conditionIds).map(id => {id, sources: [source], unless: []})), ...auraImmunities.flatMap(found => found.immunity.conditionIds.map(id => {id, sources: [found.entry, found.auraSource], unless: found.auraSource.body.savingThrowAura.inactiveConditionIds}))]",
+    "settledConditions": "=conditionImmunities.reduce((result, immunity) => immunity.id in result.ids && !immunity.unless.some(id => id in result.ids) ? {ids: result.ids.without([immunity.id]), blocked: [...result.blocked, immunity]} : result, {ids: declaredConditionIds.filter(id => isCondition(id)), blocked: []})",
+    "activeConditionIds": "=settledConditions.ids",
+    "activeConditions": "=activeConditionIds.map(id => findEntity(id))",
+    "activeEffects": "=[...activeConditions, ...activeStatuses]",
+
+    "testsIn(scope, ability)": "=scope == 'saving-throw' ? (ability == null ? [...abilityIds.map(id => `savingThrow.${id}`), 'savingThrow.death'] : [`savingThrow.${ability}`]) : scope == 'ability-checks' ? [...abilityIds.map(id => `abilityCheck.${id}`), ...keys(skillAbilities).map(id => `skill.${id}`)] : scope == 'initiative' ? ['initiative'] : []",
+    "abilityTests(ability)": "=[`abilityCheck.${ability}`, ...entries(skillAbilities).filter(skill => skill.value == ability).map(skill => `skill.${skill.key}`), ...(ability == 'dexterity' ? ['initiative'] : [])]",
+    "chosenAdvantages(status)": "=let choice = character.state.activeEffectSelections[status.id]; choice in (status.body.abilityCheckAdvantageChoices ?? []) ? abilityTests(choice).map(testId => {testId, kind: 'advantage', source: status.id}) : []",
+    "activeRollEffects": "=activeEffects.flatMap(effect => [...(effect.kind == 'condition' ? [] : chosenAdvantages(effect)), ...(effect.body.d20RollEffects ?? []).flatMap(roll => testsIn(roll.scope, roll.ability).map(testId => {testId, kind: roll.kind, source: effect.id}))])",
+    "attackRollEffects(effects)": "=effects.flatMap(effect => (effect.body.d20RollEffects ?? []).filter(roll => roll.scope == 'attack-rolls').map(roll => {kind: roll.kind, source: effect.id}))",
+    "sourcesOfKind(effects, kind)": "=effects.filter(effect => effect.kind == kind).map(effect => effect.source)",
+
+    "bonusDiceOf(status, bonus)": "={diceCount: bonus.diceCount, diceSize: bonus.diceSize, source: nameOf(status)}",
+    "attackBonusDice": "=activeStatuses.flatMap(status => (status.body.d20BonusDice ?? []).filter(bonus => bonus.scope == 'attack-rolls').map(bonus => bonusDiceOf(status, bonus)))",
+    "bonusDiceTests(status, bonus)": "=let selected = character.state.activeEffectSelections[status.id] ?? ''; bonus.selection == 'skill' ? (selected.startsWith('skill.') ? [selected] : []) : testsIn(bonus.scope, bonus.scope == 'saving-throw' ? bonus.ability : null)",
+    "testBonusDice": "=activeStatuses.flatMap(status => (status.body.d20BonusDice ?? []).filter(bonus => bonus.scope != 'attack-rolls').flatMap(bonus => bonusDiceTests(status, bonus).map(testId => {...bonusDiceOf(status, bonus), testId, sourceReferences: referencesOf(status)})))",
+
+    "testModifier(entry, target, bonus)": "={target, bonus, sourceId: entry.id, sourceReferences: referencesOf(entry)}",
+    "conditionModifiers": "=activeConditions.filter(condition => condition.body.d20ModifierPerLevel != null).map(condition => testModifier(condition, 'all-d20-tests', condition.body.d20ModifierPerLevel * character.state.exhaustion))",
+    "statusModifiers": "=activeStatuses.flatMap(status => [...(status.body.d20Modifiers ?? []).map(modifier => testModifier(status, modifier.target, modifier.bonus)), ...(status.body.savingThrowBonus == null ? [] : testsIn('saving-throw', null).map(target => testModifier(status, target, status.body.savingThrowBonus)))])",
+
+    "ownAuras(sheet)": [
+      {
+        "$each": "=grantedAuras",
+        "$as": "entry",
+        "$let": {
+          "aura": "=entry.body.savingThrowAura",
+          "modifier": "=modifierOf(sheet, aura.ability)"
+        },
+        "entry": "=entry",
+        "aura": "=aura",
+        "modifier": "=modifier",
+        "bonus": "=max(aura.minimumBonus, modifier)",
+        "active": "=!aura.inactiveConditionIds.some(id => id in activeConditionIds)"
+      }
+    ],
+    "receivedAuras": "=activeStatuses.filter(status => status.body.savingThrowAuraRecipient != null).map(entry => {entry, aura: entry.body.savingThrowAuraRecipient, selection: (character.state.activeEffectSelections[entry.id] ?? '').trim()}).map(found => {...found, bonus: found.selection == '' ? null : number(found.selection)}).map(found => {...found, valid: isInteger(found.bonus) && found.bonus >= found.aura.minimum && found.bonus <= found.aura.maximum})",
+    "repeatsAura(index)": "=receivedAuras.slice(0, index).some(other => other.aura.auraId == receivedAuras[index].aura.auraId)",
+    "chosenAuras(sheet)": "=let own = ownAuras(sheet).filter(found => found.active); let received = receivedAuras.filter((found, index) => found.valid && !repeatsAura(index)); [...own, ...received].map(found => found.aura.auraId).unique().map(id => received.find(found => found.aura.auraId == id) ?? own.filter(found => found.aura.auraId == id).slice(-1)[0])",
+    "auraModifiers(sheet)": "=chosenAuras(sheet).flatMap(found => testsIn('saving-throw', null).map(target => testModifier(found.entry, target, found.bonus)))"
+  },
+  "steps": {
+    "effects": [
+      { "facts": "=inactiveStatusFacts" },
+      {
+        "$each": "=declaredStatuses",
+        "$as": "status",
+        "facts": "={...statusFacts([status.id], true), ...status.body.factGrants}"
+      },
+      {
+        "$each": "=gearAttunement.rejected",
+        "$as": "rejected",
+        "issue": {
+          "code": "INVALID_ATTUNEMENT",
+          "message": "=rejected.reason",
+          "paths": ["loadout.attunedItemIds"]
+        }
+      },
+      {
+        "$each": "=wornGear.filter(gear => gear.id in crowdedGearIds)",
+        "$as": "gear",
+        "issue": {
+          "code": "MULTIPLE_MAGIC_ITEMS_IN_WEAR_SLOT",
+          "message": "=`Only one item can occupy the ${gear.body.wearSlot} slot.`",
+          "paths": ["loadout.equippedItemIds"]
+        }
+      },
+      { "$each": "=workingGear", "$as": "gear", "facts": "=gear.body.factGrants ?? {}" }
+    ],
+    "conditions": [
+      {
+        "$each": "=declaredConditionIds.filter(id => !isCondition(id))",
+        "$as": "id",
+        "issue": {
+          "code": "ACTIVE_CONDITION_INVALID",
+          "message": "=`${id} is not a loaded condition.`",
+          "paths": ["state.conditionIds"]
+        }
+      },
+      {
+        "$each": "=settledConditions.blocked",
+        "$as": "blocked",
+        "$let": { "source": "=blocked.sources[0]" },
+        "$value": [
+          {
+            "$when": "=blocked.id in character.state.conditionIds",
+            "issue": {
+              "severity": "warning",
+              "code": "CONDITION_BLOCKED_BY_IMMUNITY",
+              "message": "=`${nameOf(source)} prevents ${blocked.id} from applying.`",
+              "paths": ["state.conditionIds"]
+            }
+          },
+          {
+            "explain": "=`condition.${slugOf(blocked.id)}.suppressed`",
+            "result": false,
+            "nodes": [
+              {
+                "id": "immunity",
+                "operation": "suppress-condition-without-removing-state",
+                "inputs": "=[blocked.id, source.id]"
+              }
+            ],
+            "sources": "=[...blocked.sources, findEntity(blocked.id)].flatMap(entry => referencesOf(entry))"
+          }
+        ]
+      },
+      {
+        "facts": "=object(activeConditionIds.map(id => [`condition.${slugOf(id)}.active`, true]))"
+      }
+    ],
+    "statusResistances": [
+      {
+        "append": {
+          "resistances": "=activeStatuses.flatMap(status => let chosen = character.state.activeEffectSelections[status.id]; [...status.body.damageResistances, ...(chosen in (status.body.damageResistanceChoices ?? []) ? [chosen] : [])])"
+        }
+      }
+    ],
+    "statusActions": [
+      {
+        "$each": "=activeStatuses.filter(status => status.body.grantedAction != null)",
+        "$as": "status",
+        "$let": {
+          "action": "=status.body.grantedAction",
+          "damage": "=action.damage",
+          "chosen": "=character.state.activeEffectParameters[status.id]",
+          "type": "=chosen.damageType in damage.types ? chosen.damageType : damage.types[0]",
+          "asked": "=number(chosen.spellSlotLevel ?? '-')",
+          "slot": "=isInteger(asked) ? max(damage.minimumSlotLevel, min(damage.maximumSlotLevel, asked)) : damage.minimumSlotLevel",
+          "entered": "=number(chosen[action.difficultyClassParameter] ?? '-')",
+          "known": "=isInteger(entered) && entered > 0",
+          "traceId": "=`action.${action.id}`"
+        },
+        "$value": {
+          "append": {
+            "actions": [
+              {
+                "id": "=action.id",
+                "available": "=known",
+                "reasons": "=known ? [] : [`Enter the caster's spell save DC on the active status.`]",
+                "actionEconomy": "=action.actionEconomy",
+                "parameters": {
+                  "label": "=action.name",
+                  "area": "=action.area",
+                  "damage": {
+                    "diceCount": "=damage.diceCount + (slot - damage.minimumSlotLevel) * damage.dicePerSlotLevel",
+                    "diceSize": "=damage.diceSize",
+                    "type": "=type"
+                  },
+                  "savingThrow": {
+                    "ability": "=action.savingThrowAbility",
+                    "difficultyClass": "=known ? entered : null"
+                  }
+                },
+                "traceId": "=traceId"
+              }
+            ]
+          },
+          "explain": "=traceId",
+          "result": "=known",
+          "nodes": [
+            {
+              "id": "grant",
+              "operation": "grant-status-action",
+              "inputs": "=[status.id, type, slot, ...(known ? [entered] : [])]",
+              "label": "=action.name"
+            }
+          ],
+          "sources": "=referencesOf(status)"
+        }
+      }
+    ],
+    "savingThrowAuras": [
+      {
+        "$each": "=ownAuras(partial)",
+        "$as": "found",
+        "$let": {
+          "aura": "=found.aura",
+          "immunities": "=auraImmunities.filter(other => other.immunity.auraId == aura.auraId)",
+          "immunityTrace": "=immunity => `${immunity.entry.id}.aura-immunities`"
+        },
+        "$value": [
+          {
+            "$each": "=immunities",
+            "$as": "immunity",
+            "$let": { "covered": "=found.active ? immunity.immunity.conditionIds : []" },
+            "explain": "=immunityTrace(immunity)",
+            "result": "=covered",
+            "nodes": [
+              {
+                "id": "grant",
+                "operation": "grant-condition-immunities-in-active-aura",
+                "inputs": "=[found.active, ...immunity.immunity.conditionIds]"
+              }
+            ],
+            "sources": "=[...referencesOf(found.entry), ...referencesOf(immunity.entry)]"
+          },
+          {
+            "explain": "=`${aura.auraId}.bonus`",
+            "result": "=found.bonus",
+            "nodes": [
+              {
+                "id": "minimum",
+                "operation": "apply-aura-minimum-bonus",
+                "inputs": "=[found.modifier, aura.minimumBonus]"
+              }
+            ],
+            "sources": "=referencesOf(found.entry)",
+            "append": {
+              "savingThrowAuras": [
+                {
+                  "sourceId": "=found.entry.id",
+                  "name": "=nameOf(found.entry)",
+                  "bonus": "=found.bonus",
+                  "active": "=found.active",
+                  "radiusFeet": "=aura.radiusFeet",
+                  "recipientStatusId": "=aura.recipientStatusId",
+                  "conditionImmunities": "=immunities.length == 0 ? null : immunities.map(immunity => {sourceId: immunity.entry.id, name: nameOf(immunity.entry), conditionIds: immunity.immunity.conditionIds, recipientStatusId: immunity.immunity.recipientStatusId, traceId: immunityTrace(immunity)})",
+                  "traceId": "=`${aura.auraId}.bonus`"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=receivedAuras.map((found, index) => {...found, repeated: repeatsAura(index)}).filter(found => found.repeated || !found.valid)",
+        "$as": "found",
+        "issue": {
+          "code": "=found.repeated ? 'AURA_SELECTION_CONFLICT' : 'AURA_BONUS_SELECTION_REQUIRED'",
+          "message": "=found.repeated ? 'Choose only one aura of this type.' : `Set ${nameOf(found.entry)}'s chosen caster bonus (${found.aura.minimum}–${found.aura.maximum}).`",
+          "paths": "=[found.repeated ? 'state.activeEffectIds' : 'state.activeEffectSelections']"
+        }
+      }
+    ],
+    "conditionEffects": [
+      {
+        "$let": {
+          "attacks": "=attackRollEffects(activeConditions)",
+          "failed": "=activeConditions.flatMap(condition => condition.body.automaticFailedSavingThrows ?? [])"
+        },
+        "facts": {
+          "$spread": "=object(failed.map(ability => [`savingThrow.${ability}.automaticFailure`, true]))",
+          "attackRoll.mode": "=rollMode(sourcesOfKind(attacks, 'advantage'), sourcesOfKind(attacks, 'disadvantage'))"
+        },
+        "append": {
+          "resistances": "=activeConditions.flatMap(condition => condition.body.damageResistances ?? [])"
+        }
+      },
+      {
+        "$let": {
+          "reasons": "=activeConditions.filter(condition => condition.body.disablesActions == true).map(condition => `${nameOf(condition)} prevents actions.`)"
+        },
+        "$when": "=reasons.length > 0",
+        "facts": { "actions.disabled": true },
+        "set": {
+          "actions": "=partial.actions.map(action => action.actionEconomy == 'no-action' ? action : {...action, available: false, reasons: [...action.reasons, ...reasons]})"
+        }
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@ function packageRules() {
   return (loaded ??= loadTransitions(dndRules, {
     // `sheet` is an evaluation that the caller already has.
     inputs: ["character", "packages", "context", "sheet"],
+    lasting: ["packages"],
     document: "character",
     functions: {
       rules: { evaluate: evaluateCharacter },
@@ -28,6 +29,14 @@ export function proposeTransition<Proposal>(
 ): Proposal {
   const values = { character: characterDocumentSchema.parse(character), packages, context };
   return packageRules().propose(id, values, request) as Proposal;
+}
+
+/** Builds a sheet with the steps of the package's rules. */
+export function startEvaluation(
+  input: EvaluateCharacterInput,
+  sheet: Parameters<ReturnType<typeof loadTransitions>["evaluation"]>[1],
+) {
+  return packageRules().evaluation({ ...input }, sheet);
 }
 
 /** Answers a request from an evaluated character, or throws the reason to refuse it. */

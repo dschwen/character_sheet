@@ -1,0 +1,156 @@
+{
+  "definitions": {
+    "classIds": "=character.build.levels.map(level => level.classId).unique()",
+    "startingClass": "=let class = findEntity(character.build.levels[0].classId); class.kind == 'class' ? class : null",
+    "startingClassRow": "=(startingClass.body.progression ?? []).find(row => row.level == classLevels(startingClass.id))",
+    "equippedEntityIds": "=character.loadout.inventory.filter(item => item.id in character.loadout.equippedItemIds).map(item => item.entityId)",
+    "chosenOptionIds": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds)",
+    "featuresOf(levels)": {
+      "$let": {
+        "classes": "=keys(levels).map(id => findEntity(id)).filter(class => class.kind == 'class')",
+        "subclass": "=findEntity(character.build.subclassId)",
+        "reached": "=(entry, classId) => entry.body.progression.filter(row => row.level <= (levels[classId] ?? 0)).flatMap(row => row.features)"
+      },
+      "$value": "=[...classes.flatMap(class => reached(class, class.id)).map(feature => feature.entityId).filter(id => id != null), ...(subclass.kind == 'subclass' ? [subclass.id, ...reached(subclass, subclass.body.parentClassId)] : [])].unique()"
+    },
+    "grantedIds": "=[...featuresOf(object(classIds.map(id => [id, classLevels(id)]))), character.build.speciesId, character.build.backgroundId, ...character.build.featIds, ...chosenOptionIds.filter(id => findEntity(id).kind != 'feat' || id in character.build.featIds)].filter(id => id != null).unique()",
+    "grantedFeatures": "=grantedIds.map(id => findEntity(id)).filter(entry => entry != null)",
+    "factOf(sheet, id)": "=let value = sheet.facts[id]; isNumber(value) ? value : fail(`${id} must evaluate to a finite number`)",
+    "modifierOf(sheet, ability)": "=factOf(sheet, `ability.${ability}.modifier`)"
+  },
+  "steps": {
+    "packagePins": [
+      {
+        "$each": "=character.ruleset.packages",
+        "$as": "pin",
+        "$let": {
+          "pack": "=packages.find(pack => pack.manifest.id == pin.id && pack.manifest.version == pin.version)"
+        },
+        "$when": "=pack.manifest.source.sha256 != pin.sha256",
+        "issue": {
+          "code": "=pack == null ? 'RULESET_PACKAGE_MISSING' : 'RULESET_PACKAGE_HASH_MISMATCH'",
+          "message": "=pack == null ? `Pinned rules package ${pin.id}@${pin.version} is not loaded.` : `Pinned rules package ${pin.id} does not match the loaded source hash.`",
+          "paths": ["ruleset.packages"]
+        }
+      }
+    ],
+    "characterFacts": [
+      {
+        "facts": {
+          "$spread": "=object([...classIds.map(id => [`classLevel.${slugOf(id)}`, classLevels(id)]), ...abilityIds.map(ability => [`ability.${ability}.score`, character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + (character.build.featAbilityScoreIncreases[ability] ?? 0)])])",
+          "character.level": "=character.build.levels.length",
+          "state.heroicInspiration": "=character.state.heroicInspiration",
+          "state.rage.active": "='srd521.effect.barbarian.rage' in character.state.activeEffectIds",
+          "state.concentrating": "=character.state.concentrationSpellId != null",
+          "deathSave.stable": "=lifeStatus(character.state) == 'stable'",
+          "deathSave.dead": "=lifeStatus(character.state) == 'dead'",
+          "hitPoints.current": "=character.state.currentHitPoints",
+          "equipment.wearingArmor": "=equippedEntityIds.some(id => id.includes('.armor.'))",
+          "equipment.wearingHeavyArmor": "=equippedEntityIds.some(id => id.includes('.armor.heavy.'))",
+          "equipment.wieldingShield": "='srd521.equipment.shield' in equippedEntityIds"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "$each": "=abilityIds",
+        "$as": "ability",
+        "$let": { "score": "=factOf(partial, `ability.${ability}.score`)" },
+        "derive": "=`ability.${ability}.modifier`",
+        "result": "=floor((score - 10) / 2)",
+        "nodes": [
+          { "id": "half", "operation": "halve-score-above-10-rounded-down", "inputs": "=[score]" }
+        ]
+      },
+      {
+        "$let": { "level": "=character.build.levels.length" },
+        "derive": "proficiencyBonus",
+        "result": "=2 + floor((level - 1) / 4)",
+        "nodes": [
+          {
+            "id": "level",
+            "operation": "add-one-for-every-4-levels-after-the-first",
+            "inputs": "=[2, level]"
+          }
+        ]
+      },
+      {
+        "$let": { "ability": "=startingClass.body.featureSaveAbility" },
+        "$when": "=ability != null",
+        "derive": "=`classFeature.${slugOf(startingClass.id)}.saveDifficultyClass`",
+        "result": "=8 + modifierOf(partial, ability) + partial.facts.proficiencyBonus",
+        "nodes": [
+          {
+            "id": "sum",
+            "operation": "add-feature-save-base-ability-and-proficiency",
+            "inputs": "=[8, modifierOf(partial, ability), partial.facts.proficiencyBonus]"
+          }
+        ],
+        "sources": "=referencesOf(startingClass)"
+      }
+    ],
+    "characterState": [
+      {
+        "$when": "=partial.facts['state.rage.active'] && partial.facts['equipment.wearingHeavyArmor']",
+        "issue": {
+          "code": "RAGE_WITH_HEAVY_ARMOR",
+          "message": "Rage ends early when Heavy armor is donned.",
+          "paths": ["state.activeEffectIds", "loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$when": "=character.build.levels.length == 0",
+        "issue": {
+          "code": "CHARACTER_HAS_NO_LEVELS",
+          "message": "The character has no class levels.",
+          "paths": ["build.levels"]
+        }
+      },
+      {
+        "$each": "=entries(character.state.expendedHitDice).filter(spent => spent.value > classLevels(spent.key))",
+        "$as": "spent",
+        "issue": {
+          "code": "HIT_DICE_EXPENDED_ABOVE_MAXIMUM",
+          "message": "=`Expended ${spent.key} Hit Dice exceed the character's ${classLevels(spent.key)} levels in that class.`",
+          "paths": "=[`state.expendedHitDice.${spent.key}`]"
+        }
+      }
+    ],
+    "concentration": [
+      {
+        "$let": {
+          "id": "=character.state.concentrationSpellId",
+          "spell": "=findEntity(id)",
+          "valid": "=spell.kind == 'spell' && spell.body.concentration == true"
+        },
+        "$when": "=id != null",
+        "$value": [
+          {
+            "$when": "=partial.facts['actions.disabled'] == true",
+            "issue": {
+              "code": "CONDITION_BREAKS_CONCENTRATION",
+              "message": "The active condition prevents maintaining Concentration.",
+              "paths": ["state.concentrationSpellId", "state.conditionIds"]
+            }
+          },
+          {
+            "$when": "=!valid",
+            "issue": {
+              "code": "CONCENTRATION_SPELL_INVALID",
+              "message": "=`${id} is not a loaded Concentration spell.`",
+              "paths": ["state.concentrationSpellId"]
+            }
+          },
+          {
+            "$when": "=valid && !partial.spells.some(known => known.id == id)",
+            "issue": {
+              "code": "CONCENTRATION_SPELL_NOT_KNOWN",
+              "message": "=`${id} is not available to this character.`",
+              "paths": ["state.concentrationSpellId"]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,469 @@
+{
+  "definitions": {
+    "grants(key)": "=grantedFeatures.filter(entry => isList(entry.body[key])).flatMap(entry => entry.body[key].map((value, index) => {entry, value, index}))",
+    "isFreeCast(free, spell)": "=spell.level > 0 && spell.prepared && spell.id in (free.spellIds ?? grantedFeatures.filter(option => option.body.choiceId == free.optionChoiceId).flatMap(option => spellsGainedBy(option.body.alwaysPreparedSpells, classLevels(free.classId))))",
+    "resourceLeft(sheet, id)": "=(sheet.resources.find(resource => resource.id == id).current ?? 0) > 0",
+    "freeCastOption(sheet, entry, spell)": "=let free = entry.body.freeSpellCasting; let base = (spell.castingOptions ?? []).find(option => option.sourceId == free.classId); base == null || !isFreeCast(free, spell) ? null : {...base, sourceId: entry.id, freeCastResourceId: free.resourceId, freeCastAtWill: free.atWill == true ? true : null, freeCastGuidance: free.guidance ?? [], freeCastAvailable: free.atWill == true || resourceLeft(sheet, free.resourceId)}",
+    "withCastingOptions(sheet, change)": "=sheet.spells.map(spell => spell.castingOptions == null ? spell : {...spell, castingOptions: spell.castingOptions.map(option => change(option, spell))})",
+    "attackRollsOf(sheet)": "=[...sheet.attacks.map(attack => {traceId: attack.traceId, bonus: attack.attackBonus}), ...(sheet.spellcasting == null ? [] : [{traceId: sheet.spellcasting.attackTraceId, bonus: sheet.spellcasting.attackBonus}]), ...sheet.spells.flatMap(spell => spell.castingOptions ?? []).map(option => {traceId: option.attackTraceId, bonus: option.attackBonus})]",
+
+    "situationalAttackEffects(id)": "=(context.d20RollEffects ?? []).filter(effect => effect.testId == 'attack-rolls' || effect.testId == id).map(effect => {kind: effect.kind, source: effect.source})",
+    "attackEffectsOf(id)": "=[...attackRollEffects(activeEffects), ...situationalAttackEffects(id)]",
+    "rollOptionsOf(sheet, attack)": [
+      {
+        "$each": "=grantedFeatures.filter(entry => isList(entry.body.attackRollOptions)).flatMap(entry => entry.body.attackRollOptions.filter(option => option.ability == attack.ability).map((option, index) => {entry, option, index}))",
+        "$as": "found",
+        "$let": { "speed": "=walkingSpeed(sheet)" },
+        "$spread": "=found.option",
+        "effects": "=found.option.effects.map(effect => {...effect, movement: effect.movement == null ? null : {...effect.movement, maximumFeet: floor(speed * effect.movement.speedFraction)}})",
+        "sourceId": "=found.entry.id",
+        "sourceName": "=nameOf(found.entry)",
+        "traceId": "=`${attack.id}.${found.entry.id}.rollOption.${found.index}`"
+      }
+    ],
+
+    "spellcastingStatuses(sheet)": "=activeStatuses.filter(status => status.body.spellcastingEnhancement != null && status.body.spellcastingEnhancement.castingClassId == sheet.spellcasting.classId && status.body.sourceFeatureId in grantedIds)",
+    "spellAttackSources(classId)": "=let effects = attackEffectsOf(null); {advantageSources: [...sourcesOfKind(effects, 'advantage'), ...activeStatuses.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage == true && status.body.spellcastingEnhancement.castingClassId == classId && status.body.sourceFeatureId in grantedIds).map(status => status.id)], disadvantageSources: sourcesOfKind(effects, 'disadvantage')}",
+
+    "optionFeatures": "=validFeatureOptions(character.build).map(id => findEntity(id)).filter(entry => entry != null)",
+    "cantripBonuses(sheet)": "=optionFeatures.flatMap(entry => (entry.body.cantripDamageBonuses ?? []).map(bonus => {classId: bonus.castingClassId, ability: bonus.ability, entry, amount: modifierOf(sheet, bonus.ability), traceId: `${entry.id}.cantripDamageBonus`}))",
+    "cantripBonusesFor(sheet, option)": "=cantripBonuses(sheet).filter(bonus => bonus.classId == option.sourceId).map(bonus => {sourceId: bonus.entry.id, sourceName: nameOf(bonus.entry), amount: bonus.amount, traceId: bonus.traceId})",
+
+    "dieMinimumFor(test)": "=let found = grants('d20Minimums').filter(grant => grant.value.testKinds.some(kind => test.id.startsWith(`${kind}.`))).sortBy(grant => -grant.value.minimum)[0]; found == null || !(test.proficiency.level in ['proficient', 'expertise']) ? null : {value: found.value.minimum, entry: found.entry}",
+
+    "enhancementsOf(action)": "=grants('actionEnhancements').map(grant => {...grant.value, entry: grant.entry}).filter(enhancement => enhancement.actionId == action.id)",
+    "enhancedParameters(action)": "=enhancementsOf(action).reduce((parameters, enhancement) => let ended = enhancement.endsConditionIds ?? []; {...parameters, endsConditionIds: ended.length == 0 ? parameters.endsConditionIds : [...parameters.endsConditionIds, ...ended].unique(), movement: enhancement.movement ?? parameters.movement}, action.parameters ?? {})"
+  },
+  "steps": {
+    "featureOptions": [{ "append": { "validations": "=featureOptionIssues(character.build)" } }],
+    "spellRecovery": [
+      {
+        "$each": "=grantedFeatures.filter(entry => entry.body.spellSlotRecovery != null)",
+        "$as": "entry",
+        "$let": {
+          "recovery": "=entry.body.spellSlotRecovery",
+          "level": "=classLevels(recovery.classId)",
+          "total": "=ceil(level / recovery.levelDivisor)",
+          "traceId": "=`${entry.id}.spellSlotRecovery.maximumCombinedLevel`"
+        },
+        "$value": {
+          "explain": "=traceId",
+          "result": "=total",
+          "nodes": [
+            {
+              "id": "ceil",
+              "operation": "ceil-class-level-division",
+              "inputs": "=[level, recovery.levelDivisor]"
+            }
+          ],
+          "sources": "=referencesOf(entry)",
+          "append": {
+            "spellSlotRecoveries": [
+              {
+                "sourceId": "=entry.id",
+                "name": "=nameOf(entry)",
+                "resourceId": "=recovery.resourceId",
+                "maximumCombinedLevel": "=total",
+                "maximumSlotLevel": "=recovery.maximumSlotLevel",
+                "available": "=resourceLeft(partial, recovery.resourceId)",
+                "traceId": "=traceId",
+                "sources": "=referencesOf(entry)"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "$let": {
+          "casters": "=grantedFeatures.filter(entry => entry.body.freeSpellCasting != null)"
+        },
+        "$when": "=casters.length > 0 && !partial.validations.some(issue => issue.severity == 'error')",
+        "set": {
+          "spells": "=partial.spells.map(spell => let added = casters.map(entry => freeCastOption(partial, entry, spell)).filter(option => option != null); added.length == 0 ? spell : {...spell, castingOptions: [...spell.castingOptions, ...added]})"
+        }
+      }
+    ],
+    "unarmedDamage": [
+      {
+        "$let": {
+          "types": "=grants('unarmedStrikeDamageTypes').map(grant => grant.value).unique()"
+        },
+        "$when": "=types.length > 0",
+        "set": {
+          "attacks": "=partial.attacks.map(attack => attack.id != 'attack.unarmed-strike' ? attack : {...attack, damage: {...attack.damage, alternativeTypes: types.without([attack.damage.type])}})"
+        }
+      }
+    ],
+    "attackOptions": [
+      {
+        "set": {
+          "attacks": "=partial.attacks.map(attack => let effects = attackEffectsOf(attack.id); {...attack, advantageSources: sourcesOfKind(effects, 'advantage'), disadvantageSources: sourcesOfKind(effects, 'disadvantage'), rollOptions: rollOptionsOf(partial, attack)})"
+        }
+      },
+      {
+        "$each": "=partial.attacks.flatMap(attack => attack.rollOptions.map(option => {...option, attack}))",
+        "$as": "option",
+        "$let": { "speed": "=walkingSpeed(partial)" },
+        "explain": "=option.traceId",
+        "result": "=option.kind",
+        "nodes": [
+          {
+            "id": "grant",
+            "operation": "grant-conditional-attack-roll-option",
+            "inputs": "=[option.attack.ability, option.kind, option.requiredOptionSourceId, option.requiresFirstAttackDeclaration, option.onceOnYourTurn, option.damage.diceCount, option.damage.diceSize, ...option.effects.map(effect => effect.id), speed]"
+          },
+          {
+            "$each": "=option.effects.filter(effect => effect.movement != null)",
+            "$as": "effect",
+            "id": "=`${effect.id}.movement`",
+            "operation": "fraction-of-final-speed-rounded-down",
+            "inputs": "=[speed, effect.movement.speedFraction]",
+            "output": "=effect.movement.maximumFeet"
+          }
+        ],
+        "sources": "=[...referencesOf(findEntity(option.sourceId)), ...speedSources(partial, 'speed.walking')]"
+      }
+    ],
+    "grappleBenefits": [
+      {
+        "$each": "=grantedFeatures.filter(entry => keys(entry.body.grappleBenefits).length > 0)",
+        "$as": "entry",
+        "$let": {
+          "benefits": "=entry.body.grappleBenefits",
+          "traceId": "=`${entry.id}.grapple-benefits`"
+        },
+        "$value": {
+          "explain": "=traceId",
+          "result": true,
+          "nodes": [
+            {
+              "id": "grant",
+              "operation": "grant-declared-target-grapple-benefits",
+              "inputs": "=[entry.id]",
+              "label": "Targets, timing, size, hand availability and target conditions require explicit declarations."
+            }
+          ],
+          "sources": "=referencesOf(entry)",
+          "append": {
+            "grappleBenefits": [
+              {
+                "sourceId": "=entry.id",
+                "sourceName": "=nameOf(entry)",
+                "traceId": "=traceId",
+                "damageAndGrapple": "=benefits.damageAndGrapple",
+                "targetAdvantage": "=benefits.targetAdvantage",
+                "movement": "=benefits.movement"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "spellcastingStatuses": [
+      {
+        "$let": {
+          "casting": "=partial.spellcasting",
+          "active": "=casting == null ? [] : spellcastingStatuses(partial)",
+          "sources": "=active.flatMap(status => [...referencesOf(status), ...referencesOf(findEntity(status.body.sourceFeatureId))])",
+          "bonus": "=active.map(status => status.body.spellcastingEnhancement.saveDifficultyClassBonus).sum()",
+          "difficulty": "=casting.saveDifficultyClass + bonus",
+          "attacks": "=attackRollEffects(activeConditions)",
+          "advantages": "=[...sourcesOfKind(attacks, 'advantage'), ...active.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage).map(status => status.id)]",
+          "disadvantages": "=sourcesOfKind(attacks, 'disadvantage')",
+          "mode": "=rollMode(advantages, disadvantages)"
+        },
+        "$when": "=active.length > 0",
+        "$value": [
+          {
+            "derive": "=casting.saveTraceId",
+            "extend": true,
+            "result": "=difficulty",
+            "nodes": [
+              {
+                "id": "statuses",
+                "operation": "apply-class-spellcasting-statuses",
+                "inputs": "=[casting.saveDifficultyClass, bonus, ...active.map(status => status.id)]"
+              }
+            ],
+            "sources": "=sources",
+            "set": {
+              "spellcasting": "={...casting, saveDifficultyClass: difficulty, attackRollMode: mode}",
+              "spells": "=withCastingOptions(partial, option => option.sourceId == casting.classId ? {...option, saveDifficultyClass: difficulty, attackRollMode: mode} : option)"
+            }
+          },
+          {
+            "explain": "=casting.attackTraceId",
+            "extend": true,
+            "nodes": [
+              {
+                "id": "mode",
+                "operation": "resolve-class-spell-attack-mode",
+                "inputs": "=[advantages, disadvantages]",
+                "output": "=mode"
+              }
+            ],
+            "sources": "=[...sources, ...activeConditions.flatMap(condition => referencesOf(condition))]"
+          }
+        ]
+      }
+    ],
+    "conditionAttackModifiers": [
+      {
+        "$let": {
+          "penalty": "=conditionModifiers.map(modifier => modifier.bonus).sum()",
+          "rolls": "=attackRollsOf(partial)",
+          "first": "=rolls.filter((roll, index) => rolls.findIndex(other => other.traceId == roll.traceId) == index)",
+          "adjusted": "=object(first.map(roll => [roll.traceId, roll.bonus + penalty]))"
+        },
+        "$when": "=penalty != 0",
+        "$value": [
+          {
+            "$each": "=first",
+            "$as": "roll",
+            "derive": "=roll.traceId",
+            "extend": true,
+            "result": "=adjusted[roll.traceId]",
+            "nodes": [
+              {
+                "id": "condition-d20-modifiers",
+                "operation": "apply-condition-d20-modifiers-to-attack",
+                "inputs": "=[roll.bonus, character.state.exhaustion, ...conditionModifiers.map(modifier => modifier.bonus)]"
+              }
+            ],
+            "sources": "=conditionModifiers.flatMap(modifier => modifier.sourceReferences)"
+          },
+          {
+            "set": {
+              "attacks": "=partial.attacks.map(attack => {...attack, attackBonus: adjusted[attack.traceId]})",
+              "spellcasting": "=partial.spellcasting == null ? null : {...partial.spellcasting, attackBonus: adjusted[partial.spellcasting.attackTraceId]}",
+              "spells": "=withCastingOptions(partial, option => {...option, attackBonus: adjusted[option.attackTraceId]})"
+            }
+          }
+        ]
+      }
+    ],
+    "spellAttackSources": [
+      {
+        "$when": "=partial.grappleBenefits.some(benefit => benefit.targetAdvantage != null)",
+        "set": {
+          "spellcasting": "=partial.spellcasting == null ? null : {...partial.spellcasting, ...spellAttackSources(partial.spellcasting.classId)}",
+          "spells": "=withCastingOptions(partial, option => {...option, ...spellAttackSources(option.sourceId)})"
+        }
+      }
+    ],
+    "optionDamage": [
+      {
+        "$each": "=cantripBonuses(partial)",
+        "$as": "bonus",
+        "explain": "=bonus.traceId",
+        "result": "=bonus.amount",
+        "nodes": [
+          {
+            "id": "ability",
+            "operation": "class-cantrip-damage-bonus",
+            "inputs": "=[bonus.classId, bonus.ability, bonus.amount]"
+          }
+        ],
+        "sources": "=referencesOf(bonus.entry)"
+      },
+      {
+        "$when": "=cantripBonuses(partial).length > 0",
+        "set": {
+          "spells": "=withCastingOptions(partial, (option, spell) => let added = spell.level == 0 && spell.damage.length > 0 ? cantripBonusesFor(partial, option) : []; added.length == 0 ? option : {...option, cantripDamageBonuses: [...option.cantripDamageBonuses, ...added]})"
+        }
+      },
+      {
+        "$each": "=optionFeatures.flatMap(entry => (entry.body.attackDamageRiders ?? []).map((rider, index) => {entry, rider, index}))",
+        "$as": "found",
+        "$let": {
+          "rider": "=found.rider",
+          "traceId": "=`${found.entry.id}.attackDamageRider.${found.index}`"
+        },
+        "$value": {
+          "explain": "=traceId",
+          "result": "=rider.diceCount",
+          "nodes": [
+            {
+              "id": "grant",
+              "operation": "grant-conditional-attack-damage-rider",
+              "inputs": "=[rider.diceCount, rider.diceSize, rider.damageTypes, rider.attackKinds, rider.frequency]"
+            }
+          ],
+          "sources": "=referencesOf(found.entry)",
+          "append": {
+            "attackDamageRiders": "=[{...rider, sourceId: found.entry.id, sourceName: nameOf(found.entry), traceId}]"
+          }
+        }
+      }
+    ],
+    "dieMinimums": [
+      {
+        "$let": {
+          "raised": "=grants('d20Minimums').length == 0 ? [] : values(partial.d20Tests).map(test => {test, minimum: dieMinimumFor(test)}).filter(found => found.minimum != null)"
+        },
+        "$when": "=raised.length > 0",
+        "$value": [
+          {
+            "$each": "=raised",
+            "$as": "found",
+            "$value": [
+              {
+                "explain": "=`${found.test.id}.dieMinimum`",
+                "result": "=found.minimum.value",
+                "nodes": [
+                  {
+                    "id": "grant",
+                    "operation": "grant-proficient-check-d20-minimum",
+                    "inputs": "=[found.test.id, found.test.proficiency.level, found.minimum.value]"
+                  }
+                ],
+                "sources": "=referencesOf(found.minimum.entry)"
+              },
+              {
+                "explain": "=found.test.traceId",
+                "extend": true,
+                "nodes": [
+                  {
+                    "id": "minimum",
+                    "operation": "grant-proficient-check-d20-minimum",
+                    "inputs": "=[found.test.proficiency.level]",
+                    "output": "=found.minimum.value"
+                  }
+                ],
+                "sources": "=referencesOf(found.minimum.entry)"
+              }
+            ]
+          },
+          {
+            "set": {
+              "d20Tests": "={...partial.d20Tests, ...object(raised.map(found => [found.test.id, {...found.test, dieMinimum: {value: found.minimum.value, sourceName: nameOf(found.minimum.entry), traceId: `${found.test.id}.dieMinimum`}}]))}"
+            }
+          }
+        ]
+      }
+    ],
+    "actionEnhancements": [
+      {
+        "$each": "=partial.actions.flatMap(action => enhancementsOf(action).map(enhancement => {action, entry: enhancement.entry}))",
+        "$as": "found",
+        "explain": "=found.action.traceId",
+        "extend": true,
+        "sources": "=referencesOf(found.entry)"
+      },
+      {
+        "$when": "=grants('actionEnhancements').length > 0",
+        "set": {
+          "actions": "=partial.actions.map(action => enhancementsOf(action).length == 0 ? action : {...action, parameters: enhancedParameters(action)})"
+        }
+      },
+      {
+        "$let": {
+          "speed": "=partial.values['speed.walking'].value",
+          "moving": "=isNumber(speed) ? partial.actions.filter(action => isNumber(action.parameters.movement.speedFraction)) : []",
+          "feet": "=action => floor(speed * action.parameters.movement.speedFraction)"
+        },
+        "$when": "=moving.length > 0",
+        "$value": [
+          {
+            "$each": "=moving",
+            "$as": "action",
+            "$let": { "fraction": "=action.parameters.movement.speedFraction" },
+            "$value": [
+              {
+                "derive": "=`${action.id}.maximumMovement`",
+                "result": "=feet(action)",
+                "nodes": [
+                  {
+                    "id": "fraction",
+                    "operation": "multiply-speed-fraction",
+                    "inputs": "=[speed, fraction]",
+                    "output": "=speed * fraction"
+                  },
+                  {
+                    "id": "round-down",
+                    "operation": "floor",
+                    "inputs": "=[speed * fraction]"
+                  }
+                ],
+                "sources": "=[...partial.traces[action.traceId].sourceReferences, ...speedSources(partial, 'speed.walking')]"
+              },
+              {
+                "explain": "=action.traceId",
+                "extend": true,
+                "nodes": [
+                  {
+                    "id": "movement",
+                    "operation": "optional-action-movement",
+                    "inputs": "=[speed, fraction]",
+                    "output": "=feet(action)",
+                    "label": "=`May move up to ${feet(action)} feet; movement remains manual.`"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "set": {
+              "actions": "=partial.actions.map(action => isNumber(action.parameters.movement.speedFraction) ? {...action, parameters: {...action.parameters, movement: {...action.parameters.movement, maximumFeet: feet(action), traceId: `${action.id}.maximumMovement`}}} : action)"
+            }
+          }
+        ]
+      }
+    ],
+    "savingThrowDamage": [
+      {
+        "$each": "=grants('savingThrowDamageEffects')",
+        "$as": "found",
+        "$let": {
+          "entry": "=found.entry",
+          "effect": "=found.value",
+          "reasons": "=effect.inactiveConditionIds.filter(id => id in activeConditionIds).map(id => `${nameOf(entry)} is inactive while ${nameOf(findEntity(id))}.`)",
+          "active": "=reasons.length == 0",
+          "traceId": "=`${entry.id}.saveDamage.${found.index}`"
+        },
+        "$value": {
+          "explain": "=traceId",
+          "result": "=active",
+          "nodes": [
+            {
+              "id": "active",
+              "operation": "saving-throw-damage-feature-eligibility",
+              "inputs": "=[effect.inactiveConditionIds]"
+            }
+          ],
+          "sources": "=referencesOf(entry)",
+          "append": {
+            "savingThrowDamageEffects": [
+              {
+                "sourceId": "=entry.id",
+                "sourceName": "=nameOf(entry)",
+                "ability": "=effect.ability",
+                "requiresHalfDamageOnSuccess": "=effect.requiresHalfDamageOnSuccess",
+                "successFraction": "=effect.successFraction",
+                "failureFraction": "=effect.failureFraction",
+                "active": "=active",
+                "reasons": "=reasons",
+                "traceId": "=traceId"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "spellBenefits": [
+      {
+        "append": {
+          "spellProtections": "=grantedFeatures.filter(entry => entry.body.spellProtection != null).map(entry => {...entry.body.spellProtection, sourceId: entry.id, sourceName: nameOf(entry), sources: referencesOf(entry)})",
+          "spellHealingEffects": "=grants('spellHealingEffects').map(grant => {...grant.value, sourceId: grant.entry.id, sourceName: nameOf(grant.entry), sources: referencesOf(grant.entry)})"
+        }
+      }
+    ],
+    "coverage": [
+      {
+        "append": {
+          "coverageWarnings": "=packages.flatMap(pack => pack.authoringIr).filter(record => record.id in grantedIds && record.review.semantics != 'approved').map(record => {entityId: record.id, status: record.review.semantics, message: `${record.text.title} mechanics are proposed and require semantic review.`})"
+        }
+      }
+    ]
+  }
+}

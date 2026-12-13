@@ -1,12 +1,7 @@
 import { z } from "zod";
-import {
-  resolveToolGrants,
-  validateExpertiseChoices,
-  validateFeatureOptionChoices,
-  validFeatureOptionIds,
-} from "./build-choices.js";
+import { resolveToolGrants, validateExpertiseChoices } from "./build-choices.js";
 import { preparedSpellLists } from "./spell-preparation.js";
-import { resolveAttunement } from "./attunement.js";
+import { startEvaluation } from "./package-rules.js";
 import {
   healingPotionSchema,
   magicItemPowerSchema,
@@ -42,7 +37,6 @@ import {
   featureChoiceEnabled,
   weaponDamageRollChoiceSchema,
   toolBodySchema,
-  grappleBenefitsSchema,
   type AuthoringIr,
   type ContentEntity,
   type DraftRule,
@@ -52,7 +46,6 @@ import {
 import type {
   ActionSummary,
   AttackSummary,
-  AttackDamageRiderSummary,
   CharacterEvaluation,
   D20BonusDice,
   D20RollEffect,
@@ -64,7 +57,6 @@ import type {
   ProficiencyEntry,
   ProficiencyLevel,
   ResourceInstance,
-  MovementCapabilitySummary,
   SpellcastingSummary,
   SpellSummary,
   ValidationMessage,
@@ -124,30 +116,6 @@ const d20BonusDiceBodySchema = z
     selection: z.literal("skill").optional(),
   })
   .strict();
-
-const conditionBodySchema = z
-  .object({
-    description: z.string(),
-    grantsConditions: z.array(z.string()).default([]),
-    speedMaximum: z.number().nonnegative().optional(),
-    speedModifierPerLevel: z.number().int().optional(),
-    d20ModifierPerLevel: z.number().int().optional(),
-    d20RollEffects: z.array(d20RollEffectBodySchema).default([]),
-    disablesActions: z.boolean().default(false),
-    breaksConcentration: z.boolean().default(false),
-    automaticFailedSavingThrows: z.array(z.enum(abilities)).default([]),
-    damageResistances: z.array(z.string()).default([]),
-    conditionImmunities: z.array(z.string()).default([]),
-  })
-  .passthrough();
-
-type ConditionBody = z.infer<typeof conditionBodySchema>;
-
-interface ActiveCondition {
-  readonly entity: ContentEntity;
-  readonly body: ConditionBody;
-  readonly explicit: boolean;
-}
 
 const statusBodySchema = z
   .object({
@@ -933,30 +901,57 @@ const validationParametersSchema = z
   })
   .passthrough();
 
+type SheetList<Key extends keyof CharacterEvaluation> = NonNullable<CharacterEvaluation[Key]>;
+
+/** The sheet while the steps build it. A step may replace a part of it. */
 interface EngineState {
   readonly facts: Record<string, JsonScalar>;
   readonly values: Record<string, DerivedValue>;
   readonly traces: Record<string, CalculationTrace>;
   readonly validations: ValidationMessage[];
-  readonly resources: ResourceInstance[];
-  readonly actions: ActionSummary[];
-  readonly resistances: Set<string>;
+  resources: ResourceInstance[];
+  actions: ActionSummary[];
+  resistances: string[];
   readonly proficiencies: {
     readonly savingThrows: Record<string, ProficiencyEntry>;
     readonly skills: Record<string, ProficiencyEntry>;
   };
-  readonly d20Tests: Record<string, D20TestSummary>;
-  readonly inventory: InventoryItemSummary[];
-  readonly attacks: AttackSummary[];
-  readonly spells: SpellSummary[];
+  d20Tests: Record<string, D20TestSummary>;
+  inventory: InventoryItemSummary[];
+  attacks: AttackSummary[];
+  attackDamageRiders: SheetList<"attackDamageRiders">;
+  spells: SpellSummary[];
+  spellSlotRecoveries: SheetList<"spellSlotRecoveries">;
+  spellProtections: SheetList<"spellProtections">;
+  spellHealingEffects: SheetList<"spellHealingEffects">;
+  savingThrowAuras: SheetList<"savingThrowAuras">;
+  savingThrowDamageEffects: SheetList<"savingThrowDamageEffects">;
+  movementCapabilities: SheetList<"movementCapabilities">;
+  grappleBenefits: SheetList<"grappleBenefits">;
+  coverageWarnings: SheetList<"coverageWarnings">;
   spellcasting?: SpellcastingSummary;
 }
+
+type MagicGearSummaries = Record<
+  string,
+  Pick<
+    InventoryItemSummary,
+    | "requiresAttunement"
+    | "attuned"
+    | "magicActive"
+    | "power"
+    | "timedPower"
+    | "healingPotion"
+    | "statusPotionId"
+  >
+>;
 
 interface PackageIndex {
   readonly entities: Map<string, ContentEntity>;
   readonly authoringIr: AuthoringIr[];
   readonly tables: Record<string, Readonly<Record<string, JsonScalar>>>;
-  readonly packages: LoadedRulesPackage[];
+  /** Reads a definition of the package's rules for this character. */
+  readonly read: (definition: string, args?: readonly unknown[]) => unknown;
 }
 
 interface ResolvedInventoryItem {
@@ -982,1002 +977,9 @@ interface OriginContext {
   readonly speciesBody?: z.infer<typeof speciesBodySchema>;
 }
 
-function grantedAuraConditionImmunities(granted: ReadonlySet<string>, index: PackageIndex) {
-  const features = [...granted].flatMap((id) => {
-    const entity = index.entities.get(id);
-    const body = featureAutomationBodySchema.safeParse(entity?.body);
-    return entity !== undefined && body.success ? [{ entity, body: body.data }] : [];
-  });
-  return features.flatMap(({ entity, body }) =>
-    body.auraConditionImmunities.flatMap((enhancement) => {
-      const source = features.find(
-        (feature) => feature.body.savingThrowAura?.auraId === enhancement.auraId,
-      );
-      const aura = source?.body.savingThrowAura;
-      return source === undefined || aura === undefined
-        ? []
-        : [{ entity, enhancement, aura, auraSource: source.entity }];
-    }),
-  );
-}
-
-function resolveActiveConditions(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-  statuses: readonly ActiveStatus[],
-  granted: ReadonlySet<string>,
-): ActiveCondition[] {
-  const active = new Map<string, ActiveCondition>();
-  const pending = [
-    ...character.state.conditionIds,
-    ...statuses.flatMap(({ body }) => body.grantsConditions),
-  ];
-  if (
-    character.state.currentHitPoints === 0 &&
-    character.state.dead !== true &&
-    character.state.deathSaveFailures < 3 &&
-    character.state.exhaustion < 6
-  )
-    pending.push("srd521.condition.unconscious");
-  if (character.state.exhaustion > 0) pending.push("srd521.condition.exhaustion");
-  while (pending.length > 0) {
-    const conditionId = pending.shift();
-    if (conditionId === undefined || active.has(conditionId)) continue;
-    const entity = index.entities.get(conditionId);
-    if (entity?.kind !== "condition") {
-      addValidation(
-        state,
-        "ACTIVE_CONDITION_INVALID",
-        `${conditionId} is not a loaded condition.`,
-        ["state.conditionIds"],
-      );
-      continue;
-    }
-    const body = conditionBodySchema.parse(entity.body);
-    active.set(conditionId, {
-      entity,
-      body,
-      explicit:
-        character.state.conditionIds.includes(conditionId) ||
-        (conditionId === "srd521.condition.exhaustion" && character.state.exhaustion > 0),
-    });
-    pending.push(...body.grantsConditions);
-  }
-  const immunitySources = [
-    ...[...active.values()].flatMap((condition) =>
-      condition.body.conditionImmunities.map((conditionId) => ({
-        conditionId,
-        source: condition.entity,
-      })),
-    ),
-    ...statuses.flatMap((status) =>
-      status.body.conditionImmunities.map((conditionId) => ({
-        conditionId,
-        source: status.entity,
-      })),
-    ),
-    ...[...granted].flatMap((entityId) => {
-      const entity = index.entities.get(entityId);
-      if (entity === undefined) return [];
-      const body = featureAutomationBodySchema.safeParse(entity.body);
-      if (!body.success) return [];
-      return body.data.activeEffectConditionImmunities.flatMap((immunity) =>
-        character.state.activeEffectIds.includes(immunity.activeEffectId)
-          ? immunity.conditionIds.map((conditionId) => ({ conditionId, source: entity }))
-          : [],
-      );
-    }),
-  ];
-  function suppressCondition(
-    conditionId: string,
-    source: ContentEntity,
-    otherSources: ContentEntity[] = [],
-  ): void {
-    const blocked = active.get(conditionId);
-    if (blocked !== undefined) {
-      if (blocked.explicit) {
-        addValidation(
-          state,
-          "CONDITION_BLOCKED_BY_IMMUNITY",
-          `${source.name.en ?? source.id} prevents ${conditionId} from applying.`,
-          ["state.conditionIds"],
-          "warning",
-        );
-      }
-      active.delete(conditionId);
-      const traceId = `condition.${conditionId.slice(conditionId.lastIndexOf(".") + 1)}.suppressed`;
-      state.traces[traceId] = {
-        id: traceId,
-        result: false,
-        nodes: [
-          {
-            id: `${traceId}.immunity`,
-            operation: "suppress-condition-without-removing-state",
-            inputs: [conditionId, source.id],
-            output: false,
-          },
-        ],
-        sourceReferences: [source, ...otherSources, blocked.entity].flatMap(entitySourceReferences),
-      };
-    }
-  }
-  for (const { conditionId, source } of immunitySources) suppressCondition(conditionId, source);
-  for (const { entity, enhancement, aura, auraSource } of grantedAuraConditionImmunities(
-    granted,
-    index,
-  )) {
-    if (aura.inactiveConditionIds.some((id) => active.has(id))) continue;
-    for (const conditionId of enhancement.conditionIds)
-      suppressCondition(conditionId, entity, [auraSource]);
-  }
-  for (const conditionId of active.keys()) {
-    state.facts[`condition.${conditionId.slice(conditionId.lastIndexOf(".") + 1)}.active`] = true;
-  }
-  return [...active.values()];
-}
-
-function evaluateGrantedActionEnhancements(
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  for (const entityId of granted) {
-    const entity = index.entities.get(entityId);
-    if (entity === undefined) continue;
-    const body = featureAutomationBodySchema.safeParse(entity.body);
-    if (!body.success) continue;
-    for (const enhancement of body.data.actionEnhancements) {
-      const action = state.actions.find((candidate) => candidate.id === enhancement.actionId);
-      if (action === undefined) continue;
-      action.parameters = {
-        ...(action.parameters ?? {}),
-        ...(enhancement.endsConditionIds.length === 0
-          ? {}
-          : {
-              endsConditionIds: [
-                ...new Set([
-                  ...((action.parameters?.endsConditionIds as string[] | undefined) ?? []),
-                  ...enhancement.endsConditionIds,
-                ]),
-              ],
-            }),
-        ...(enhancement.movement === undefined ? {} : { movement: enhancement.movement }),
-      };
-      state.traces[action.traceId]?.sourceReferences.push(...entitySourceReferences(entity));
-    }
-  }
-}
-
-function evaluateActionMovement(state: EngineState): void {
-  const speed = state.values["speed.walking"];
-  if (speed === undefined || typeof speed.value !== "number") return;
-  for (const action of state.actions) {
-    const movement = action.parameters?.movement;
-    if (movement === null || typeof movement !== "object" || Array.isArray(movement)) continue;
-    const fraction = movement.speedFraction;
-    if (typeof fraction !== "number") continue;
-    const maximumFeet = Math.floor(speed.value * fraction);
-    const traceId = `${action.id}.maximumMovement`;
-    action.parameters = {
-      ...action.parameters,
-      movement: { ...movement, maximumFeet, traceId },
-    };
-    state.facts[traceId] = maximumFeet;
-    state.values[traceId] = { value: maximumFeet, traceId };
-    state.traces[traceId] = {
-      id: traceId,
-      result: maximumFeet,
-      nodes: [
-        {
-          id: `${traceId}.fraction`,
-          operation: "multiply-speed-fraction",
-          inputs: [speed.value, fraction],
-          output: speed.value * fraction,
-        },
-        {
-          id: `${traceId}.round-down`,
-          operation: "floor",
-          inputs: [speed.value * fraction],
-          output: maximumFeet,
-        },
-      ],
-      sourceReferences: [
-        ...(state.traces[action.traceId]?.sourceReferences ?? []),
-        ...(state.traces[speed.traceId]?.sourceReferences ?? []),
-      ],
-    };
-    state.traces[action.traceId]?.nodes.push({
-      id: `${action.traceId}.movement`,
-      operation: "optional-action-movement",
-      inputs: [speed.value, fraction],
-      output: maximumFeet,
-      label: `May move up to ${String(maximumFeet)} feet; movement remains manual.`,
-    });
-  }
-}
-
-function evaluateGrantedAttackEnhancements(
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  const unarmed = state.attacks.find((attack) => attack.id === "attack.unarmed-strike");
-  if (unarmed === undefined) return;
-  const alternatives = [...granted].flatMap((id) => {
-    const body = featureAutomationBodySchema.safeParse(index.entities.get(id)?.body);
-    return body.success ? body.data.unarmedStrikeDamageTypes : [];
-  });
-  if (alternatives.length > 0) {
-    unarmed.damage.alternativeTypes = [...new Set(alternatives)].filter(
-      (type) => type !== unarmed.damage.type,
-    );
-  }
-}
-
-function statusActiveFact(id: string): string {
-  const slug = id.slice(id.lastIndexOf(".") + 1);
-  return `status.${slug.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase())}.active`;
-}
-
-function resolveActiveStatuses(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-): ActiveStatus[] {
-  for (const entity of index.entities.values()) {
-    if (entity.kind === "status") {
-      state.facts[`status.${entity.id.slice(entity.id.lastIndexOf(".") + 1)}.active`] = false;
-      state.facts[statusActiveFact(entity.id)] = false;
-    }
-  }
-  return [...new Set(character.state.activeEffectIds)].flatMap((effectId) => {
-    const entity = index.entities.get(effectId);
-    if (entity?.kind !== "status") return [];
-    const body = statusBodySchema.parse(entity.body);
-    state.facts[`status.${entity.id.slice(entity.id.lastIndexOf(".") + 1)}.active`] = true;
-    state.facts[statusActiveFact(entity.id)] = true;
-    Object.assign(state.facts, body.factGrants);
-    return [{ entity, body }];
-  });
-}
-
-const healingPotionEquipmentSchema = z.object({ healingPotion: healingPotionSchema });
-
-function resolveMagicEquipment(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-) {
-  const items = character.loadout.inventory.flatMap((item) => {
-    const entity = index.entities.get(item.entityId);
-    if (
-      entity === undefined ||
-      (entity.kind !== "magic-item" && !healingPotionEquipmentSchema.safeParse(entity.body).success)
-    )
-      return [];
-    return [{ item, entity, body: magicEquipmentBodySchema.parse(entity.body) }];
-  });
-  const attunableItems = Object.fromEntries(
-    items
-      .filter(({ body }) => body.requiresAttunement)
-      .map(({ entity }) => [entity.id, entity.name.en ?? entity.id]),
-  );
-  const attunement = resolveAttunement(character.loadout, attunableItems);
-  for (const { reason } of attunement.rejected)
-    addValidation(state, "INVALID_ATTUNEMENT", reason, ["loadout.attunedItemIds"]);
-
-  const equippedIds = new Set(character.loadout.equippedItemIds);
-  const occupiedSlots = new Set<string>();
-  const grantedEntities = new Set<string>();
-  const statuses: ActiveStatus[] = [];
-  const summaries = new Map<
-    string,
-    Pick<
-      InventoryItemSummary,
-      | "requiresAttunement"
-      | "attuned"
-      | "magicActive"
-      | "power"
-      | "timedPower"
-      | "healingPotion"
-      | "statusPotionId"
-    >
-  >();
-  for (const { item, entity, body } of items) {
-    if (body.statusPotionId !== undefined) {
-      summaries.set(item.id, { statusPotionId: body.statusPotionId });
-      continue;
-    }
-    if (body.healingPotion !== undefined) {
-      summaries.set(item.id, { healingPotion: body.healingPotion });
-      continue;
-    }
-    const equipped = equippedIds.has(item.id);
-    const attuned = attunement.attuned.some(({ id }) => id === item.id);
-    const slotOccupied =
-      equipped && body.wearSlot !== undefined && occupiedSlots.has(body.wearSlot);
-    if (slotOccupied) {
-      addValidation(
-        state,
-        "MULTIPLE_MAGIC_ITEMS_IN_WEAR_SLOT",
-        `Only one item can occupy the ${body.wearSlot ?? ""} slot.`,
-        ["loadout.equippedItemIds"],
-      );
-    }
-    if (equipped && body.wearSlot !== undefined) occupiedSlots.add(body.wearSlot);
-    const eligible = equipped && !slotOccupied && (!body.requiresAttunement || attuned);
-    let timedPower: InventoryItemSummary["timedPower"];
-    if (body.timedPower !== undefined) {
-      const maximum = body.timedPower.maximumRounds;
-      const remainingRounds = Math.min(maximum, item.timedPowerState?.remainingRounds ?? maximum);
-      const available = eligible && remainingRounds > 0;
-      timedPower = {
-        ...body.timedPower,
-        remainingRounds,
-        available,
-        active: available && item.timedPowerState?.active === true,
-      };
-    }
-    const magicActive =
-      eligible &&
-      !grantedEntities.has(entity.id) &&
-      (timedPower === undefined || timedPower.active);
-    let power: InventoryItemSummary["power"];
-    if (body.power !== undefined) {
-      const { charges } = body.power;
-      const current = Math.min(item.charges ?? charges?.maximum ?? 0, charges?.maximum ?? 0);
-      const chargeSummary =
-        charges === undefined
-          ? undefined
-          : {
-              maximum: charges.maximum,
-              maximumSpend: charges.maximumSpend,
-              dawnDieSize: charges.dawnDieSize,
-              dawnBonus: charges.dawnBonus,
-              ...(charges.lastChargeDieSize === undefined
-                ? {}
-                : { lastChargeDieSize: charges.lastChargeDieSize }),
-              ...(charges.destroyedOn === undefined ? {} : { destroyedOn: charges.destroyedOn }),
-              current,
-            };
-      const available = eligible && (charges === undefined || current > 0);
-      if ("savingThrowAbility" in body.power) {
-        power = {
-          kind: "saving-throw-reaction",
-          ability: body.power.savingThrowAbility,
-          available,
-          ...(chargeSummary === undefined ? {} : { charges: chargeSummary }),
-        };
-      } else {
-        const { spellId, selfStatusId, baseDarts } = body.power;
-        const spell = index.entities.get(spellId);
-        power = {
-          kind: "spell",
-          spellId,
-          spellName: spell?.name.en ?? spellId,
-          available: available && spell?.kind === "spell",
-          ...(selfStatusId === undefined ? {} : { selfStatusId }),
-          ...(baseDarts === undefined ? {} : { baseDarts }),
-          ...(chargeSummary === undefined ? {} : { charges: chargeSummary }),
-        };
-      }
-    }
-    summaries.set(item.id, {
-      requiresAttunement: body.requiresAttunement,
-      attuned,
-      magicActive,
-      ...(power === undefined ? {} : { power }),
-      ...(timedPower === undefined ? {} : { timedPower }),
-    });
-    if (magicActive) {
-      grantedEntities.add(entity.id);
-      statuses.push({ entity, body });
-      Object.assign(state.facts, body.factGrants);
-    }
-  }
-  return { statuses, summaries };
-}
-
-function conditionRollEffects(conditions: readonly ActiveCondition[]): D20RollEffect[] {
-  const testsByScope: Record<string, readonly string[]> = {
-    "saving-throw": [...abilities.map((ability) => `savingThrow.${ability}`), "savingThrow.death"],
-    "ability-checks": [
-      ...abilities.map((ability) => `abilityCheck.${ability}`),
-      ...skillDefinitions.map((skill) => `skill.${skill.id}`),
-    ],
-    initiative: ["initiative"],
-  };
-  return conditions.flatMap(({ entity, body }) =>
-    body.d20RollEffects.flatMap((effect) => {
-      if (effect.scope === "attack-rolls") return [];
-      const testIds =
-        effect.scope === "saving-throw" && effect.ability !== undefined
-          ? [`savingThrow.${effect.ability}`]
-          : (testsByScope[effect.scope] ?? []);
-      return testIds.map((testId) => ({
-        testId,
-        kind: effect.kind,
-        source: entity.id,
-      }));
-    }),
-  );
-}
-
-function statusRollEffects(
-  character: CharacterDocument,
-  statuses: readonly ActiveStatus[],
-): D20RollEffect[] {
-  const testsByScope: Record<string, readonly string[]> = {
-    "saving-throw": [...abilities.map((ability) => `savingThrow.${ability}`), "savingThrow.death"],
-    "ability-checks": [
-      ...abilities.map((ability) => `abilityCheck.${ability}`),
-      ...skillDefinitions.map((skill) => `skill.${skill.id}`),
-    ],
-    initiative: ["initiative"],
-  };
-  return statuses.flatMap(({ entity, body }) => {
-    const choice = body.abilityCheckAdvantageChoices.find(
-      (ability) => ability === character.state.activeEffectSelections[entity.id],
-    );
-    const abilityChecks =
-      choice === undefined
-        ? []
-        : [
-            `abilityCheck.${choice}`,
-            ...skillDefinitions
-              .filter(({ ability }) => ability === choice)
-              .map(({ id }) => `skill.${id}`),
-            ...(choice === "dexterity" ? ["initiative"] : []),
-          ].map((testId) => ({ testId, kind: "advantage" as const, source: entity.id }));
-    const otherRollEffects = body.d20RollEffects.flatMap((effect) => {
-      if (effect.scope === "attack-rolls") return [];
-      const testIds =
-        effect.scope === "saving-throw" && effect.ability !== undefined
-          ? [`savingThrow.${effect.ability}`]
-          : (testsByScope[effect.scope] ?? []);
-      return testIds.map((testId) => ({
-        testId,
-        kind: effect.kind,
-        source: entity.id,
-      }));
-    });
-    return [...abilityChecks, ...otherRollEffects];
-  });
-}
-
 interface D20TestBonusDice extends D20BonusDice {
   readonly testId: string;
   readonly sourceReferences: SourceReference[];
-}
-
-function statusBonusDice(
-  character: CharacterDocument,
-  statuses: readonly ActiveStatus[],
-): { tests: D20TestBonusDice[]; attacks: D20BonusDice[] } {
-  const tests: D20TestBonusDice[] = [];
-  const attacks: D20BonusDice[] = [];
-  const abilityCheckIds = [
-    ...abilities.map((ability) => `abilityCheck.${ability}`),
-    ...skillDefinitions.map((skill) => `skill.${skill.id}`),
-  ];
-  for (const { entity, body } of statuses) {
-    for (const bonus of body.d20BonusDice) {
-      const dice = {
-        diceCount: bonus.diceCount,
-        diceSize: bonus.diceSize,
-        source: entity.name.en ?? entity.id,
-      };
-      if (bonus.scope === "attack-rolls") {
-        attacks.push(dice);
-        continue;
-      }
-      let testIds: readonly string[];
-      if (bonus.selection === "skill") {
-        const selected = character.state.activeEffectSelections[entity.id];
-        testIds = selected?.startsWith("skill.") === true ? [selected] : [];
-      } else if (bonus.scope === "ability-checks") {
-        testIds = abilityCheckIds;
-      } else if (bonus.scope === "saving-throw") {
-        testIds =
-          bonus.ability === undefined
-            ? [...abilities.map((ability) => `savingThrow.${ability}`), "savingThrow.death"]
-            : [`savingThrow.${bonus.ability}`];
-      } else {
-        testIds = ["initiative"];
-      }
-      tests.push(
-        ...testIds.map((testId) => ({
-          ...dice,
-          testId,
-          sourceReferences: entitySourceReferences(entity),
-        })),
-      );
-    }
-  }
-  return { tests, attacks };
-}
-
-function evaluateStatusMovement(statuses: readonly ActiveStatus[], state: EngineState): void {
-  const movementStatuses = statuses.filter(
-    ({ body }) =>
-      body.speedBonus !== undefined ||
-      body.speedMultiplier !== undefined ||
-      Object.keys(body.speedOverrides).length > 0,
-  );
-  if (movementStatuses.length === 0) return;
-  const movementSpeedIds = new Set([
-    ...Object.keys(state.values).filter((id) => id.startsWith("speed.")),
-    ...movementStatuses.flatMap(({ body }) => Object.keys(body.speedOverrides)),
-  ]);
-  const bonus = movementStatuses.reduce((total, { body }) => total + (body.speedBonus ?? 0), 0);
-  const multiplier = movementStatuses.reduce(
-    (total, { body }) => total * (body.speedMultiplier ?? 1),
-    1,
-  );
-  const sources = movementStatuses.flatMap(({ entity }) => entitySourceReferences(entity));
-  for (const speedId of movementSpeedIds) {
-    const before = state.values[speedId]?.value;
-    const override = Math.max(
-      ...movementStatuses.map(
-        ({ body }) => body.speedOverrides[speedId] ?? Number.NEGATIVE_INFINITY,
-      ),
-    );
-    const base = Number.isFinite(override) ? override : before;
-    if (typeof base !== "number") continue;
-    const value = Math.max(0, (base + bonus) * multiplier);
-    state.facts[speedId] = value;
-    state.values[speedId] = { value, traceId: speedId };
-    state.traces[speedId] = {
-      id: speedId,
-      result: value,
-      nodes: [
-        ...(state.traces[speedId]?.nodes ?? []),
-        {
-          id: `${speedId}.statuses`,
-          operation: "apply-status-speed-modifiers",
-          inputs: [before ?? null, Number.isFinite(override) ? override : null, bonus, multiplier],
-          output: value,
-        },
-      ],
-      sourceReferences: [...(state.traces[speedId]?.sourceReferences ?? []), ...sources],
-    };
-  }
-}
-
-function evaluateStatusActions(
-  character: CharacterDocument,
-  statuses: readonly ActiveStatus[],
-  state: EngineState,
-): void {
-  for (const { entity, body } of statuses) {
-    const action = body.grantedAction;
-    if (action === undefined) continue;
-    const selections = character.state.activeEffectParameters[entity.id] ?? {};
-    const selectedDamageType = selections.damageType;
-    const defaultDamageType = action.damage.types[0] ?? "damage";
-    const damageType = action.damage.types.includes(selectedDamageType ?? "")
-      ? (selectedDamageType ?? defaultDamageType)
-      : defaultDamageType;
-    const selectedSlotLevel = Number(selections.spellSlotLevel);
-    const slotLevel = Number.isInteger(selectedSlotLevel)
-      ? Math.max(
-          action.damage.minimumSlotLevel,
-          Math.min(action.damage.maximumSlotLevel, selectedSlotLevel),
-        )
-      : action.damage.minimumSlotLevel;
-    const diceCount =
-      action.damage.diceCount +
-      (slotLevel - action.damage.minimumSlotLevel) * action.damage.dicePerSlotLevel;
-    const difficultyClass = Number(selections[action.difficultyClassParameter]);
-    const hasDifficultyClass = Number.isInteger(difficultyClass) && difficultyClass > 0;
-    const traceId = `action.${action.id}`;
-    state.actions.push({
-      id: action.id,
-      available: hasDifficultyClass,
-      reasons: hasDifficultyClass ? [] : ["Enter the caster's spell save DC on the active status."],
-      actionEconomy: action.actionEconomy,
-      parameters: {
-        label: action.name,
-        area: action.area,
-        damage: {
-          diceCount,
-          diceSize: action.damage.diceSize,
-          type: damageType,
-        },
-        savingThrow: {
-          ability: action.savingThrowAbility,
-          ...(hasDifficultyClass ? { difficultyClass } : {}),
-        },
-      },
-      traceId,
-    });
-    state.traces[traceId] = {
-      id: traceId,
-      result: hasDifficultyClass,
-      nodes: [
-        {
-          id: `${traceId}.grant`,
-          operation: "grant-status-action",
-          inputs: [entity.id, damageType, slotLevel, hasDifficultyClass ? difficultyClass : null],
-          output: hasDifficultyClass,
-          label: action.name,
-        },
-      ],
-      sourceReferences: entitySourceReferences(entity),
-    };
-  }
-}
-
-function conditionD20Modifiers(
-  character: CharacterDocument,
-  conditions: readonly ActiveCondition[],
-): D20TestModifier[] {
-  return conditions.flatMap(({ entity, body }) => {
-    if (body.d20ModifierPerLevel === undefined) return [];
-    return [
-      {
-        target: "all-d20-tests",
-        bonus: body.d20ModifierPerLevel * character.state.exhaustion,
-        sourceId: entity.id,
-        sourceReferences: entitySourceReferences(entity),
-      },
-    ];
-  });
-}
-
-function statusD20Modifiers(statuses: readonly ActiveStatus[]): D20TestModifier[] {
-  return statuses.flatMap(({ entity, body }) => {
-    const savingThrowBonus = body.savingThrowBonus;
-    const modifiers =
-      savingThrowBonus === undefined
-        ? body.d20Modifiers
-        : [
-            ...body.d20Modifiers,
-            ...[...abilities, "death"].map((ability) => ({
-              target: `savingThrow.${ability}`,
-              bonus: savingThrowBonus,
-            })),
-          ];
-    return modifiers.map((modifier) => ({
-      target: modifier.target,
-      bonus: modifier.bonus,
-      sourceId: entity.id,
-      sourceReferences: entitySourceReferences(entity),
-    }));
-  });
-}
-
-function evaluateConditionAttackModifiers(
-  character: CharacterDocument,
-  conditions: readonly ActiveCondition[],
-  state: EngineState,
-): void {
-  const modifiers = conditionD20Modifiers(character, conditions);
-  const penalty = modifiers.reduce((total, modifier) => total + modifier.bonus, 0);
-  if (penalty === 0) return;
-  // A class/feat/species casting trace is shared by many spells and free-cast options.
-  // Adjust each trace once, then project that same result to every presentation.
-  const adjusted = new Map<string, number>();
-  const adjust = (traceId: string, before: number): number => {
-    const cached = adjusted.get(traceId);
-    if (cached !== undefined) return cached;
-    const value = before + penalty;
-    const trace = state.traces[traceId];
-    if (trace === undefined) throw new TypeError(`Missing attack trace: ${traceId}`);
-    trace.result = value;
-    trace.nodes.push({
-      id: `${traceId}.condition-d20-modifiers`,
-      operation: "apply-condition-d20-modifiers-to-attack",
-      inputs: [before, character.state.exhaustion, ...modifiers.map(({ bonus }) => bonus)],
-      output: value,
-    });
-    trace.sourceReferences.push(...modifiers.flatMap(({ sourceReferences }) => sourceReferences));
-    state.facts[traceId] = value;
-    state.values[traceId] = { value, traceId };
-    adjusted.set(traceId, value);
-    return value;
-  };
-  for (const attack of state.attacks)
-    attack.attackBonus = adjust(attack.traceId, attack.attackBonus);
-  if (state.spellcasting !== undefined)
-    state.spellcasting.attackBonus = adjust(
-      state.spellcasting.attackTraceId,
-      state.spellcasting.attackBonus,
-    );
-  for (const spell of state.spells) {
-    if (spell.castingOptions === undefined) continue;
-    spell.castingOptions = spell.castingOptions.map((option) => ({
-      ...option,
-      attackBonus: adjust(option.attackTraceId, option.attackBonus),
-    }));
-  }
-}
-
-function evaluateSavingThrowAuras(
-  character: CharacterDocument,
-  statuses: readonly ActiveStatus[],
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): { auras: NonNullable<CharacterEvaluation["savingThrowAuras"]>; modifiers: D20TestModifier[] } {
-  const chosen = new Map<string, { bonus: number; entity: ContentEntity }>();
-  const auras: NonNullable<CharacterEvaluation["savingThrowAuras"]> = [];
-  for (const id of granted) {
-    const entity = index.entities.get(id);
-    const body = featureAutomationBodySchema.safeParse(entity?.body);
-    const aura = body.success ? body.data.savingThrowAura : undefined;
-    if (entity === undefined || aura === undefined) continue;
-    const modifier = requireNumber(
-      state.facts[`ability.${aura.ability}.modifier`] ?? null,
-      "Aura ability modifier",
-    );
-    const bonus = Math.max(aura.minimumBonus, modifier);
-    const active = !aura.inactiveConditionIds.some(
-      (conditionId) =>
-        state.facts[`condition.${conditionId.slice(conditionId.lastIndexOf(".") + 1)}.active`] ===
-        true,
-    );
-    const traceId = `${aura.auraId}.bonus`;
-    const immunities = grantedAuraConditionImmunities(granted, index)
-      .filter(({ enhancement }) => enhancement.auraId === aura.auraId)
-      .map(({ entity: enhancementSource, enhancement }) => {
-        const immunityTraceId = `${enhancementSource.id}.aura-immunities`;
-        state.traces[immunityTraceId] = {
-          id: immunityTraceId,
-          result: active ? enhancement.conditionIds : [],
-          nodes: [
-            {
-              id: `${immunityTraceId}.grant`,
-              operation: "grant-condition-immunities-in-active-aura",
-              inputs: [active, ...enhancement.conditionIds],
-              output: active ? enhancement.conditionIds : [],
-            },
-          ],
-          sourceReferences: [entity, enhancementSource].flatMap(entitySourceReferences),
-        };
-        return {
-          sourceId: enhancementSource.id,
-          name: enhancementSource.name.en ?? enhancementSource.id,
-          conditionIds: enhancement.conditionIds,
-          recipientStatusId: enhancement.recipientStatusId,
-          traceId: immunityTraceId,
-        };
-      });
-    state.traces[traceId] = {
-      id: traceId,
-      result: bonus,
-      nodes: [
-        {
-          id: `${traceId}.minimum`,
-          operation: "apply-aura-minimum-bonus",
-          inputs: [modifier, aura.minimumBonus],
-          output: bonus,
-        },
-      ],
-      sourceReferences: entitySourceReferences(entity),
-    };
-    auras.push({
-      sourceId: id,
-      name: entity.name.en ?? id,
-      bonus,
-      active,
-      radiusFeet: aura.radiusFeet,
-      recipientStatusId: aura.recipientStatusId,
-      ...(immunities.length > 0 ? { conditionImmunities: immunities } : {}),
-      traceId,
-    });
-    if (active) chosen.set(aura.auraId, { bonus, entity });
-  }
-  // An explicitly selected other caster's aura replaces this character's own
-  // contribution, even when it is lower: the creature chooses, rather than stacks.
-  const recipientAuraIds = new Set<string>();
-  for (const { entity, body } of statuses) {
-    const recipient = body.savingThrowAuraRecipient;
-    if (recipient === undefined) continue;
-    if (recipientAuraIds.has(recipient.auraId)) {
-      addValidation(state, "AURA_SELECTION_CONFLICT", "Choose only one aura of this type.", [
-        "state.activeEffectIds",
-      ]);
-      continue;
-    }
-    recipientAuraIds.add(recipient.auraId);
-    const selection = character.state.activeEffectSelections[entity.id];
-    const bonus = Number(selection);
-    if (
-      selection === undefined ||
-      selection.trim() === "" ||
-      !Number.isInteger(bonus) ||
-      bonus < recipient.minimum ||
-      bonus > recipient.maximum
-    ) {
-      addValidation(
-        state,
-        "AURA_BONUS_SELECTION_REQUIRED",
-        `Set ${entity.name.en ?? entity.id}'s chosen caster bonus (${String(recipient.minimum)}–${String(recipient.maximum)}).`,
-        ["state.activeEffectSelections"],
-      );
-      continue;
-    }
-    chosen.set(recipient.auraId, { bonus, entity });
-  }
-  return {
-    auras,
-    modifiers: [...chosen.values()].flatMap(({ bonus, entity }) =>
-      [...abilities.map((ability) => `savingThrow.${ability}`), "savingThrow.death"].map(
-        (target) => ({
-          target,
-          bonus,
-          sourceId: entity.id,
-          sourceReferences: entitySourceReferences(entity),
-        }),
-      ),
-    ),
-  };
-}
-
-function evaluateSpellRecoveryFeatures(
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): NonNullable<CharacterEvaluation["spellSlotRecoveries"]> {
-  const recoveries: NonNullable<CharacterEvaluation["spellSlotRecoveries"]> = [];
-  for (const id of granted) {
-    const entity = index.entities.get(id);
-    const body = featureAutomationBodySchema.safeParse(entity?.body);
-    if (entity === undefined || !body.success) continue;
-    const recovery = body.data.spellSlotRecovery;
-    if (recovery !== undefined) {
-      const level = requireNumber(
-        state.facts[`classLevel.${recovery.classId.split(".").at(-1) ?? ""}`] ?? null,
-        "Recovery class level",
-      );
-      const maximumCombinedLevel = Math.ceil(level / recovery.levelDivisor);
-      const traceId = `${id}.spellSlotRecovery.maximumCombinedLevel`;
-      state.traces[traceId] = {
-        id: traceId,
-        result: maximumCombinedLevel,
-        nodes: [
-          {
-            id: `${traceId}.ceil`,
-            operation: "ceil-class-level-division",
-            inputs: [level, recovery.levelDivisor],
-            output: maximumCombinedLevel,
-          },
-        ],
-        sourceReferences: entitySourceReferences(entity),
-      };
-      recoveries.push({
-        sourceId: id,
-        name: entity.name.en ?? id,
-        resourceId: recovery.resourceId,
-        maximumCombinedLevel,
-        maximumSlotLevel: recovery.maximumSlotLevel,
-        available: (state.resources.find(({ id }) => id === recovery.resourceId)?.current ?? 0) > 0,
-        traceId,
-        sources: entitySourceReferences(entity),
-      });
-    }
-    const free = body.data.freeSpellCasting;
-    // Invalid selections cannot authorize a feature-specific free casting.
-    if (free === undefined || state.validations.some(({ severity }) => severity === "error"))
-      continue;
-    const classLevel = requireNumber(
-      state.facts[`classLevel.${free.classId.split(".").at(-1) ?? ""}`] ?? null,
-      "Free casting class level",
-    );
-    const eligible = new Set(
-      free.spellIds ??
-        [...granted].flatMap((optionId) => {
-          const option = index.entities.get(optionId);
-          const parsed = z
-            .object({
-              choiceId: z.string(),
-              alwaysPreparedSpells: z.record(z.array(z.string())).default({}),
-            })
-            .passthrough()
-            .safeParse(option?.body);
-          return parsed.success && parsed.data.choiceId === free.optionChoiceId
-            ? Object.entries(parsed.data.alwaysPreparedSpells).flatMap(([level, ids]) =>
-                Number(level) <= classLevel ? ids : [],
-              )
-            : [];
-        }),
-    );
-    for (const spell of state.spells) {
-      if (spell.level === 0 || !spell.prepared || !eligible.has(spell.id)) continue;
-      const base = spell.castingOptions?.find(({ sourceId }) => sourceId === free.classId);
-      if (base === undefined) continue;
-      spell.castingOptions = [
-        ...(spell.castingOptions ?? []),
-        {
-          ...base,
-          sourceId: id,
-          ...(free.resourceId === undefined ? {} : { freeCastResourceId: free.resourceId }),
-          ...(free.atWill ? { freeCastAtWill: true } : {}),
-          freeCastGuidance: free.guidance,
-          freeCastAvailable:
-            free.atWill ||
-            (state.resources.find(({ id }) => id === free.resourceId)?.current ?? 0) > 0,
-        },
-      ];
-    }
-  }
-  return recoveries;
-}
-
-function evaluateConditionMechanics(
-  character: CharacterDocument,
-  conditions: readonly ActiveCondition[],
-  statuses: readonly ActiveStatus[],
-  state: EngineState,
-): void {
-  const movementLimits = [...conditions, ...statuses].filter(
-    ({ body }) => body.speedMaximum !== undefined,
-  );
-  const speedMaximum = Math.min(
-    ...movementLimits.map(({ body }) => body.speedMaximum ?? Number.POSITIVE_INFINITY),
-  );
-  const speedModifier = conditions.reduce(
-    (total, { body }) => total + (body.speedModifierPerLevel ?? 0) * character.state.exhaustion,
-    0,
-  );
-  const movementSpeedIds = new Set(["speed.walking", "speed.climb", "speed.swim", "speed.fly"]);
-  for (const speedId of Object.keys(state.values).filter((id) => movementSpeedIds.has(id))) {
-    const before = state.values[speedId]?.value;
-    if (typeof before !== "number") continue;
-    const value = Math.max(0, Math.min(speedMaximum, before + speedModifier));
-    const sources = [
-      ...movementLimits,
-      ...conditions.filter(
-        ({ body }) => body.speedMaximum === undefined && body.speedModifierPerLevel !== undefined,
-      ),
-    ].flatMap(({ entity }) => entitySourceReferences(entity));
-    state.facts[speedId] = value;
-    state.values[speedId] = { value, traceId: speedId };
-    state.traces[speedId] = {
-      id: speedId,
-      result: value,
-      nodes: [
-        ...(state.traces[speedId]?.nodes ?? []),
-        {
-          id: `${speedId}.conditions`,
-          operation: "apply-condition-speed-modifiers",
-          inputs: [before, speedModifier, Number.isFinite(speedMaximum) ? speedMaximum : null],
-          output: value,
-        },
-      ],
-      sourceReferences: [...(state.traces[speedId]?.sourceReferences ?? []), ...sources],
-    };
-  }
-
-  const attackEffects = conditions.flatMap(({ entity, body }) =>
-    body.d20RollEffects
-      .filter((effect) => effect.scope === "attack-rolls")
-      .map((effect) => ({ ...effect, source: entity.id })),
-  );
-  const advantageSources = attackEffects
-    .filter((effect) => effect.kind === "advantage")
-    .map((effect) => effect.source);
-  const disadvantageSources = attackEffects
-    .filter((effect) => effect.kind === "disadvantage")
-    .map((effect) => effect.source);
-  state.facts["attackRoll.mode"] = resolveRollMode(advantageSources, disadvantageSources);
-
-  for (const { entity, body } of conditions) {
-    body.damageResistances.forEach((damageType) => state.resistances.add(damageType));
-    for (const ability of body.automaticFailedSavingThrows) {
-      state.facts[`savingThrow.${ability}.automaticFailure`] = true;
-    }
-    if (body.disablesActions) {
-      state.facts["actions.disabled"] = true;
-      for (const action of state.actions) {
-        if (action.actionEconomy === "no-action") continue;
-        action.available = false;
-        action.reasons = [...action.reasons, `${entity.name.en ?? entity.id} prevents actions.`];
-      }
-    }
-  }
 }
 
 function addValidation(
@@ -2074,7 +1076,10 @@ function evaluatePredicate(
   return result.trace;
 }
 
-function buildPackageIndex(packages: LoadedRulesPackage[]): PackageIndex {
+function buildPackageIndex(
+  packages: LoadedRulesPackage[],
+  read: PackageIndex["read"],
+): PackageIndex {
   const entities = new Map<string, ContentEntity>();
   const authoringIr: AuthoringIr[] = [];
   const tables: Record<string, Readonly<Record<string, JsonScalar>>> = {};
@@ -2090,35 +1095,7 @@ function buildPackageIndex(packages: LoadedRulesPackage[]): PackageIndex {
     }
     authoringIr.push(...(rulesPackage.authoringIr ?? []));
   }
-  return { entities, authoringIr, tables, packages };
-}
-
-function validatePackagePins(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  for (const pinned of character.ruleset.packages) {
-    const loaded = index.packages.find(
-      (candidate) =>
-        candidate.manifest.id === pinned.id && candidate.manifest.version === pinned.version,
-    );
-    if (loaded === undefined) {
-      addValidation(
-        state,
-        "RULESET_PACKAGE_MISSING",
-        `Pinned rules package ${pinned.id}@${pinned.version} is not loaded.`,
-        ["ruleset.packages"],
-      );
-    } else if (loaded.manifest.source.sha256 !== pinned.sha256) {
-      addValidation(
-        state,
-        "RULESET_PACKAGE_HASH_MISMATCH",
-        `Pinned rules package ${pinned.id} does not match the loaded source hash.`,
-        ["ruleset.packages"],
-      );
-    }
-  }
+  return { entities, authoringIr, tables, read };
 }
 
 function resolveOrigins(
@@ -2334,8 +1311,7 @@ function validateProgressionSelections(
   for (const level of character.build.levels) {
     classLevelCounts.set(level.classId, (classLevelCounts.get(level.classId) ?? 0) + 1);
   }
-  const ownedFeatures = grantedFeatureIds(classLevelCounts, index);
-  grantSubclassFeatures(character, classLevelCounts, index, ownedFeatures);
+  const ownedFeatures = classFeatures(classLevelCounts, index);
   const selectedGroups = new Map<string, Set<string>>();
   const managedFeats = new Set<string>();
   for (const featId of character.build.featIds) {
@@ -3096,8 +2072,7 @@ function validateProgressionSelections(
           ["build.levels"],
         );
       if (acquisition.success && acquisition.data.requiresAnyFeatureIds.length > 0) {
-        const availableFeatures = grantedFeatureIds(levelsSeen, index);
-        grantSubclassFeatures(character, levelsSeen, index, availableFeatures);
+        const availableFeatures = classFeatures(levelsSeen, index);
         if (!acquisition.data.requiresAnyFeatureIds.some((id) => availableFeatures.has(id)))
           addValidation(
             state,
@@ -3305,54 +2280,6 @@ function validateProgressionSelections(
   }
 }
 
-function materializeFacts(character: CharacterDocument, state: EngineState): Map<string, number> {
-  const classLevels = new Map<string, number>();
-  for (const level of character.build.levels) {
-    classLevels.set(level.classId, (classLevels.get(level.classId) ?? 0) + 1);
-  }
-  state.facts["character.level"] = character.build.levels.length;
-  state.facts["state.heroicInspiration"] = character.state.heroicInspiration;
-  state.facts["deathSave.stable"] =
-    character.state.dead !== true &&
-    character.state.deathSaveFailures < 3 &&
-    character.state.exhaustion < 6 &&
-    character.state.currentHitPoints === 0 &&
-    (character.state.stableAtZeroHitPoints === true || character.state.deathSaveSuccesses === 3);
-  state.facts["deathSave.dead"] =
-    character.state.dead === true ||
-    character.state.deathSaveFailures === 3 ||
-    character.state.exhaustion >= 6;
-  for (const [classId, count] of classLevels) {
-    const className = classId.split(".").at(-1);
-    if (className !== undefined) {
-      state.facts[`classLevel.${className}`] = count;
-    }
-  }
-  for (const ability of abilities) {
-    state.facts[`ability.${ability}.score`] =
-      character.build.abilityScores[ability] +
-      (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) +
-      (character.build.featAbilityScoreIncreases[ability] ?? 0);
-  }
-  const equippedIds = new Set(character.loadout.equippedItemIds);
-  const equippedEntityIds = character.loadout.inventory
-    .filter((item) => equippedIds.has(item.id))
-    .map((item) => item.entityId);
-  state.facts["equipment.wearingArmor"] = equippedEntityIds.some((entityId) =>
-    entityId.includes(".armor."),
-  );
-  state.facts["equipment.wearingHeavyArmor"] = equippedEntityIds.some((entityId) =>
-    entityId.includes(".armor.heavy."),
-  );
-  state.facts["equipment.wieldingShield"] = equippedEntityIds.includes("srd521.equipment.shield");
-  state.facts["state.rage.active"] = character.state.activeEffectIds.includes(
-    "srd521.effect.barbarian.rage",
-  );
-  state.facts["state.concentrating"] = character.state.concentrationSpellId !== undefined;
-  state.facts["hitPoints.current"] = character.state.currentHitPoints;
-  return classLevels;
-}
-
 function startingClassEntity(
   character: CharacterDocument,
   index: PackageIndex,
@@ -3376,7 +2303,7 @@ function resolveEquipment(
   character: CharacterDocument,
   index: PackageIndex,
   state: EngineState,
-  magicEquipment: ReturnType<typeof resolveMagicEquipment>["summaries"],
+  magicEquipment: MagicGearSummaries,
 ): EquipmentContext {
   const equippedIds = new Set(character.loadout.equippedItemIds);
   const classEntity = startingClassEntity(character, index);
@@ -3413,7 +2340,7 @@ function resolveEquipment(
       quantity: item.quantity,
       equipped: equippedIds.has(item.id),
       kind: entity?.kind ?? "unknown",
-      ...magicEquipment.get(item.id),
+      ...magicEquipment[item.id],
     });
     return {
       item,
@@ -3529,269 +2456,6 @@ function resolveEquipment(
     conditionalWeaponProficiencies: classBody?.conditionalWeaponProficiencies ?? [],
     rollEffects,
   };
-}
-
-function evaluateWalkingSpeed(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  const base = state.facts["speed.walking.base"];
-  const armorPenalty = state.facts["speed.armorPenalty"];
-  if (typeof base !== "number" || typeof armorPenalty !== "number") {
-    return;
-  }
-  const classEntity = startingClassEntity(character, index);
-  const classBody = classEntity === undefined ? undefined : classBodySchema.parse(classEntity.body);
-  const classLevel =
-    classEntity === undefined
-      ? 0
-      : character.build.levels.filter((level) => level.classId === classEntity.id).length;
-  const unarmoredMovement =
-    state.facts["equipment.wearingArmor"] === false &&
-    state.facts["equipment.wieldingShield"] === false
-      ? (classBody?.progression.find((row) => row.level === classLevel)?.unarmoredMovement ?? 0)
-      : 0;
-  const walkingSpeedBonus =
-    state.facts["equipment.wearingHeavyArmor"] === false
-      ? (classBody?.progression.find((row) => row.level === classLevel)?.walkingSpeedBonus ?? 0)
-      : 0;
-  const movementTraceId = "speed.unarmoredMovement";
-  state.facts[movementTraceId] = unarmoredMovement;
-  state.values[movementTraceId] = { value: unarmoredMovement, traceId: movementTraceId };
-  state.traces[movementTraceId] = {
-    id: movementTraceId,
-    result: unarmoredMovement,
-    nodes: [
-      {
-        id: `${movementTraceId}.class-progression`,
-        operation: "apply-unarmored-movement",
-        inputs: [
-          classLevel,
-          state.facts["equipment.wearingArmor"] ?? false,
-          state.facts["equipment.wieldingShield"] ?? false,
-        ],
-        output: unarmoredMovement,
-      },
-    ],
-    sourceReferences: classEntity === undefined ? [] : entitySourceReferences(classEntity),
-  };
-  const classBonusTraceId = "speed.classBonus";
-  state.facts[classBonusTraceId] = walkingSpeedBonus;
-  state.values[classBonusTraceId] = { value: walkingSpeedBonus, traceId: classBonusTraceId };
-  state.traces[classBonusTraceId] = {
-    id: classBonusTraceId,
-    result: walkingSpeedBonus,
-    nodes: [
-      {
-        id: `${classBonusTraceId}.class-progression`,
-        operation: "apply-class-walking-speed-bonus",
-        inputs: [classLevel, state.facts["equipment.wearingHeavyArmor"] ?? false],
-        output: walkingSpeedBonus,
-      },
-    ],
-    sourceReferences:
-      classEntity === undefined || walkingSpeedBonus === 0
-        ? []
-        : entitySourceReferences(classEntity),
-  };
-  const traceId = "speed.walking";
-  const value = Math.max(0, base + armorPenalty + unarmoredMovement + walkingSpeedBonus);
-  state.facts[traceId] = value;
-  state.values[traceId] = { value, traceId };
-  state.traces[traceId] = {
-    id: traceId,
-    result: value,
-    nodes: [
-      {
-        id: `${traceId}.combine`,
-        operation: "apply-walking-speed-modifiers",
-        inputs: [base, armorPenalty, unarmoredMovement, walkingSpeedBonus],
-        output: value,
-      },
-    ],
-    sourceReferences: [
-      ...(state.traces["speed.walking.base"]?.sourceReferences ?? []),
-      ...(state.traces["speed.armorPenalty"]?.sourceReferences ?? []),
-      ...state.traces[movementTraceId].sourceReferences,
-      ...state.traces[classBonusTraceId].sourceReferences,
-    ],
-  };
-}
-
-function evaluateMovementCapabilities(
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): MovementCapabilitySummary[] {
-  const speed = state.values["speed.walking"];
-  const walkingSpeed = typeof speed?.value === "number" ? speed.value : 0;
-  const wearingArmor = state.facts["equipment.wearingArmor"] === true;
-  const wieldingShield = state.facts["equipment.wieldingShield"] === true;
-  return [...granted].flatMap((sourceId) => {
-    const entity = index.entities.get(sourceId);
-    const parsed = featureAutomationBodySchema.safeParse(entity?.body);
-    if (entity === undefined || !parsed.success) return [];
-    return parsed.data.movementCapabilities.map((capability) => {
-      const reasons = [
-        ...(capability.requiresNoArmor && wearingArmor
-          ? ["Wearing armor prevents this movement capability."]
-          : []),
-        ...(capability.requiresNoShield && wieldingShield
-          ? ["Wielding a Shield prevents this movement capability."]
-          : []),
-        ...(walkingSpeed <= 0 ? ["Current walking Speed permits no movement."] : []),
-      ];
-      const available = reasons.length === 0;
-      const traceId = `${sourceId}.${capability.id}.available`;
-      state.facts[traceId] = available;
-      state.traces[traceId] = {
-        id: traceId,
-        result: available,
-        nodes: [
-          {
-            id: `${traceId}.eligibility`,
-            operation: "evaluate-movement-capability-eligibility",
-            inputs: [
-              capability.requiresNoArmor,
-              wearingArmor,
-              capability.requiresNoShield,
-              wieldingShield,
-              walkingSpeed,
-            ],
-            output: available,
-            label:
-              "Equipment and final Speed eligibility; turn timing and remaining movement are manually declared.",
-          },
-          {
-            id: `${traceId}.scope`,
-            operation: "describe-movement-capability-scope",
-            inputs: [
-              capability.surfaces,
-              capability.ownTurnOnly,
-              capability.preventsFallingDuringMovement,
-            ],
-            output: capability.surfaces,
-            label: "Does not grant an independent movement budget or a Climb, Swim, or Fly Speed.",
-          },
-        ],
-        sourceReferences: [
-          ...entitySourceReferences(entity),
-          ...(state.traces[speed?.traceId ?? ""]?.sourceReferences ?? []),
-        ],
-      };
-      return {
-        id: capability.id,
-        sourceId,
-        sourceName: entity.name.en ?? sourceId,
-        surfaces: capability.surfaces,
-        ownTurnOnly: capability.ownTurnOnly,
-        preventsFallingDuringMovement: capability.preventsFallingDuringMovement,
-        instructions: capability.instructions,
-        available,
-        reasons,
-        walkingSpeed,
-        speedTraceId: speed?.traceId ?? "speed.walking",
-        traceId,
-      };
-    });
-  });
-}
-
-function evaluateFeatureSaveDifficultyClass(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  const classEntity = startingClassEntity(character, index);
-  if (classEntity === undefined) {
-    return;
-  }
-  const classBody = classBodySchema.parse(classEntity.body);
-  if (classBody.featureSaveAbility === undefined) {
-    return;
-  }
-  const classSlug = classEntity.id.split(".").at(-1) ?? classEntity.id;
-  const abilityModifier = requireNumber(
-    state.facts[`ability.${classBody.featureSaveAbility}.modifier`] ?? null,
-    `${classEntity.name.en ?? classEntity.id} feature save ability modifier`,
-  );
-  const proficiencyBonus = requireNumber(state.facts.proficiencyBonus ?? null, "Proficiency Bonus");
-  const value = 8 + abilityModifier + proficiencyBonus;
-  const traceId = `classFeature.${classSlug}.saveDifficultyClass`;
-  state.facts[traceId] = value;
-  state.values[traceId] = { value, traceId };
-  state.traces[traceId] = {
-    id: traceId,
-    result: value,
-    nodes: [
-      {
-        id: `${traceId}.sum`,
-        operation: "add-feature-save-base-ability-and-proficiency",
-        inputs: [8, abilityModifier, proficiencyBonus],
-        output: value,
-      },
-    ],
-    sourceReferences: entitySourceReferences(classEntity),
-  };
-}
-
-function evaluateAbilities(state: EngineState): void {
-  for (const ability of abilities) {
-    const traceId = `ability.${ability}.modifier`;
-    const expression: Expr = {
-      kind: "floor",
-      value: {
-        kind: "multiply",
-        args: [
-          {
-            kind: "add",
-            args: [
-              { kind: "ref", path: `ability.${ability}.score` },
-              { kind: "literal", value: -10 },
-            ],
-          },
-          { kind: "literal", value: 0.5 },
-        ],
-      },
-    };
-    const result = new ExpressionEvaluator({ facts: state.facts }).evaluate(expression, traceId);
-    const modifier = requireNumber(result.value, traceId);
-    state.facts[traceId] = modifier;
-    state.values[traceId] = { value: modifier, traceId };
-    state.traces[traceId] = result.trace;
-  }
-}
-
-function evaluateProficiency(state: EngineState): void {
-  const traceId = "proficiencyBonus";
-  const expression: Expr = {
-    kind: "add",
-    args: [
-      { kind: "literal", value: 2 },
-      {
-        kind: "floor",
-        value: {
-          kind: "multiply",
-          args: [
-            {
-              kind: "add",
-              args: [
-                { kind: "ref", path: "character.level" },
-                { kind: "literal", value: -1 },
-              ],
-            },
-            { kind: "literal", value: 0.25 },
-          ],
-        },
-      },
-    ],
-  };
-  const result = new ExpressionEvaluator({ facts: state.facts }).evaluate(expression, traceId);
-  const bonus = requireNumber(result.value, traceId);
-  state.facts[traceId] = bonus;
-  state.values[traceId] = { value: bonus, traceId };
-  state.traces[traceId] = result.trace;
 }
 
 function normalizedSkillId(value: string): string {
@@ -4626,8 +3290,7 @@ function resolveFeatureSpellSelections(
   const bookSpells = new Set<string>();
   let spellbookBonusCount = 0;
   const classLevels = new Map([[classId, classLevel]]);
-  const grantedFeatures = grantedFeatureIds(classLevels, index);
-  grantSubclassFeatures(character, classLevels, index, grantedFeatures);
+  const grantedFeatures = classFeatures(classLevels, index);
   const selectedChoices: Record<string, string[]> = {};
   for (const choice of character.build.levels.flatMap((level) => level.selectedFeatureChoices)) {
     selectedChoices[choice.choiceId] = [
@@ -4751,169 +3414,6 @@ function resolveFeatureSpellSelections(
     }
   }
   return { alwaysPrepared: grantedSpells, spellbookBonusCount };
-}
-
-function evaluateBattleBlessings(
-  character: CharacterDocument,
-  packages: LoadedRulesPackage[],
-  index: PackageIndex,
-  state: EngineState,
-): AttackDamageRiderSummary[] {
-  const riders: AttackDamageRiderSummary[] = [];
-  for (const optionId of validFeatureOptionIds(character, packages)) {
-    const entity = index.entities.get(optionId);
-    const parsed = featureAutomationBodySchema.safeParse(entity?.body);
-    if (entity === undefined || !parsed.success) continue;
-    const sourceName = entity.name.en ?? entity.id;
-    for (const bonus of parsed.data.cantripDamageBonuses) {
-      const amount = requireNumber(
-        state.facts[`ability.${bonus.ability}.modifier`] ?? null,
-        sourceName,
-      );
-      const traceId = `${entity.id}.cantripDamageBonus`;
-      state.traces[traceId] = {
-        id: traceId,
-        result: amount,
-        nodes: [
-          {
-            id: `${traceId}.ability`,
-            operation: "class-cantrip-damage-bonus",
-            inputs: [bonus.castingClassId, bonus.ability, amount],
-            output: amount,
-          },
-        ],
-        sourceReferences: entitySourceReferences(entity),
-      };
-      for (const spell of state.spells) {
-        if (spell.level !== 0 || spell.damage.length === 0 || spell.castingOptions === undefined)
-          continue;
-        spell.castingOptions = spell.castingOptions.map((option) =>
-          option.sourceId === bonus.castingClassId
-            ? {
-                ...option,
-                cantripDamageBonuses: [
-                  ...(option.cantripDamageBonuses ?? []),
-                  { sourceId: entity.id, sourceName, amount, traceId },
-                ],
-              }
-            : option,
-        );
-      }
-    }
-    for (const [index, rider] of parsed.data.attackDamageRiders.entries()) {
-      const traceId = `${entity.id}.attackDamageRider.${String(index)}`;
-      state.traces[traceId] = {
-        id: traceId,
-        result: rider.diceCount,
-        nodes: [
-          {
-            id: `${traceId}.grant`,
-            operation: "grant-conditional-attack-damage-rider",
-            inputs: [
-              rider.diceCount,
-              rider.diceSize,
-              rider.damageTypes,
-              rider.attackKinds,
-              rider.frequency,
-            ],
-            output: rider.diceCount,
-          },
-        ],
-        sourceReferences: entitySourceReferences(entity),
-      };
-      riders.push({ ...rider, sourceId: entity.id, sourceName, traceId });
-    }
-  }
-  return riders;
-}
-
-function evaluateStatusSpellcastingEnhancements(
-  statuses: readonly ActiveStatus[],
-  conditions: readonly ActiveCondition[],
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  const casting = state.spellcasting;
-  if (casting === undefined) return;
-  const active = statuses.filter(
-    ({ body }) =>
-      body.spellcastingEnhancement?.castingClassId === casting.classId &&
-      body.sourceFeatureId !== undefined &&
-      granted.has(body.sourceFeatureId),
-  );
-  if (active.length === 0) return;
-  const sources = active.flatMap(({ entity, body }) => {
-    const feature =
-      body.sourceFeatureId === undefined ? undefined : index.entities.get(body.sourceFeatureId);
-    return [
-      ...entitySourceReferences(entity),
-      ...(feature === undefined ? [] : entitySourceReferences(feature)),
-    ];
-  });
-  const bonus = active.reduce(
-    (total, { body }) => total + (body.spellcastingEnhancement?.saveDifficultyClassBonus ?? 0),
-    0,
-  );
-  const before = casting.saveDifficultyClass;
-  casting.saveDifficultyClass += bonus;
-  state.facts[casting.saveTraceId] = casting.saveDifficultyClass;
-  state.values[casting.saveTraceId] = {
-    value: casting.saveDifficultyClass,
-    traceId: casting.saveTraceId,
-  };
-  const saveTrace = state.traces[casting.saveTraceId];
-  if (saveTrace) {
-    saveTrace.result = casting.saveDifficultyClass;
-    saveTrace.nodes.push({
-      id: `${casting.saveTraceId}.statuses`,
-      operation: "apply-class-spellcasting-statuses",
-      inputs: [before, bonus, ...active.map(({ entity }) => entity.id)],
-      output: casting.saveDifficultyClass,
-    });
-    saveTrace.sourceReferences.push(...sources);
-  }
-  const attacks = conditions.flatMap(({ entity, body }) =>
-    body.d20RollEffects
-      .filter(({ scope }) => scope === "attack-rolls")
-      .map((effect) => ({ ...effect, source: entity.id })),
-  );
-  const advantages = [
-    ...attacks.filter(({ kind }) => kind === "advantage").map(({ source }) => source),
-    ...active
-      .filter(({ body }) => body.spellcastingEnhancement?.attackRollAdvantage)
-      .map(({ entity }) => entity.id),
-  ];
-  const disadvantages = attacks
-    .filter(({ kind }) => kind === "disadvantage")
-    .map(({ source }) => source);
-  const attackRollMode = resolveRollMode(advantages, disadvantages);
-  casting.attackRollMode = attackRollMode;
-  const attackTrace = state.traces[casting.attackTraceId];
-  if (attackTrace) {
-    attackTrace.nodes.push({
-      id: `${casting.attackTraceId}.mode`,
-      operation: "resolve-class-spell-attack-mode",
-      inputs: [advantages, disadvantages],
-      output: casting.attackRollMode,
-    });
-    attackTrace.sourceReferences.push(
-      ...sources,
-      ...conditions.flatMap(({ entity }) => entitySourceReferences(entity)),
-    );
-  }
-  for (const spell of state.spells) {
-    if (spell.castingOptions === undefined) continue;
-    spell.castingOptions = spell.castingOptions.map((option) =>
-      option.sourceId === casting.classId
-        ? {
-            ...option,
-            saveDifficultyClass: casting.saveDifficultyClass,
-            attackRollMode,
-          }
-        : option,
-    );
-  }
 }
 
 function evaluateSpellcasting(
@@ -5415,7 +3915,7 @@ function evaluateElementalAffinity(
     "Elemental Affinity Charisma modifier",
   );
   const traceId = "sorcerer.elementalAffinity.spellDamageBonus";
-  state.resistances.add(damageType);
+  state.resistances.push(damageType);
   state.facts[traceId] = bonus;
   state.values[traceId] = { value: bonus, traceId };
   state.traces[traceId] = {
@@ -6133,82 +4633,9 @@ function evaluateRitualCaster2014(
   });
 }
 
-function validateConcentration(
-  character: CharacterDocument,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  if (character.state.concentrationSpellId === undefined) return;
-  if (state.facts["actions.disabled"] === true) {
-    addValidation(
-      state,
-      "CONDITION_BREAKS_CONCENTRATION",
-      "The active condition prevents maintaining Concentration.",
-      ["state.concentrationSpellId", "state.conditionIds"],
-    );
-  }
-  const spellId = character.state.concentrationSpellId;
-  const concentration = index.entities.get(spellId);
-  if (concentration?.kind !== "spell" || !spellBodySchema.parse(concentration.body).concentration) {
-    addValidation(
-      state,
-      "CONCENTRATION_SPELL_INVALID",
-      `${spellId} is not a loaded Concentration spell.`,
-      ["state.concentrationSpellId"],
-    );
-  } else if (!state.spells.some((spell) => spell.id === spellId)) {
-    addValidation(
-      state,
-      "CONCENTRATION_SPELL_NOT_KNOWN",
-      `${spellId} is not available to this character.`,
-      ["state.concentrationSpellId"],
-    );
-  }
-}
-
-function grantedFeatureIds(classLevels: Map<string, number>, index: PackageIndex): Set<string> {
-  const granted = new Set<string>();
-  for (const [classId, classLevel] of classLevels) {
-    const entity = index.entities.get(classId);
-    if (entity?.kind !== "class") {
-      continue;
-    }
-    const body = classBodySchema.parse(entity.body);
-    for (const row of body.progression) {
-      if (row.level > classLevel) {
-        continue;
-      }
-      for (const feature of row.features) {
-        if (feature.entityId !== null) {
-          granted.add(feature.entityId);
-        }
-      }
-    }
-  }
-  return granted;
-}
-
-function grantSubclassFeatures(
-  character: CharacterDocument,
-  classLevels: ReadonlyMap<string, number>,
-  index: PackageIndex,
-  granted: Set<string>,
-): void {
-  if (character.build.subclassId === undefined) {
-    return;
-  }
-  const subclass = index.entities.get(character.build.subclassId);
-  if (subclass?.kind !== "subclass") {
-    return;
-  }
-  const body = subclassBodySchema.parse(subclass.body);
-  const classLevel = classLevels.get(body.parentClassId) ?? 0;
-  granted.add(subclass.id);
-  for (const row of body.progression) {
-    if (row.level <= classLevel) {
-      row.features.forEach((featureId) => granted.add(featureId));
-    }
-  }
+/** The features that classes and the subclass grant at these levels. */
+function classFeatures(levels: ReadonlyMap<string, number>, index: PackageIndex): Set<string> {
+  return new Set(index.read("featuresOf", [Object.fromEntries(levels)]) as string[]);
 }
 
 function applicableRules(
@@ -6423,7 +4850,7 @@ function evaluateSpeciesTraits(
     };
   }
   body.damageResistances.forEach((damageType) => {
-    state.resistances.add(damageType);
+    state.resistances.push(damageType);
   });
   if (body.carryingCapacitySizeCategoryBonus > 0) {
     const traceId = "species.carryingCapacitySizeCategoryBonus";
@@ -6500,7 +4927,7 @@ function evaluateSpeciesTraits(
   }
   if (body.resistanceFromChoiceId !== undefined) {
     const damageType = selectedSpeciesOptions.get(body.resistanceFromChoiceId)?.damageType;
-    if (damageType !== undefined) state.resistances.add(damageType);
+    if (damageType !== undefined) state.resistances.push(damageType);
   }
   const proficiencyBonus = requireNumber(state.facts.proficiencyBonus ?? null, "Proficiency Bonus");
   const characterLevel = character.build.levels.length;
@@ -7313,8 +5740,7 @@ function evaluateAttacks(
   const classLevels = new Map<string, number>();
   for (const level of character.build.levels)
     classLevels.set(level.classId, (classLevels.get(level.classId) ?? 0) + 1);
-  const granted = grantedFeatureIds(classLevels, index);
-  grantSubclassFeatures(character, classLevels, index, granted);
+  const granted = classFeatures(classLevels, index);
   state.validations.push(
     ...validateExpertiseChoices(character, [...index.entities.values()], granted),
   );
@@ -8176,7 +6602,7 @@ function evaluateConditionalRules(
       state.traces[traceId] = withRuleSource(trace, ir);
       if (trace.result === true) {
         const parameters = resistanceParametersSchema.parse(rule.parameters);
-        parameters.damageTypes.forEach((damageType) => state.resistances.add(damageType));
+        parameters.damageTypes.forEach((damageType) => state.resistances.push(damageType));
       }
     }
     if (
@@ -8252,86 +6678,8 @@ function evaluateMovementRules(
   }
 }
 
-function validateActiveState(character: CharacterDocument, state: EngineState): void {
-  if (
-    state.facts["state.rage.active"] === true &&
-    state.facts["equipment.wearingHeavyArmor"] === true
-  ) {
-    addValidation(state, "RAGE_WITH_HEAVY_ARMOR", "Rage ends early when Heavy armor is donned.", [
-      "state.activeEffectIds",
-      "loadout.equippedItemIds",
-    ]);
-  }
-  if (character.build.levels.length === 0) {
-    addValidation(state, "CHARACTER_HAS_NO_LEVELS", "The character has no class levels.", [
-      "build.levels",
-    ]);
-  }
-  const levels = new Map<string, number>();
-  for (const level of character.build.levels) {
-    levels.set(level.classId, (levels.get(level.classId) ?? 0) + 1);
-  }
-  for (const [classId, expended] of Object.entries(character.state.expendedHitDice)) {
-    const maximum = levels.get(classId) ?? 0;
-    if (expended > maximum) {
-      addValidation(
-        state,
-        "HIT_DICE_EXPENDED_ABOVE_MAXIMUM",
-        `Expended ${classId} Hit Dice exceed the character's ${String(maximum)} levels in that class.`,
-        [`state.expendedHitDice.${classId}`],
-      );
-    }
-  }
-}
-
-function evaluateD20Minimums(
-  granted: ReadonlySet<string>,
-  index: PackageIndex,
-  state: EngineState,
-): void {
-  for (const sourceId of granted) {
-    const entity = index.entities.get(sourceId);
-    const body = featureAutomationBodySchema.safeParse(entity?.body);
-    if (entity === undefined || !body.success) continue;
-    for (const minimum of body.data.d20Minimums) {
-      for (const test of Object.values(state.d20Tests)) {
-        const matchesKind = minimum.testKinds.some((kind) => test.id.startsWith(`${kind}.`));
-        if (!matchesKind || !["proficient", "expertise"].includes(test.proficiency.level)) continue;
-        if (test.dieMinimum !== undefined && test.dieMinimum.value >= minimum.minimum) continue;
-        const traceId = `${test.id}.dieMinimum`;
-        test.dieMinimum = {
-          value: minimum.minimum,
-          sourceName: entity.name.en ?? sourceId,
-          traceId,
-        };
-        state.traces[traceId] = {
-          id: traceId,
-          result: minimum.minimum,
-          nodes: [
-            {
-              id: `${traceId}.grant`,
-              operation: "grant-proficient-check-d20-minimum",
-              inputs: [test.id, test.proficiency.level, minimum.minimum],
-              output: minimum.minimum,
-            },
-          ],
-          sourceReferences: entitySourceReferences(entity),
-        };
-        state.traces[test.traceId]?.nodes.push({
-          id: `${test.traceId}.minimum`,
-          operation: "grant-proficient-check-d20-minimum",
-          inputs: [test.proficiency.level],
-          output: minimum.minimum,
-        });
-        state.traces[test.traceId]?.sourceReferences.push(...entitySourceReferences(entity));
-      }
-    }
-  }
-}
-
 export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvaluation {
   const character = characterDocumentSchema.parse(input.character);
-  const index = buildPackageIndex(input.packages);
   const state: EngineState = {
     facts: {},
     values: {},
@@ -8339,59 +6687,49 @@ export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvalu
     validations: [],
     resources: [],
     actions: [],
-    resistances: new Set<string>(),
-    proficiencies: {
-      savingThrows: {},
-      skills: {},
-    },
+    resistances: [],
+    proficiencies: { savingThrows: {}, skills: {} },
     d20Tests: {},
     inventory: [],
     attacks: [],
+    attackDamageRiders: [],
     spells: [],
+    spellSlotRecoveries: [],
+    spellProtections: [],
+    spellHealingEffects: [],
+    savingThrowAuras: [],
+    savingThrowDamageEffects: [],
+    movementCapabilities: [],
+    grappleBenefits: [],
+    coverageWarnings: [],
   };
-  validatePackagePins(character, index, state);
+  const { run, read } = startEvaluation({ ...input, character }, state);
+  const index = buildPackageIndex(input.packages, read);
+  run("packagePins");
   const origins = resolveOrigins(character, index, state);
   validateProgressionSelections(character, index, state);
-  state.validations.push(...validateFeatureOptionChoices(character, input.packages));
-  const classLevels = materializeFacts(character, state);
-  const declaredStatuses = resolveActiveStatuses(character, index, state);
-  const magicEquipment = resolveMagicEquipment(character, index, state);
-  const statuses = [...declaredStatuses, ...magicEquipment.statuses];
-  const granted = grantedFeatureIds(classLevels, index);
-  grantSubclassFeatures(character, classLevels, index, granted);
-  if (character.build.speciesId !== undefined) {
-    granted.add(character.build.speciesId);
-  }
-  if (character.build.backgroundId !== undefined) {
-    granted.add(character.build.backgroundId);
-  }
-  character.build.featIds.forEach((featId) => granted.add(featId));
-  character.build.levels
-    .flatMap((level) => level.selectedFeatureChoices)
-    .flatMap((choice) => choice.optionIds)
-    .filter(
-      (optionId) =>
-        index.entities.get(optionId)?.kind !== "feat" || character.build.featIds.includes(optionId),
-    )
-    .forEach((optionId) => granted.add(optionId));
-  const conditions = resolveActiveConditions(character, index, state, statuses, granted);
+  run("featureOptions");
+  run("characterFacts");
+  run("effects");
+  const classLevels = new Map<string, number>();
+  for (const { classId } of character.build.levels)
+    classLevels.set(classId, (classLevels.get(classId) ?? 0) + 1);
+  const statuses = (read("activeStatuses") as ContentEntity[]).map((entity) => ({
+    entity,
+    body: magicEquipmentBodySchema.parse(entity.body),
+  }));
+  const granted = new Set(read("grantedIds") as string[]);
+  run("conditions");
   const rules = applicableRules(index, granted);
-  evaluateAbilities(state);
-  evaluateProficiency(state);
-  evaluateFeatureSaveDifficultyClass(character, index, state);
-  const equipment = resolveEquipment(character, index, state, magicEquipment.summaries);
-  for (const { entity, body } of statuses) {
-    body.damageResistances.forEach((type) => state.resistances.add(type));
-    const damageType = character.state.activeEffectSelections[entity.id];
-    if (damageType !== undefined && body.damageResistanceChoices.includes(damageType))
-      state.resistances.add(damageType);
-  }
-  evaluateWalkingSpeed(character, index, state);
+  run("abilities");
+  const summaries = read("gearSummaries") as MagicGearSummaries;
+  const equipment = resolveEquipment(character, index, state, summaries);
+  run("statusResistances");
+  run("walkingSpeed");
   evaluateMovementRules(rules, granted, index, state);
-  evaluateStatusMovement(statuses, state);
-  evaluateStatusActions(character, statuses, state);
-  const d20BonusDice = statusBonusDice(character, statuses);
-  const savingThrowAuras = evaluateSavingThrowAuras(character, statuses, granted, index, state);
+  run("statusMovement");
+  run("statusActions");
+  run("savingThrowAuras");
   evaluateD20Tests(
     character,
     origins,
@@ -8402,16 +6740,15 @@ export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvalu
       ...equipment.rollEffects,
       ...speciesRollEffects(origins, input.context),
       ...ruleRollEffects(rules, state, index, granted),
-      ...conditionRollEffects(conditions),
-      ...statusRollEffects(character, statuses),
+      ...(read("activeRollEffects") as D20RollEffect[]),
     ],
     [
       ...ruleD20TestModifiers(rules, state, index, granted),
-      ...conditionD20Modifiers(character, conditions),
-      ...statusD20Modifiers(statuses),
-      ...savingThrowAuras.modifiers,
+      ...(read("conditionModifiers") as D20TestModifier[]),
+      ...(read("statusModifiers") as D20TestModifier[]),
+      ...(read("auraModifiers", [state]) as D20TestModifier[]),
     ],
-    d20BonusDice.tests,
+    read("testBonusDice") as D20TestBonusDice[],
   );
   evaluateHitPoints(character, rules, granted, index, state, statuses);
   evaluateSpellcasting(character, classLevels, granted, index, state);
@@ -8420,288 +6757,34 @@ export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvalu
   evaluateRitualCaster(character, index, state);
   evaluateSpeciesTraits(character, origins, index, state);
   const resourceAmounts = evaluateResources(character, rules, granted, index, state);
-  const spellSlotRecoveries = evaluateSpellRecoveryFeatures(granted, index, state);
+  run("spellRecovery");
   evaluateArmorClass(rules, granted, index, state, equipment, statuses);
   evaluateConditionalRules(character, rules, granted, resourceAmounts, index, state);
   const attackRules = evaluateAttackRules(rules, granted, index, state);
   evaluateAttacks(character, equipment, attackRules, index, state);
-  evaluateGrantedAttackEnhancements(granted, index, state);
-  evaluateConditionMechanics(character, conditions, statuses, state);
-  const grantedAttackRollOptions = [...granted].flatMap((sourceId) => {
-    const entity = index.entities.get(sourceId);
-    if (
-      entity === undefined ||
-      entity.body === null ||
-      typeof entity.body !== "object" ||
-      Array.isArray(entity.body) ||
-      !("attackRollOptions" in entity.body)
-    )
-      return [];
-    const parsed = featureAutomationBodySchema.safeParse(entity.body);
-    return parsed.success ? [{ entity, options: parsed.data.attackRollOptions }] : [];
-  });
-  const commonAttackEffects = [...conditions, ...statuses].flatMap(({ entity, body }) =>
-    body.d20RollEffects
-      .filter((effect) => effect.scope === "attack-rolls")
-      .map((effect) => ({ kind: effect.kind, source: entity.id })),
-  );
-  const grappleBenefits = [...granted].flatMap((sourceId) => {
-    const entity = index.entities.get(sourceId);
-    if (
-      !entity?.body ||
-      typeof entity.body !== "object" ||
-      Array.isArray(entity.body) ||
-      !("grappleBenefits" in entity.body)
-    )
-      return [];
-    const parsed = grappleBenefitsSchema.safeParse(entity.body.grappleBenefits);
-    if (!parsed.success) return [];
-    const traceId = `${sourceId}.grapple-benefits`;
-    state.traces[traceId] = {
-      id: traceId,
-      result: true,
-      nodes: [
-        {
-          id: `${traceId}.grant`,
-          operation: "grant-declared-target-grapple-benefits",
-          inputs: [sourceId],
-          output: true,
-          label:
-            "Targets, timing, size, hand availability and target conditions require explicit declarations.",
-        },
-      ],
-      sourceReferences: entitySourceReferences(entity),
-    };
-    return [
-      {
-        sourceId,
-        sourceName: entity.name.en ?? sourceId,
-        traceId,
-        ...(parsed.data.damageAndGrapple === undefined
-          ? {}
-          : { damageAndGrapple: parsed.data.damageAndGrapple }),
-        ...(parsed.data.targetAdvantage === undefined
-          ? {}
-          : { targetAdvantage: parsed.data.targetAdvantage }),
-        ...(parsed.data.movement === undefined ? {} : { movement: parsed.data.movement }),
-      },
-    ];
-  });
-  for (const attack of state.attacks) {
-    const effects = [...commonAttackEffects];
-    effects.push(
-      ...(input.context?.d20RollEffects ?? [])
-        .filter((effect) => effect.testId === "attack-rolls" || effect.testId === attack.id)
-        .map(({ kind, source }) => ({ kind, source })),
-    );
-    attack.advantageSources = effects
-      .filter(({ kind }) => kind === "advantage")
-      .map(({ source }) => source);
-    attack.disadvantageSources = effects
-      .filter(({ kind }) => kind === "disadvantage")
-      .map(({ source }) => source);
-    attack.rollOptions = grantedAttackRollOptions.flatMap(({ entity, options }) => {
-      const sourceId = entity.id;
-      return options
-        .filter((option) => option.ability === attack.ability)
-        .map((option, optionIndex) => {
-          const traceId = `${attack.id}.${sourceId}.rollOption.${String(optionIndex)}`;
-          const speed = state.values["speed.walking"]?.value;
-          const effects = option.effects.map(({ movement, ...effect }) => ({
-            ...effect,
-            ...(movement === undefined
-              ? {}
-              : {
-                  movement: {
-                    ...movement,
-                    maximumFeet: Math.floor(
-                      (typeof speed === "number" ? speed : 0) * movement.speedFraction,
-                    ),
-                  },
-                }),
-          }));
-          state.traces[traceId] = {
-            id: traceId,
-            result: option.kind,
-            nodes: [
-              {
-                id: `${traceId}.grant`,
-                operation: "grant-conditional-attack-roll-option",
-                inputs: [
-                  attack.ability,
-                  option.kind,
-                  option.requiredOptionSourceId ?? null,
-                  option.requiresFirstAttackDeclaration,
-                  option.onceOnYourTurn,
-                  option.damage?.diceCount ?? null,
-                  option.damage?.diceSize ?? null,
-                  ...option.effects.map(({ id }) => id),
-                  typeof speed === "number" ? speed : null,
-                ],
-                output: option.kind,
-              },
-              ...effects.flatMap((effect) =>
-                effect.movement === undefined
-                  ? []
-                  : [
-                      {
-                        id: `${traceId}.${effect.id}.movement`,
-                        operation: "fraction-of-final-speed-rounded-down",
-                        inputs: [
-                          typeof speed === "number" ? speed : 0,
-                          effect.movement.speedFraction,
-                        ],
-                        output: effect.movement.maximumFeet,
-                      },
-                    ],
-              ),
-            ],
-            sourceReferences: [
-              ...entitySourceReferences(entity),
-              ...(state.traces["speed.walking"]?.sourceReferences ?? []),
-            ],
-          };
-          return { ...option, effects, sourceId, sourceName: entity.name.en ?? sourceId, traceId };
-        });
-    });
-  }
-  evaluateStatusSpellcastingEnhancements(statuses, conditions, granted, index, state);
-  evaluateConditionAttackModifiers(character, conditions, state);
-  if (grappleBenefits.some(({ targetAdvantage }) => targetAdvantage !== undefined)) {
-    const spellAttackSources = (sourceId: string) => {
-      const effects = [
-        ...commonAttackEffects,
-        ...(input.context?.d20RollEffects ?? [])
-          .filter(({ testId }) => testId === "attack-rolls")
-          .map(({ kind, source }) => ({ kind, source })),
-      ];
-      const classEnhancements = statuses
-        .filter(
-          ({ body }) =>
-            body.spellcastingEnhancement?.castingClassId === sourceId &&
-            body.sourceFeatureId !== undefined &&
-            granted.has(body.sourceFeatureId) &&
-            body.spellcastingEnhancement.attackRollAdvantage,
-        )
-        .map(({ entity }) => entity.id);
-      return {
-        advantageSources: [
-          ...effects.filter(({ kind }) => kind === "advantage").map(({ source }) => source),
-          ...classEnhancements,
-        ],
-        disadvantageSources: effects
-          .filter(({ kind }) => kind === "disadvantage")
-          .map(({ source }) => source),
-      };
-    };
-    if (state.spellcasting)
-      Object.assign(state.spellcasting, spellAttackSources(state.spellcasting.classId));
-    for (const spell of state.spells)
-      if (spell.castingOptions)
-        spell.castingOptions = spell.castingOptions.map((option) => ({
-          ...option,
-          ...spellAttackSources(option.sourceId),
-        }));
-  }
-  const attackDamageRiders = evaluateBattleBlessings(character, input.packages, index, state);
-  evaluateD20Minimums(granted, index, state);
-  evaluateGrantedActionEnhancements(granted, index, state);
-  evaluateActionMovement(state);
-  const movementCapabilities = evaluateMovementCapabilities(granted, index, state);
-  validateConcentration(character, index, state);
-  validateActiveState(character, state);
-  const savingThrowDamageEffects = [...granted].flatMap((sourceId) => {
-    const entity = index.entities.get(sourceId);
-    const body = featureAutomationBodySchema.safeParse(entity?.body);
-    if (entity === undefined || !body.success) return [];
-    return body.data.savingThrowDamageEffects.map((effect, effectIndex) => {
-      const reasons = effect.inactiveConditionIds
-        .filter((id) => conditions.some((condition) => condition.entity.id === id))
-        .map(
-          (id) =>
-            `${entity.name.en ?? entity.id} is inactive while ${index.entities.get(id)?.name.en ?? id}.`,
-        );
-      const traceId = `${sourceId}.saveDamage.${String(effectIndex)}`;
-      state.traces[traceId] = {
-        id: traceId,
-        result: reasons.length === 0,
-        nodes: [
-          {
-            id: `${traceId}.active`,
-            operation: "saving-throw-damage-feature-eligibility",
-            inputs: [effect.inactiveConditionIds],
-            output: reasons.length === 0,
-          },
-        ],
-        sourceReferences: entitySourceReferences(entity),
-      };
-      return {
-        sourceId,
-        sourceName: entity.name.en ?? sourceId,
-        ability: effect.ability,
-        requiresHalfDamageOnSuccess: effect.requiresHalfDamageOnSuccess,
-        successFraction: effect.successFraction,
-        failureFraction: effect.failureFraction,
-        active: reasons.length === 0,
-        reasons,
-        traceId,
-      };
-    });
-  });
-  const coverageWarnings = index.authoringIr
-    .filter((ir) => granted.has(ir.id) && ir.review.semantics !== "approved")
-    .map((ir) => ({
-      entityId: ir.id,
-      status: ir.review.semantics,
-      message: `${ir.text.title} mechanics are proposed and require semantic review.`,
-    }));
+  run("unarmedDamage");
+  run("conditionMovement");
+  run("conditionEffects");
+  run("grappleBenefits");
+  run("attackOptions");
+  run("spellcastingStatuses");
+  run("conditionAttackModifiers");
+  run("spellAttackSources");
+  run("optionDamage");
+  run("dieMinimums");
+  run("actionEnhancements");
+  run("movementCapabilities");
+  run("concentration");
+  run("characterState");
+  run("savingThrowDamage");
+  run("spellBenefits");
+  run("coverage");
+  const { grappleBenefits, resistances, spellcasting, ...sheet } = state;
   return {
-    facts: state.facts,
+    ...sheet,
     ...(grappleBenefits.length === 0 ? {} : { grappleBenefits }),
-    movementCapabilities,
-    attackDamageRiders,
-    savingThrowDamageEffects,
-    savingThrowAuras: savingThrowAuras.auras,
-    spellSlotRecoveries,
-    values: state.values,
-    proficiencies: state.proficiencies,
-    d20Tests: state.d20Tests,
-    attackRollBonusDice: d20BonusDice.attacks,
-    inventory: state.inventory,
-    attacks: state.attacks,
-    ...(state.spellcasting === undefined ? {} : { spellcasting: state.spellcasting }),
-    spells: state.spells,
-    spellProtections: [...granted].flatMap((sourceId) => {
-      const entity = index.entities.get(sourceId);
-      const body = featureAutomationBodySchema.safeParse(entity?.body);
-      return entity !== undefined && body.success && body.data.spellProtection !== undefined
-        ? [
-            {
-              ...body.data.spellProtection,
-              sourceId,
-              sourceName: entity.name.en ?? sourceId,
-              sources: entitySourceReferences(entity),
-            },
-          ]
-        : [];
-    }),
-    spellHealingEffects: [...granted].flatMap((sourceId) => {
-      const entity = index.entities.get(sourceId);
-      const body = featureAutomationBodySchema.safeParse(entity?.body);
-      return entity !== undefined && body.success
-        ? body.data.spellHealingEffects.map((effect) => ({
-            ...effect,
-            sourceId,
-            sourceName: entity.name.en ?? sourceId,
-            sources: entitySourceReferences(entity),
-          }))
-        : [];
-    }),
-    actions: state.actions,
-    resources: state.resources,
-    resistances: [...state.resistances].sort(),
-    validations: state.validations,
-    traces: state.traces,
-    coverageWarnings,
+    ...(spellcasting === undefined ? {} : { spellcasting }),
+    attackRollBonusDice: read("attackBonusDice") as D20BonusDice[],
+    resistances: [...new Set(resistances)].sort(),
   };
 }

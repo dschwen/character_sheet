@@ -1,0 +1,179 @@
+{
+  "definitions": {
+    "walkingSpeed(sheet)": "=let speed = sheet.values['speed.walking'].value; isNumber(speed) ? speed : 0",
+    "speedSources(sheet, id)": "=sheet.traces[id].sourceReferences ?? []",
+    "movementStatuses": "=activeStatuses.filter(status => status.body.speedBonus != null || status.body.speedMultiplier != null || keys(status.body.speedOverrides).length > 0)",
+    "speedLimits": "=activeEffects.filter(effect => effect.body.speedMaximum != null)",
+    "speedPenalties": "=activeConditions.filter(condition => condition.body.speedModifierPerLevel != null)"
+  },
+  "steps": {
+    "walkingSpeed": [
+      {
+        "$let": {
+          "base": "=partial.facts['speed.walking.base']",
+          "penalty": "=partial.facts['speed.armorPenalty']",
+          "level": "=startingClass == null ? 0 : classLevels(startingClass.id)",
+          "armored": "=partial.facts['equipment.wearingArmor']",
+          "heavy": "=partial.facts['equipment.wearingHeavyArmor']",
+          "shield": "=partial.facts['equipment.wieldingShield']",
+          "unarmored": "=armored || shield ? 0 : startingClassRow.unarmoredMovement ?? 0",
+          "bonus": "=heavy ? 0 : startingClassRow.walkingSpeedBonus ?? 0",
+          "classSources": "=startingClass == null ? [] : referencesOf(startingClass)"
+        },
+        "$when": "=isNumber(base) && isNumber(penalty)",
+        "$value": [
+          {
+            "derive": "speed.unarmoredMovement",
+            "result": "=unarmored",
+            "nodes": [
+              {
+                "id": "class-progression",
+                "operation": "apply-unarmored-movement",
+                "inputs": "=[level, armored, shield]"
+              }
+            ],
+            "sources": "=classSources"
+          },
+          {
+            "derive": "speed.classBonus",
+            "result": "=bonus",
+            "nodes": [
+              {
+                "id": "class-progression",
+                "operation": "apply-class-walking-speed-bonus",
+                "inputs": "=[level, heavy]"
+              }
+            ],
+            "sources": "=bonus == 0 ? [] : classSources"
+          },
+          {
+            "derive": "speed.walking",
+            "result": "=max(0, base + penalty + unarmored + bonus)",
+            "nodes": [
+              {
+                "id": "combine",
+                "operation": "apply-walking-speed-modifiers",
+                "inputs": "=[base, penalty, unarmored, bonus]"
+              }
+            ],
+            "sources": "=[...speedSources(partial, 'speed.walking.base'), ...speedSources(partial, 'speed.armorPenalty'), ...classSources, ...(bonus == 0 ? [] : classSources)]"
+          }
+        ]
+      }
+    ],
+    "statusMovement": [
+      {
+        "$each": "=movementStatuses.length == 0 ? [] : [...keys(partial.values).filter(id => id.startsWith('speed.')), ...movementStatuses.flatMap(status => keys(status.body.speedOverrides))].unique()",
+        "$as": "id",
+        "$let": {
+          "before": "=partial.values[id].value",
+          "overrides": "=movementStatuses.map(status => status.body.speedOverrides[id]).filter(speed => speed != null)",
+          "override": "=overrides.length == 0 ? null : max(...overrides)",
+          "bonus": "=movementStatuses.map(status => status.body.speedBonus ?? 0).sum()",
+          "multiplier": "=movementStatuses.reduce((total, status) => total * (status.body.speedMultiplier ?? 1), 1)"
+        },
+        "$when": "=isNumber(override ?? before)",
+        "derive": "=id",
+        "extend": true,
+        "result": "=max(0, ((override ?? before) + bonus) * multiplier)",
+        "nodes": [
+          {
+            "id": "statuses",
+            "operation": "apply-status-speed-modifiers",
+            "inputs": "=[before, override, bonus, multiplier]"
+          }
+        ],
+        "sources": "=movementStatuses.flatMap(status => referencesOf(status))"
+      }
+    ],
+    "conditionMovement": [
+      {
+        "$each": "=keys(partial.values).filter(id => id in ['speed.walking', 'speed.climb', 'speed.swim', 'speed.fly'] && isNumber(partial.values[id].value))",
+        "$as": "id",
+        "$let": {
+          "before": "=partial.values[id].value",
+          "modifier": "=speedPenalties.map(condition => condition.body.speedModifierPerLevel * character.state.exhaustion).sum()",
+          "limit": "=speedLimits.length == 0 ? null : min(...speedLimits.map(effect => effect.body.speedMaximum))"
+        },
+        "derive": "=id",
+        "extend": true,
+        "result": "=max(0, min(before + modifier, limit ?? before + modifier))",
+        "nodes": [
+          {
+            "id": "conditions",
+            "operation": "apply-condition-speed-modifiers",
+            "inputs": "=[before, modifier, limit]"
+          }
+        ],
+        "sources": "=[...speedLimits, ...speedPenalties.filter(condition => condition.body.speedMaximum == null)].flatMap(effect => referencesOf(effect))"
+      }
+    ],
+    "movementCapabilities": [
+      {
+        "$each": "=grantedFeatures.flatMap(source => (source.body.movementCapabilities ?? []).map(capability => {source, capability}))",
+        "$as": "found",
+        "$let": {
+          "capability": "=found.capability",
+          "speed": "=walkingSpeed(partial)",
+          "armored": "=partial.facts['equipment.wearingArmor'] == true",
+          "shield": "=partial.facts['equipment.wieldingShield'] == true",
+          "reasons": [
+            {
+              "$when": "=capability.requiresNoArmor && armored",
+              "$value": "Wearing armor prevents this movement capability."
+            },
+            {
+              "$when": "=capability.requiresNoShield && shield",
+              "$value": "Wielding a Shield prevents this movement capability."
+            },
+            {
+              "$when": "=speed <= 0",
+              "$value": "Current walking Speed permits no movement."
+            }
+          ],
+          "available": "=reasons.length == 0",
+          "traceId": "=`${found.source.id}.${capability.id}.available`"
+        },
+        "$value": {
+          "facts": "={[traceId]: available}",
+          "explain": "=traceId",
+          "result": "=available",
+          "nodes": [
+            {
+              "id": "eligibility",
+              "operation": "evaluate-movement-capability-eligibility",
+              "inputs": "=[capability.requiresNoArmor, armored, capability.requiresNoShield, shield, speed]",
+              "label": "Equipment and final Speed eligibility; turn timing and remaining movement are manually declared."
+            },
+            {
+              "id": "scope",
+              "operation": "describe-movement-capability-scope",
+              "inputs": "=[capability.surfaces, capability.ownTurnOnly, capability.preventsFallingDuringMovement]",
+              "output": "=capability.surfaces",
+              "label": "Does not grant an independent movement budget or a Climb, Swim, or Fly Speed."
+            }
+          ],
+          "sources": "=[...referencesOf(found.source), ...speedSources(partial, 'speed.walking')]",
+          "append": {
+            "movementCapabilities": [
+              {
+                "id": "=capability.id",
+                "sourceId": "=found.source.id",
+                "sourceName": "=nameOf(found.source)",
+                "surfaces": "=capability.surfaces",
+                "ownTurnOnly": "=capability.ownTurnOnly",
+                "preventsFallingDuringMovement": "=capability.preventsFallingDuringMovement",
+                "instructions": "=capability.instructions",
+                "available": "=available",
+                "reasons": "=reasons",
+                "walkingSpeed": "=speed",
+                "speedTraceId": "speed.walking",
+                "traceId": "=traceId"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
