@@ -23,6 +23,7 @@ function packageRules() {
     functions: {
       rules: {
         evaluate: evaluateCharacter,
+        propose: proposeTransition,
         calculate: (expression: Expr, traceId: string, known: KnownValues) =>
           evaluatorFor(known).evaluate(expression, traceId).trace,
         check: (predicate: Predicate, traceId: string, known: KnownValues) =>

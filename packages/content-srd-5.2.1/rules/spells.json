@@ -56,7 +56,26 @@
         "substitutes": "=inventory.filter(item => let entry = findEntity(item.entityId); item.equipped && isImplement(entry) && (entry.body.spellcastingFocusFor == null || entry.body.spellcastingFocusFor.some(id => id in focusSourceIds)))"
       },
       "$value": "=material == null ? null : {material, requiresSpecifiedComponent: needsOwn, equippedSubstitutes: needsOwn ? [] : substitutes.map(item => item.name).unique()}"
-    }
+    },
+    "sharedSpells": {
+      "srd521.spell.bless": {
+        "targets": 3,
+        "targetsPerHigherLevel": 1
+      }
+    },
+    "sharedLimit(spellId, slotLevel)": "=let shared = sharedSpells[spellId]; shared.targets + (slotLevel - findEntity(spellId).body.level) * shared.targetsPerHigherLevel",
+    "castWith(spellId, slotLevel)": "=rules.propose('cast', {character, packages}, {spellId, slotLevel})",
+    "sharedCastChoices(spellId)": "=!current.spells.some(spell => spell.id == spellId && spell.prepared) ? [] : (current.spellcasting.slots ?? []).filter(slot => slot.current > 0 && castWith(spellId, slot.level).applicable).map(slot => {value: slot.level, maximumTargets: sharedLimit(spellId, slot.level)})",
+    "sharedCast(spellId, slotLevel, targetCount)": {
+      "$let": {
+        "name": "=nameOf(findEntity(spellId))",
+        "limit": "=sharedLimit(spellId, slotLevel)",
+        "statusId": "=current.spells.find(spell => spell.id == spellId).appliedStatuses[0].statusId",
+        "cast": "=castWith(spellId, slotLevel)"
+      },
+      "$value": "=targetCount < 1 || targetCount > limit ? {error: `Choose up to ${limit} targets for ${name}.`} : statusId == null ? {error: `${name} is unavailable for this character.`} : !cast.applicable ? {error: cast.validations.map(issue => issue.message.en).join(' ')} : {state: withoutEffects(cast.nextState, concentrationStatusIds), statusId}"
+    },
+    "sustainsCast(statusId)": "=character.state.concentrationSpellId == findEntity(statusId).body.sourceSpellId && sheet.facts['condition.incapacitated.active'] != true"
   },
   "transitions": {
     "cast": {

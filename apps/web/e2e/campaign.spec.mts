@@ -483,13 +483,11 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
       { character: fighter },
     );
     const command = {
-      kind: "cast-bless",
+      actionId: "cast-bless",
       requestId: randomUUID(),
-      casterId,
-      casterRevision: 1,
-      slotLevel: 1,
+      actor: { id: casterId, revision: 1 },
       targets: [{ id: targetId, revision: 1 }],
-      rangeConfirmed: true,
+      inputs: { slotLevel: 1, rangeConfirmed: true },
     };
     expect(
       (await context.request.post(origin + path + "/commands", { data: command })).status(),
@@ -548,13 +546,6 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     ).toBeVisible();
     const receipt = await post(page.request, path + "/commands", firstCommand);
     expect(await post(page.request, path + "/commands", firstCommand)).toEqual(receipt);
-    const previousFormat = { ...command, requestId: firstCommand.requestId };
-    expect(await post(page.request, path + "/commands", previousFormat)).toEqual(receipt);
-    db.prepare("UPDATE campaign_commands SET payload=? WHERE request_id=?").run(
-      JSON.stringify(previousFormat),
-      firstCommand.requestId,
-    );
-    expect(await post(page.request, path + "/commands", firstCommand)).toEqual(receipt);
     expect(
       (
         await page.request.post(origin + path + "/commands", {
@@ -577,7 +568,7 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     await expect(targetPage.getByText("Live updates", { exact: true })).toBeVisible();
     const castAgain = await post(page.request, path + "/commands", {
       ...command,
-      casterId: otherCaster,
+      actor: { id: otherCaster, revision: 1 },
       targets: [{ id: targetId, revision: 2 }],
     });
     expect(castAgain.castId).not.toEqual(receipt.castId);
@@ -636,8 +627,7 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     await post(page.request, path + "/commands", {
       ...command,
       requestId: randomUUID(),
-      casterId,
-      casterRevision: 3,
+      actor: { id: casterId, revision: 3 },
       targets: [{ id: targetId, revision: 5 }],
     });
     await expect(pollPage.getByText(`Blessed from ${cleric.name}`)).toBeVisible({ timeout: 12000 });

@@ -92,7 +92,8 @@ engines interpret it.
 | 2. Campaign pins that cover the rules data and stay valid across rebuilds | Done |
 | 3. D&D creation, level-up and tool choice forms as data | Done |
 | 4. D&D character sheet, rolls and spell preparation as data | Done |
-| 5. D&D rules engine (`packages/rules-core`) as data | In progress |
+| 5. D&D rules engine (`packages/rules-core`) as data | Done |
+| 6. Release digest for the rules, and removal of support for old saves and releases | Next |
 
 Stage 5 proceeds in slices. Each one is compared with the code it replaces on random characters and requests.
 
@@ -112,10 +113,10 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Character evaluation 4: D20 tests and Hit Points | Done |
 | Character evaluation 5: spellcasting | Done |
 | Character evaluation 6: species traits, and the order of the steps | Done |
-| Casting Bless in a campaign, and its timer | Next |
+| Casting Bless in a campaign, and its timer | Done |
 
-The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
-and how to check stage 5 against the current engine.
+The [multi-system plan](docs/multi-system-plan.md#after-the-dd-conversion) describes the package format
+and what remains for stage 6.
 
 ---
 

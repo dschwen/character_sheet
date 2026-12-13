@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { proposeCampaignBless } from "@dnd/rules-core";
+import { proposeSharedCast, sustainsCast } from "@dnd/rules-core";
 import { RequestError } from "./campaign-errors.mjs";
 
 export function endCampaignCast(db, campaignId, casterId) {
@@ -28,11 +28,20 @@ export function campaignEffects(db, campaignId, targetId) {
     .all(campaignId, targetId);
 }
 
-export function applyBless(db, rulesPackage, campaignId, caster, targets, slotLevel) {
-  const proposal = proposeCampaignBless(
+/** Ends the casting of a character who no longer concentrates on its spell. */
+export function endLapsedCast(db, rulesPackage, campaignId, character, sheet) {
+  const cast = db
+    .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
+    .get(character.id);
+  if (cast && !sustainsCast(character, { packages: [rulesPackage], sheet }, cast.statusId))
+    endCampaignCast(db, campaignId, character.id);
+}
+
+/** Casts a spell on characters of a campaign. */
+export function applySharedCast(db, rulesPackage, campaignId, caster, targets, spell) {
+  const proposal = proposeSharedCast(
     { character: JSON.parse(caster.document), packages: [rulesPackage] },
-    slotLevel,
-    targets.length,
+    { ...spell, targetCount: targets.length },
     new Date(),
   );
   if ("error" in proposal) throw new RequestError(422, proposal.error);

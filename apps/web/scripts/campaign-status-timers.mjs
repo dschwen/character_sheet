@@ -1,6 +1,6 @@
-import { blessSpellId, effectDurationInRounds, expireCharacterRoundEffects } from "@dnd/rules-core";
+import { effectDurationInRounds, expireCharacterRoundEffects, sustainsCast } from "@dnd/rules-core";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { endCampaignCast } from "./campaign-casting.mjs";
+import { endLapsedCast } from "./campaign-casting.mjs";
 import { loadEncounter } from "./campaign-encounters.mjs";
 
 export function syncCharacterTimers(
@@ -12,13 +12,11 @@ export function syncCharacterTimers(
 ) {
   const effects = character.state.activeEffectIds.map((id) => ({ kind: "status", id }));
   const spell = character.state.concentrationSpellId;
-  if (
-    spell &&
-    !(
-      spell === blessSpellId &&
-      db.prepare("SELECT 1 FROM campaign_casts WHERE caster_id=? AND ended=0").get(character.id)
-    )
-  )
+  // A spell cast on campaign characters has a timer of its own.
+  const cast = db
+    .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
+    .get(character.id);
+  if (spell && !(cast && sustainsCast(character, { packages: [rules] }, cast.statusId)))
     effects.push({ kind: "concentration", id: spell });
   const timers = db
     .prepare("SELECT kind,effect_id AS id FROM campaign_character_timers WHERE character_id=?")
@@ -110,7 +108,7 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
       now,
     );
     save.run(JSON.stringify(ended), campaignId, id);
-    if (ended.state.concentrationSpellId !== blessSpellId) endCampaignCast(db, campaignId, id);
+    endLapsedCast(db, rules, campaignId, ended);
     syncCharacterTimers(db, rules, campaignId, ended, round);
   }
 }

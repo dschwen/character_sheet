@@ -2,11 +2,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { characterDocumentSchema } from "@dnd/character-model";
-import { blessSpellId, blessTargetLimit, campaignBlessSlots } from "@dnd/rules-core";
-import { campaignEffects, endCampaignCast } from "./campaign-casting.mjs";
+import { campaignEffects, endLapsedCast } from "./campaign-casting.mjs";
 import {
-  adaptBlessCommand,
   adaptEncounterCommand,
   adaptInitiativeCommand,
   campaignCommandDefinitions,
@@ -398,7 +395,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       });
     }
     const match =
-      /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters|commands|rolls|encounter|members|delete)(?:\/([\w-]+)(?:\/(edit\/events|edit|bless|action-options|delete|rename|unassign))?)?)?$/.exec(
+      /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters|commands|rolls|encounter|members|delete)(?:\/([\w-]+)(?:\/(edit\/events|edit|action-options|delete|rename|unassign))?)?)?$/.exec(
         path,
       );
     if (!match) throw missing();
@@ -586,13 +583,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       db.prepare("INSERT INTO invitations VALUES (?,?,?)").run(digest(code), id, Date.now() + day);
       return { code };
     }
-    if (action === "commands" && !characterId && method === "POST") {
-      if (body.kind === "cast-bless") {
-        requireLegacyCombat();
-        return executeCommand(adaptBlessCommand(body));
-      }
-      return executeCommand(body);
-    }
+    if (action === "commands" && !characterId && method === "POST") return executeCommand(body);
     if (action === "characters" && !characterId && method === "POST") {
       const rules = requireRules();
       const { character } = parseRulesCharacter(rules, body.character);
@@ -702,17 +693,6 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
         );
         return;
       }
-      if (characterAction === "bless") {
-        requireLegacyCombat();
-        if (method !== "GET") throw missing();
-        const character = characterDocumentSchema.parse(JSON.parse(row.document));
-        const slots = campaignBlessSlots({ character, packages: [rulesPackage] });
-        return {
-          slots,
-          choices: slots.map((value) => ({ value, maximumTargets: blessTargetLimit(value) })),
-          revision: row.revision,
-        };
-      }
       if (method === "GET") {
         const character = JSON.parse(row.document);
         const targetedActions = [...commands.get(rules.bundleDigest).values()]
@@ -754,11 +734,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
           );
         }
         if (rules.legacyCombat) {
-          if (
-            character.state.concentrationSpellId !== blessSpellId ||
-            evaluation.facts["condition.incapacitated.active"] === true
-          )
-            endCampaignCast(db, id, characterId);
+          endLapsedCast(db, rulesPackage, id, character, evaluation);
           syncCharacterTimers(db, rulesPackage, id, character);
         }
         if (row.name !== character.name) touchEncounter(db, id);

@@ -275,7 +275,9 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
       .toMatchObject({ rolls: [{ label: "Athletics", character: "Rook" }] });
     expect(
       (
-        await page.request.post(origin + path + "/commands", { data: { kind: "cast-bless" } })
+        await page.request.post(origin + path + "/commands", {
+          data: { actionId: "cast-bless", requestId: randomUUID() },
+        })
       ).status(),
     ).toBe(409);
     expect(await (await page.request.get(origin + path + "/encounter")).json()).toMatchObject({

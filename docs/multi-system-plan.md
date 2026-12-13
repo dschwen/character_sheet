@@ -134,7 +134,7 @@ DC20 package 10 [corrects released rules](../packages/content-dc20-0.10/correcti
 
 ### Defining a system with package data
 
-DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D is being converted: its forms and character sheet are data, while its rules engine is still code. See [what remains](#remaining-dd-conversion).
+DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. The forms, character sheet and rules of D&D are data too. See [what remains](#after-the-dd-conversion) to treat its releases like those of DC20.
 
 Each release file changes the definition built by the releases before it. [Release changes](../packages/system-workflows/releases.mjs) merge objects, remove a value with `null`, and edit a list by entry ID, field path or position. The [system loader](../packages/system-workflows/system.mjs) checks the result and reads these parts:
 
@@ -185,20 +185,15 @@ Simpler changes, such as damage, are definitions that take the state and return 
 
 The sheet of a character is built by `steps`. Each step is a list of entries that add to it, and reads the sheet so far as `partial`. An entry can set a value with its explanation (`derive`), explain something else (`explain`), set `facts`, `append` to lists, `set` whole parts or report an `issue`. The [entry schema](../packages/system-workflows/evaluation-steps.mjs) describes each field. The [`evaluation`](../packages/content-srd-5.2.1/rules/evaluation.json) lists what an empty sheet holds, the order of the steps and the finished result. The engine refuses a package whose list leaves out a step.
 
-Formulas call the host as `rules.name(…)`. `rules.calculate` and `rules.check` work out the expressions and conditions in a package's rule records, such as the number of Rages for a level. Digests leave the `rules` directory out until the whole engine is data. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
+A spell in `sharedSpells` can be cast on other characters of a campaign. The package also gives it a dialog in [`targeted-actions.json`](../packages/content-srd-5.2.1/targeted-actions.json).
 
-### Remaining D&D conversion
+Formulas call the host as `rules.name(…)`. `rules.calculate` and `rules.check` work out the expressions and conditions in a package's rule records, such as the number of Rages for a level. Digests do not cover the `rules` directory yet. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
 
-| Part                                                                                                                                                                                  | State                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms                                                                                                                                              | Package data                                                                                                                                    |
-| Character sheet, rolls and spell preparation                                                                                                                                          | Package data                                                                                                                                    |
-| Actions, spells, items, rests, damage and status effects                                                                                                                              | Package data                                                                                                                                    |
-| Spell preparation, attack options, reactions, grappling, feature, Expertise and tool choices                                                                                          | Package data                                                                                                                                    |
-| Evaluating origins, progression, abilities, status effects, conditions, movement, auras, feature benefits, equipment, attacks, D20 tests, Hit Points, spellcasting and species traits | Package data                                                                                                                                    |
-| Casting Bless in a campaign, and its timer                                                                                                                                            | Code in [`campaign-bless.ts`](../packages/rules-core/src/campaign-bless.ts) and the [campaign server](../apps/web/scripts/campaign-casting.mjs) |
+### After the D&D conversion
 
-Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
+All D&D rules are package data: creation and level-up forms, the sheet, the evaluation of characters, and every change in play. The host still supplies what a formula cannot do alone, such as expressions in rule records (`rules.calculate`), a whole evaluation (`rules.evaluate`) or a proposed change (`rules.propose`).
+
+All saved characters and campaigns are test data for now, so these steps may break old saves and pins:
 
 - Add the `rules` directory to the D&D release, so its digest covers the rules.
 - Remove the support for campaigns and saves from before package versions, and the bundle digests that only they use.

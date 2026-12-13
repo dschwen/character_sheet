@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { evaluateSheet, proposeSheetAction } from "../../../packages/system-workflows/sheet.mjs";
-import { applyBless } from "./campaign-casting.mjs";
+import { applySharedCast } from "./campaign-casting.mjs";
 import {
   encounterOperationSchema,
   initiativeScore,
@@ -21,7 +21,7 @@ import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encou
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
 import { sheetTargetedCommand } from "./campaign-targeted-actions.mjs";
 import { attackCommand } from "./campaign-attacks.mjs";
-import { blessTargetLimit, campaignBlessSlots } from "@dnd/rules-core";
+import { sharedCastChoices } from "@dnd/rules-core";
 
 const id = z.string().uuid();
 const sheetRevision = z.number().int().positive().safe();
@@ -43,26 +43,9 @@ const commandSchema = z
     "Choose distinct target characters.",
   );
 
-const blessInputs = z
-  .object({
-    slotLevel: z.number().int().min(1).max(9),
-    rangeConfirmed: z.literal(true),
-  })
-  .strict();
 const initiativeInputs = rollInputsSchema.extend({ total: initiativeScore });
 const encounterInputs = z.object({ operation: encounterOperationSchema }).strict();
 
-const legacyBless = z
-  .object({
-    kind: z.literal("cast-bless"),
-    requestId: id,
-    casterId: id,
-    casterRevision: sheetRevision,
-    slotLevel: blessInputs.shape.slotLevel,
-    targets: z.array(target).min(1).max(11),
-    rangeConfirmed: z.literal(true),
-  })
-  .strict();
 const legacyInitiative = z
   .object({
     requestId: id,
@@ -75,20 +58,6 @@ const legacyEncounter = z.object({
   expectedRevision: encounterRevision,
   operation: encounterOperationSchema,
 });
-
-export function adaptBlessCommand(body) {
-  const parsed = legacyBless.safeParse(body);
-  if (!parsed.success)
-    throw new RequestError(400, "Choose distinct targets and confirm range for the casting.");
-  const { requestId, casterId, casterRevision, targets, slotLevel, rangeConfirmed } = parsed.data;
-  return {
-    actionId: "cast-bless",
-    requestId,
-    actor: { id: casterId, revision: casterRevision },
-    targets,
-    inputs: { slotLevel, rangeConfirmed },
-  };
-}
 
 export function adaptInitiativeCommand(body) {
   const parsed = legacyInitiative.safeParse(body);
@@ -114,43 +83,32 @@ export function adaptEncounterCommand(body) {
   };
 }
 
-const dndCommands = new Map([
-  [
-    "cast-bless",
-    {
-      actor: "revision",
-      targets: { min: 1, max: 11 },
-      inputs: blessInputs,
-      options({ rules, character }) {
-        return campaignBlessSlots({ character, packages: [rules.rulesPackage] }).map((value) => ({
-          value,
-          maximumTargets: blessTargetLimit(value),
-        }));
-      },
-      legacyPayload: ({ requestId, actor, targets, inputs }) => ({
-        kind: "cast-bless",
-        requestId,
-        casterId: actor.id,
-        casterRevision: actor.revision,
-        slotLevel: inputs.slotLevel,
-        targets,
-        rangeConfirmed: inputs.rangeConfirmed,
-      }),
-      apply({ db, rules, campaignId, actor, targets, inputs }) {
-        const { castId, caster } = applyBless(
-          db,
-          rules.rulesPackage,
-          campaignId,
-          actor,
-          targets,
-          inputs.slotLevel,
-        );
-        syncCastTimer(db, rules.rulesPackage, campaignId, castId);
-        syncCharacterTimers(db, rules.rulesPackage, campaignId, caster);
-        return { castId };
-      },
+/** Casts a spell of the package on campaign characters. */
+function sharedCastCommand({ rulesPackage }, presentation) {
+  const { entity: spellId, resource, confirmation } = presentation;
+  return {
+    presentation,
+    actor: "revision",
+    // The rules set the limit for the spell slot.
+    targets: { min: 1, max: 60 },
+    inputs: z
+      .object({
+        [resource.input]: z.number().int().positive(),
+        [confirmation.input]: z.literal(true),
+      })
+      .strict(),
+    options: (character) => sharedCastChoices({ character, packages: [rulesPackage] }, spellId),
+    apply({ db, campaignId, actor, targets, inputs }) {
+      const spell = { spellId, slotLevel: inputs[resource.input] };
+      const cast = applySharedCast(db, rulesPackage, campaignId, actor, targets, spell);
+      syncCastTimer(db, rulesPackage, campaignId, cast.castId);
+      syncCharacterTimers(db, rulesPackage, campaignId, cast.caster);
+      return { castId: cast.castId };
     },
-  ],
+  };
+}
+
+const dndCommands = new Map([
   [
     "record-initiative",
     {
@@ -222,15 +180,8 @@ function applySheetUpdate({ db, rules, campaignId, actor }, definition) {
 
 export function campaignCommandDefinitions(rules) {
   const definitions = new Map(rules.legacyCombat ? dndCommands : []);
-  for (const presentation of rules.targetedPresentations ?? []) {
-    const definition = definitions.get(presentation.action);
-    if (!definition?.options) throw new Error(`Missing targeted command ${presentation.action}.`);
-    definitions.set(presentation.action, {
-      ...definition,
-      presentation,
-      options: (character) => definition.options({ rules, character }),
-    });
-  }
+  for (const presentation of rules.targetedPresentations ?? [])
+    definitions.set(presentation.action, sharedCastCommand(rules, presentation));
   for (const action of rules.sheetTargetedActions ?? []) {
     if (definitions.has(action.presentation.action))
       throw new Error(`Duplicate campaign command ${action.presentation.action}.`);

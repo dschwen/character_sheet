@@ -20,10 +20,5 @@ export * from "./inventory-management.js";
 export type { LoadoutProposal } from "./loadout.js";
 export * from "./spell-preparation.js";
 export * from "./spell-healing.js";
-export {
-  blessSpellId,
-  blessTargetLimit,
-  campaignBlessSlots,
-  proposeCampaignBless,
-} from "./campaign-bless.js";
+export * from "./shared-casting.js";
 export { effectDurationInRounds, expireCharacterRoundEffects } from "./round-expiry.js";
