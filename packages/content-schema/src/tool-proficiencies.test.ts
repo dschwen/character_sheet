@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  eligibleToolIds,
-  toolProficiencyChoiceSchema,
-  toolBodySchema,
-  type ContentEntity,
-} from "./index.js";
+import { toolProficiencyChoiceSchema, toolBodySchema } from "./index.js";
 
 describe("shared tool proficiency schemas", () => {
   const body = {
@@ -14,36 +9,12 @@ describe("shared tool proficiency schemas", () => {
     description: "Source description",
     proficiencyRuleId: "test.rule.tools",
   };
-  const tool = { id: "test.tool.lute", kind: "tool", body } as ContentEntity;
   it("accepts bounded category choices and individual explicit tool pools", () => {
     expect(toolBodySchema.parse(body).ability).toBe("charisma");
-    const definition = toolProficiencyChoiceSchema.parse({
-      minimum: 1,
-      maximum: 1,
-      category: "musical-instrument",
-    });
-    expect(eligibleToolIds(definition, [tool, { ...tool, id: "test.fake", kind: "feat" }])).toEqual(
-      [tool.id],
-    );
-    expect(
-      eligibleToolIds(
-        toolProficiencyChoiceSchema.parse({ minimum: 1, maximum: 1, options: [tool.id] }),
-        [tool],
-      ),
-    ).toEqual([tool.id]);
-  });
-  it("intersects explicit IDs with categories and rejects wrong categories", () => {
-    expect(
-      eligibleToolIds(
-        toolProficiencyChoiceSchema.parse({
-          minimum: 1,
-          maximum: 1,
-          categories: ["artisan"],
-          options: [tool.id],
-        }),
-        [tool],
-      ),
-    ).toEqual([]);
+    for (const pool of [{ category: "musical-instrument" }, { options: ["test.tool.lute"] }])
+      expect(
+        toolProficiencyChoiceSchema.safeParse({ minimum: 1, maximum: 1, ...pool }).success,
+      ).toBe(true);
   });
   it("rejects absent pools, inverted bounds and unrecognized categories", () => {
     for (const value of [

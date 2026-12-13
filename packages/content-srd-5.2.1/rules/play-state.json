@@ -25,6 +25,13 @@
       },
       "$value": "=savedByEffect(state, struck, options.dropToOneEffectId) ?? {...afterEffects, concentrationSpellId: down ? null : state.concentrationSpellId, deathSaveSuccesses: freshMarks ? 0 : state.deathSaveSuccesses, deathSaveFailures: failures, stableAtZeroHitPoints: hitWhileDown || fell && state.stableAtZeroHitPoints != null ? false : state.stableAtZeroHitPoints, dead: status == 'dead' || hitWhileDown && failures >= 3 || killedOutright ? true : state.dead}"
     },
+    "temporaryState(state, amount)": "={...state, temporaryHitPoints: wholeNumber(amount)}",
+    "inspiredState(state, inspired)": "={...state, heroicInspiration: inspired}",
+    "unfocusedState(state)": "={...state, concentrationSpellId: null}",
+    "conditionState(state, id, active, breaksConcentration)": "={...state, conditionIds: active ? [...state.conditionIds, id].unique() : state.conditionIds.without([id]), concentrationSpellId: active && breaksConcentration ? null : state.concentrationSpellId}",
+    "markedState(state, id, active)": "=active ? {...state, activeEffectIds: [...state.activeEffectIds, id].unique()} : withoutEffects(state, [id])",
+    "parameterState(state, id, name, value)": "={...state, activeEffectParameters: {...state.activeEffectParameters, [id]: {...state.activeEffectParameters[id], [name]: value}}}",
+    "withCoins(loadout, denomination, amount)": "={...loadout, currency: {...loadout.currency, [denomination]: wholeNumber(amount)}}",
     "exhaustedState(state, level)": "=let exhaustion = min(6, wholeNumber(level)); {...state, exhaustion, dead: exhaustion == 6 || lifeStatus(state) == 'dead' ? true : state.dead}",
     "adjustedState(state, amount, protectingEffectId)": {
       "$let": {

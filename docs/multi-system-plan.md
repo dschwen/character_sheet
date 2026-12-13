@@ -179,18 +179,22 @@ The [transition runtime](../packages/system-workflows/transition-program.mjs) wo
 - `changes` run in order. Each names a place in the character, its new value, and the reason and sources that the sheet explains. Later changes see earlier ones as `next`.
 - `result` adds what the caller needs beyond the changes.
 
+A resolution answers a request without changing the character, such as how to roll an attack with its declared benefits. It has a `request`, `checks` whose first message refuses the request, and a `result`.
+
 Simpler changes, such as damage, are definitions that take the state and return the new one. `packages/rules-core` reads them by name.
 
 Formulas call the parts of the engine that are still code as `rules.name(…)`. Digests leave the `rules` directory out until the whole engine is data. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
 
 ### Remaining D&D conversion
 
-| Part                                                     | State                                                                                                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms                 | Package data                                                                                                                                |
-| Character sheet, rolls and spell preparation             | Package data                                                                                                                                |
-| Actions, spells, items, rests, damage and status effects | Package data                                                                                                                                |
-| Other rules                                              | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters, prepares spells and resolves attack options. |
+| Part                                                                                         | State                                                                                                                                           |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creation, level-up and tool choice forms                                                     | Package data                                                                                                                                    |
+| Character sheet, rolls and spell preparation                                                 | Package data                                                                                                                                    |
+| Actions, spells, items, rests, damage and status effects                                     | Package data                                                                                                                                    |
+| Spell preparation, attack options, reactions, grappling, feature, Expertise and tool choices | Package data                                                                                                                                    |
+| Character evaluation                                                                         | Code in [`character-evaluator.ts`](../packages/rules-core/src/character-evaluator.ts)                                                           |
+| Casting Bless in a campaign, and its timer                                                   | Code in [`campaign-bless.ts`](../packages/rules-core/src/campaign-bless.ts) and the [campaign server](../apps/web/scripts/campaign-casting.mjs) |
 
 Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
 

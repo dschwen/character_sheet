@@ -1,0 +1,94 @@
+{
+  "definitions": {
+    "preparedLists(class, level, entries)": {
+      "$let": {
+        "listed": "=class.body.spellList",
+        "growth": "=class.body.preparedSpellListExpansion",
+        "change": "=class.body.spellPreparationChange",
+        "preparedAt": "=at => class.body.progression.find(row => row.level == at).preparedSpells ?? 0",
+        "listOf": "=id => entries.find(entry => entry.id == id && entry.kind == 'class').body.spellList ?? fail(`Missing spell-list source ${id}.`)",
+        "leveled": "=entries.filter(entry => entry.kind == 'spell' && entry.body.level >= growth.minimumSpellLevel).map(entry => entry.id)",
+        "expansion": {
+          "sourceFeatureId": "=growth.sourceFeatureId",
+          "preparedBeforeExpansion": "=preparedAt(growth.minimumLevel - 1)",
+          "preparedNow": "=preparedAt(level)",
+          "levelsWithExpansion": "=level - growth.minimumLevel + 1",
+          "replacementsPerLevel": "=change.event == 'level-up' ? change.replacementMaximum : 0"
+        }
+      },
+      "$value": "=growth == null || level < growth.minimumLevel ? {preparedSpellIds: listed, maximumExpandedSelections: 0} : {preparedSpellIds: [...listed, ...growth.sourceClassIds.flatMap(id => listOf(id)).filter(id => id in leveled)].unique(), maximumExpandedSelections: max(0, expansion.preparedNow - expansion.preparedBeforeExpansion) + expansion.levelsWithExpansion * expansion.replacementsPerLevel, expansion}"
+    },
+
+    "preparer": "=findEntity(current.spellcasting.classId)",
+    "preparerLevel": "=classLevels(preparer.id)",
+    "preparerSubclass": "=entities.find(entry => entry.kind == 'subclass' && entry.id == character.build.subclassId)",
+    "preparationMode": "=preparer.body.spellPreparation",
+    "preparationChange": "=preparer.body.spellPreparationChange",
+    "highestPreparedLevel": "=max(0, ...keys(preparer.body.progression.find(row => row.level == preparerLevel).spellSlots).map(level => number(level)))",
+    "featureSelections": "=character.build.levels.flatMap(level => level.selectedFeatureChoices)",
+    "selectedOptionIds": "=featureSelections.flatMap(choice => choice.optionIds)",
+    "spellsGainedBy(spells, level)": "=entries(spells).filter(entry => number(entry.key) <= level).flatMap(entry => entry.value)",
+    "alwaysPreparedSpellIds": {
+      "$let": {
+        "gained": "=spells => spellsGainedBy(spells, preparerLevel)",
+        "fromOptions": "=entities.filter(entry => entry.id in selectedOptionIds && entry.body.freeSpellCasting.classId == preparer.id).flatMap(entry => gained(entry.body.alwaysPreparedSpells))",
+        "chosen": "=[preparer, preparerSubclass].flatMap(owner => values(owner.body)).filter(choice => choice.spellSelection.alwaysPrepared == true && choice.spellSelection.castingClassId == preparer.id && choice.level <= preparerLevel).flatMap(choice => featureSelections.filter(selection => selection.choiceId == choice.id)).flatMap(selection => selection.optionIds)",
+        "fromSubclassOptions": "=entries(preparerSubclass.body.alwaysPreparedSpellChoices).filter(option => option.key in selectedOptionIds).flatMap(option => gained(option.value))"
+      },
+      "$value": "=[...fromOptions, ...chosen, ...gained(preparer.body.alwaysPreparedSpells), ...gained(preparerSubclass.body.alwaysPreparedSpells), ...fromSubclassOptions].unique()"
+    },
+    "preparableSpells": {
+      "$let": {
+        "ids": "=[...(preparationMode == 'spellbook' ? character.build.learnedSpellIds : preparedLists(preparer, preparerLevel, entities).preparedSpellIds), ...alwaysPreparedSpellIds]"
+      },
+      "$value": "=entities.filter(entry => entry.kind == 'spell' && entry.body.level > 0 && entry.body.level <= highestPreparedLevel && entry.id in ids).map(entry => {id: entry.id, name: entry.name.en, level: entry.body.level, school: entry.body.school, selected: entry.id in character.loadout.preparedSpellIds, alwaysPrepared: entry.id in alwaysPreparedSpellIds}).sortBy(spell => spell.level, spell => spell.name)"
+    },
+    "spellPreparation": {
+      "$let": {
+        "editable": "=preparationChange.event != 'level-up'",
+        "editor": {
+          "classId": "=preparer.id",
+          "className": "=preparer.name.en",
+          "mode": "=preparationMode",
+          "editable": "=editable",
+          "changeDescription": "=editable ? 'Change after completing the rest or preparation required by your class' : `Replace up to ${preparationChange.replacementMaximum} prepared spell when gaining a ${preparer.name.en} level`",
+          "requiredSelections": "=current.spellcasting.preparedSpellLimit",
+          "selectedSpellIds": "=character.loadout.preparedSpellIds",
+          "alwaysPreparedSpellIds": "=alwaysPreparedSpellIds",
+          "options": "=preparableSpells"
+        }
+      },
+      "$value": "=preparationMode in ['spellbook', 'full-list'] ? editor : null"
+    },
+
+    "selectionIssues(ids, editor)": {
+      "$let": {
+        "offered": "=editor.options.filter(spell => !spell.alwaysPrepared).map(spell => spell.id)",
+        "issues": [
+          {
+            "$when": "=ids.unique().length != ids.length",
+            "$value": "Prepared spell selections must be unique."
+          },
+          {
+            "$when": "=ids.unique().length != editor.requiredSelections",
+            "$value": "=`Choose exactly ${editor.requiredSelections} prepared spells.`"
+          },
+          {
+            "$when": "=ids.some(id => !(id in offered))",
+            "$value": "Every prepared spell must be an eligible, non-automatic selection."
+          }
+        ]
+      },
+      "$value": "=editor == null ? ['This character does not prepare spells.'] : !editor.editable ? [`${editor.className} prepared spells can change only during level up.`] : issues"
+    },
+    "prepareSpells(loadout, ids)": {
+      "$let": {
+        "issues": "=selectionIssues(ids, spellPreparation)",
+        "next": "={...loadout, preparedSpellIds: ids}",
+        "errors": "=rules.evaluate({character: {...character, loadout: next}, packages}).validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpellIds'))).map(issue => issue.message.en)",
+        "found": "=issues.length > 0 ? issues : errors"
+      },
+      "$value": "=found.length > 0 ? {applicable: false, issues: found} : accepted(next)"
+    }
+  }
+}

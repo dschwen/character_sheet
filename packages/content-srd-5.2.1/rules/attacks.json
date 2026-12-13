@@ -1,0 +1,148 @@
+{
+  "definitions": {
+    "unableToAct": "=sheet.facts['actions.disabled'] == true || sheet.facts['deathSave.dead'] == true",
+    "rollMode(advantages, disadvantages)": "=advantages.length > 0 == disadvantages.length > 0 ? 'normal' : advantages.length > 0 ? 'advantage' : 'disadvantage'",
+    "advantagesWith(attack, sourceIds)": "=[...attack.advantageSources, ...sourceIds, ...(request.additionalAdvantage ? ['declared-situational-advantage'] : [])]",
+    "disadvantagesOf(attack)": "=[...attack.disadvantageSources, ...(request.additionalDisadvantage ? ['declared-situational-disadvantage'] : [])]",
+    "chosenAttack": "=sheet.attacks.find(attack => attack.id == request.attackId)",
+
+    "claimedBenefits": "=request.benefitSourceIds.map(id => (chosenAttack.rollOptions ?? []).find(option => option.kind == 'advantage' && option.sourceId == id))",
+    "tradeoff": "=(chosenAttack.rollOptions ?? []).find(option => option.kind == 'forgo-advantage' && option.sourceId == request.tradeoffSourceId)",
+    "tradeoffEffect": "=(tradeoff.effects ?? []).find(effect => effect.id == request.effectId)",
+    "claimedAdvantages": "=advantagesWith(chosenAttack, request.benefitSourceIds)",
+
+    "reactionAttack(action)": "=action.parameters.reactionAttack",
+    "canReactWith(action, attack)": "=let reaction = reactionAttack(action); reaction != null && attack.attackType in reaction.attackTypes && ('unarmed-strike' in attack.properties ? 'unarmed' : 'weapon') in reaction.attackKinds",
+    "reactingAction": "=sheet.actions.find(action => action.id == request.actionId)"
+  },
+  "resolutions": {
+    "attackRoll": {
+      "request": {
+        "type": "record",
+        "fields": {
+          "attackId": { "type": "text" },
+          "benefitSourceIds": { "type": "list", "of": { "type": "text" }, "default": [] },
+          "tradeoffSourceId": { "type": "text", "optional": true },
+          "effectId": { "type": "text", "optional": true },
+          "firstAttackDeclarationConfirmed": { "type": "boolean", "default": false },
+          "ownTurnConfirmed": { "type": "boolean", "default": false },
+          "unusedThisTurnConfirmed": { "type": "boolean", "default": false },
+          "additionalAdvantage": { "type": "boolean", "default": false },
+          "additionalDisadvantage": { "type": "boolean", "default": false }
+        }
+      },
+      "checks": [
+        { "$when": "=chosenAttack == null", "message": "Choose an attack on this sheet." },
+        {
+          "$when": "=unableToAct",
+          "message": "This character cannot make an attack while Incapacitated or dead."
+        },
+        {
+          "$when": "=request.benefitSourceIds.unique().length != request.benefitSourceIds.length",
+          "message": "Do not select an attack benefit more than once."
+        },
+        {
+          "$when": "=claimedBenefits.some(option => option == null)",
+          "message": "That attack benefit is not granted for this attack ability."
+        },
+        {
+          "$when": "=!request.firstAttackDeclarationConfirmed && claimedBenefits.some(option => option.requiresFirstAttackDeclaration == true)",
+          "message": "Confirm this benefit was declared on your first attack roll on your turn."
+        },
+        {
+          "$when": "=request.tradeoffSourceId == null && request.effectId != null",
+          "message": "Choose an attack tradeoff before selecting its effect."
+        },
+        {
+          "$when": "=request.tradeoffSourceId != null && tradeoff == null",
+          "message": "That attack tradeoff is not granted for this attack ability."
+        },
+        {
+          "$when": "=tradeoff.requiredOptionSourceId != null && !(tradeoff.requiredOptionSourceId in request.benefitSourceIds)",
+          "message": "Declare the required attack benefit before using this tradeoff."
+        },
+        {
+          "$when": "=tradeoff.onceOnYourTurn == true && !(request.ownTurnConfirmed && request.unusedThisTurnConfirmed)",
+          "message": "Confirm this is your turn and no attack has used this tradeoff this turn, including a missed attack."
+        },
+        {
+          "$when": "=tradeoff != null && disadvantagesOf(chosenAttack).length > 0",
+          "message": "This tradeoff cannot be used when any Disadvantage applies, even if Advantage would cancel it."
+        },
+        {
+          "$when": "=tradeoff != null && claimedAdvantages.length == 0",
+          "message": "There is no Advantage to forgo."
+        },
+        {
+          "$when": "=(tradeoff.effects ?? []).length > 0 && tradeoffEffect == null",
+          "message": "Choose one granted attack effect."
+        }
+      ],
+      "result": {
+        "attackId": "=request.attackId",
+        "mode": "=tradeoff == null ? rollMode(claimedAdvantages, disadvantagesOf(chosenAttack)) : 'normal'",
+        "advantageSources": "=claimedAdvantages",
+        "disadvantageSources": "=disadvantagesOf(chosenAttack)",
+        "benefits": "=claimedBenefits",
+        "tradeoff": "=tradeoff",
+        "effect": "=tradeoffEffect"
+      }
+    },
+    "reactionAttack": {
+      "request": {
+        "type": "record",
+        "fields": {
+          "actionId": { "type": "text" },
+          "attackId": { "type": "text" },
+          "damageTaken": { "type": "integer", "min": 0 },
+          "sourceIsCreature": { "type": "boolean" },
+          "distanceFeet": { "type": "number", "min": 0 },
+          "reactionAvailable": { "type": "boolean" }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=reactionAttack(reactingAction) == null || !reactingAction.available || unableToAct",
+          "message": "This reaction attack is not available."
+        },
+        {
+          "$when": "=!request.reactionAvailable || !request.sourceIsCreature || request.damageTaken == 0 || request.distanceFeet > reactionAttack(reactingAction).rangeFeet",
+          "message": "=`Confirm damage taken from a creature within ${reactionAttack(reactingAction).rangeFeet} feet and an available Reaction.`"
+        },
+        {
+          "$when": "=chosenAttack == null || !canReactWith(reactingAction, chosenAttack)",
+          "message": "Choose an eligible equipped attack for this reaction."
+        },
+        {
+          "$when": "=reactingAction.actionEconomy != 'reaction' || ['resourceId', 'spends', 'variableSpend'].some(cost => reactingAction.parameters[cost] != null)",
+          "message": "This reaction attack does not support additional resource costs."
+        }
+      ],
+      "result": {
+        "$let": {
+          "count": "=reactionAttack(reactingAction).attackCount",
+          "traceId": "=`${reactingAction.id}.reaction-attack`",
+          "sourcesFor": "=entry => sheet.traces[entry.traceId].sourceReferences ?? []"
+        },
+        "actionId": "=reactingAction.id",
+        "attackId": "=chosenAttack.id",
+        "attackCount": "=count",
+        "guidance": "=reactingAction.parameters.assistedInstructions ?? []",
+        "trace": {
+          "id": "=traceId",
+          "result": "=chosenAttack.id",
+          "nodes": [
+            {
+              "id": "=`${traceId}.trigger`",
+              "operation": "authorize-declared-reaction-attack",
+              "inputs": "=[request.damageTaken, request.sourceIsCreature, request.distanceFeet, reactionAttack(reactingAction).rangeFeet, request.reactionAvailable, chosenAttack.id, count]",
+              "output": "=chosenAttack.id",
+              "label": "One attack against the creature that dealt the triggering damage; Reaction use and target identity are manual."
+            }
+          ],
+          "sourceReferences": "=[...sourcesFor(reactingAction), ...sourcesFor(chosenAttack)]"
+        }
+      }
+    }
+  }
+}

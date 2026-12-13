@@ -12,7 +12,7 @@ import {
   purchaseInventoryItem,
   removeInventoryItem,
   toggleEquippedItem,
-  type InventoryChangeProposal,
+  type LoadoutProposal,
 } from "@dnd/rules-core";
 import { loadWebData } from "./server-data";
 
@@ -24,7 +24,7 @@ function fixture(filename: string): CharacterDocument {
   return result.character;
 }
 
-function changed(proposal: InventoryChangeProposal): CharacterDocument {
+function changed(proposal: LoadoutProposal): CharacterDocument {
   expect(proposal.issues).toEqual([]);
   expect(proposal.nextCharacter).toBeDefined();
   if (proposal.nextCharacter === undefined) throw new Error("Inventory proposal failed");

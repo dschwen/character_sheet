@@ -1,10 +1,6 @@
 import type { CharacterDocument, CharacterState, CurrencyDenomination } from "@dnd/character-model";
 import { readRule } from "./package-rules.js";
 
-function nonNegativeInteger(value: number): number {
-  return Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
-}
-
 export function commitCharacterState(
   character: CharacterDocument,
   state: CharacterState,
@@ -21,6 +17,16 @@ export function commitCharacterState(
   };
 }
 
+/** Commits the state that a rule works out from the current one. */
+function changeState(
+  rule: string,
+  character: CharacterDocument,
+  args: readonly unknown[],
+  updatedAt?: Date,
+): CharacterDocument {
+  return commitCharacterState(character, readRule(rule, [character.state, ...args]), updatedAt);
+}
+
 export function applyDamage(
   character: CharacterDocument,
   amount: number,
@@ -32,11 +38,7 @@ export function applyDamage(
     dropToOneEffectId?: string;
   } = {},
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    readRule("damagedState", [character.state, amount, options]),
-    updatedAt,
-  );
+  return changeState("damagedState", character, [amount, options], updatedAt);
 }
 
 export function applyHealing(
@@ -45,11 +47,7 @@ export function applyHealing(
   maximumHitPoints: number,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    readRule("healedState", [character.state, amount, maximumHitPoints]),
-    updatedAt,
-  );
+  return changeState("healedState", character, [amount, maximumHitPoints], updatedAt);
 }
 
 export function setTemporaryHitPoints(
@@ -57,11 +55,7 @@ export function setTemporaryHitPoints(
   amount: number,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    { ...character.state, temporaryHitPoints: nonNegativeInteger(amount) },
-    updatedAt,
-  );
+  return changeState("temporaryState", character, [amount], updatedAt);
 }
 
 export function setHeroicInspiration(
@@ -69,7 +63,7 @@ export function setHeroicInspiration(
   heroicInspiration: boolean,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(character, { ...character.state, heroicInspiration }, updatedAt);
+  return changeState("inspiredState", character, [heroicInspiration], updatedAt);
 }
 
 export function setExhaustion(
@@ -77,24 +71,14 @@ export function setExhaustion(
   exhaustion: number,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    readRule("exhaustedState", [character.state, exhaustion]),
-    updatedAt,
-  );
+  return changeState("exhaustedState", character, [exhaustion], updatedAt);
 }
 
 export function clearConcentration(
   character: CharacterDocument,
   updatedAt?: Date,
 ): CharacterDocument {
-  const state = { ...character.state };
-  delete state.concentrationSpellId;
-  return commitCharacterState(character, state, updatedAt);
-}
-
-function withoutActiveEffects(state: CharacterState, effectIds: readonly string[]): CharacterState {
-  return readRule("withoutEffects", [state, effectIds]);
+  return changeState("unfocusedState", character, [], updatedAt);
 }
 
 export function endActiveEffects(
@@ -102,11 +86,7 @@ export function endActiveEffects(
   effectIds: readonly string[],
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    withoutActiveEffects(character.state, effectIds),
-    updatedAt,
-  );
+  return changeState("withoutEffects", character, [effectIds], updatedAt);
 }
 
 export function clearConcentrationAndEffects(
@@ -114,13 +94,8 @@ export function clearConcentrationAndEffects(
   effectIds: readonly string[],
   updatedAt?: Date,
 ): CharacterDocument {
-  const state = withoutActiveEffects(character.state, effectIds);
-  delete state.concentrationSpellId;
-  return commitCharacterState(character, state, updatedAt);
-}
-
-function setStateIdActive(values: readonly string[], id: string, active: boolean): string[] {
-  return active ? [...new Set([...values, id])] : values.filter((value) => value !== id);
+  const state = readRule("withoutEffects", [character.state, effectIds]);
+  return commitCharacterState(character, readRule("unfocusedState", [state]), updatedAt);
 }
 
 export function setConditionActive(
@@ -130,12 +105,8 @@ export function setConditionActive(
   updatedAt?: Date,
   breaksConcentration = false,
 ): CharacterDocument {
-  const state = {
-    ...character.state,
-    conditionIds: setStateIdActive(character.state.conditionIds, conditionId, active),
-  };
-  if (active && breaksConcentration) delete state.concentrationSpellId;
-  return commitCharacterState(character, state, updatedAt);
+  const args = [conditionId, active, breaksConcentration];
+  return changeState("conditionState", character, args, updatedAt);
 }
 
 export function setActiveEffectActive(
@@ -144,26 +115,7 @@ export function setActiveEffectActive(
   active: boolean,
   updatedAt?: Date,
 ): CharacterDocument {
-  const activeEffectSelections = active
-    ? { ...character.state.activeEffectSelections }
-    : Object.fromEntries(
-        Object.entries(character.state.activeEffectSelections).filter(([id]) => id !== effectId),
-      );
-  const activeEffectParameters = active
-    ? { ...character.state.activeEffectParameters }
-    : Object.fromEntries(
-        Object.entries(character.state.activeEffectParameters).filter(([id]) => id !== effectId),
-      );
-  return commitCharacterState(
-    character,
-    {
-      ...character.state,
-      activeEffectIds: setStateIdActive(character.state.activeEffectIds, effectId, active),
-      activeEffectSelections,
-      activeEffectParameters,
-    },
-    updatedAt,
-  );
+  return changeState("markedState", character, [effectId, active], updatedAt);
 }
 
 export function setActiveEffectSelection(
@@ -172,17 +124,7 @@ export function setActiveEffectSelection(
   selection: string,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    {
-      ...character.state,
-      activeEffectSelections: {
-        ...character.state.activeEffectSelections,
-        [effectId]: selection,
-      },
-    },
-    updatedAt,
-  );
+  return changeState("effectSelectionState", character, [effectId, selection, 0], updatedAt);
 }
 
 export function setActiveEffectParameter(
@@ -192,20 +134,7 @@ export function setActiveEffectParameter(
   value: string,
   updatedAt?: Date,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    {
-      ...character.state,
-      activeEffectParameters: {
-        ...character.state.activeEffectParameters,
-        [effectId]: {
-          ...character.state.activeEffectParameters[effectId],
-          [parameter]: value,
-        },
-      },
-    },
-    updatedAt,
-  );
+  return changeState("parameterState", character, [effectId, parameter, value], updatedAt);
 }
 
 export function setActiveEffectWithHitPointBonus(
@@ -217,14 +146,8 @@ export function setActiveEffectWithHitPointBonus(
   updatedAt?: Date,
   dropToOneEffectId?: string,
 ): CharacterDocument {
-  const state = readRule<CharacterState>("effectState", [
-    character.state,
-    effectId,
-    active,
-    hitPointBonus,
-    selection,
-    dropToOneEffectId,
-  ]);
+  const args = [effectId, active, hitPointBonus, selection, dropToOneEffectId];
+  const state = readRule<CharacterState>("effectState", [character.state, ...args]);
   return state === character.state ? character : commitCharacterState(character, state, updatedAt);
 }
 
@@ -236,38 +159,20 @@ export function setActiveEffectSelectionWithHitPointAdjustment(
   updatedAt?: Date,
   dropToOneEffectId?: string,
 ): CharacterDocument {
-  return commitCharacterState(
-    character,
-    readRule("effectSelectionState", [
-      character.state,
-      effectId,
-      selection,
-      hitPointAdjustment,
-      dropToOneEffectId,
-    ]),
-    updatedAt,
-  );
+  const args = [effectId, selection, hitPointAdjustment, dropToOneEffectId];
+  return changeState("effectSelectionState", character, args, updatedAt);
 }
 
 export function setCurrency(
   character: CharacterDocument,
   denomination: CurrencyDenomination,
   amount: number,
-  updatedAt = new Date(),
+  updatedAt?: Date,
 ): CharacterDocument {
-  return {
-    ...character,
-    loadout: {
-      ...character.loadout,
-      currency: {
-        ...character.loadout.currency,
-        [denomination]: nonNegativeInteger(amount),
-      },
-    },
-    metadata: {
-      ...character.metadata,
-      updatedAt: updatedAt.toISOString(),
-      revision: character.metadata.revision + 1,
-    },
-  };
+  const loadout = readRule<CharacterDocument["loadout"]>("withCoins", [
+    character.loadout,
+    denomination,
+    amount,
+  ]);
+  return { ...commitCharacterState(character, character.state, updatedAt), loadout };
 }

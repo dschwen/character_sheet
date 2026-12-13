@@ -671,24 +671,6 @@ export const toolProficiencyChoiceSchema = z
     "Tool choices require an eligible pool and valid bounds",
   );
 
-export function eligibleToolIds(
-  definition: z.infer<typeof toolProficiencyChoiceSchema>,
-  entities: readonly ContentEntity[],
-): string[] {
-  return entities
-    .filter((entity) => {
-      if (entity.kind !== "tool") return false;
-      const parsed = toolBodySchema.safeParse(entity.body);
-      return (
-        parsed.success &&
-        (definition.options === undefined || definition.options.includes(entity.id)) &&
-        ((definition.categories === undefined && definition.category === undefined) ||
-          (definition.categories ?? [definition.category]).includes(parsed.data.category))
-      );
-    })
-    .map(({ id }) => id);
-}
-
 /** Whole weapon-damage pools; never a per-die best-of or extra-damage reroll. */
 export const weaponDamageRollChoiceSchema = z.object({
   trigger: z.literal("once-per-turn-weapon-hit"),

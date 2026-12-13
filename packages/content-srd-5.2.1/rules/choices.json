@@ -1,0 +1,139 @@
+{
+  "definitions": {
+    "classLevelIn(build, classId)": "=build.levels.filter(level => level.classId == classId).length",
+    "grantsFeature(owner, level, featureId)": "=(owner.body.progression ?? []).some(row => row.level <= level && row.features.some(feature => (isText(feature) ? feature : feature.entityId) == featureId))",
+    "featureOptionChoices": "=entities.filter(owner => owner.kind in ['class', 'subclass']).flatMap(owner => values(owner.body).filter(choice => choice.optionSelection != null).map(choice => {owner, classId: owner.kind == 'class' ? owner.id : owner.body.parentClassId, choice}))",
+    "optionRecords(build, classId, choiceId)": "=build.levels.flatMap((entry, index) => entry.selectedFeatureChoices.filter(selection => selection.choiceId == choiceId).map(selection => {classId: entry.classId, level: classLevelIn({levels: build.levels.slice(0, index + 1)}, classId), optionIds: selection.optionIds}))",
+    "hasValidOptions(build, option)": {
+      "$let": {
+        "choice": "=option.choice",
+        "level": "=classLevelIn(build, option.classId)",
+        "eligible": "=level >= choice.level && (option.owner.kind == 'class' || build.subclassId == option.owner.id) && grantsFeature(option.owner, level, choice.optionSelection.sourceFeatureId)",
+        "records": "=optionRecords(build, option.classId, choice.id)",
+        "ids": "=records.flatMap(record => record.optionIds)",
+        "count": "=choice.countByLevel[level]"
+      },
+      "$value": "=!eligible ? records.length == 0 : records.length == 1 && records[0].classId == option.classId && records[0].level >= choice.level && ids.length >= (count ?? choice.minimum) && ids.length <= (count ?? choice.maximum) && ids.unique().length == ids.length && ids.every(id => id in choice.options)"
+    },
+    "featureOptionIssues(build)": [
+      {
+        "$each": "=featureOptionChoices.filter(option => !hasValidOptions(build, option)).map(option => option.choice.id)",
+        "$as": "id",
+        "id": "=`feature-option-${id}`",
+        "severity": "error",
+        "code": "FEATURE_OPTION_CHOICE_INVALID",
+        "message": {
+          "en": "=`${id} requires eligible, distinct options recorded at or after its granting level.`"
+        },
+        "paths": ["build.levels"]
+      }
+    ],
+    "validFeatureOptions(build)": "=featureOptionChoices.filter(option => hasValidOptions(build, option)).flatMap(option => optionRecords(build, option.classId, option.choice.id)).flatMap(record => record.optionIds).unique()",
+    "expertiseCounts(choice, level, granted)": {
+      "$let": {
+        "step": "=entries(choice.countByLevel).filter(entry => number(entry.key) <= level).sortBy(entry => -number(entry.key))[0]",
+        "initial": "={sourceId: choice.sourceId, level: choice.minimumLevel, count: choice.countByLevel == null ? 1 : step.value ?? 0}",
+        "grants": "=choice.grants ?? [initial]"
+      },
+      "$value": "=grants.map(grant => grant.sourceId).unique().map(sourceId => {sourceId, count: grants.filter(grant => grant.sourceId == sourceId && grant.level <= level && sourceId in granted).map(grant => grant.count).sum()})"
+    },
+    "expertiseIssues(build, entries, granted)": {
+      "$let": {
+        "found": [
+          {
+            "$each": "=entries.filter(entry => entry.kind == 'class' && entry.body.builder.expertiseChoice != null).flatMap(entry => expertiseCounts(entry.body.builder.expertiseChoice, classLevelIn(build, entry.id), granted).map(grant => {...grant, classId: entry.id, choice: entry.body.builder.expertiseChoice}))",
+            "$as": "grant",
+            "$let": {
+              "sourceId": "=grant.sourceId",
+              "skillIds": "=build.proficiencyChoices.expertise.filter(entry => entry.sourceId == sourceId).map(entry => entry.skillId)",
+              "classSkillIds": "=build.proficiencyChoices.skills.filter(entry => entry.sourceId == grant.classId).map(entry => entry.skillId)",
+              "isAllowed": "=id => id in grant.choice.eligibleSkillIds && (grant.choice.requireClassProficiency == false || id in classSkillIds)"
+            },
+            "$value": [
+              {
+                "$when": "=skillIds.length != grant.count",
+                "id": "=`expertise-count-${sourceId}`",
+                "severity": "error",
+                "code": "EXPERTISE_CHOICE_COUNT",
+                "message": {
+                  "en": "=`${sourceId} requires ${grant.count} Expertise selection(s) at this class level.`"
+                },
+                "paths": ["build.proficiencyChoices.expertise"]
+              },
+              {
+                "$when": "=!skillIds.every(id => isAllowed(id))",
+                "id": "=`expertise-pool-${sourceId}`",
+                "severity": "error",
+                "code": "EXPERTISE_CHOICE_NOT_ALLOWED",
+                "message": {
+                  "en": "=`${sourceId} requires an eligible proficient skill from its declared pool.`"
+                },
+                "paths": ["build.proficiencyChoices.expertise"]
+              }
+            ]
+          }
+        ]
+      },
+      "$value": "=found.flatMap(issues => issues)"
+    },
+    "toolPool(choice, tools)": "=choice == null ? [] : tools.filter(tool => (choice.options == null || tool.id in choice.options) && (choice.categories == null && choice.category == null || tool.body.category in (choice.categories ?? [choice.category]))).map(tool => tool.id)",
+    "toolChoices(build, entries, tools)": {
+      "$let": {
+        "bodyOf": "=id => entries.find(entry => entry.id == id).body",
+        "origins": "=[build.levels[0].classId, build.backgroundId].filter(id => id != null).map(sourceId => {sourceId, choice: bodyOf(sourceId).toolProficiencyChoice}).map(origin => {sourceId: origin.sourceId, minimum: origin.choice.minimum, maximum: origin.choice.maximum, toolIds: toolPool(origin.choice, tools)}).filter(origin => origin.toolIds.length > 0)",
+        "acquired": "=build.levels.flatMap(level => level.featSelections ?? [])",
+        "feats": [
+          {
+            "$each": "=build.featIds.unique()",
+            "$as": "id",
+            "$let": {
+              "choice": "=bodyOf(id).proficiencyChoice",
+              "own": "=acquired.filter(selection => selection.featId == id)",
+              "times": "=build.featIds.filter(featId => featId == id).length - own.length",
+              "skills": "=build.proficiencyChoices.skills.filter(entry => entry.sourceId == id).length - own.flatMap(selection => selection.skillIds ?? []).length"
+            },
+            "$when": "=times > 0 && 'tool' in (choice.categories ?? [])",
+            "sourceId": "=id",
+            "minimum": "=max(0, choice.minimum * times - skills)",
+            "maximum": "=max(0, choice.maximum * times - skills)",
+            "toolIds": "=tools.map(tool => tool.id)"
+          }
+        ]
+      },
+      "$value": "=[...origins, ...feats]"
+    },
+    "toolIssues": {
+      "source": {
+        "code": "TOOL_PROFICIENCY_SOURCE_NOT_GRANTED",
+        "message": "Tool choices require a distinct granted source."
+      },
+      "count": {
+        "code": "TOOL_PROFICIENCY_COUNT",
+        "message": "Record the required number of tool choices for each source."
+      },
+      "pool": {
+        "code": "TOOL_PROFICIENCY_NOT_ALLOWED",
+        "message": "Choose a loaded tool from this source's eligible pool."
+      },
+      "repeated": {
+        "code": "DUPLICATE_TOOL_PROFICIENCY",
+        "message": "A chosen tool proficiency must not duplicate another grant."
+      }
+    },
+    "toolGrants(build, entries)": {
+      "$let": {
+        "tools": "=entries.filter(entry => entry.kind == 'tool')",
+        "bodyOf": "=id => entries.find(entry => entry.id == id).body",
+        "grantOf": "=(tool, sourceId) => {name: tool.name.en, sourceId, toolId: tool.id, checkId: tool.body.checkId}",
+        "fixed": "=[build.levels[0].classId, build.backgroundId].filter(id => id != null).flatMap(sourceId => (bodyOf(sourceId).toolProficiencies ?? []).map(name => let tool = tools.find(entry => entry.name.en == name); tool == null ? {name, sourceId} : grantOf(tool, sourceId)))",
+        "choices": "=toolChoices(build, entries, tools)",
+        "recorded": "=build.toolProficiencyChoices",
+        "chosen": "=(recorded ?? []).flatMap((entry, index) => let choice = choices.find(other => other.sourceId == entry.sourceId); choice == null || recorded.slice(0, index).some(other => other.sourceId == entry.sourceId) ? [{issue: toolIssues.source}] : [...(entry.toolIds.length < choice.minimum || entry.toolIds.length > choice.maximum ? [{issue: toolIssues.count}] : []), ...entry.toolIds.map(id => {id, sourceId: entry.sourceId, allowed: choice.toolIds})])",
+        "missing": "=recorded == null ? [] : choices.filter(choice => choice.minimum > 0 && !recorded.some(entry => entry.sourceId == choice.sourceId)).map(choice => {issue: toolIssues.count})",
+        "learned": "=build.levels.flatMap(level => level.featSelections ?? []).flatMap(selection => (selection.toolIds ?? []).map(id => {id, sourceId: selection.featId, allowed: 'tool' in (bodyOf(selection.featId).proficiencyChoice.categories ?? []) ? tools.map(tool => tool.id) : []}))",
+        "withIssue": "=(result, issue) => {...result, issues: [...result.issues, issue]}"
+      },
+      "$value": "=[...chosen, ...missing, ...learned].reduce((result, step) => step.issue != null ? withIssue(result, step.issue) : !(step.id in step.allowed) ? withIssue(result, toolIssues.pool) : result.grants.some(grant => grant.toolId == step.id) ? withIssue(result, toolIssues.repeated) : {...result, grants: [...result.grants, grantOf(tools.find(tool => tool.id == step.id), step.sourceId)]}, {grants: fixed, issues: []})"
+    }
+  }
+}

@@ -1,11 +1,11 @@
-import {
-  characterDocumentSchema,
-  type CharacterCurrency,
-  type CharacterDocument,
-  type CurrencyDenomination,
+import type {
+  CharacterCurrency,
+  CharacterDocument,
+  CurrencyDenomination,
 } from "@dnd/character-model";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
+import { changeLoadout, type LoadoutProposal } from "./loadout.js";
 import { readRule } from "./package-rules.js";
 
 export interface InventoryCatalogItem {
@@ -24,12 +24,6 @@ export interface InventoryCatalogItem {
   };
 }
 
-export interface InventoryChangeProposal {
-  applicable: boolean;
-  issues: string[];
-  nextCharacter?: CharacterDocument;
-}
-
 export function inventoryCatalog(rulesPackage: LoadedRulesPackage): InventoryCatalogItem[] {
   return readRule("catalog", undefined, { packages: [rulesPackage] });
 }
@@ -46,35 +40,12 @@ export function formatEquipmentCost(item: InventoryCatalogItem): string {
   return readRule("priceLabel", [item]);
 }
 
-/** Runs a rule that returns the issues or the new loadout, and commits the loadout. */
-function changeLoadout(
-  rule: string,
-  character: CharacterDocument,
-  args: readonly unknown[],
-  updatedAt: Date,
-): InventoryChangeProposal {
-  const { loadout, ...result } = readRule<
-    InventoryChangeProposal & { loadout?: CharacterDocument["loadout"] }
-  >(rule, [character.loadout, ...args]);
-  if (loadout === undefined) return result;
-  const nextCharacter = characterDocumentSchema.parse({
-    ...character,
-    loadout,
-    metadata: {
-      ...character.metadata,
-      updatedAt: updatedAt.toISOString(),
-      revision: character.metadata.revision + 1,
-    },
-  });
-  return { ...result, nextCharacter };
-}
-
 export function addInventoryItem(
   character: CharacterDocument,
   item: InventoryCatalogItem,
   lots = 1,
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("addItem", character, [item, lots], updatedAt);
 }
 
@@ -83,7 +54,7 @@ export function purchaseInventoryItem(
   item: InventoryCatalogItem,
   lots = 1,
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("buyItem", character, [item, lots], updatedAt);
 }
 
@@ -92,7 +63,7 @@ export function adjustInventoryQuantity(
   itemId: string,
   delta: number,
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("changeQuantity", character, [itemId, delta], updatedAt);
 }
 
@@ -100,7 +71,7 @@ export function removeInventoryItem(
   character: CharacterDocument,
   itemId: string,
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("removeItem", character, [itemId], updatedAt);
 }
 
@@ -109,7 +80,7 @@ export function toggleEquippedItem(
   itemId: string,
   catalog: InventoryCatalogItem[],
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("toggleEquipped", character, [itemId, catalog], updatedAt);
 }
 
@@ -118,6 +89,6 @@ export function toggleAttunedItem(
   itemId: string,
   catalog: InventoryCatalogItem[],
   updatedAt = new Date(),
-): InventoryChangeProposal {
+): LoadoutProposal {
   return changeLoadout("toggleAttuned", character, [itemId, catalog], updatedAt);
 }

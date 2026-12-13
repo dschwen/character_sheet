@@ -176,3 +176,56 @@ describe("package transitions", () => {
     expect(() => load(lost).propose("refuel", { ship }, { fuel: 1 })).toThrow("no entry rear");
   });
 });
+
+describe("resolutions", () => {
+  const docking = {
+    request: {
+      type: "record",
+      fields: {
+        pod: { type: "text" },
+        cleared: { type: "confirmed" },
+        speed: { type: "integer", default: 2 },
+      },
+    },
+    checks: [
+      "=crewChecks",
+      { $when: "=request.speed > 5", message: "=`Slow down from ${request.speed}.`" },
+    ],
+    result: { pod: "=request.pod", speed: "=request.speed", crew: "=ship.crew.length" },
+  };
+  const { resolve } = loadTransitions(
+    {
+      parts: [
+        {
+          definitions: {
+            crewChecks: [{ $when: "=ship.crew.length == 0", message: "Nobody is aboard." }],
+          },
+          resolutions: { docking },
+        },
+      ],
+    },
+    { inputs: ["ship"], document: "ship" },
+  );
+  const request = { pod: "left", cleared: true };
+
+  it("answers a checked request", () => {
+    expect(resolve("docking", { ship: { crew: ["Ann"] } }, request)).toEqual({
+      pod: "left",
+      speed: 2,
+      crew: 1,
+    });
+  });
+  it("refuses with the first reason, including those of a shared list", () => {
+    const fast = { ...request, speed: 9 };
+    expect(() => resolve("docking", { ship: { crew: [] } }, fast)).toThrow(/^Nobody is aboard\.$/);
+    expect(() => resolve("docking", { ship: { crew: ["Ann"] } }, fast)).toThrow(
+      /^Slow down from 9\.$/,
+    );
+  });
+  it("requires confirmations and known fields", () => {
+    const ship = { crew: ["Ann"] };
+    expect(() => resolve("docking", { ship }, { ...request, cleared: false })).toThrow();
+    expect(() => resolve("docking", { ship }, { ...request, port: 1 })).toThrow();
+    expect(() => resolve("undocking", { ship }, request)).toThrow(/no resolution undocking/);
+  });
+});

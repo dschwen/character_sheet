@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { resolveToolGrants } from "./tool-proficiencies.js";
-import { preparedSpellLists } from "./prepared-spell-lists.js";
-import { validateFeatureOptionChoices, validFeatureOptionIds } from "./feature-option-choices.js";
-import { validateExpertiseChoices } from "./expertise-choices.js";
+import {
+  resolveToolGrants,
+  validateExpertiseChoices,
+  validateFeatureOptionChoices,
+  validFeatureOptionIds,
+} from "./build-choices.js";
+import { preparedSpellLists } from "./spell-preparation.js";
 import { resolveAttunement } from "./attunement.js";
 import {
   healingPotionSchema,
@@ -4304,9 +4307,9 @@ function evaluateD20Tests(
     );
   }
 
-  const toolGrants = resolveToolGrants(character, index.entities, (code, message) => {
+  const { grants: toolGrants, issues: toolIssues } = resolveToolGrants(character, index.entities);
+  for (const { code, message } of toolIssues)
     addValidation(state, code, message, ["build.toolProficiencyChoices", "build.levels"]);
-  });
   const toolCheckId = ({ name, checkId }: (typeof toolGrants)[number]) =>
     checkId ??
     name
@@ -5061,8 +5064,8 @@ function evaluateSpellcasting(
       ["loadout.preparedSpellIds"],
     );
   }
-  if (preparedLists.sourceFeatureId !== undefined) {
-    const feature = index.entities.get(preparedLists.sourceFeatureId);
+  if (preparedLists.expansion !== undefined) {
+    const feature = index.entities.get(preparedLists.expansion.sourceFeatureId);
     const traceId = `spellcasting.${classSlug}.expandedPreparations`;
     state.values[traceId] = { value: preparedLists.maximumExpandedSelections, traceId };
     state.traces[traceId] = {
@@ -5073,10 +5076,10 @@ function evaluateSpellcasting(
           id: `${traceId}.limit`,
           operation: "prepared-list-growth-plus-level-up-replacements",
           inputs: [
-            preparedLists.calculation.preparedNow,
-            preparedLists.calculation.preparedBeforeExpansion,
-            preparedLists.calculation.levelsWithExpansion,
-            preparedLists.calculation.replacementsPerLevel,
+            preparedLists.expansion.preparedNow,
+            preparedLists.expansion.preparedBeforeExpansion,
+            preparedLists.expansion.levelsWithExpansion,
+            preparedLists.expansion.replacementsPerLevel,
           ],
           output: preparedLists.maximumExpandedSelections,
           label: `Preparation growth plus level-up replacements; ${String(expandedCount)} off-list preparations currently selected.`,

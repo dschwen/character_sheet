@@ -1,0 +1,177 @@
+{
+  "definitions": {
+    "sizeRank(size)": "=['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'].indexOf(size)",
+    "grappleBenefit": "=(sheet.grappleBenefits ?? []).find(benefit => benefit.sourceId == request.sourceId)",
+    "grappleChecks": [
+      {
+        "$when": "=sheet.validations.some(issue => issue.severity == 'error')",
+        "message": "Resolve character validation errors before declaring combat benefits."
+      },
+      {
+        "$when": "=unableToAct",
+        "message": "An Incapacitated or dead character cannot declare this benefit."
+      },
+      {
+        "$when": "=grappleBenefit == null",
+        "message": "That grapple benefit is not granted to this character."
+      }
+    ],
+
+    "grapplerWeapon": "=request.attack.kind == 'weapon' ? sheet.attacks.find(attack => attack.id == request.attack.attackId) : null",
+    "grapplerCasting": "=request.attack.kind != 'spell' ? null : sheet.spellcasting.classId == request.attack.castingSourceId ? sheet.spellcasting : sheet.spells.flatMap(spell => spell.castingOptions ?? []).find(option => option.sourceId == request.attack.castingSourceId)",
+    "grapplerAttack": "=grapplerWeapon ?? grapplerCasting",
+    "grapplerGrip": "=(grapplerWeapon.damageModes ?? []).find(mode => mode.id == ('two-handed' in grapplerWeapon.properties ? 'two-handed' : 'normal'))",
+
+    "strikeDamageType": "=request.damageType ?? chosenAttack.damage.type",
+    "dragsFreely": "=sizeRank(request.targetSize) <= sizeRank(request.currentSize)",
+    "dragCost": "=request.distanceFeet * (dragsFreely ? 1 : 2)"
+  },
+  "resolutions": {
+    "grappledTargetAttack": {
+      "request": {
+        "type": "record",
+        "fields": {
+          "sourceId": { "type": "text" },
+          "targetName": { "type": "text", "max": 120 },
+          "targetGrappledByYouConfirmed": { "type": "confirmed" },
+          "attack": {
+            "type": "variant",
+            "key": "kind",
+            "of": {
+              "weapon": { "attackId": { "type": "text" } },
+              "spell": { "castingSourceId": { "type": "text" } }
+            }
+          },
+          "additionalAdvantage": { "type": "boolean", "default": false },
+          "additionalDisadvantage": { "type": "boolean", "default": false }
+        }
+      },
+      "checks": [
+        "=grappleChecks",
+        {
+          "$when": "=grappleBenefit.targetAdvantage == null",
+          "message": "This source does not grant target-specific attack Advantage."
+        },
+        {
+          "$when": "=grapplerAttack == null",
+          "message": "Choose a weapon, Unarmed Strike or spellcasting source on this sheet."
+        },
+        {
+          "$when": "=grapplerGrip.available == false",
+          "message": "=grapplerGrip.reasons.join(' ')"
+        },
+        {
+          "$when": "=grapplerAttack.advantageSources == null || grapplerAttack.disadvantageSources == null",
+          "message": "The attack's uncancelled Advantage/Disadvantage sources are unavailable."
+        }
+      ],
+      "result": {
+        "$let": {
+          "advantages": "=advantagesWith(grapplerAttack, [grappleBenefit.sourceId])",
+          "disadvantages": "=disadvantagesOf(grapplerAttack)"
+        },
+        "targetName": "=request.targetName",
+        "sourceName": "=grappleBenefit.sourceName",
+        "traceId": "=grappleBenefit.traceId",
+        "attackName": "=grapplerWeapon.name ?? 'Spell'",
+        "modifier": "=grapplerAttack.attackBonus",
+        "mode": "=rollMode(advantages, disadvantages)",
+        "advantageSources": "=advantages",
+        "disadvantageSources": "=disadvantages",
+        "criticalThreshold": "=grapplerWeapon.criticalHitThreshold ?? 20"
+      }
+    },
+    "punchAndGrab": {
+      "request": {
+        "type": "record",
+        "fields": {
+          "sourceId": { "type": "text" },
+          "targetName": { "type": "text", "max": 120 },
+          "currentSize": {
+            "type": "choice",
+            "options": ["tiny", "small", "medium", "large", "huge", "gargantuan"]
+          },
+          "targetSize": {
+            "type": "choice",
+            "options": ["tiny", "small", "medium", "large", "huge", "gargantuan"]
+          },
+          "sizesConfirmed": { "type": "confirmed" },
+          "attackId": { "type": "text" },
+          "hitCreatureConfirmed": { "type": "confirmed" },
+          "attackActionConfirmed": { "type": "confirmed" },
+          "ownTurnConfirmed": { "type": "confirmed" },
+          "unusedThisTurnConfirmed": { "type": "confirmed" },
+          "freeHandConfirmed": { "type": "confirmed" },
+          "withinReachConfirmed": { "type": "confirmed" },
+          "targetEligibleConfirmed": { "type": "confirmed" },
+          "critical": { "type": "boolean", "default": false },
+          "damageType": { "type": "text", "optional": true }
+        }
+      },
+      "checks": [
+        "=grappleChecks",
+        {
+          "$when": "=grappleBenefit.damageAndGrapple == null",
+          "message": "This source does not grant Damage and Grapple together."
+        },
+        {
+          "$when": "=chosenAttack.grapple == null || !(grappleBenefit.damageAndGrapple.attackProperty in chosenAttack.properties)",
+          "message": "Choose the granted Unarmed Strike, not a weapon attack."
+        },
+        {
+          "$when": "=sizeRank(request.targetSize) > sizeRank(request.currentSize) + chosenAttack.grapple.maximumTargetSizeSteps",
+          "message": "The target is too large for this Unarmed Strike's Grapple option."
+        },
+        {
+          "$when": "=!(strikeDamageType in [chosenAttack.damage.type, ...chosenAttack.damage.alternativeTypes])",
+          "message": "Choose a damage type granted to this Unarmed Strike."
+        }
+      ],
+      "result": {
+        "sourceName": "=grappleBenefit.sourceName",
+        "traceId": "=grappleBenefit.traceId",
+        "targetName": "=request.targetName",
+        "damage": "={...chosenAttack.damage, type: strikeDamageType}",
+        "critical": "=request.critical",
+        "difficultyClass": "=chosenAttack.grapple.difficultyClass",
+        "saveTraceId": "=chosenAttack.grapple.traceId",
+        "instructions": "=`${request.targetName} chooses a Strength or Dexterity saving throw, DC ${chosenAttack.grapple.difficultyClass}. On failure, set Grappled (by this character) on the target's sheet. Apply Unarmed Strike damage once, separately. Target immunity, the save result, reach, turn use and target-sheet changes remain manual.`"
+      }
+    },
+    "grappleMovement": {
+      "request": {
+        "type": "record",
+        "fields": {
+          "sourceId": { "type": "text" },
+          "targetName": { "type": "text", "max": 120 },
+          "currentSize": {
+            "type": "choice",
+            "options": ["tiny", "small", "medium", "large", "huge", "gargantuan"]
+          },
+          "targetSize": {
+            "type": "choice",
+            "options": ["tiny", "small", "medium", "large", "huge", "gargantuan"]
+          },
+          "sizesConfirmed": { "type": "confirmed" },
+          "targetGrappledByYouConfirmed": { "type": "confirmed" },
+          "distanceFeet": { "type": "integer", "min": 0, "max": 10000 }
+        }
+      },
+      "checks": [
+        "=grappleChecks",
+        {
+          "$when": "=grappleBenefit.movement == null",
+          "message": "This source does not grant a grapple movement benefit."
+        }
+      ],
+      "result": {
+        "sourceName": "=grappleBenefit.sourceName",
+        "traceId": "=grappleBenefit.traceId",
+        "targetName": "=request.targetName",
+        "benefitApplies": "=dragsFreely",
+        "movementCostFeet": "=dragCost",
+        "instructions": "=`${request.targetName}: ${request.distanceFeet} ft. of movement costs ${dragCost} ft. before other movement costs. ${dragsFreely ? 'No extra grapple movement cost: the target is your confirmed size or smaller.' : 'This benefit does not apply: the target is larger; ordinary extra grapple movement cost applies.'} Confirm remaining movement, difficult terrain, other costs and actual current sizes manually. Speed and positions have not been changed.`"
+      }
+    }
+  }
+}

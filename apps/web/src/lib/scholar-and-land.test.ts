@@ -5,7 +5,7 @@ import {
   spellPreparationEditor,
   proposePreparedSpellLoadout,
 } from "@dnd/rules-core";
-import { validateExpertiseChoices } from "../../../../packages/rules-core/src/expertise-choices";
+import { validateExpertiseChoices } from "../../../../packages/rules-core/src/build-choices";
 import {
   buildCharacter,
   characterBuilderCatalog,

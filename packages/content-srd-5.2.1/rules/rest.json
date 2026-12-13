@@ -4,13 +4,12 @@
     "shortRestSource": "=source('short-rest', 187)",
     "longRestSource": "=source('long-rest', 185)",
     "restSource": "=isShortRest ? shortRestSource : longRestSource",
-    "optionChoices": "=rules.featureOptionChoices(packages)",
     "replacements": [
       {
         "$each": "=request.featureChoiceReplacements.map((entry, index) => {...entry, index})",
         "$as": "entry",
         "$let": {
-          "choice": "=optionChoices.find(option => option.choice.id == entry.choiceId).choice",
+          "choice": "=featureOptionChoices.find(option => option.choice.id == entry.choiceId).choice",
           "records": "=character.build.levels.flatMap((level, index) => level.selectedFeatureChoices.map((choice, selection) => {level: index, selection, choiceId: choice.choiceId, optionIds: choice.optionIds})).filter(record => record.choiceId == entry.choiceId)",
           "repeated": "=request.featureChoiceReplacements.slice(0, entry.index).some(other => other.choiceId == entry.choiceId)"
         },
@@ -173,7 +172,7 @@
           "message": "Only an acquired, rest-replaceable feature option can be changed once per rest.",
           "paths": ["request.featureChoiceReplacements"]
         },
-        "=replacements.length == 0 ? [] : [...rules.validateFeatureOptionChoices(character, packages), ...rules.validateFeatureOptionChoices({...character, build: restedBuild}, packages)]",
+        "=replacements.length == 0 ? [] : [...featureOptionIssues(character.build), ...featureOptionIssues(restedBuild)]",
         {
           "$when": "=character.state.currentHitPoints < 1",
           "code": "REST_REQUIRES_POSITIVE_HIT_POINTS",

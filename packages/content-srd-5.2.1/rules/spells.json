@@ -37,6 +37,15 @@
     "protects": "=request.protectedCreatureCount > 0",
     "casterHealing": "=request.restoresHitPointsToOther && (cast.healing ?? []).length > 0 && castManner == 'slot' ? (current.spellHealingEffects ?? []).filter(effect => effect.target == 'caster-after-healing-other').map(effect => {...effect, amount: effect.base + effect.perSlotLevel * request.slotLevel}) : []",
     "castGuidance": "=[...(request.useFreeCast ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]",
+    "healingRolls(spell, slotLevel, sourceId)": {
+      "$let": {
+        "option": "=sourceId == null ? spell.castingOptions[0] : (spell.castingOptions ?? []).find(option => option.sourceId == sourceId)",
+        "ability": "=option.ability ?? sheet.spellcasting.ability",
+        "modifier": "=ability == null ? 0 : sheet.facts[`ability.${ability}.modifier`] ?? fail('Healing spell is missing its spellcasting modifier.')",
+        "bonus": "=slotLevel == null ? 0 : (sheet.spellHealingEffects ?? []).filter(effect => effect.target == 'healed-creature').map(effect => effect.base + slotLevel * effect.perSlotLevel).sum()"
+      },
+      "$value": "=(spell.healing ?? []).map(healing => {spellHealingBonus: bonus, diceCount: healing.diceCount + max(0, (slotLevel ?? spell.level) - spell.level) * healing.dicePerSlotLevel, diceSize: healing.diceSize, modifier: (healing.addSpellcastingModifier ? modifier : 0) + bonus})"
+    },
     "needsOwnMaterial(text)": "=text.lower().replace(',', ' ').replace('.', ' ').replace(';', ' ').replace(')', ' ').split(' ').some(word => word in ['cp', 'sp', 'ep', 'gp', 'pp', 'consume', 'consumes', 'consumed', 'consuming', 'consumption'])",
     "spellMaterial(spell, inventory, sourceId)": {
       "$let": {

@@ -13,9 +13,10 @@ const name = z.string().regex(/^[A-Za-z_]\w*$/);
 
 /**
  * The shape of a request. Lists and records can be nested. A field that is `optional` or has a
- * `default` may be left out. The `key` of a variant says which set of fields it has.
+ * `default` may be left out. A `confirmed` field must be true. The `key` of a variant says which set
+ * of fields it has.
  * @typedef {{ optional?: boolean | undefined, default?: unknown }
- *   & ({ type: "text", max?: number | undefined } | { type: "boolean" }
+ *   & ({ type: "text", max?: number | undefined } | { type: "boolean" } | { type: "confirmed" }
  *   | { type: "number", min?: number | undefined, max?: number | undefined }
  *   | { type: "integer", min?: number | undefined, max?: number | undefined }
  *   | { type: "choice", options: string[] }
@@ -30,6 +31,7 @@ const shapeSchema = z.lazy(() => {
   return z.discriminatedUnion("type", [
     z.object({ type: z.literal("text"), max: z.number().int().optional(), ...field }).strict(),
     z.object({ type: z.literal("boolean"), ...field }).strict(),
+    z.object({ type: z.literal("confirmed"), ...field }).strict(),
     z.object({ type: z.literal("number"), ...bounds }).strict(),
     z.object({ type: z.literal("integer"), ...bounds }).strict(),
     z.object({ type: z.literal("choice"), options: z.string().array().min(1), ...field }).strict(),
@@ -75,6 +77,8 @@ function requestSchema(shape) {
         .max(shape.max ?? Infinity);
     case "boolean":
       return z.boolean();
+    case "confirmed":
+      return z.literal(true);
     case "number":
     case "integer": {
       const { min = -Infinity, max = Infinity } = shape;
@@ -113,6 +117,10 @@ const transitionSchema = z
   })
   .strict();
 
+const resolutionSchema = z
+  .object({ request: shapeSchema, checks: z.unknown().array().default([]), result: z.unknown() })
+  .strict();
+
 /**
  * Changes to a document that package data describes.
  *
@@ -125,17 +133,23 @@ const transitionSchema = z
  *   `operation`, `inputs` and `sources`. An entry with its own `changes` groups them under `$when`.
  * - `result` adds properties to the outcome. It sees `next`, `applicable` and `issues`. Its
  *   `traces` explain what the transition settles besides the changes.
+ *
+ * A resolution answers a request without changing the document, such as how to roll a declared
+ * attack. Its `checks` are templates `{message}`, or lists of them. The first one found refuses the
+ * request.
  */
 const programSchema = z.object({
   parts: z
     .object({
       definitions: z.record(z.unknown()).default({}),
       transitions: z.record(name, transitionSchema).default({}),
+      resolutions: z.record(name, resolutionSchema).default({}),
     })
     .strict()
     .array(),
 });
 
+const refusalSchema = z.object({ message: z.string() }).strict();
 const issueSchema = z.object({
   id: z.string().optional(),
   severity: z.string().default("error"),
@@ -250,6 +264,32 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
     ]),
   );
 
+  const resolutions = Object.fromEntries(
+    Object.entries(mergeNamed(parts.map(({ resolutions }) => resolutions))).map(([id, source]) => [
+      id,
+      {
+        request: requestSchema(source.request),
+        checks: source.checks.map((check, index) =>
+          program.template([check], `${id} check ${String(index + 1)}`),
+        ),
+        result: program.template(source.result, `${id} result`),
+      },
+    ]),
+  );
+
+  /** Answers a request, or throws the reason to refuse it.
+   * @param {string} id @param {Values} values @param {unknown} request */
+  function resolve(id, values, request) {
+    const resolution = Object.hasOwn(resolutions, id) ? resolutions[id] : undefined;
+    if (!resolution) throw new Error(`The package has no resolution ${id}.`);
+    const scope = program.bind({ ...values, request: resolution.request.parse(request) });
+    for (const check of resolution.checks) {
+      const [refusal] = /** @type {unknown[]} */ (check(scope)).flat(Infinity);
+      if (refusal !== undefined) throw new Error(refusalSchema.parse(refusal).message);
+    }
+    return resolution.result(scope);
+  }
+
   /**
    * Works out a transition without changing its inputs.
    * @param {string} id @param {Values} values @param {unknown} request
@@ -325,5 +365,5 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
   function read(definition, args, values = {}) {
     return program.read(program.bind(values), definition, args);
   }
-  return { propose, read };
+  return { propose, resolve, read };
 }

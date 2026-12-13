@@ -197,7 +197,7 @@ describe("Ranger level 9 and distinct Expertise grants", () => {
       if (invalid === "early") character.build.levels.pop();
       if (invalid === "wrong-source") later.sourceId = deft;
       expect(evaluateCharacter(input).validations.map(({ code }) => code)).toContain(
-        invalid === "duplicate" ? "DUPLICATE_EXPERTISE_SKILL" : "RANGER_EXPERTISE_COUNT",
+        invalid === "duplicate" ? "DUPLICATE_EXPERTISE_SKILL" : "EXPERTISE_CHOICE_COUNT",
       );
     },
   );

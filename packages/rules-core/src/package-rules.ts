@@ -1,24 +1,20 @@
 import { characterDocumentSchema } from "@dnd/character-model";
-import type { EvaluateCharacterInput } from "@dnd/rules-api";
+import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
 
 import dndRules from "../../content-srd-5.2.1/rules/index.mjs";
 import { loadTransitions } from "../../system-workflows/transition-program.mjs";
 import { evaluateCharacter } from "./character-evaluator.js";
-import { featureOptionChoices, validateFeatureOptionChoices } from "./feature-option-choices.js";
 
 let loaded: ReturnType<typeof loadTransitions> | undefined;
 
 function packageRules() {
   // Formulas call the parts of the engine that are still code as `rules.name(…)`.
   return (loaded ??= loadTransitions(dndRules, {
-    inputs: ["character", "packages", "context"],
+    // `sheet` is an evaluation that the caller already has.
+    inputs: ["character", "packages", "context", "sheet"],
     document: "character",
     functions: {
-      rules: {
-        evaluate: evaluateCharacter,
-        featureOptionChoices,
-        validateFeatureOptionChoices,
-      },
+      rules: { evaluate: evaluateCharacter },
     },
   }));
 }
@@ -34,12 +30,22 @@ export function proposeTransition<Proposal>(
   return packageRules().propose(id, values, request) as Proposal;
 }
 
+/** Answers a request from an evaluated character, or throws the reason to refuse it. */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the type that the data produces
+export function resolveRequest<Resolution>(
+  id: string,
+  sheet: CharacterEvaluation,
+  request: unknown,
+): Resolution {
+  return packageRules().resolve(id, { sheet }, request) as Resolution;
+}
+
 /** Reads a definition of the package's rules. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the type that the data produces
 export function readRule<Result>(
   definition: string,
   args?: readonly unknown[],
-  input?: Partial<EvaluateCharacterInput>,
+  input?: Partial<EvaluateCharacterInput> & { sheet?: CharacterEvaluation },
 ): Result {
   return packageRules().read(definition, args, { ...input }) as Result;
 }

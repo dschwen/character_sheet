@@ -104,8 +104,10 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Spellcasting and concentration | Done |
 | Using magic items and potions | Done |
 | Inventory, attunement and material components | Done |
-| Spell preparation and healing, attack options, reactions and grappling | Next |
-| Character evaluation | Open |
+| Spell preparation and healing, attack options, reactions and grappling | Done |
+| Feature, Expertise and tool choices | Done |
+| Character evaluation, in several parts | Next |
+| Casting Bless in a campaign, and its timer | Open |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
 and how to check stage 5 against the current engine.
