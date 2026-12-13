@@ -32,7 +32,7 @@
     "familiarFields": {
       "$let": {
         "pact": "=spellSources(findFamiliarId).some(source => source.sourceId == pactOfTheChainId)",
-        "forms": "=pact ? [...rules.ordinaryFamiliarForms, ...rules.pactFamiliarForms] : rules.ordinaryFamiliarForms"
+        "forms": "=pact ? [...rules.ordinaryFamiliarForms(), ...rules.pactFamiliarForms()] : rules.ordinaryFamiliarForms()"
       },
       "$value": [
         {

@@ -12,42 +12,42 @@ import { mergeNamed } from "./sheet-program.mjs";
 const name = z.string().regex(/^[A-Za-z_]\w*$/);
 
 /**
- * The shape of a request. Lists and records can be nested. An `optional` value and a list with a
+ * The shape of a request. Lists and records can be nested. A field that is `optional` or has a
  * `default` may be left out. The `key` of a variant says which set of fields it has.
- * @typedef {{ optional?: boolean | undefined } & ({ type: "text" } | { type: "boolean" }
+ * @typedef {{ optional?: boolean | undefined, default?: unknown }
+ *   & ({ type: "text", max?: number | undefined } | { type: "boolean" }
  *   | { type: "number", min?: number | undefined, max?: number | undefined }
  *   | { type: "integer", min?: number | undefined, max?: number | undefined }
  *   | { type: "choice", options: string[] }
- *   | { type: "list", of: Shape, min?: number | undefined, default?: unknown[] | undefined }
+ *   | { type: "list", of: Shape, min?: number | undefined }
  *   | { type: "record", fields: Record<string, Shape> }
  *   | { type: "variant", key: string, of: Record<string, Record<string, Shape>> })} Shape
  */
-const optional = z.boolean().optional();
+const field = { optional: z.boolean().optional(), default: z.unknown() };
 /** @type {z.ZodType<Shape>} */
 const shapeSchema = z.lazy(() => {
-  const bounds = { min: z.number().optional(), max: z.number().optional(), optional };
+  const bounds = { min: z.number().optional(), max: z.number().optional(), ...field };
   return z.discriminatedUnion("type", [
-    z.object({ type: z.literal("text"), optional }).strict(),
-    z.object({ type: z.literal("boolean"), optional }).strict(),
+    z.object({ type: z.literal("text"), max: z.number().int().optional(), ...field }).strict(),
+    z.object({ type: z.literal("boolean"), ...field }).strict(),
     z.object({ type: z.literal("number"), ...bounds }).strict(),
     z.object({ type: z.literal("integer"), ...bounds }).strict(),
-    z.object({ type: z.literal("choice"), options: z.string().array().min(1), optional }).strict(),
+    z.object({ type: z.literal("choice"), options: z.string().array().min(1), ...field }).strict(),
     z
       .object({
         type: z.literal("list"),
         of: shapeSchema,
         min: z.number().int().optional(),
-        default: z.unknown().array().optional(),
-        optional,
+        ...field,
       })
       .strict(),
-    z.object({ type: z.literal("record"), fields: z.record(shapeSchema), optional }).strict(),
+    z.object({ type: z.literal("record"), fields: z.record(shapeSchema), ...field }).strict(),
     z
       .object({
         type: z.literal("variant"),
         key: z.string(),
         of: z.record(z.record(shapeSchema)),
-        optional,
+        ...field,
       })
       .strict(),
   ]);
@@ -56,10 +56,11 @@ const shapeSchema = z.lazy(() => {
 /** @param {Record<string, Shape>} fields @returns {Record<string, z.ZodTypeAny>} */
 function fieldSchemas(fields) {
   return Object.fromEntries(
-    Object.entries(fields).map(([key, field]) => [
-      key,
-      field.optional ? requestSchema(field).optional() : requestSchema(field),
-    ]),
+    Object.entries(fields).map(([key, shape]) => {
+      const schema = requestSchema(shape);
+      if (shape.default !== undefined) return [key, schema.default(shape.default)];
+      return [key, shape.optional ? schema.optional() : schema];
+    }),
   );
 }
 
@@ -67,7 +68,11 @@ function fieldSchemas(fields) {
 function requestSchema(shape) {
   switch (shape.type) {
     case "text":
-      return z.string().min(1);
+      return z
+        .string()
+        .trim()
+        .min(1)
+        .max(shape.max ?? Infinity);
     case "boolean":
       return z.boolean();
     case "number":
@@ -80,12 +85,10 @@ function requestSchema(shape) {
       return z.string().refine((value) => shape.options.includes(value), {
         message: `Expected one of ${shape.options.join(", ")}.`,
       });
-    case "list": {
-      const list = requestSchema(shape.of)
+    case "list":
+      return requestSchema(shape.of)
         .array()
         .min(shape.min ?? 0);
-      return shape.default ? list.default(shape.default) : list;
-    }
     case "record":
       return z.object(fieldSchemas(shape.fields)).strict();
     case "variant": {
@@ -120,8 +123,8 @@ const transitionSchema = z
  * - `changes` is a list of templates. Each runs after the changes before it and sees their outcome
  *   as `next`. A change names a `path` and its new `value`, or `remove`, and says why with `reason`,
  *   `operation`, `inputs` and `sources`. An entry with its own `changes` groups them under `$when`.
- * - `result` adds properties to the outcome. It sees `next` and `applicable`. Its `traces` explain
- *   what the transition settles besides the changes.
+ * - `result` adds properties to the outcome. It sees `next`, `applicable` and `issues`. Its
+ *   `traces` explain what the transition settles besides the changes.
  */
 const programSchema = z.object({
   parts: z
@@ -242,7 +245,7 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
         changes: source.changes.map((change, index) =>
           compileChange(change, `${id} change ${String(index + 1)}`),
         ),
-        result: program.template(source.result, `${id} result`, ["next", "applicable"]),
+        result: program.template(source.result, `${id} result`, ["next", "applicable", "issues"]),
       },
     ]),
   );
@@ -304,7 +307,7 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
     }
     if (applicable) run(transition.changes);
     const { traces: settled = [], ...result } = /** @type {Values} */ (
-      transition.result(scope, { next, applicable })
+      transition.result(scope, { next, applicable, issues })
     );
     for (const { id: settledId, ...trace } of settledSchema.array().parse(settled))
       explain(settledId, "settle", trace);

@@ -1,24 +1,19 @@
 {
   "definitions": {
-    "current": "=rules.evaluate({character, packages, context})",
     "action": "=current.actions.find(entry => entry.id == request.actionId)",
     "terms": "=action.parameters",
     "actionSources": "=current.traces[action.traceId].sourceReferences ?? []",
     "actionKind": "=terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && isText(terms.resourceId) && isInteger(terms.spends) != (terms.variableSpend != null)",
-
     "spend": "=terms.variableSpend != null ? request.amount : terms.spends",
     "actionDice": "=terms.healing.diceCount != null ? terms.healing : terms.checkBonus",
     "needsRolls": "=terms.healing.diceCount != null || terms.checkBonus.afterRoll == true",
-    "resourceOf(id)": "=current.resources.find(resource => resource.id == id)",
-    "currentMaximumHitPoints": "=current.values['hitPoints.maximum'].value",
     "healingBonus": "=current.facts[terms.healing.bonusFact]",
     "healingAmount": "=terms.healing.perResourcePoint != null ? spend * terms.healing.perResourcePoint : max(terms.healing.minimum ?? 0, request.rolls.sum() + healingBonus)",
     "actionSpell": "=current.spells.find(spell => spell.id == terms.spellId)",
     "restoredSlot": "=current.spellcasting.slots.find(slot => slot.level == terms.restoresSpellSlots.slotLevel)",
     "missesFact": "=resourceOf(terms.resourceId) == null || terms.spellId != null && actionSpell == null || terms.restoresResource != null && resourceOf(terms.restoresResource.resourceId) == null || terms.restoresSpellSlots != null && restoredSlot == null || (terms.minimumCurrentHitPoints != null || terms.healing.diceCount != null) && !isNumber(currentMaximumHitPoints) || terms.healing.diceCount != null && !isNumber(healingBonus)",
-
     "test": "=request.completedD20Test",
     "knownTest": "=test != null && current.d20Tests[test.testId] != null",
     "usedOnTest": "=action.id in (test.appliedActionIds ?? [])",
@@ -35,28 +30,59 @@
       "request": {
         "type": "record",
         "fields": {
-          "actionId": { "type": "text" },
+          "actionId": {
+            "type": "text"
+          },
           "turnStart": {
             "type": "record",
             "optional": true,
-            "fields": { "inCombat": { "type": "boolean" }, "startingTurn": { "type": "boolean" } }
+            "fields": {
+              "inCombat": {
+                "type": "boolean"
+              },
+              "startingTurn": {
+                "type": "boolean"
+              }
+            }
           },
           "targeting": {
             "type": "record",
             "optional": true,
             "fields": {
-              "count": { "type": "integer", "min": 1 },
-              "eligibilityConfirmed": { "type": "boolean" }
+              "count": {
+                "type": "integer",
+                "min": 1
+              },
+              "eligibilityConfirmed": {
+                "type": "boolean"
+              }
             }
           },
-          "rolls": { "type": "list", "default": [], "of": { "type": "integer", "min": 1 } },
-          "amount": { "type": "integer", "min": 1, "optional": true },
-          "failedSave": { "type": "boolean", "optional": true },
+          "rolls": {
+            "type": "list",
+            "default": [],
+            "of": {
+              "type": "integer",
+              "min": 1
+            }
+          },
+          "amount": {
+            "type": "integer",
+            "min": 1,
+            "optional": true
+          },
+          "failedSave": {
+            "type": "boolean",
+            "optional": true
+          },
           "failedSavingThrow": {
             "type": "record",
             "optional": true,
             "fields": {
-              "target": { "type": "choice", "options": ["self", "other"] },
+              "target": {
+                "type": "choice",
+                "options": ["self", "other"]
+              },
               "ability": {
                 "type": "choice",
                 "options": [
@@ -68,18 +94,35 @@
                   "charisma"
                 ]
               },
-              "conditionId": { "type": "text" },
-              "failed": { "type": "boolean" },
-              "reactionAvailable": { "type": "boolean" },
-              "distanceFeet": { "type": "number", "min": 0, "optional": true }
+              "conditionId": {
+                "type": "text"
+              },
+              "failed": {
+                "type": "boolean"
+              },
+              "reactionAvailable": {
+                "type": "boolean"
+              },
+              "distanceFeet": {
+                "type": "number",
+                "min": 0,
+                "optional": true
+              }
             }
           },
           "completedD20Test": {
             "type": "record",
             "optional": true,
             "fields": {
-              "testId": { "type": "text" },
-              "appliedActionIds": { "type": "list", "of": { "type": "text" } }
+              "testId": {
+                "type": "text"
+              },
+              "appliedActionIds": {
+                "type": "list",
+                "of": {
+                  "type": "text"
+                }
+              }
             }
           }
         }
@@ -228,7 +271,9 @@
         },
         {
           "$when": "=supported && terms.failedSaveReroll == null && terms.checkBonus.afterRoll == true",
-          "$let": { "fits": "=testKind != null && testKind in terms.checkBonus.appliesTo" },
+          "$let": {
+            "fits": "=testKind != null && testKind in terms.checkBonus.appliesTo"
+          },
           "$value": [
             {
               "$when": "=!fits",
@@ -338,7 +383,9 @@
               "sources": "=actionSources"
             },
             {
-              "$let": { "before": "=character.state.expendedResources[terms.resourceId] ?? 0" },
+              "$let": {
+                "before": "=character.state.expendedResources[terms.resourceId] ?? 0"
+              },
               "path": ["state", "expendedResources", "=terms.resourceId"],
               "before": "=before",
               "value": "=before + spend",

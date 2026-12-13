@@ -185,12 +185,12 @@ Formulas call the parts of the engine that are still code as `rules.name(…)`. 
 
 ### Remaining D&D conversion
 
-| Part                                                            | State                                                                                                                       |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms                        | Package data                                                                                                                |
-| Character sheet, rolls and spell preparation                    | Package data                                                                                                                |
-| Actions, rests, damage, healing, death saves and status effects | Package data                                                                                                                |
-| Other rules                                                     | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies spells and items. |
+| Part                                                           | State                                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Creation, level-up and tool choice forms                       | Package data                                                                                                                          |
+| Character sheet, rolls and spell preparation                   | Package data                                                                                                                          |
+| Actions, spells, magic items, rests, damage and status effects | Package data                                                                                                                          |
+| Other rules                                                    | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters, manages inventory and prepares spells. |
 
 Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
 

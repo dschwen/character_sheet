@@ -1,0 +1,286 @@
+{
+  "definitions": {
+    "ordinaryFamiliarForms": [
+      "Bat",
+      "Cat",
+      "Frog",
+      "Hawk",
+      "Lizard",
+      "Octopus",
+      "Owl",
+      "Rat",
+      "Raven",
+      "Spider",
+      "Weasel"
+    ],
+    "pactFamiliarForms": [
+      "Imp",
+      "Pseudodragon",
+      "Quasit",
+      "Skeleton",
+      "Sphinx of Wonder",
+      "Sprite",
+      "Venomous Snake"
+    ],
+    "familiarStatBlock(form)": "=entries(familiarStatBlocks).find(entry => entry.key.lower() == form.trim().lower()).value",
+
+    "cast": "=current.spells.find(spell => spell.id == request.spellId)",
+    "castOptions": "=cast.castingOptions ?? []",
+    "castOption": "=request.castingSourceId != null ? castOptions.find(option => option.sourceId == request.castingSourceId) : request.useFreeCast ? castOptions.find(option => option.freeCastResourceId != null || option.freeCastAtWill == true) : castOptions[0]",
+    "castManner": "=cast == null ? 'unknown' : request.castingSourceId != null && castOption == null ? 'no source' : request.useFreeCast ? 'free' : cast.level == 0 ? 'cantrip' : request.asRitual ? 'ritual' : 'slot'",
+    "castSlot": "=(current.spellcasting.slots ?? []).find(slot => slot.level == request.slotLevel)",
+    "castLevel": "=request.useFreeCast || request.asRitual ? cast.level : request.slotLevel ?? cast.level",
+    "castComponent": "=request.useTrackedComponent ? entities.find(entry => entry.kind == 'equipment-gear' && 'spell-component' in entry.tags && entry.body.spellComponent.spellId == request.spellId) : null",
+    "carriedComponent": "=castComponent == null ? null : character.loadout.inventory.find(item => item.entityId == castComponent.id)",
+    "usesUpComponent": "=castComponent != null && castComponent.body.spellComponent.consumed",
+    "protection": "=(current.spellProtections ?? []).find(effect => effect.school == cast.school)",
+    "protectedMaximum": "=protection == null ? 0 : castLevel + protection.additionalTargets",
+    "protects": "=request.protectedCreatureCount > 0",
+    "casterHealing": "=request.restoresHitPointsToOther && (cast.healing ?? []).length > 0 && castManner == 'slot' ? (current.spellHealingEffects ?? []).filter(effect => effect.target == 'caster-after-healing-other').map(effect => {...effect, amount: effect.base + effect.perSlotLevel * request.slotLevel}) : []",
+    "castGuidance": "=[...(request.useFreeCast ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]"
+  },
+  "transitions": {
+    "cast": {
+      "trace": "transition.spell-cast",
+      "request": {
+        "type": "record",
+        "fields": {
+          "spellId": { "type": "text" },
+          "slotLevel": { "type": "integer", "min": 1, "max": 9, "optional": true },
+          "asRitual": { "type": "boolean", "default": false },
+          "castingSourceId": { "type": "text", "optional": true },
+          "useFreeCast": { "type": "boolean", "default": false },
+          "useTrackedComponent": { "type": "boolean", "default": false },
+          "restoresHitPointsToOther": { "type": "boolean", "default": false },
+          "protectedCreatureCount": { "type": "integer", "min": 0, "default": 0 },
+          "familiar": {
+            "type": "record",
+            "optional": true,
+            "fields": {
+              "form": { "type": "text", "max": 80 },
+              "creatureType": { "type": "choice", "options": ["celestial", "fey", "fiend"] },
+              "maximumHitPoints": { "type": "integer", "min": 1 }
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=request.useTrackedComponent && character.settings.spellComponentTracking == false",
+          "code": "SPELL_COMPONENT_TRACKING_DISABLED",
+          "message": "Component tracking is turned off in this character’s settings.",
+          "paths": ["settings.spellComponentTracking"]
+        },
+        {
+          "$when": "=request.useTrackedComponent && character.settings.spellComponentTracking != false && carriedComponent == null",
+          "code": "SPELL_COMPONENT_UNAVAILABLE",
+          "message": "=castComponent == null ? 'This spell has no tracked component.' : `You are carrying no ${castComponent.name.en} for this cast.`",
+          "paths": ["loadout.inventory"]
+        },
+        {
+          "$when": "=current.facts['condition.incapacitated.active'] == true",
+          "code": "INCAPACITATED_CHARACTER_CAST",
+          "message": "An incapacitated character cannot take the action or Reaction required to cast a spell.",
+          "paths": ["state.currentHitPoints", "state.conditionIds"]
+        },
+        {
+          "$when": "=lifeStatus(character.state) == 'dead'",
+          "code": "DEAD_CHARACTER_CAST",
+          "message": "A dead character cannot cast spells. Resolve revival explicitly.",
+          "paths": ["state.deathSaveFailures"]
+        },
+        {
+          "$when": "=protects && request.protectedCreatureCount > protectedMaximum",
+          "code": "SPELL_PROTECTION_UNAVAILABLE",
+          "message": "The selected spell protection is unavailable or exceeds its creature limit.",
+          "paths": ["request.protectedCreatureCount"]
+        },
+        {
+          "$when": "=current.facts['actions.disabled'] == true",
+          "code": "SPELL_CAST_PREVENTED_BY_CONDITION",
+          "message": "An active condition prevents the character from casting spells.",
+          "paths": ["character.state.conditionIds"]
+        },
+        {
+          "$when": "=castManner == 'unknown'",
+          "code": "SPELL_NOT_KNOWN",
+          "message": "=`${request.spellId} is not known by this character.`",
+          "paths": ["request.spellId"]
+        },
+        {
+          "$when": "=castManner == 'no source'",
+          "code": "SPELL_CASTING_SOURCE_UNAVAILABLE",
+          "message": "=`${request.castingSourceId} cannot cast ${request.spellId}.`",
+          "paths": ["request.castingSourceId"]
+        },
+        {
+          "$when": "=castManner == 'free'",
+          "$let": { "resourceId": "=castOption.freeCastResourceId" },
+          "$value": [
+            {
+              "$when": "=cast.level == 0",
+              "code": "CANTRIP_DOES_NOT_USE_FREE_CAST",
+              "message": "=`${request.spellId} is a cantrip and does not expend a free casting.`",
+              "paths": ["request.useFreeCast"]
+            },
+            {
+              "$when": "=request.asRitual",
+              "code": "RITUAL_DOES_NOT_USE_FREE_CAST",
+              "message": "A ritual casting does not expend a free casting.",
+              "paths": ["request.useFreeCast", "request.asRitual"]
+            },
+            {
+              "$when": "=request.slotLevel != null",
+              "code": "FREE_CAST_DOES_NOT_USE_SLOT",
+              "message": "A free casting does not expend a spell slot.",
+              "paths": ["request.slotLevel", "request.useFreeCast"]
+            },
+            {
+              "$when": "=resourceId == null && castOption.freeCastAtWill != true",
+              "code": "SPELL_FREE_CAST_UNAVAILABLE",
+              "message": "=`${request.spellId} has no free casting from the selected source.`",
+              "paths": ["request.useFreeCast"]
+            },
+            {
+              "$when": "=resourceId != null && (resourceOf(resourceId).current ?? 0) < 1",
+              "code": "SPELL_FREE_CAST_EXPENDED",
+              "message": "=`The free casting of ${request.spellId} has already been expended.`",
+              "paths": ["request.useFreeCast"]
+            }
+          ]
+        },
+        {
+          "$when": "=castManner == 'cantrip' && request.slotLevel != null",
+          "code": "CANTRIP_DOES_NOT_USE_SLOT",
+          "message": "=`${request.spellId} is a cantrip and does not expend a spell slot.`",
+          "paths": ["request.slotLevel"]
+        },
+        {
+          "$when": "=castManner == 'ritual' && cast.ritual != true",
+          "code": "SPELL_IS_NOT_RITUAL",
+          "message": "=`${request.spellId} does not have the Ritual tag.`",
+          "paths": ["request.asRitual"]
+        },
+        {
+          "$when": "=castManner == 'ritual' && request.slotLevel != null",
+          "code": "RITUAL_DOES_NOT_USE_SLOT",
+          "message": "A ritual casting does not expend a spell slot.",
+          "paths": ["request.slotLevel"]
+        },
+        {
+          "$when": "=castManner == 'slot'",
+          "$let": { "tooLow": "=(request.slotLevel ?? 0) < cast.level" },
+          "$value": [
+            {
+              "$when": "=!cast.prepared",
+              "code": "SPELL_NOT_PREPARED",
+              "message": "=`${request.spellId} is not prepared.`",
+              "paths": ["request.spellId"]
+            },
+            {
+              "$when": "=tooLow",
+              "code": "SPELL_SLOT_LEVEL_INVALID",
+              "message": "=`${request.spellId} requires a spell slot of level ${cast.level} or higher.`",
+              "paths": ["request.slotLevel"]
+            },
+            {
+              "$when": "=!tooLow && (castSlot.current ?? 0) < 1",
+              "code": "SPELL_SLOT_UNAVAILABLE",
+              "message": "=`No level ${request.slotLevel} spell slot is available.`",
+              "paths": ["request.slotLevel"]
+            }
+          ]
+        },
+        {
+          "$when": "=request.familiar != null && (request.spellId != 'srd521.spell.find-familiar' || pactFamiliarForms.some(form => form.lower() == request.familiar.form.lower()) && !castOptions.some(option => option.sourceId == 'srd521.option.warlock.invocation.pact-of-the-chain'))",
+          "code": "FAMILIAR_FORM_UNAVAILABLE",
+          "message": "This spell or casting source does not grant the selected familiar form.",
+          "paths": ["request.familiar"]
+        }
+      ],
+      "changes": [
+        {
+          "$when": "=usesUpComponent",
+          "path": ["loadout", "inventory", "=carriedComponent.id", "quantity"],
+          "value": "=carriedComponent.quantity - 1",
+          "reason": "=`Casting ${cast.name} consumes one ${castComponent.name.en}.`",
+          "operation": "consume-spell-component",
+          "inputs": "=[carriedComponent.entityId, carriedComponent.quantity]",
+          "sources": "=cast.sources"
+        },
+        {
+          "$when": "=request.familiar != null",
+          "path": ["state", "familiar"],
+          "value": "={...request.familiar, presence: 'present', currentHitPoints: request.familiar.maximumHitPoints}",
+          "reason": "=`The ${request.familiar.form} familiar appears.`",
+          "operation": "summon-familiar",
+          "inputs": "=[request.familiar.form]",
+          "sources": "=cast.sources"
+        },
+        {
+          "$when": "=castManner == 'free' && castOption.freeCastResourceId != null",
+          "$let": {
+            "resourceId": "=castOption.freeCastResourceId",
+            "before": "=character.state.expendedResources[resourceId] ?? 0"
+          },
+          "path": ["state", "expendedResources", "=resourceId"],
+          "before": "=before",
+          "value": "=before + 1",
+          "reason": "=`${request.spellId} expends its free casting.`",
+          "operation": "expend-free-spell-cast",
+          "inputs": "=[before, resourceId]",
+          "sources": "=[...cast.sources, ...(current.traces[resourceOf(resourceId).traceId].sourceReferences ?? [])]"
+        },
+        {
+          "$when": "=castManner == 'slot'",
+          "$let": { "before": "=character.state.expendedSpellSlots[request.slotLevel] ?? 0" },
+          "path": ["state", "expendedSpellSlots", "=`${request.slotLevel}`"],
+          "before": "=before",
+          "value": "=before + 1",
+          "reason": "=`${request.spellId} expends a level ${request.slotLevel} spell slot.`",
+          "operation": "expend-spell-slot",
+          "inputs": "=[before, request.slotLevel, cast.level]",
+          "sources": "=cast.sources"
+        },
+        {
+          "$when": "=cast.concentration",
+          "path": ["state", "concentrationSpellId"],
+          "value": "=cast.id",
+          "reason": "=`Casting ${request.spellId} starts Concentration and ends any previous Concentration.`",
+          "operation": "start-concentration",
+          "inputs": "=[character.state.concentrationSpellId ?? '', cast.id]",
+          "sources": "=cast.sources"
+        },
+        {
+          "$when": "=casterHealing.length > 0",
+          "path": ["state", "currentHitPoints"],
+          "value": "=min(currentMaximumHitPoints, character.state.currentHitPoints + casterHealing.map(effect => effect.amount).sum())",
+          "reason": "=`${casterHealing.map(effect => effect.sourceName).join(' and ')} restores ${min(currentMaximumHitPoints - character.state.currentHitPoints, casterHealing.map(effect => effect.amount).sum())} Hit Points after healing another creature.`",
+          "operation": "heal-caster-after-healing-other",
+          "inputs": "=[character.state.currentHitPoints, ...casterHealing.map(effect => effect.amount), currentMaximumHitPoints, request.slotLevel]",
+          "sources": "=casterHealing.flatMap(effect => effect.sources)"
+        },
+        "=markResets(next.state, deathSaveSources)"
+      ],
+      "result": {
+        "kind": "spell-cast",
+        "spellId": "=request.spellId",
+        "nextState": "=next.state",
+        "nextLoadout": "=applicable && usesUpComponent ? withoutSpent(next.loadout) : null",
+        "freeCastAtWill": "=applicable && request.useFreeCast ? castOption.freeCastAtWill ?? false : null",
+        "guidance": "=applicable && (request.useFreeCast || castGuidance.length > 0) ? castGuidance : null",
+        "protection": "=applicable && protects ? {...protection, creatureCount: request.protectedCreatureCount, maximumCreatures: protectedMaximum, traceId: 'transition.spell-cast.protection.maximumCreatures'} : null",
+        "traces": [
+          {
+            "$when": "=applicable && protects",
+            "id": "transition.spell-cast.protection.maximumCreatures",
+            "operation": "spell-level-plus-additional-targets",
+            "inputs": "=[castLevel, protection.additionalTargets]",
+            "result": "=protectedMaximum",
+            "sources": "=protection.sources"
+          }
+        ]
+      }
+    }
+  }
+}

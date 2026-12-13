@@ -101,8 +101,9 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Short and Long Rests, resource and spell slot recovery | Done |
 | Death saves, damage, healing, Exhaustion, status effects and their expiry | Done |
 | Actions and features | Done |
-| Spellcasting and concentration | Next |
-| Magic items and inventory | Open |
+| Spellcasting and concentration | Done |
+| Using magic items and potions | Done |
+| Inventory, attunement, spell preparation and attack options | Next |
 | Character evaluation | Open |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format

@@ -1,0 +1,200 @@
+{
+  "definitions": {
+    "withoutItems(loadout, ids)": "={...loadout, inventory: loadout.inventory.filter(item => !(item.id in ids)), equippedItemIds: loadout.equippedItemIds.without(ids), attunedItemIds: loadout.attunedItemIds.without(ids)}",
+    "withoutSpent(loadout)": "=withoutItems(loadout, loadout.inventory.filter(item => item.quantity == 0).map(item => item.id))",
+
+    "usedItem": "=current.inventory.find(item => item.id == request.itemId)",
+    "usedItemSources": "=sourcesOf(findEntity(usedItem.entityId))",
+    "potion": "=usedItem.healingPotion",
+    "onSelf": "=request.mode == 'consume' && request.target == 'self'",
+    "timed": "=usedItem.timedPower",
+    "power": "=usedItem.power",
+    "charges": "=power.charges",
+    "isRoll(value, sides)": "=isInteger(value) && value >= 1 && value <= sides",
+    "canAct": "=current.facts['actions.disabled'] != true && lifeStatus(character.state) != 'dead'",
+    "addedStatusId": "=onSelf ? usedItem.statusPotionId : request.mode == 'cast' ? power.selfStatusId : null",
+    "statusMissing": "=addedStatusId != null && !statuses.some(status => status.id == addedStatusId)",
+    "restoredCharges": "=request.mode == 'dawn' ? min(charges.maximum - charges.current, request.roll + charges.dawnBonus) : 0",
+    "spentCharges": "=request.mode == 'cast' ? request.charges : request.mode == 'saving-throw-reaction' ? 1 : 0",
+    "nextCharges": "=charges.current + restoredCharges - spentCharges",
+    "lastChargeSpent": "=request.mode == 'cast' && charges.lastChargeDieSize != null && nextCharges == 0",
+    "destroyed": "=lastChargeSpent && request.lastChargeRoll == charges.destroyedOn",
+    "nextTimedPower": "=let rounds = request.mode == 'toggle' ? timed.remainingRounds : max(0, timed.remainingRounds - request.rounds); {active: request.mode == 'toggle' ? !timed.active : rounds > 0, remainingRounds: rounds}"
+  },
+  "transitions": {
+    "useItem": {
+      "trace": "transition.item",
+      "request": {
+        "type": "variant",
+        "key": "mode",
+        "of": {
+          "cast": {
+            "itemId": { "type": "text" },
+            "charges": { "type": "number", "optional": true },
+            "lastChargeRoll": { "type": "number", "optional": true }
+          },
+          "dawn": { "itemId": { "type": "text" }, "roll": { "type": "number" } },
+          "toggle": { "itemId": { "type": "text" } },
+          "elapse": { "itemId": { "type": "text" }, "rounds": { "type": "number" } },
+          "consume": {
+            "itemId": { "type": "text" },
+            "target": { "type": "choice", "options": ["self", "other"] },
+            "rolls": { "type": "list", "of": { "type": "number" } }
+          },
+          "saving-throw-reaction": {
+            "itemId": { "type": "text" },
+            "ability": { "type": "text" },
+            "outcome": { "type": "choice", "options": ["success", "failure"] }
+          }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=request.mode == 'consume' && potion == null && usedItem.statusPotionId == null",
+          "code": "ITEM_NOT_POTION",
+          "message": "This item is not a usable potion in your inventory.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=request.mode in ['toggle', 'elapse'] && timed.available != true",
+          "code": "ITEM_POWER_UNAVAILABLE",
+          "message": "Equip and attune the item and check its remaining duration.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=request.mode in ['cast', 'dawn', 'saving-throw-reaction'] && power == null",
+          "code": "ITEM_POWER_UNAVAILABLE",
+          "message": "This item has no available magic power.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode in ['cast', 'saving-throw-reaction'] && !power.available",
+          "code": "ITEM_POWER_UNAVAILABLE",
+          "message": "Equip and activate the item and check its charges.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=issues.length == 0 && !(request.mode in ['dawn', 'elapse']) && !canAct",
+          "code": "ITEM_ACTION_UNAVAILABLE",
+          "message": "=`This character cannot take a ${{cast: 'Magic action', 'saving-throw-reaction': 'Reaction'}[request.mode] ?? 'Bonus Action'}.`",
+          "paths": ["state"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'consume' && (request.rolls.length != (potion.diceCount ?? 0) || request.rolls.some(roll => !isRoll(roll, potion.diceSize)))",
+          "code": "ITEM_ROLL_INVALID",
+          "message": "Enter valid dice rolls for this potion.",
+          "paths": ["request.rolls"]
+        },
+        {
+          "$when": "=issues.length == 0 && onSelf && potion != null && !isNumber(currentMaximumHitPoints)",
+          "code": "ITEM_FACT_MISSING",
+          "message": "The character's maximum HP is unavailable.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'elapse' && (!timed.active || !isInteger(request.rounds) || request.rounds < 1)",
+          "code": "ITEM_ROUNDS_INVALID",
+          "message": "Record a positive whole number of rounds for an active item.",
+          "paths": ["request.rounds"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'dawn' && (charges == null || charges.current == charges.maximum)",
+          "code": "ITEM_CHARGES_FULL",
+          "message": "This item has no spent charges to regain.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'dawn' && !isRoll(request.roll, charges.dawnDieSize)",
+          "code": "ITEM_ROLL_INVALID",
+          "message": "Enter a valid dawn recharge roll.",
+          "paths": ["request.roll"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'saving-throw-reaction' && (power.kind != 'saving-throw-reaction' || request.ability != power.ability || request.outcome != 'failure' || charges == null)",
+          "code": "ITEM_REACTION_INELIGIBLE",
+          "message": "Choose a failed saving throw that the item can change.",
+          "paths": ["request"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'cast' && power.kind != 'spell'",
+          "code": "ITEM_CASTS_NO_SPELL",
+          "message": "This item does not cast a spell.",
+          "paths": ["request.itemId"]
+        },
+        {
+          "$when": "=issues.length == 0 && request.mode == 'cast' && charges != null && !isRoll(request.charges, min(charges.current, charges.maximumSpend))",
+          "code": "ITEM_CHARGES_INVALID",
+          "message": "Choose a valid number of charges to spend.",
+          "paths": ["request.charges"]
+        },
+        {
+          "$when": "=issues.length == 0 && charges != null && lastChargeSpent && !isRoll(request.lastChargeRoll, charges.lastChargeDieSize)",
+          "code": "ITEM_ROLL_INVALID",
+          "message": "A valid last-charge roll is required.",
+          "paths": ["request.lastChargeRoll"]
+        },
+        {
+          "$when": "=issues.length == 0 && statusMissing",
+          "code": "ITEM_STATUS_MISSING",
+          "message": "=request.mode == 'consume' ? 'This potion\\'s status is missing.' : 'This item\\'s spell status is missing.'",
+          "paths": ["request.itemId"]
+        }
+      ],
+      "changes": [
+        {
+          "$when": "=request.mode == 'consume'",
+          "path": ["loadout", "inventory", "=usedItem.id", "quantity"],
+          "value": "=usedItem.quantity - 1",
+          "reason": "=`Drink or administer ${usedItem.name}.`",
+          "operation": "consume-item",
+          "inputs": "=[usedItem.quantity]",
+          "sources": "=usedItemSources"
+        },
+        {
+          "$when": "=onSelf && potion != null",
+          "path": ["state", "currentHitPoints"],
+          "value": "=min(currentMaximumHitPoints, character.state.currentHitPoints + request.rolls.sum() + potion.bonus)",
+          "reason": "=`${usedItem.name} restores Hit Points.`",
+          "operation": "apply-item-healing",
+          "inputs": "=[character.state.currentHitPoints, ...request.rolls, potion.bonus, currentMaximumHitPoints]",
+          "sources": "=usedItemSources"
+        },
+        "=markResets(next.state, deathSaveSources)",
+        {
+          "$when": "=addedStatusId != null",
+          "path": ["state", "activeEffectIds"],
+          "value": "=[...character.state.activeEffectIds, addedStatusId].unique()",
+          "reason": "=`${usedItem.name} activates ${addedStatusId}.`",
+          "operation": "activate-item-effect",
+          "inputs": "=[addedStatusId]",
+          "sources": "=usedItemSources"
+        },
+        {
+          "$when": "=request.mode in ['toggle', 'elapse']",
+          "path": ["loadout", "inventory", "=usedItem.id", "timedPowerState"],
+          "value": "=nextTimedPower",
+          "reason": "=request.mode == 'toggle' ? `Turn ${usedItem.name} ${timed.active ? 'off' : 'on'}.` : `${request.rounds} rounds of ${usedItem.name} pass.`",
+          "operation": "track-item-duration",
+          "inputs": "=[timed.active, timed.remainingRounds, request.rounds ?? 0]",
+          "sources": "=usedItemSources"
+        },
+        {
+          "$when": "=power != null && charges != null && request.mode in ['cast', 'dawn', 'saving-throw-reaction']",
+          "path": ["loadout", "inventory", "=usedItem.id", "charges"],
+          "before": "=charges.current",
+          "value": "=nextCharges",
+          "reason": "=request.mode == 'dawn' ? `${usedItem.name} regains charges at dawn.` : `${usedItem.name} expends charges.`",
+          "operation": "=request.mode == 'dawn' ? 'recharge-item' : 'expend-item-charges'",
+          "inputs": "=[charges.current, request.mode == 'dawn' ? restoredCharges : spentCharges, charges.maximum]",
+          "sources": "=usedItemSources"
+        }
+      ],
+      "result": {
+        "reason": "=issues[0].message.en",
+        "nextCharacter": "=!applicable ? null : {...next, loadout: withoutSpent(destroyed ? withoutItems(next.loadout, [usedItem.id]) : next.loadout)}",
+        "destroyed": "=applicable ? destroyed : null",
+        "restored": "=applicable ? restoredCharges : null"
+      }
+    }
+  }
+}
