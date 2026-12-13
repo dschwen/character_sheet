@@ -1,49 +1,16 @@
-import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
-import { z } from "zod";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { evaluateCharacter } from "@dnd/rules-core";
-import {
-  dc20CharacterSchema,
-  dc20CreationPackage,
-  dc20RulesId,
-  dc20SheetDefinition,
-  dc20SheetInputs,
-} from "../src/lib/dc20.mjs";
-import { currentDc20CharacterSchema, dc20SpellRules } from "../src/lib/dc20-build.mjs";
-import {
-  dc20EquipmentRules,
-  equippedDc20CharacterSchema,
-  equippedDc20SheetDefinition,
-  equippedDc20SheetInputs,
-} from "../src/lib/dc20-equipment.mjs";
-import {
-  dc20OrderedSheetDefinition,
-  dc20OrderedSheetInputs,
-  dc20OrderVersion,
-  orderedDc20CharacterSchema,
-} from "../src/lib/dc20-order.mjs";
 import { RequestError } from "./campaign-errors.mjs";
-import { teamEncounterDefinitionSchema } from "../../../packages/system-workflows/encounter.mjs";
-import { initiativeBenefitsSchema } from "../../../packages/system-workflows/initiative-benefits.mjs";
-import { delayedInitiativeSchema } from "../../../packages/system-workflows/delayed-initiative.mjs";
-import {
-  loadSheetTargetedActions,
-  targetedActionPresentation,
-} from "../../../packages/system-workflows/targeted-actions.mjs";
+import { targetedActionPresentation } from "../../../packages/system-workflows/targeted-actions.mjs";
+import { composeReleases } from "../../../packages/system-workflows/releases.mjs";
+import { loadSystem } from "../../../packages/system-workflows/system.mjs";
+import { readJson, repositoryRoot } from "./campaign-files.mjs";
+import { loadSystemReleases, systemRelease } from "./system-releases.mjs";
 
-export const repositoryRoot = basename(process.cwd()) === "web" ? resolve("../..") : process.cwd();
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-const sourceDigest = z.string().regex(/^[a-f0-9]{64}$/);
-const targetedReleaseSchema = z
-  .object({
-    file: z.string().regex(/^[\w-]+\.json$/),
-    workflowDigest: sourceDigest.optional(),
-    runnerDigest: sourceDigest.optional(),
-  })
-  .strict();
+export { repositoryRoot };
 
 export function loadSrdPackage(root = repositoryRoot) {
   const generated = resolve(root, "packages/content-srd-5.2.1/generated");
@@ -58,258 +25,43 @@ export function loadSrdPackage(root = repositoryRoot) {
   };
 }
 
-export function loadCampaignRules(root = repositoryRoot) {
-  const rulesPackage = loadSrdPackage(root);
-  const { version: engineVersion } = readJson(resolve(root, "packages/rules-core/package.json"));
-  // Hash the inputs used by this build. Fixed field order and file names make the digest
-  // independent of checkout location and directory iteration order.
-  const files = [
-    "packages/rules-core/dist/index.js",
-    "packages/character-model/dist/index.js",
-    "packages/calculation-trace/dist/index.js",
-    "packages/content-schema/dist/index.js",
-    "packages/content-srd-5.2.1/familiar-stat-blocks.json",
-  ];
-  const artifacts = files.map((file) => [
-    file,
-    createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex"),
-  ]);
-  const schemaLibraryVersion = readJson(
-    resolve(root, "packages/content-schema/node_modules/zod/package.json"),
-  ).version;
-  const bundleDigest = createHash("sha256")
-    .update(JSON.stringify([engineVersion, schemaLibraryVersion, rulesPackage, artifacts]))
-    .digest("hex");
-  return { rulesPackage, engineVersion: String(engineVersion), bundleDigest };
-}
-
 export const legacySystem = "dnd5e";
 export const pinColumns =
   "r.system_id AS systemId,r.edition,r.package_version AS packageVersion,r.engine_version AS engineVersion,r.bundle_digest AS bundleDigest";
 
-export function loadCampaignSystems(root = repositoryRoot) {
-  const dnd = loadCampaignRules(root);
-  const dc20 = dc20CreationPackage.manifest;
-  const hash = createHash("sha256");
-  hash.update(JSON.stringify([dc20.systemId, dc20.edition, dc20.version, dc20RulesId]));
-  for (const file of [
-    "packages/content-dc20-0.10/creation.json",
-    "packages/content-dc20-0.10/sheet.json",
-    "packages/content-dc20-0.10/class-profiles.json",
-    "packages/system-workflows/creation.mjs",
-    "packages/system-workflows/sheet.mjs",
-    "apps/web/src/lib/dc20.mjs",
-    "node_modules/zod/package.json",
-  ]) {
-    const contentDigest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    hash.update(JSON.stringify([file, contentDigest]));
-  }
-  const originalDc20 = {
-    systemId: dc20.systemId,
-    edition: dc20.edition,
-    label: dc20.label,
-    packageVersion: dc20.version,
-    engineVersion: dc20RulesId,
-    bundleDigest: hash.digest("hex"),
-    schema: dc20CharacterSchema,
-    sheetDefinition: dc20SheetDefinition,
-    sheetInputs: dc20SheetInputs,
-    legacyCombat: false,
-  };
-  const encounterFile = "packages/content-dc20-0.10/encounter.json";
-  const encounter = teamEncounterDefinitionSchema.parse(readJson(resolve(root, encounterFile)));
-  if (
-    dc20SheetDefinition.actions[encounter.initiative.action]?.type !== "roll" ||
-    Object.values(encounter.resources).some(
-      (id) => dc20SheetDefinition.actions[id]?.type !== "update",
-    )
+/** Loads the newest release of a data-defined system with every earlier one in `previous`, newest
+ * first. */
+function loadDefinedSystem(releases, system) {
+  const { systemId, directory } = system;
+  const [newest, ...previous] = composeReleases(system.releases, (file) =>
+    readJson(resolve(directory, file)),
   )
-    throw new Error("The encounter references missing sheet actions.");
-  const encounterHash = createHash("sha256").update(originalDc20.bundleDigest);
-  for (const file of [encounterFile, "packages/system-workflows/encounter.mjs"]) {
-    const digest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    encounterHash.update(JSON.stringify([file, digest]));
-  }
-  const teamDc20 = {
-    ...originalDc20,
-    packageVersion: encounter.packageVersion,
-    bundleDigest: encounterHash.digest("hex"),
-    encounter,
-  };
-  const benefitsFile = "packages/content-dc20-0.10/initiative-benefits.json";
-  const initiativeBenefits = initiativeBenefitsSchema.parse(readJson(resolve(root, benefitsFile)));
-  const benefitsHash = createHash("sha256").update(teamDc20.bundleDigest);
-  for (const file of [benefitsFile, "packages/system-workflows/initiative-benefits.mjs"]) {
-    const digest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    benefitsHash.update(JSON.stringify([file, digest]));
-  }
-  const benefitsDc20 = {
-    ...teamDc20,
-    packageVersion: initiativeBenefits.packageVersion,
-    bundleDigest: benefitsHash.digest("hex"),
-    initiativeBenefits,
-  };
-  const delayFile = "packages/content-dc20-0.10/delayed-initiative.json";
-  const delayedInitiative = delayedInitiativeSchema.parse(readJson(resolve(root, delayFile)));
-  const delayHash = createHash("sha256").update(benefitsDc20.bundleDigest);
-  for (const file of [delayFile, "packages/system-workflows/delayed-initiative.mjs"]) {
-    const digest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    delayHash.update(JSON.stringify([file, digest]));
-  }
-  const delayedDc20 = {
-    ...benefitsDc20,
-    packageVersion: delayedInitiative.packageVersion,
-    bundleDigest: delayHash.digest("hex"),
-    delayedInitiative,
-  };
-  const targetedDirectory = "packages/content-dc20-0.10";
-  const releases = targetedReleaseSchema
-    .array()
-    .parse(readJson(resolve(root, targetedDirectory, "targeted-action-releases.json")));
-  const previous = [benefitsDc20, teamDc20, originalDc20];
-  let dc20Rules = {
-    ...delayedDc20,
-    /** @type {ReturnType<typeof loadSheetTargetedActions>["actions"]} */
-    sheetTargetedActions: [],
-  };
-  for (const release of releases) {
-    const file = `${targetedDirectory}/${release.file}`;
-    const targeted = loadSheetTargetedActions(readJson(resolve(root, file)), dc20SheetDefinition);
-    const digest = createHash("sha256").update(dc20Rules.bundleDigest);
-    // Package 5 keeps its original interpreter fingerprints. The current interpreter
-    // accepts more declarations and evaluates the older Heal declaration the same way.
-    const sources = [
-      [file, undefined],
-      ["packages/system-workflows/targeted-actions.mjs", release.workflowDigest],
-      ["apps/web/scripts/campaign-targeted-actions.mjs", release.runnerDigest],
-    ];
-    for (const [source, historicalDigest] of sources) {
-      const fingerprint =
-        historicalDigest ??
-        createHash("sha256")
-          .update(readFileSync(resolve(root, source)))
-          .digest("hex");
-      digest.update(JSON.stringify([source, fingerprint]));
-    }
-    previous.unshift(dc20Rules);
-    dc20Rules = {
-      ...dc20Rules,
-      packageVersion: targeted.packageVersion,
-      bundleDigest: digest.digest("hex"),
-      sheetTargetedActions: [...dc20Rules.sheetTargetedActions, ...targeted.actions],
-    };
-  }
-  const loadoutActions = dc20Rules.sheetTargetedActions.map((action) => {
-    const id = action.presentation.entity;
-    const { confirmation } = dc20SpellRules.targeting[id];
-    return {
-      ...action,
-      presentation: {
-        ...action.presentation,
-        placement: "entity",
-        confirmation: { ...action.presentation.confirmation, label: confirmation },
-      },
-      eligibility: { path: "build.spells", includes: id },
-    };
-  });
-  const loadouts = loadSheetTargetedActions(
-    { packageVersion: dc20SpellRules.packageVersion, actions: loadoutActions },
-    dc20SheetDefinition,
-  );
-  const loadoutHash = createHash("sha256").update(dc20Rules.bundleDigest);
-  for (const file of [
-    `${targetedDirectory}/spell-loadouts.json`,
-    "apps/web/src/lib/dc20-build.mjs",
-    "packages/system-workflows/targeted-actions.mjs",
-    "apps/web/scripts/campaign-targeted-actions.mjs",
-  ]) {
-    const digest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    loadoutHash.update(JSON.stringify([file, digest]));
-  }
-  previous.unshift(dc20Rules);
-  const spellLoadoutRules = {
-    ...dc20Rules,
-    packageVersion: loadouts.packageVersion,
-    bundleDigest: loadoutHash.digest("hex"),
-    schema: currentDc20CharacterSchema,
-    sheetTargetedActions: loadouts.actions,
-    sheetFeatures: ["spell-loadouts"],
-  };
-  const equipmentHash = createHash("sha256").update(spellLoadoutRules.bundleDigest);
-  for (const [file, historicalDigest] of [
-    [`${targetedDirectory}/starting-equipment.json`, undefined],
-    // The equipment evaluator now accepts an optional catalog. Its default
-    // catalog and scoring are preserved for package 8.
-    [
-      "apps/web/src/lib/dc20-equipment.mjs",
-      "af92ec36b3c651a94da0dde79070dc2e9db66d17ef509a68a07a0502799d1344",
-    ],
-    ["apps/web/scripts/campaign-weapon-attacks.mjs", undefined],
-  ]) {
-    const digest =
-      historicalDigest ??
-      createHash("sha256")
-        .update(readFileSync(resolve(root, file)))
-        .digest("hex");
-    equipmentHash.update(JSON.stringify([file, digest]));
-  }
-  const equipmentRules = {
-    ...spellLoadoutRules,
-    packageVersion: dc20EquipmentRules.packageVersion,
-    bundleDigest: equipmentHash.digest("hex"),
-    schema: equippedDc20CharacterSchema,
-    sheetDefinition: equippedDc20SheetDefinition,
-    sheetInputs: equippedDc20SheetInputs,
-    sheetFeatures: [...spellLoadoutRules.sheetFeatures, "starting-equipment"],
-    weaponAttack: dc20EquipmentRules.weaponAttack,
-  };
-  const orderHash = createHash("sha256").update(equipmentRules.bundleDigest);
-  for (const file of [
-    `${targetedDirectory}/cleric-order.json`,
-    `${targetedDirectory}/spell-tags.json`,
-    "apps/web/src/lib/dc20-equipment.mjs",
-    "apps/web/src/lib/dc20-order.mjs",
-  ]) {
-    const digest = createHash("sha256")
-      .update(readFileSync(resolve(root, file)))
-      .digest("hex");
-    orderHash.update(JSON.stringify([file, digest]));
-  }
+    .map(({ version, definition }) => ({
+      ...loadSystem(system, definition),
+      ...systemRelease(releases, systemId, version),
+      legacyCombat: false,
+    }))
+    .reverse();
+  return { ...newest, previous };
+}
+
+export function loadCampaignSystems(root = repositoryRoot) {
+  const releases = loadSystemReleases(root);
   return {
-    dnd5e: {
-      ...dnd,
-      systemId: legacySystem,
-      edition: "2024",
-      label: "D&D 5e (2024)",
-      packageVersion: dnd.rulesPackage.manifest.version,
+    [legacySystem]: {
+      ...systemRelease(releases, legacySystem),
+      rulesPackage: loadSrdPackage(root),
       schema: characterDocumentSchema,
       legacyCombat: true,
       targetedPresentations: targetedActionPresentation
         .array()
         .parse(readJson(resolve(root, "packages/content-srd-5.2.1/targeted-actions.json"))),
     },
-    dc20: {
-      ...equipmentRules,
-      packageVersion: dc20OrderVersion,
-      bundleDigest: orderHash.digest("hex"),
-      schema: orderedDc20CharacterSchema,
-      sheetDefinition: dc20OrderedSheetDefinition,
-      sheetInputs: dc20OrderedSheetInputs,
-      sheetFeatures: [...equipmentRules.sheetFeatures, "cleric-order"],
-      previous: [equipmentRules, spellLoadoutRules, ...previous],
-    },
+    ...Object.fromEntries(
+      [...releases.values()]
+        .filter(({ systemId }) => systemId !== legacySystem)
+        .map((system) => [system.systemId, loadDefinedSystem(releases, system)]),
+    ),
   };
 }
 

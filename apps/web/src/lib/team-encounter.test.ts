@@ -10,7 +10,7 @@ import {
   type TeamEncounterState,
 } from "../../../../packages/system-workflows/encounter.mjs";
 
-const definition = teamEncounterDefinitionSchema.parse(encounterData);
+const definition = teamEncounterDefinitionSchema.parse(encounterData.encounter);
 const first = "00000000-0000-4000-8000-000000000001";
 const second = "00000000-0000-4000-8000-000000000002";
 

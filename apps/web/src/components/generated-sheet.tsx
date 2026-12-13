@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   evaluateSheet,
   proposeSheetAction,
@@ -50,6 +50,9 @@ interface AssistedRoll {
   benefits: string[];
 }
 
+const noBenefits: readonly { id: string; label: string }[] = [];
+const noSelection: readonly string[] = [];
+
 export function GeneratedSheet({
   name,
   definition,
@@ -64,7 +67,9 @@ export function GeneratedSheet({
   onRoll,
   onDisplayRoll,
   onBenefitRoll,
-  rollBenefits = [],
+  rollBenefits = noBenefits,
+  selectedBenefits = noSelection,
+  onBenefitsChange,
   diceColor,
   stateLocked = false,
   hiddenActions = [],
@@ -85,6 +90,8 @@ export function GeneratedSheet({
     | ((id: string, advantage: number, benefits: string[]) => Promise<DiceExpressionResult>)
     | undefined;
   rollBenefits?: readonly { id: string; label: string }[];
+  selectedBenefits?: readonly string[];
+  onBenefitsChange?: ((ids: string[]) => void) | undefined;
   diceColor?: string;
   stateLocked?: boolean;
   hiddenActions?: readonly string[] | undefined;
@@ -94,7 +101,6 @@ export function GeneratedSheet({
   const [rolling, setRolling] = useState(false);
   const rollSequence = useRef(0);
   const [roll, setRoll] = useState("");
-  const [selectedBenefits, setSelectedBenefits] = useState<string[]>([]);
   const [pendingRoll, setPendingRoll] = useState<AssistedRoll>();
   const [actionError, setActionError] = useState("");
   const view = evaluateSheet(definition, inputs);
@@ -103,7 +109,7 @@ export function GeneratedSheet({
   interface DisplayPanel {
     id: string;
     title: string;
-    wide?: boolean;
+    wide?: boolean | undefined;
     blocks: readonly (SheetBlock | SheetViewBlock)[];
   }
   const panels: readonly DisplayPanel[] = active
@@ -115,20 +121,13 @@ export function GeneratedSheet({
     : definition.panels;
   const benefitsForRoll = rollBenefits.filter(({ id }) => selectedBenefits.includes(id));
 
-  useEffect(() => {
-    setSelectedBenefits((previous) => {
-      const available = previous.filter((id) => rollBenefits.some((benefit) => benefit.id === id));
-      return available.length === previous.length ? previous : available;
-    });
-  }, [rollBenefits]);
-
   async function rollWithBenefits(check: AssistedRoll) {
     if (!onBenefitRoll) return;
     rollSequence.current += 1;
     setRolling(true);
     try {
       const result = await onBenefitRoll(check.id, check.advantage, check.benefits);
-      setSelectedBenefits([]);
+      onBenefitsChange?.([]);
       setPendingRoll(undefined);
       onDisplayRoll(result);
       setRoll("");
@@ -211,6 +210,7 @@ export function GeneratedSheet({
   }
 
   function renderRolls(block: SheetRollBlock) {
+    const experts = block.expertisePath ? sheetList(view.read(block.expertisePath)) : [];
     const masteries = block.masteryPath ? sheetList(view.read(block.masteryPath)) : undefined;
     return (
       <SheetChecks
@@ -222,16 +222,23 @@ export function GeneratedSheet({
           const proposal = proposeSheetAction(view, action, advantage);
           const modifier = proposal?.type === "roll" ? proposal.modifier : undefined;
           const mastered = masteries?.includes(action.label);
+          const adept = experts.includes(action.label);
           return [
             {
               id,
               label: label ?? action.label,
               detail,
               modifier,
-              marker: masteries ? (mastered ? "proficient" : "none") : undefined,
+              marker: masteries
+                ? adept
+                  ? "expertise"
+                  : mastered
+                    ? "proficient"
+                    : "none"
+                : undefined,
               accessibleName: `${action.label} ${modifier === undefined ? "—" : signed(modifier)}`,
               accessibleDescription:
-                [detail, masteries && (mastered ? "Mastered" : "Untrained")]
+                [detail, masteries && (adept ? "Adept" : mastered ? "Mastered" : "Untrained")]
                   .filter(Boolean)
                   .join(" · ") || undefined,
               disabled: rolling || !proposal,
@@ -357,9 +364,8 @@ export function GeneratedSheet({
                       checked={selectedBenefits.includes(id)}
                       onChange={(event) => {
                         const checked = event.target.checked;
-                        setSelectedBenefits((ids) =>
-                          checked ? [...ids, id] : ids.filter((value) => value !== id),
-                        );
+                        const others = selectedBenefits.filter((value) => value !== id);
+                        onBenefitsChange?.(checked ? [...others, id] : others);
                       }}
                     />
                     Use {label}

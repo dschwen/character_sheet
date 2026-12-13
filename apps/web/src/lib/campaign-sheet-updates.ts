@@ -23,7 +23,7 @@ const snapshotSchema = z.object({
   effects: campaignEffectsSchema,
   teamEncounter: z.boolean().default(false),
   targetedActions: targetedActionPresentation.array().default([]),
-  sheetFeatures: z.array(z.string()).default([]),
+  packageVersion: z.string().optional(),
 });
 
 export type StoredSheetSnapshot = z.infer<typeof snapshotSchema> & { path: string };

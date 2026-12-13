@@ -9,11 +9,13 @@ import {
 } from "../../../../packages/system-workflows/creation.mjs";
 import { CreationForm } from "../components/creation-form";
 import { describeCreation } from "./declared-creation";
-import { dc20CreationPackage } from "./dc20.mjs";
+import { installedSystem } from "./system-packages.mjs";
+
+const dc20 = installedSystem("dc20").rules("1");
 
 describe("generated character creation", () => {
   it("renders D&D and DC20 definitions through the same form", () => {
-    const render = (workflow: typeof dc20CreationPackage.creation) =>
+    const render = (workflow: typeof dc20.creation) =>
       renderToStaticMarkup(
         createElement(CreationForm, {
           model: describeCreation(
@@ -29,8 +31,8 @@ describe("generated character creation", () => {
     const basic = loadCreationPackage(fixture).creation;
     expect(render(basic)).toContain("Fighter skill proficiencies");
     expect(render(basic)).toContain('value="srd521.species.human"');
-    expect(render(dc20CreationPackage.creation)).toContain("Background masteries");
-    expect(render(dc20CreationPackage.creation)).toContain('value="Champion"');
+    expect(render(dc20.creation)).toContain("Background masteries");
+    expect(render(dc20.creation)).toContain('value="Champion"');
 
     const skills = fixture.creation.catalogs.fighterSkills;
     const perception = { id: "srd521.skill.perception", label: "Perception training" };

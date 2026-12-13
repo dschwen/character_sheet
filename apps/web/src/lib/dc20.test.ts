@@ -5,15 +5,13 @@ import {
   proposeSheetAction,
   resolveSheetRoll,
 } from "../../../../packages/system-workflows/sheet.mjs";
-import {
-  dc20BuildSchema,
-  dc20CharacterSchema,
-  dc20CreationPackage,
-  dc20SheetDefinition,
-  dc20SheetInputs,
-  initialDc20State,
-} from "./dc20.mjs";
-import { currentDc20CharacterSchema, makeCurrentDc20Character } from "./dc20-build.mjs";
+import { buildSchema } from "../../../../packages/system-workflows/document.mjs";
+import { installedSystem } from "./system-packages.mjs";
+
+const rules = installedSystem("dc20").rules("1");
+const loadouts = installedSystem("dc20").rules("7");
+const { sheetDefinition, sheetInputs, creation } = rules;
+const builds = buildSchema(creation);
 
 const build = {
   level: 1,
@@ -31,35 +29,35 @@ const build = {
 describe("DC20 Beta 0.10", () => {
   it("accepts four distinct Divine spells for a Cleric and preserves legacy builds", () => {
     const legacy = {
-      ...dc20CreationPackage.creation.defaults,
+      ...creation.defaults,
       className: "Cleric",
     };
     const spells = ["heal", "mass-heal", "bless", "light"].map((id) => `dc20.spell.${id}`);
-    const character = makeCurrentDc20Character("Aster", { ...legacy, spells });
+    const character = loadouts.makeCharacter("Aster", { ...legacy, spells });
     expect(character.build.spells).toEqual(spells);
     expect(
-      currentDc20CharacterSchema.safeParse({
+      loadouts.schema.safeParse({
         ...character,
         build: { ...character.build, spells: spells.slice(1) },
       }).success,
     ).toBe(false);
     for (const illegal of [spells[0], "dc20.spell.fireball"]) {
       expect(
-        currentDc20CharacterSchema.safeParse({
+        loadouts.schema.safeParse({
           ...character,
           build: { ...character.build, spells: [...spells.slice(0, 3), illegal] },
         }).success,
       ).toBe(false);
     }
-    const older = makeCurrentDc20Character("Aster", legacy, character);
+    const older = loadouts.makeCharacter("Aster", legacy, character);
     expect(older.build).not.toHaveProperty("spells");
-    expect(dc20CharacterSchema.parse(older)).toEqual(older);
+    expect(rules.schema.parse(older)).toEqual(older);
     expect(older.state).toEqual(character.state);
   });
 
   it("uses the class table and core formulas for a starting Champion", () => {
-    const parsed = dc20BuildSchema.parse(build);
-    const view = evaluateSheet(dc20SheetDefinition, dc20SheetInputs({ build: parsed }));
+    const parsed = builds.parse(build);
+    const view = evaluateSheet(sheetDefinition, sheetInputs({ build: parsed }));
     const expectedFacts = {
       prime: 3,
       combatMastery: 1,
@@ -74,7 +72,7 @@ describe("DC20 Beta 0.10", () => {
     for (const [id, value] of Object.entries(expectedFacts)) {
       expect(view.read("facts." + id)).toBe(value);
     }
-    expect(initialDc20State(parsed)).toEqual({
+    expect(rules.makeCharacter("Rook", build).state).toEqual({
       health: 11,
       action: 4,
       stamina: 2,
@@ -86,13 +84,10 @@ describe("DC20 Beta 0.10", () => {
 
   it("rejects invalid allocations and resource values", () => {
     expect(
-      dc20BuildSchema.safeParse({ ...build, attributes: { ...build.attributes, Might: 2 } })
-        .success,
+      builds.safeParse({ ...build, attributes: { ...build.attributes, Might: 2 } }).success,
     ).toBe(false);
-    expect(
-      dc20BuildSchema.safeParse({ ...build, skills: ["Athletics", "Athletics"] }).success,
-    ).toBe(false);
-    const state = initialDc20State(dc20BuildSchema.parse(build));
+    expect(builds.safeParse({ ...build, skills: ["Athletics", "Athletics"] }).success).toBe(false);
+    const { state } = rules.makeCharacter("Rook", build);
     const document = {
       id: "rook",
       name: "Rook",
@@ -102,12 +97,12 @@ describe("DC20 Beta 0.10", () => {
       build,
       state,
     };
-    expect(dc20CharacterSchema.safeParse(document).success).toBe(true);
+    expect(rules.schema.safeParse(document).success).toBe(true);
+    expect(rules.schema.safeParse({ ...document, state: { ...state, stamina: 3 } }).success).toBe(
+      false,
+    );
     expect(
-      dc20CharacterSchema.safeParse({ ...document, state: { ...state, stamina: 3 } }).success,
-    ).toBe(false);
-    expect(
-      dc20CharacterSchema.safeParse({
+      rules.schema.safeParse({
         ...document,
         build: { ...build, attributes: { ...build.attributes, Might: 2.5 } },
       }).success,
@@ -115,9 +110,9 @@ describe("DC20 Beta 0.10", () => {
   });
 
   it("keeps the appropriate d20 with stacked advantage or disadvantage", () => {
-    const parsed = dc20BuildSchema.parse(build);
-    const view = evaluateSheet(dc20SheetDefinition, dc20SheetInputs({ build: parsed }));
-    const attack = dc20SheetDefinition.actions.attack;
+    const parsed = builds.parse(build);
+    const view = evaluateSheet(sheetDefinition, sheetInputs({ build: parsed }));
+    const attack = sheetDefinition.actions.attack;
     if (!attack) throw new Error("DC20 needs an Attack check.");
     const advantage = proposeSheetAction(view, attack, 2);
     const disadvantage = proposeSheetAction(view, attack, -2);
@@ -137,28 +132,28 @@ describe("DC20 Beta 0.10", () => {
   });
 
   it("charges three points for Adept trades and one per language rank", () => {
-    const trained = dc20BuildSchema.parse({
+    const trained = builds.parse({
       ...build,
       trades: [{ name: "Blacksmithing", rank: 2 }],
       languages: [{ name: "Draconic", rank: 2 }],
     });
-    expect(evaluateCreation(dc20CreationPackage.creation, trained).remaining).toMatchObject({
+    expect(evaluateCreation(creation, trained).remaining).toMatchObject({
       trades: 1,
       languages: 2,
     });
-    expect(dc20BuildSchema.safeParse({ ...trained, tradeConversions: 3 }).success).toBe(false);
+    expect(builds.safeParse({ ...trained, tradeConversions: 3 }).success).toBe(false);
   });
 
   it("spends a Rest Point and heals together within the package limits", () => {
-    const parsed = dc20BuildSchema.parse(build);
-    const state = initialDc20State(parsed);
-    const heal = dc20SheetDefinition.actions["heal-from-rest"];
+    const parsed = builds.parse(build);
+    const { state } = rules.makeCharacter("Rook", build);
+    const heal = sheetDefinition.actions["heal-from-rest"];
     if (!heal) throw new Error("DC20 needs a Rest Point healing action.");
     const propose = (health: number, rest: number) =>
       proposeSheetAction(
         evaluateSheet(
-          dc20SheetDefinition,
-          dc20SheetInputs({ build: parsed, state: { ...state, health, rest } }),
+          sheetDefinition,
+          sheetInputs({ build: parsed, state: { ...state, health, rest } }),
         ),
         heal,
       );

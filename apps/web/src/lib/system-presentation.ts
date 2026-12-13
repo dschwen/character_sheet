@@ -1,18 +1,16 @@
 import dnd from "../../../../packages/content-srd-5.2.1/presentation.json";
-import dc20 from "../../../../packages/content-dc20-0.10/presentation.json";
 import type { GameSystemId } from "./stored-character";
+import { installedSystem } from "./system-packages.mjs";
 
 interface SystemPresentation {
   label: string;
   shortLabel: string;
   browserPath: string;
-  showSystemInLibrary?: boolean;
+  showSystemInLibrary?: boolean | undefined;
 }
 
-const systems: Record<GameSystemId, SystemPresentation> = { dnd5e: dnd, dc20 };
-
 export function systemPresentation(id: GameSystemId): SystemPresentation {
-  return systems[id];
+  return id === "dnd5e" ? dnd : installedSystem(id).presentation;
 }
 
 export function characterCaption(system: GameSystemId, campaign: string | null, full = false) {

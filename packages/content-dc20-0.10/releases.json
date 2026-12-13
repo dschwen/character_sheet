@@ -1,0 +1,67 @@
+{
+  "systemId": "dc20",
+  "edition": "0.10",
+  "label": "DC20 Beta 0.10",
+  "engineVersion": "dc20-beta-0.10-v1",
+  "releases": [
+    {
+      "version": "1",
+      "files": ["creation.json", "sheet.json", "class-profiles.json"],
+      "contentDigest": "f35edfcbd97c1016f7c42c5a91e962e9d35eef897b2dea14bad10b1d75f49da8",
+      "bundleDigest": "0744a63041bb9361f32c7aba1b0d632ef8d40cc06d2fd128f2821d537adfac51"
+    },
+    {
+      "version": "2",
+      "files": ["encounter.json"],
+      "contentDigest": "ec850179710077665fb1ca7dd6cf0a9789fe16ff25fdfe9de828265a4d075ea3",
+      "bundleDigest": "3739e32ff309f3ead8fd49a181e05cd267a06cc17d82baa5122b630011e0ba6c"
+    },
+    {
+      "version": "3",
+      "files": ["initiative-benefits.json"],
+      "contentDigest": "87cc4f359649f94cac374f68a35f00bd1d9200bd83ffe8f4419cbaf3509a0554",
+      "bundleDigest": "b8d350c1237d31b17b7089eb4ceff9d1706f296d1fa298eee48cc949a8a854f3"
+    },
+    {
+      "version": "4",
+      "files": ["delayed-initiative.json"],
+      "contentDigest": "fab2f30520c1b1a8ba2faa9d6067f41cdc6fa4d9b99ed609d98fdbaec2e866b8",
+      "bundleDigest": "3929736d80e48a7d71baf9f513c7ce845e04345e50e3129ae5bc674af3f5bd9b"
+    },
+    {
+      "version": "5",
+      "files": ["targeted-actions.json"],
+      "contentDigest": "719e5f7177fd7828128634c4c40e25eba8d0bf7e35ba26478c7f2d0e7af76d0c",
+      "bundleDigest": "f11c61690b3606a78a76e18e68348d8e8d91b671fcaa0001ff62eb24a99bd6af"
+    },
+    {
+      "version": "6",
+      "files": ["mass-heal.json"],
+      "contentDigest": "d2a47c48db6a73cf9410f1841ee3b6ceb5326199e1d82066601841a47406be40",
+      "bundleDigest": "d9a1621cb0a4e8feb9f20aca326de35a5f0d5b533fb8cc1e712ed9349ff27b0c"
+    },
+    {
+      "version": "7",
+      "files": ["spell-loadouts.json"],
+      "contentDigest": "c170dad854f1950e5d37daa162c6bb4086751015984625efbd0f065d213b5579",
+      "bundleDigest": "73362a0c9eb0fa54744c302fc24e25c726698881e6aeae255e2f50eec8893f18"
+    },
+    {
+      "version": "8",
+      "files": ["starting-equipment.json"],
+      "contentDigest": "4ee855d2c48a82c04d9511e957edcb4a4babd0e1530ffdd95cfbdc60ea4bc6ae",
+      "bundleDigest": "4e296656a95e390fd113d1da3a190b5e0263fbea21456a0fb8972178d7101620"
+    },
+    {
+      "version": "9",
+      "files": ["cleric-order.json", "spell-tags.json"],
+      "contentDigest": "8177ba37056f627e0e5e7b8b724281c986ec1736c9f9619a84e08cc78befe6e3",
+      "bundleDigest": "5561fc1681c43885a52fee2c713b863e96db9b52e86aa7d1171b7961d2d2fab9"
+    },
+    {
+      "version": "10",
+      "files": ["corrections.json"],
+      "contentDigest": "2a4e907ff748a2a52539aaf4d874ac350d303954f5c5b6f0528333ae8fdf75eb"
+    }
+  ]
+}

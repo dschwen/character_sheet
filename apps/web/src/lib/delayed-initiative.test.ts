@@ -11,7 +11,7 @@ import {
   type TeamEncounterState,
 } from "../../../../packages/system-workflows/encounter.mjs";
 
-const definition = delayedInitiativeSchema.parse(content);
+const definition = delayedInitiativeSchema.parse(content.delayedInitiative);
 const actor = "00000000-0000-4000-8000-000000000001";
 const ally = "00000000-0000-4000-8000-000000000002";
 const encounter: TeamEncounterState = {

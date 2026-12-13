@@ -5,10 +5,13 @@ import { readFile } from "node:fs/promises";
 import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import { campaignRuleVersions, loadCampaignSystems } from "../scripts/campaign-rules.mjs";
-import { dc20CreationPackage, makeDc20Character } from "../src/lib/dc20.mjs";
-import { orderedDc20CharacterSchema } from "../src/lib/dc20-order.mjs";
+import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { expect, openSection, test } from "./support";
+
+// Characters saved with the first package stay valid in later ones.
+const legacy = installedSystem("dc20").rules("1");
+const ordered = installedSystem("dc20").rules("9");
 
 test("Heal and Mass Heal use the shared target dialog and refresh recipients' sheets", async ({
   page,
@@ -66,7 +69,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await expect(draftPage.getByRole("heading", { name: "Aster", exact: true })).toBeVisible();
         const download = draftPage.waitForEvent("download");
         await draftPage.getByRole("button", { name: "Export", exact: true }).click();
-        return orderedDc20CharacterSchema.parse(
+        return ordered.schema.parse(
           JSON.parse(await readFile(await (await download).path(), "utf8")) as unknown,
         );
       } finally {
@@ -92,12 +95,12 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       await send<{ code: string }>(page.request, path + "/invite", {}),
     );
 
-    const defaults = dc20CreationPackage.creation.defaults;
-    const target = makeDc20Character("Rush", defaults);
+    const defaults = legacy.creation.defaults;
+    const target = legacy.makeCharacter("Rush", defaults);
     target.state.health = 1;
-    const other = makeDc20Character("Vale", defaults);
-    const maximumHealth = other.state.health;
-    other.state.health -= 1;
+    const other = legacy.makeCharacter("Vale", defaults);
+    const maximumHealth = other.state.health ?? 0;
+    other.state.health = maximumHealth - 1;
     const { id: casterId } = await send<{ id: string }>(page.request, path + "/characters", {
       character: caster,
     });
@@ -108,7 +111,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       character: other,
     });
     const { id: legacyId } = await send<{ id: string }>(page.request, path + "/characters", {
-      character: makeDc20Character("Legacy Cleric", { ...defaults, className: "Cleric" }),
+      character: legacy.makeCharacter("Legacy Cleric", { ...defaults, className: "Cleric" }),
     });
     const unavailable = await page.request.get(
       `${origin}${path}/characters/${legacyId}/action-options?action=sheet.heal-target`,
@@ -158,7 +161,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     ).toBeVisible();
     await expect(health).toHaveValue(String(1 + cast.healed));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String(caster.state.mana - 1),
+      String((caster.state.mana ?? 0) - 1),
     );
     expect((await post(recipient.request, path + "/commands", command)).status()).toBe(401);
     expect(
@@ -171,13 +174,13 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await post(page.request, path + "/commands", { ...command, requestId: randomUUID() })
       ).status(),
     ).toBe(409);
-    const saved = orderedDc20CharacterSchema.parse(
+    const saved = ordered.schema.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
     expect(saved.state).toEqual({
       ...caster.state,
-      action: caster.state.action - 1,
-      mana: caster.state.mana - 1,
+      action: (caster.state.action ?? 0) - 1,
+      mana: (caster.state.mana ?? 0) - 1,
     });
     const feed = (await (await recipient.request.get(origin + path + "/rolls")).json()) as {
       rolls: { label: string; total: number }[];
@@ -204,7 +207,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(health).toHaveValue(String(1 + cast.healed));
     await expect(allyHealth).toHaveValue(String(maximumHealth - 1));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String(caster.state.mana - 1),
+      String((caster.state.mana ?? 0) - 1),
     );
     await list.getByRole("button", { name: "Cast Mass Heal", exact: true }).click();
     const massDialog = page.getByRole("dialog", { name: "Cast Mass Heal" });
@@ -226,12 +229,12 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(allyHealth).toHaveValue(String(maximumHealth));
     await expect(health).toHaveValue(String(cast.healed + mass.healed));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String(caster.state.mana - 2),
+      String((caster.state.mana ?? 0) - 2),
     );
-    const afterMass = orderedDc20CharacterSchema.parse(
+    const afterMass = ordered.schema.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
-    expect(afterMass.state.action).toBe(caster.state.action - 3);
+    expect(afterMass.state.action).toBe((caster.state.action ?? 0) - 3);
     expect(afterMass.build.spells).toEqual(caster.build.spells);
     const massFeed = (await (
       await ally.request.get(origin + path + "/rolls")
@@ -300,7 +303,11 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         characterIds: [casterId],
         difficulty: 13,
       });
-      await teamCommand("team.set-initiative", { total: 5 }, { id: casterId });
+      await teamCommand(
+        "team.set-initiative",
+        { total: 20, critical: "success" },
+        { id: casterId },
+      );
       await teamCommand("team.control", { operation: "begin" });
       const refreshed = (await (
         await page.request.get(origin + path + "/characters/" + casterId + "/edit")
@@ -316,12 +323,35 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       });
       expect(enemyTurn.status()).toBe(409);
       expect(await enemyTurn.text()).toContain("Wait for this character");
+      await page.getByRole("checkbox", { name: "Use Inspiration Die (d6)" }).check();
+      await expect(
+        equipment.getByText("This attack uses Inspiration Die (d6).", { exact: true }),
+      ).toBeVisible();
+      const actionPoints = page.getByRole("spinbutton", { name: /^Action points / });
+      await expect(actionPoints).toHaveValue("4");
+      const timing = equipment.getByLabel("Attack timing", { exact: true });
+      await timing.selectOption("held");
+      const reaction = page.waitForRequest((request) => request.url().endsWith("/commands"));
+      await attack.click();
+      expect(((await reaction).postDataJSON() as CampaignCommand).inputs).toMatchObject({
+        timing: "held",
+        benefits: { grants: ["inspiration"] },
+      });
+      await expect(page.locator(".dice-result")).toContainText(/bonus d6: [1-6]/);
+      await expect(actionPoints).toHaveValue("4");
+      await expect(timing).toHaveValue("turn");
+      await expect(page.getByRole("checkbox", { name: "Use Inspiration Die (d6)" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Recover Stamina/ })).toHaveCount(0);
       await teamCommand("team.control", { operation: "end" });
+      await expect(page.getByRole("button", { name: /^Recover Stamina/ })).toBeVisible();
     });
 
-    const rules = campaignRuleVersions<{ packageVersion: string; bundleDigest: string }>(
-      loadCampaignSystems().dc20,
-    );
+    interface Pin {
+      packageVersion: string;
+      bundleDigest: string;
+    }
+    const { dc20 } = loadCampaignSystems() as unknown as { dc20: Pin & { previous: Pin[] } };
+    const rules = campaignRuleVersions<Pin>(dc20);
     const withHeal = rules.find(({ packageVersion }) => packageVersion === "5");
     const older = rules.find(({ packageVersion }) => packageVersion === "4");
     if (!withHeal || !older) throw new Error("Missing previous DC20 bundles.");

@@ -1,15 +1,14 @@
 {
-  "schemaVersion": 1,
-  "manifest": {
-    "systemId": "dc20",
-    "edition": "0.10",
-    "version": "1",
-    "label": "DC20 Beta 0.10"
+  "document": {
+    "schemaVersion": "0.1.0"
   },
   "creation": {
     "title": "Create a DC20 character",
     "editTitle": "Edit DC20 character",
     "subtitle": "DC20 Beta 0.10 · Level 1",
+    "constants": {
+      "level": 1
+    },
     "defaults": {
       "level": 1,
       "className": "Champion",
@@ -427,7 +426,8 @@
                 "label": "Adept (3 points)",
                 "cost": 3
               }
-            ]
+            ],
+            "fallback": []
           }
         ]
       },
@@ -457,7 +457,8 @@
                 "label": "Fluent (2 points)",
                 "cost": 2
               }
-            ]
+            ],
+            "fallback": []
           }
         ]
       },
@@ -513,21 +514,24 @@
             "label": "Physical damage reduction",
             "type": "integer",
             "min": 0,
-            "max": 999
+            "max": 999,
+            "fallback": 0
           },
           {
             "path": "bonuses.elementalReduction",
             "label": "Elemental damage reduction",
             "type": "integer",
             "min": 0,
-            "max": 999
+            "max": 999,
+            "fallback": 0
           },
           {
             "path": "bonuses.mysticalReduction",
             "label": "Mystical damage reduction",
             "type": "integer",
             "min": 0,
-            "max": 999
+            "max": 999,
+            "fallback": 0
           }
         ]
       },

@@ -56,6 +56,7 @@ export function TargetedActionDialog({
   const [value, setValue] = useState(preferredValue);
   const [targets, setTargets] = useState<string[]>([]);
   const [confirmed, setConfirmed] = useState(false);
+  const [timing, setTiming] = useState(data.timing?.options[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<CampaignCommand>();
   const [error, setError] = useState("");
@@ -104,7 +105,11 @@ export function TargetedActionDialog({
       ...(viewerId ? { expectedViewer: viewerId } : {}),
       actor: { id: actorId, revision: options.revision },
       targets: chosen.map(({ id, revision }) => ({ id, revision })),
-      inputs: { [data.resource.input]: value, [data.confirmation.input]: true },
+      inputs: {
+        [data.resource.input]: value,
+        [data.confirmation.input]: true,
+        ...(data.timing && { [data.timing.input]: timing }),
+      },
     };
     setPending(command);
     setBusy(true);
@@ -150,6 +155,18 @@ export function TargetedActionDialog({
               setValue(Number(next));
             },
           },
+          ...(data.timing
+            ? [
+                {
+                  id: "timing",
+                  type: "select" as const,
+                  label: data.timing.label,
+                  value: timing,
+                  options: data.timing.options.map(({ id, label }) => ({ id, label })),
+                  change: setTiming,
+                },
+              ]
+            : []),
           {
             id: "targets",
             type: "choices",

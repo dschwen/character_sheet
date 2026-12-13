@@ -1,18 +1,17 @@
 import {
-  creationOptions,
-  creationValue,
   evaluateCreation,
+  resolveCreation,
   setCreationValue,
-  type CreationField,
   type CreationValues,
   type CreationWorkflow,
+  type ResolvedField,
 } from "../../../../packages/system-workflows/creation.mjs";
+import { valueAt } from "../../../../packages/system-workflows/expression.mjs";
 import type { CreationFormModel, FormField, FormStep } from "./creation-form";
 import { signed } from "./presentation";
 
 function fieldModel(
-  field: CreationField,
-  workflow: CreationWorkflow,
+  field: ResolvedField,
   value: unknown,
   change: (value: unknown) => void,
   scoreCard: boolean,
@@ -60,10 +59,7 @@ function fieldModel(
     }
   }
 
-  const options = creationOptions(workflow, field.catalog).map(({ id, label }) => ({
-    id,
-    label: label ?? id,
-  }));
+  const options = field.options.map(({ id, label }) => ({ id, label: label ?? id }));
   if (field.type === "choice") {
     const available = options.some(({ id }) => id === text);
     return {
@@ -165,7 +161,7 @@ function fieldModel(
 export interface CreationNavigation {
   steps: readonly { id: string; label: string; sections: readonly string[] }[];
   cardFields: readonly string[];
-  searchableFields?: readonly string[];
+  searchableFields?: readonly string[] | undefined;
 }
 
 export interface DefinitionDraft {
@@ -179,8 +175,10 @@ export function describeCreation(
   update: (change: (draft: DefinitionDraft) => DefinitionDraft) => void,
   presentation?: CreationNavigation,
   editing = false,
+  offered: readonly string[] = [],
 ): CreationFormModel {
-  const { issues, remaining } = evaluateCreation(workflow, draft);
+  const { issues, remaining } = evaluateCreation(workflow, draft, offered);
+  const resolved = resolveCreation(workflow, draft, offered);
   const title = editing ? workflow.editTitle : workflow.title;
   const nameField: FormField = {
     id: "name",
@@ -193,9 +191,9 @@ export function describeCreation(
       update((current) => ({ ...current, name }));
     },
   };
-  const sections = workflow.sections.map((section): FormField => {
+  const sections = resolved.sections.map((section): FormField => {
     const balances = (section.budgets ?? []).flatMap((id) => {
-      const budget = workflow.budgets.find((budget) => budget.id === id);
+      const budget = resolved.budgets.find((budget) => budget.id === id);
       const balance = remaining[id];
       return budget && typeof balance === "number" ? [`${String(balance)} ${budget.label}`] : [];
     });
@@ -205,17 +203,11 @@ export function describeCreation(
       type: "group",
       layout: "grid",
       appearance: section.collapsible ? "collapsible" : section.label ? "fieldset" : "plain",
-      help: [
-        ...(section.help ?? [])
-          .filter(({ when }) => !when || creationValue(draft, when.path) === when.equals)
-          .map(({ text }) => text),
-        ...(balances.length ? [`Unspent: ${balances.join(" · ")}`] : []),
-      ],
+      help: [...section.help, ...(balances.length ? [`Unspent: ${balances.join(" · ")}`] : [])],
       fields: section.fields.map((field) =>
         fieldModel(
           field,
-          workflow,
-          creationValue(draft, field.path),
+          valueAt(draft, field.path),
           (value) => {
             update((current) => ({
               ...current,
@@ -257,12 +249,11 @@ export function describeCreation(
           id: "summary",
           label: name.trim() || "Unnamed character",
           type: "summary",
-          entries: workflow.sections.flatMap((section) =>
+          entries: resolved.sections.flatMap((section) =>
             section.fields.flatMap((field) => {
               if (field.type !== "choice" && field.type !== "multiple") return [];
-              const value = creationValue(draft, field.path);
-              const options = creationOptions(workflow, field.catalog);
-              const selected = options.filter(
+              const value = valueAt(draft, field.path);
+              const selected = field.options.filter(
                 ({ id }) => id === value || (Array.isArray(value) && value.includes(id)),
               );
               return selected.length

@@ -1,15 +1,33 @@
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import { z } from "zod";
 import { systemPresentation } from "./system-presentation";
-import { orderedDc20CharacterSchema } from "./dc20-order.mjs";
+import { installedSystems, type SystemCharacter } from "./system-packages.mjs";
 
-export const storedCharacterSchema = z.union([characterDocumentSchema, orderedDc20CharacterSchema]);
+export type { SystemCharacter };
+
+const systemCharacterSchema = z
+  .object({ system: z.string() })
+  .passthrough()
+  .transform((input, context): SystemCharacter => {
+    const system = installedSystems.get(input.system);
+    const result = system?.rules().schema.safeParse(input);
+    if (result?.success) return result.data;
+    for (const issue of result?.error.issues ?? [
+      { code: "custom" as const, path: ["system"], message: "This game system is not installed." },
+    ])
+      context.addIssue(issue);
+    return z.NEVER;
+  });
+
+export const storedCharacterSchema = z.union([characterDocumentSchema, systemCharacterSchema]);
 export type StoredCharacter = z.infer<typeof storedCharacterSchema>;
-export type Dc20Character = z.infer<typeof orderedDc20CharacterSchema>;
-export const gameSystemSchema = z.enum(["dnd5e", "dc20"]);
-export type GameSystemId = z.infer<typeof gameSystemSchema>;
+export type GameSystemId = string;
+export const gameSystemSchema = z
+  .string()
+  .refine((id) => id === "dnd5e" || installedSystems.has(id), "This game system is not installed.");
 
-export function isDc20(character: StoredCharacter): character is Dc20Character {
+/** True for characters of a system that package data defines. */
+export function isSystemCharacter(character: StoredCharacter): character is SystemCharacter {
   return "system" in character;
 }
 
@@ -20,12 +38,13 @@ export function sameSystem(left: StoredCharacter, right: StoredCharacter) {
 }
 
 export function characterRules(character: StoredCharacter) {
-  const rules = isDc20(character) ? character : character.ruleset;
+  const rules = isSystemCharacter(character) ? character : character.ruleset;
   return { systemId: rules.system, edition: rules.edition };
 }
 
 export function requireDnd(character: StoredCharacter): CharacterDocument {
-  if (isDc20(character)) throw new Error("This is a DC20 character.");
+  if (isSystemCharacter(character))
+    throw new Error(`This is a ${systemPresentation(character.system).shortLabel} character.`);
   return character;
 }
 

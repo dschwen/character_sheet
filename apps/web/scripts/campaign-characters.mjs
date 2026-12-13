@@ -149,7 +149,7 @@ export function personalCharacters(
       character,
       revision: row.revision,
       bundleDigest: rules.bundleDigest,
-      sheetFeatures: rules.sheetFeatures,
+      packageVersion: rules.packageVersion,
       effects: [],
       viewerId: user.id,
     };

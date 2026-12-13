@@ -1,746 +1,976 @@
-[
-  {
-    "id": "dc20.spell.absorb-elements",
-    "label": "Absorb Elements",
-    "tags": ["Embolden", "Ward"],
-    "sourcePage": 80
-  },
-  {
-    "id": "dc20.spell.acid-imbued",
-    "label": "Acid Imbued",
-    "tags": ["Corrosion", "Enfeeble", "Hindered", "Strike", "Weapon"],
-    "sourcePage": 109
-  },
-  {
-    "id": "dc20.spell.acid-rain",
-    "label": "Acid Rain",
-    "tags": ["Corrosion", "Enfeeble", "Water"],
-    "sourcePage": 80
-  },
-  {
-    "id": "dc20.spell.acid-stream",
-    "label": "Acid Stream",
-    "tags": ["Corrosion", "Enfeeble", "Hindered"],
-    "sourcePage": 81
-  },
-  {
-    "id": "dc20.spell.air-slash",
-    "label": "Air Slash",
-    "tags": ["Air", "Bleeding", "Motion", "Slashing"],
-    "sourcePage": 81
-  },
-  {
-    "id": "dc20.spell.alter-size",
-    "label": "Alter Size",
-    "tags": ["Embolden", "Enfeeble", "Metamorphosis"],
-    "sourcePage": 110
-  },
-  {
-    "id": "dc20.spell.arcane-barrier",
-    "label": "Arcane Barrier",
-    "tags": ["Embolden", "Ward"],
-    "sourcePage": 72
-  },
-  {
-    "id": "dc20.spell.arcane-shield",
-    "label": "Arcane Shield",
-    "tags": ["Ward"],
-    "sourcePage": 104
-  },
-  {
-    "id": "dc20.spell.arcane-wave",
-    "label": "Arcane Wave",
-    "tags": ["Bludgeoning", "Deafened", "Piercing", "Slashing"],
-    "sourcePage": 69
-  },
-  {
-    "id": "dc20.spell.bane",
-    "label": "Bane",
-    "tags": ["Curse", "Enfeeble"],
-    "sourcePage": 104
-  },
-  {
-    "id": "dc20.spell.banish",
-    "label": "Banish",
-    "tags": ["Incapacitated", "Planes", "Psychic", "Teleportation"],
-    "sourcePage": 69
-  },
-  {
-    "id": "dc20.spell.bind",
-    "label": "Bind",
-    "tags": ["Immobilized", "Restrained", "True"],
-    "sourcePage": 73
-  },
-  {
-    "id": "dc20.spell.bless",
-    "label": "Bless",
-    "tags": ["Embolden"],
-    "sourcePage": 79
-  },
-  {
-    "id": "dc20.spell.blight-bomb",
-    "label": "Blight Bomb",
-    "tags": ["Impaired", "Poison", "Weakened"],
-    "sourcePage": 81
-  },
-  {
-    "id": "dc20.spell.chaos-bolt",
-    "label": "Chaos Bolt",
-    "tags": ["Chaos"],
-    "sourcePage": 110
-  },
-  {
-    "id": "dc20.spell.chaos-bomb",
-    "label": "Chaos Bomb",
-    "tags": ["Chaos"],
-    "sourcePage": 73
-  },
-  {
-    "id": "dc20.spell.chaos-torrent",
-    "label": "Chaos Torrent",
-    "tags": ["Chaos", "Enfeeble"],
-    "sourcePage": 111
-  },
-  {
-    "id": "dc20.spell.charm",
-    "label": "Charm",
-    "tags": ["Charmed", "Curse", "Emotion", "Thoughts"],
-    "sourcePage": 95
-  },
-  {
-    "id": "dc20.spell.cleanse",
-    "label": "Cleanse",
-    "tags": ["Cleansing"],
-    "sourcePage": 99
-  },
-  {
-    "id": "dc20.spell.close-wound",
-    "label": "Close Wounds",
-    "tags": ["Cleansing", "Healing", "Time"],
-    "sourcePage": 99
-  },
-  {
-    "id": "dc20.spell.cloud-cover",
-    "label": "Cloud Cover",
-    "tags": ["Cold", "Shadow", "Slashing"],
-    "sourcePage": 82
-  },
-  {
-    "id": "dc20.spell.cold-imbued",
-    "label": "Cold Imbued",
-    "tags": ["Cold", "Slowed", "Strike", "Weapon"],
-    "sourcePage": 111
-  },
-  {
-    "id": "dc20.spell.cold-wave",
-    "label": "Cold Wave",
-    "tags": ["Cold", "Slowed", "Trap"],
-    "sourcePage": 82
-  },
-  {
-    "id": "dc20.spell.command",
-    "label": "Command",
-    "tags": ["Communication", "Emotion", "Motion"],
-    "sourcePage": 96
-  },
-  {
-    "id": "dc20.spell.cone-of-cold",
-    "label": "Cone of Cold",
-    "tags": ["Cold", "Slowed", "Stunned"],
-    "sourcePage": 82
-  },
-  {
-    "id": "dc20.spell.corpse-explosion",
-    "label": "Corpse Explosion",
-    "tags": ["Ailment", "Death", "Enfeeble", "Umbral"],
-    "sourcePage": 105
-  },
-  {
-    "id": "dc20.spell.corrosive-bolt",
-    "label": "Corrosive Bolt",
-    "tags": ["Corrosion", "Enfeeble", "Hindered"],
-    "sourcePage": 83
-  },
-  {
-    "id": "dc20.spell.corrosive-cascade",
-    "label": "Corrosive Cascade",
-    "tags": ["Corrosion", "Enfeeble"],
-    "sourcePage": 83
-  },
-  {
-    "id": "dc20.spell.corrosive-wave",
-    "label": "Corrosive Wave",
-    "tags": ["Corrosion", "Enfeeble", "Exposed"],
-    "sourcePage": 83
-  },
-  {
-    "id": "dc20.spell.darkness",
-    "label": "Darkness",
-    "tags": ["Shadow", "Slowed"],
-    "sourcePage": 105
-  },
-  {
-    "id": "dc20.spell.death",
-    "label": "Death",
-    "tags": ["Curse", "Death", "Doomed", "Exhaustion"],
-    "sourcePage": 105
-  },
-  {
-    "id": "dc20.spell.death-bolt",
-    "label": "Death Bolt",
-    "tags": ["Curse", "Doomed", "Umbral"],
-    "sourcePage": 106
-  },
-  {
-    "id": "dc20.spell.death-ward",
-    "label": "Death Ward",
-    "tags": ["Cleansing", "Death", "Embolden", "Ward"],
-    "sourcePage": 100
-  },
-  {
-    "id": "dc20.spell.disguise-self",
-    "label": "Disguise Self",
-    "tags": ["Communication", "Illusion"],
-    "sourcePage": 74
-  },
-  {
-    "id": "dc20.spell.disintegrate",
-    "label": "Disintegrate",
-    "tags": ["Death", "Enfeeble", "True", "Weakened"],
-    "sourcePage": 106
-  },
-  {
-    "id": "dc20.spell.disintegrating-beam",
-    "label": "Disintegrating Beam",
-    "tags": ["Death", "Enfeeble", "True", "Weakened"],
-    "sourcePage": 106
-  },
-  {
-    "id": "dc20.spell.divine-protection",
-    "label": "Divine Protection",
-    "tags": ["Death", "Ward"],
-    "sourcePage": 100
-  },
-  {
-    "id": "dc20.spell.earth-blessing",
-    "label": "Earth Blessing",
-    "tags": ["Embolden", "Earth", "Sense"],
-    "sourcePage": 111
-  },
-  {
-    "id": "dc20.spell.elemental-shield",
-    "label": "Elemental Shield",
-    "tags": ["Embolden", "Ward"],
-    "sourcePage": 84
-  },
-  {
-    "id": "dc20.spell.empowered-sight",
-    "label": "Empowered Sight",
-    "tags": ["Embolden", "Sense"],
-    "sourcePage": 79
-  },
-  {
-    "id": "dc20.spell.entangle",
-    "label": "Entangle",
-    "tags": ["Immobilized", "Plants", "Piercing", "Restrained"],
-    "sourcePage": 74
-  },
-  {
-    "id": "dc20.spell.eruption",
-    "label": "Eruption",
-    "tags": ["Bludgeoning", "Earth", "Motion"],
-    "sourcePage": 84
-  },
-  {
-    "id": "dc20.spell.fear",
-    "label": "Fear",
-    "tags": ["Emotion", "Frightened", "Motion", "Psychic", "Terrified"],
-    "sourcePage": 96
-  },
-  {
-    "id": "dc20.spell.fire-blast",
-    "label": "Fire Blast",
-    "tags": ["Burning", "Fire"],
-    "sourcePage": 85
-  },
-  {
-    "id": "dc20.spell.fire-bolt",
-    "label": "Fire Bolt",
-    "tags": ["Burning", "Fire"],
-    "sourcePage": 85
-  },
-  {
-    "id": "dc20.spell.fire-imbued",
-    "label": "Fire Imbued",
-    "tags": ["Burning", "Fire", "Strike", "Weapon"],
-    "sourcePage": 111
-  },
-  {
-    "id": "dc20.spell.fire-torrent",
-    "label": "Fire Torrent",
-    "tags": ["Burning", "Fire", "Motion"],
-    "sourcePage": 85
-  },
-  {
-    "id": "dc20.spell.fireball",
-    "label": "Fireball",
-    "tags": ["Burning", "Fire"],
-    "sourcePage": 84
-  },
-  {
-    "id": "dc20.spell.fly",
-    "label": "Fly",
-    "tags": ["Air", "Embolden", "Gravity", "Motion"],
-    "sourcePage": 70
-  },
-  {
-    "id": "dc20.spell.force-dome",
-    "label": "Force Dome",
-    "tags": ["Sound", "Trap", "Ward"],
-    "sourcePage": 74
-  },
-  {
-    "id": "dc20.spell.freeze",
-    "label": "Freeze",
-    "tags": ["Cold", "Enfeeble", "Slowed", "Stunned"],
-    "sourcePage": 86
-  },
-  {
-    "id": "dc20.spell.frost-bolt",
-    "label": "Frost Bolt",
-    "tags": ["Cold", "Slowed"],
-    "sourcePage": 86
-  },
-  {
-    "id": "dc20.spell.frost-storm",
-    "label": "Frost Storm",
-    "tags": ["Cold", "Slowed"],
-    "sourcePage": 86
-  },
-  {
-    "id": "dc20.spell.gravity-sink-hole",
-    "label": "Gravity Sink Hole",
-    "tags": ["Gravity", "Motion", "Restrained"],
-    "sourcePage": 70
-  },
-  {
-    "id": "dc20.spell.gust",
-    "label": "Gust",
-    "tags": ["Air", "Blinded", "Deafened", "Motion"],
-    "sourcePage": 87
-  },
-  {
-    "id": "dc20.spell.haste",
-    "label": "Haste",
-    "tags": ["Embolden", "Motion", "Time"],
-    "sourcePage": 70
-  },
-  {
-    "id": "dc20.spell.heal",
-    "label": "Heal",
-    "tags": ["Healing"],
-    "sourcePage": 100
-  },
-  {
-    "id": "dc20.spell.hex",
-    "label": "Hex",
-    "tags": ["Curse", "Enfeeble"],
-    "sourcePage": 96
-  },
-  {
-    "id": "dc20.spell.hydro-lance",
-    "label": "Hydro Lance",
-    "tags": ["Bleeding", "Motion", "Piercing", "Water"],
-    "sourcePage": 87
-  },
-  {
-    "id": "dc20.spell.illusory-image",
-    "label": "Illusory Image",
-    "tags": ["Illusion", "Scent", "Sound"],
-    "sourcePage": 75
-  },
-  {
-    "id": "dc20.spell.inflict-poison",
-    "label": "Inflict Poison",
-    "tags": ["Ailment", "Dazed", "Frightened", "Impaired", "Slowed", "Stunned"],
-    "sourcePage": 87
-  },
-  {
-    "id": "dc20.spell.invisibility",
-    "label": "Invisibility",
-    "tags": ["Illusion", "Invisible"],
-    "sourcePage": 112
-  },
-  {
-    "id": "dc20.spell.life-transfer",
-    "label": "Life Transfer",
-    "tags": ["Blood", "Cleansing", "Healing"],
-    "sourcePage": 101
-  },
-  {
-    "id": "dc20.spell.light",
-    "label": "Light",
-    "tags": ["Light", "Blinded"],
-    "sourcePage": 101
-  },
-  {
-    "id": "dc20.spell.lightning-blast",
-    "label": "Lightning Blast",
-    "tags": ["Lightning"],
-    "sourcePage": 88
-  },
-  {
-    "id": "dc20.spell.lightning-bolt",
-    "label": "Lightning Bolt",
-    "tags": ["Lightning", "Stunned"],
-    "sourcePage": 88
-  },
-  {
-    "id": "dc20.spell.lightning-cloud",
-    "label": "Lightning Cloud",
-    "tags": ["Deafened", "Disoriented", "Lightning", "Sound", "Stunned"],
-    "sourcePage": 88
-  },
-  {
-    "id": "dc20.spell.lightning-imbued",
-    "label": "Lightning Imbued",
-    "tags": ["Lightning", "Strike", "Trap", "Weapon"],
-    "sourcePage": 112
-  },
-  {
-    "id": "dc20.spell.lightning-storm",
-    "label": "Lightning Storm",
-    "tags": ["Deafened", "Lightning", "Sound"],
-    "sourcePage": 89
-  },
-  {
-    "id": "dc20.spell.lightning-torrent",
-    "label": "Lightning Torrent",
-    "tags": ["Dazed", "Lightning"],
-    "sourcePage": 89
-  },
-  {
-    "id": "dc20.spell.living-bomb",
-    "label": "Living Bomb",
-    "tags": ["Burning", "Fire", "Trap"],
-    "sourcePage": 89
-  },
-  {
-    "id": "dc20.spell.luminous-burst",
-    "label": "Luminous Burst",
-    "tags": ["Exposed", "Light", "Radiant", "Tethered"],
-    "sourcePage": 101
-  },
-  {
-    "id": "dc20.spell.maelstrom",
-    "label": "Maelstrom",
-    "tags": ["Motion", "Slowed", "Water"],
-    "sourcePage": 90
-  },
-  {
-    "id": "dc20.spell.mage-armor",
-    "label": "Mage Armor",
-    "tags": ["Embolden", "Ward"],
-    "sourcePage": 75
-  },
-  {
-    "id": "dc20.spell.mass-heal",
-    "label": "Mass Heal",
-    "tags": ["Healing"],
-    "sourcePage": 102
-  },
-  {
-    "id": "dc20.spell.message",
-    "label": "Message",
-    "tags": ["Communication", "Thoughts"],
-    "sourcePage": 97
-  },
-  {
-    "id": "dc20.spell.mind-blast",
-    "label": "Mind Blast",
-    "tags": ["Dazed", "Psychic", "Sense"],
-    "sourcePage": 97
-  },
-  {
-    "id": "dc20.spell.muffle",
-    "label": "Muffle",
-    "tags": ["Communication", "Deafened", "Disoriented", "Sound"],
-    "sourcePage": 107
-  },
-  {
-    "id": "dc20.spell.oil-slick",
-    "label": "Oil Slick",
-    "tags": ["Burning", "Trap"],
-    "sourcePage": 75
-  },
-  {
-    "id": "dc20.spell.planar-protection",
-    "label": "Planar Protection",
-    "tags": ["Cleansing", "Embolden", "Thoughts", "Ward"],
-    "sourcePage": 97
-  },
-  {
-    "id": "dc20.spell.poison-bolt",
-    "label": "Poison Bolt",
-    "tags": ["Ailment", "Hindered", "Impaired", "Poison"],
-    "sourcePage": 90
-  },
-  {
-    "id": "dc20.spell.poison-cloud",
-    "label": "Poison Cloud",
-    "tags": ["Ailment", "Hindered", "Impaired", "Poison"],
-    "sourcePage": 91
-  },
-  {
-    "id": "dc20.spell.poison-imbued",
-    "label": "Poison Imbued",
-    "tags": ["Ailment", "Impaired", "Poison", "Strike", "Weapon"],
-    "sourcePage": 112
-  },
-  {
-    "id": "dc20.spell.primal-hide",
-    "label": "Primal Hide",
-    "tags": ["Embolden", "Ward"],
-    "sourcePage": 112
-  },
-  {
-    "id": "dc20.spell.psi-bolt",
-    "label": "Psi Bolt",
-    "tags": ["Dazed", "Intimidated", "Psychic", "Thoughts"],
-    "sourcePage": 97
-  },
-  {
-    "id": "dc20.spell.psychic-imbued",
-    "label": "Psychic Imbued",
-    "tags": ["Dazed", "Deafened", "Psychic", "Strike", "Weapon"],
-    "sourcePage": 113
-  },
-  {
-    "id": "dc20.spell.psychic-wave",
-    "label": "Psychic Wave",
-    "tags": ["Enfeeble", "Motion", "Psychic"],
-    "sourcePage": 98
-  },
-  {
-    "id": "dc20.spell.quicksand",
-    "label": "Quicksand",
-    "tags": ["Earth", "Hindered", "Illusion", "Motion", "Slowed", "Tethered"],
-    "sourcePage": 113
-  },
-  {
-    "id": "dc20.spell.radiant-beam",
-    "label": "Radiant Beam",
-    "tags": ["Blinded", "Burning", "Light", "Radiant"],
-    "sourcePage": 102
-  },
-  {
-    "id": "dc20.spell.radiant-bolt",
-    "label": "Radiant Bolt",
-    "tags": ["Blinded", "Exposed", "Light", "Radiant"],
-    "sourcePage": 102
-  },
-  {
-    "id": "dc20.spell.radiant-imbued",
-    "label": "Radiant Imbued",
-    "tags": ["Light", "Radiant", "Strike", "Weapon"],
-    "sourcePage": 113
-  },
-  {
-    "id": "dc20.spell.regenerate",
-    "label": "Regenerate",
-    "tags": ["Cleansing", "Healing"],
-    "sourcePage": 103
-  },
-  {
-    "id": "dc20.spell.sanctuary",
-    "label": "Sanctuary",
-    "tags": ["Embolden", "Spirit", "Ward"],
-    "sourcePage": 107
-  },
-  {
-    "id": "dc20.spell.shatter-reality",
-    "label": "Shatter Reality",
-    "tags": ["Chaos", "Dazed", "Madness", "Psychic"],
-    "sourcePage": 98
-  },
-  {
-    "id": "dc20.spell.slow-time",
-    "label": "Slow Time",
-    "tags": ["Slowed", "Stunned", "Paralyzed", "Time"],
-    "sourcePage": 70
-  },
-  {
-    "id": "dc20.spell.slumber",
-    "label": "Slumber",
-    "tags": [],
-    "sourcePage": 98
-  },
-  {
-    "id": "dc20.spell.solar-beam",
-    "label": "Solar Beam",
-    "tags": ["Blinded", "Burning", "Light", "Radiant"],
-    "sourcePage": 103
-  },
-  {
-    "id": "dc20.spell.sphere-of-death",
-    "label": "Sphere of Death",
-    "tags": ["Death", "Doomed", "Exhaustion", "Umbral"],
-    "sourcePage": 107
-  },
-  {
-    "id": "dc20.spell.spike-bolt",
-    "label": "Spike Bolt",
-    "tags": ["Earth", "Impaired", "Piercing", "Plants"],
-    "sourcePage": 91
-  },
-  {
-    "id": "dc20.spell.spike-surge",
-    "label": "Spike Surge",
-    "tags": ["Earth", "Impaired", "Piercing", "Plants"],
-    "sourcePage": 91
-  },
-  {
-    "id": "dc20.spell.spirit-link",
-    "label": "Spirit Link",
-    "tags": ["Blood", "Curse", "Spirit", "Ward"],
-    "sourcePage": 103
-  },
-  {
-    "id": "dc20.spell.summon-familiar",
-    "label": "Summon Familiar",
-    "tags": ["Communication", "Sense", "Summoning"],
-    "sourcePage": 76
-  },
-  {
-    "id": "dc20.spell.sunburst",
-    "label": "Sunburst",
-    "tags": ["Blinded", "Exposed", "Light", "Radiant"],
-    "sourcePage": 104
-  },
-  {
-    "id": "dc20.spell.telekinesis",
-    "label": "Telekinesis",
-    "tags": ["Immobilized", "Motion", "Restrained"],
-    "sourcePage": 71
-  },
-  {
-    "id": "dc20.spell.teleport",
-    "label": "Teleport",
-    "tags": ["Teleportation", "Motion", "Slowed"],
-    "sourcePage": 71
-  },
-  {
-    "id": "dc20.spell.tendrils-from-beyond",
-    "label": "Tendrils from Beyond",
-    "tags": ["Aberration", "Bludgeoning", "Madness", "Psychic"],
-    "sourcePage": 77
-  },
-  {
-    "id": "dc20.spell.tornado",
-    "label": "Tornado",
-    "tags": ["Air", "Chaos", "Blinded", "Motion", "Slowed"],
-    "sourcePage": 92
-  },
-  {
-    "id": "dc20.spell.toxic-aura",
-    "label": "Toxic Aura",
-    "tags": ["Ailment", "Enfeeble", "Poison"],
-    "sourcePage": 92
-  },
-  {
-    "id": "dc20.spell.translocation",
-    "label": "Translocation",
-    "tags": ["Teleportation"],
-    "sourcePage": 72
-  },
-  {
-    "id": "dc20.spell.umbral-burst",
-    "label": "Umbral Burst",
-    "tags": ["Death", "Doomed", "Umbral"],
-    "sourcePage": 108
-  },
-  {
-    "id": "dc20.spell.umbral-imbued",
-    "label": "Umbral Imbued",
-    "tags": ["Blood", "Doomed", "Healing", "Strike", "Umbral", "Weapon"],
-    "sourcePage": 113
-  },
-  {
-    "id": "dc20.spell.umbral-wave",
-    "label": "Umbral Wave",
-    "tags": ["Doomed", "Umbral", "Undead"],
-    "sourcePage": 108
-  },
-  {
-    "id": "dc20.spell.unholy-aura",
-    "label": "Unholy Aura",
-    "tags": ["Death", "Doomed", "Shadow", "Tethered"],
-    "sourcePage": 78
-  },
-  {
-    "id": "dc20.spell.vampiric-touch",
-    "label": "Vampiric Touch",
-    "tags": ["Blood", "Doomed", "Healing", "Slowed", "Umbral"],
-    "sourcePage": 108
-  },
-  {
-    "id": "dc20.spell.vicious-mockery",
-    "label": "Vicious Mockery",
-    "tags": ["Emotion", "Enfeeble", "Psychic", "Taunted"],
-    "sourcePage": 99
-  },
-  {
-    "id": "dc20.spell.wall-of-fire",
-    "label": "Wall of Fire",
-    "tags": ["Burning", "Fire", "Shadow"],
-    "sourcePage": 93
-  },
-  {
-    "id": "dc20.spell.wall-of-force",
-    "label": "Wall of Force",
-    "tags": ["Ward"],
-    "sourcePage": 78
-  },
-  {
-    "id": "dc20.spell.wall-of-water",
-    "label": "Wall of Water",
-    "tags": ["Motion", "Slowed", "Water"],
-    "sourcePage": 93
-  },
-  {
-    "id": "dc20.spell.water-bolt",
-    "label": "Water Bolt",
-    "tags": ["Bludgeoning", "Motion", "Water"],
-    "sourcePage": 94
-  },
-  {
-    "id": "dc20.spell.wild-guard",
-    "label": "Wild Guard",
-    "tags": ["Motion", "Ward"],
-    "sourcePage": 109
-  },
-  {
-    "id": "dc20.spell.wind-blade",
-    "label": "Wind Blade",
-    "tags": ["Air", "Bleeding", "Motion", "Slashing"],
-    "sourcePage": 94
-  },
-  {
-    "id": "dc20.spell.wind-burst",
-    "label": "Wind Burst",
-    "tags": ["Air", "Bleeding", "Motion", "Slashing"],
-    "sourcePage": 94
-  },
-  {
-    "id": "dc20.spell.wind-tunnel",
-    "label": "Wind Tunnel",
-    "tags": ["Air", "Motion", "Slowed"],
-    "sourcePage": 95
-  },
-  {
-    "id": "dc20.spell.zone-of-peace",
-    "label": "Zone of Peace",
-    "tags": ["Emotion", "Tethered", "Ward"],
-    "sourcePage": 109
+{
+  "creation": {
+    "catalogs": {
+      "taggedSpells": [
+        {
+          "id": "dc20.spell.absorb-elements",
+          "label": "Absorb Elements",
+          "tags": ["Embolden", "Ward"],
+          "sourcePage": 80
+        },
+        {
+          "id": "dc20.spell.acid-imbued",
+          "label": "Acid Imbued",
+          "tags": ["Corrosion", "Enfeeble", "Hindered", "Strike", "Weapon"],
+          "sourcePage": 109
+        },
+        {
+          "id": "dc20.spell.acid-rain",
+          "label": "Acid Rain",
+          "tags": ["Corrosion", "Enfeeble", "Water"],
+          "sourcePage": 80
+        },
+        {
+          "id": "dc20.spell.acid-stream",
+          "label": "Acid Stream",
+          "tags": ["Corrosion", "Enfeeble", "Hindered"],
+          "sourcePage": 81
+        },
+        {
+          "id": "dc20.spell.air-slash",
+          "label": "Air Slash",
+          "tags": ["Air", "Bleeding", "Motion", "Slashing"],
+          "sourcePage": 81
+        },
+        {
+          "id": "dc20.spell.alter-size",
+          "label": "Alter Size",
+          "tags": ["Embolden", "Enfeeble", "Metamorphosis"],
+          "sourcePage": 110
+        },
+        {
+          "id": "dc20.spell.arcane-barrier",
+          "label": "Arcane Barrier",
+          "tags": ["Embolden", "Ward"],
+          "sourcePage": 72
+        },
+        {
+          "id": "dc20.spell.arcane-shield",
+          "label": "Arcane Shield",
+          "tags": ["Ward"],
+          "sourcePage": 104
+        },
+        {
+          "id": "dc20.spell.arcane-wave",
+          "label": "Arcane Wave",
+          "tags": ["Bludgeoning", "Deafened", "Piercing", "Slashing"],
+          "sourcePage": 69
+        },
+        {
+          "id": "dc20.spell.bane",
+          "label": "Bane",
+          "tags": ["Curse", "Enfeeble"],
+          "sourcePage": 104
+        },
+        {
+          "id": "dc20.spell.banish",
+          "label": "Banish",
+          "tags": ["Incapacitated", "Planes", "Psychic", "Teleportation"],
+          "sourcePage": 69
+        },
+        {
+          "id": "dc20.spell.bind",
+          "label": "Bind",
+          "tags": ["Immobilized", "Restrained", "True"],
+          "sourcePage": 73
+        },
+        {
+          "id": "dc20.spell.bless",
+          "label": "Bless",
+          "tags": ["Embolden"],
+          "sourcePage": 79
+        },
+        {
+          "id": "dc20.spell.blight-bomb",
+          "label": "Blight Bomb",
+          "tags": ["Impaired", "Poison", "Weakened"],
+          "sourcePage": 81
+        },
+        {
+          "id": "dc20.spell.chaos-bolt",
+          "label": "Chaos Bolt",
+          "tags": ["Chaos"],
+          "sourcePage": 110
+        },
+        {
+          "id": "dc20.spell.chaos-bomb",
+          "label": "Chaos Bomb",
+          "tags": ["Chaos"],
+          "sourcePage": 73
+        },
+        {
+          "id": "dc20.spell.chaos-torrent",
+          "label": "Chaos Torrent",
+          "tags": ["Chaos", "Enfeeble"],
+          "sourcePage": 111
+        },
+        {
+          "id": "dc20.spell.charm",
+          "label": "Charm",
+          "tags": ["Charmed", "Curse", "Emotion", "Thoughts"],
+          "sourcePage": 95
+        },
+        {
+          "id": "dc20.spell.cleanse",
+          "label": "Cleanse",
+          "tags": ["Cleansing"],
+          "sourcePage": 99
+        },
+        {
+          "id": "dc20.spell.close-wound",
+          "label": "Close Wounds",
+          "tags": ["Cleansing", "Healing", "Time"],
+          "sourcePage": 99
+        },
+        {
+          "id": "dc20.spell.cloud-cover",
+          "label": "Cloud Cover",
+          "tags": ["Cold", "Shadow", "Slashing"],
+          "sourcePage": 82
+        },
+        {
+          "id": "dc20.spell.cold-imbued",
+          "label": "Cold Imbued",
+          "tags": ["Cold", "Slowed", "Strike", "Weapon"],
+          "sourcePage": 111
+        },
+        {
+          "id": "dc20.spell.cold-wave",
+          "label": "Cold Wave",
+          "tags": ["Cold", "Slowed", "Trap"],
+          "sourcePage": 82
+        },
+        {
+          "id": "dc20.spell.command",
+          "label": "Command",
+          "tags": ["Communication", "Emotion", "Motion"],
+          "sourcePage": 96
+        },
+        {
+          "id": "dc20.spell.cone-of-cold",
+          "label": "Cone of Cold",
+          "tags": ["Cold", "Slowed", "Stunned"],
+          "sourcePage": 82
+        },
+        {
+          "id": "dc20.spell.corpse-explosion",
+          "label": "Corpse Explosion",
+          "tags": ["Ailment", "Death", "Enfeeble", "Umbral"],
+          "sourcePage": 105
+        },
+        {
+          "id": "dc20.spell.corrosive-bolt",
+          "label": "Corrosive Bolt",
+          "tags": ["Corrosion", "Enfeeble", "Hindered"],
+          "sourcePage": 83
+        },
+        {
+          "id": "dc20.spell.corrosive-cascade",
+          "label": "Corrosive Cascade",
+          "tags": ["Corrosion", "Enfeeble"],
+          "sourcePage": 83
+        },
+        {
+          "id": "dc20.spell.corrosive-wave",
+          "label": "Corrosive Wave",
+          "tags": ["Corrosion", "Enfeeble", "Exposed"],
+          "sourcePage": 83
+        },
+        {
+          "id": "dc20.spell.darkness",
+          "label": "Darkness",
+          "tags": ["Shadow", "Slowed"],
+          "sourcePage": 105
+        },
+        {
+          "id": "dc20.spell.death",
+          "label": "Death",
+          "tags": ["Curse", "Death", "Doomed", "Exhaustion"],
+          "sourcePage": 105
+        },
+        {
+          "id": "dc20.spell.death-bolt",
+          "label": "Death Bolt",
+          "tags": ["Curse", "Doomed", "Umbral"],
+          "sourcePage": 106
+        },
+        {
+          "id": "dc20.spell.death-ward",
+          "label": "Death Ward",
+          "tags": ["Cleansing", "Death", "Embolden", "Ward"],
+          "sourcePage": 100
+        },
+        {
+          "id": "dc20.spell.disguise-self",
+          "label": "Disguise Self",
+          "tags": ["Communication", "Illusion"],
+          "sourcePage": 74
+        },
+        {
+          "id": "dc20.spell.disintegrate",
+          "label": "Disintegrate",
+          "tags": ["Death", "Enfeeble", "True", "Weakened"],
+          "sourcePage": 106
+        },
+        {
+          "id": "dc20.spell.disintegrating-beam",
+          "label": "Disintegrating Beam",
+          "tags": ["Death", "Enfeeble", "True", "Weakened"],
+          "sourcePage": 106
+        },
+        {
+          "id": "dc20.spell.divine-protection",
+          "label": "Divine Protection",
+          "tags": ["Death", "Ward"],
+          "sourcePage": 100
+        },
+        {
+          "id": "dc20.spell.earth-blessing",
+          "label": "Earth Blessing",
+          "tags": ["Embolden", "Earth", "Sense"],
+          "sourcePage": 111
+        },
+        {
+          "id": "dc20.spell.elemental-shield",
+          "label": "Elemental Shield",
+          "tags": ["Embolden", "Ward"],
+          "sourcePage": 84
+        },
+        {
+          "id": "dc20.spell.empowered-sight",
+          "label": "Empowered Sight",
+          "tags": ["Embolden", "Sense"],
+          "sourcePage": 79
+        },
+        {
+          "id": "dc20.spell.entangle",
+          "label": "Entangle",
+          "tags": ["Immobilized", "Plants", "Piercing", "Restrained"],
+          "sourcePage": 74
+        },
+        {
+          "id": "dc20.spell.eruption",
+          "label": "Eruption",
+          "tags": ["Bludgeoning", "Earth", "Motion"],
+          "sourcePage": 84
+        },
+        {
+          "id": "dc20.spell.fear",
+          "label": "Fear",
+          "tags": ["Emotion", "Frightened", "Motion", "Psychic", "Terrified"],
+          "sourcePage": 96
+        },
+        {
+          "id": "dc20.spell.fire-blast",
+          "label": "Fire Blast",
+          "tags": ["Burning", "Fire"],
+          "sourcePage": 85
+        },
+        {
+          "id": "dc20.spell.fire-bolt",
+          "label": "Fire Bolt",
+          "tags": ["Burning", "Fire"],
+          "sourcePage": 85
+        },
+        {
+          "id": "dc20.spell.fire-imbued",
+          "label": "Fire Imbued",
+          "tags": ["Burning", "Fire", "Strike", "Weapon"],
+          "sourcePage": 111
+        },
+        {
+          "id": "dc20.spell.fire-torrent",
+          "label": "Fire Torrent",
+          "tags": ["Burning", "Fire", "Motion"],
+          "sourcePage": 85
+        },
+        {
+          "id": "dc20.spell.fireball",
+          "label": "Fireball",
+          "tags": ["Burning", "Fire"],
+          "sourcePage": 84
+        },
+        {
+          "id": "dc20.spell.fly",
+          "label": "Fly",
+          "tags": ["Air", "Embolden", "Gravity", "Motion"],
+          "sourcePage": 70
+        },
+        {
+          "id": "dc20.spell.force-dome",
+          "label": "Force Dome",
+          "tags": ["Sound", "Trap", "Ward"],
+          "sourcePage": 74
+        },
+        {
+          "id": "dc20.spell.freeze",
+          "label": "Freeze",
+          "tags": ["Cold", "Enfeeble", "Slowed", "Stunned"],
+          "sourcePage": 86
+        },
+        {
+          "id": "dc20.spell.frost-bolt",
+          "label": "Frost Bolt",
+          "tags": ["Cold", "Slowed"],
+          "sourcePage": 86
+        },
+        {
+          "id": "dc20.spell.frost-storm",
+          "label": "Frost Storm",
+          "tags": ["Cold", "Slowed"],
+          "sourcePage": 86
+        },
+        {
+          "id": "dc20.spell.gravity-sink-hole",
+          "label": "Gravity Sink Hole",
+          "tags": ["Gravity", "Motion", "Restrained"],
+          "sourcePage": 70
+        },
+        {
+          "id": "dc20.spell.gust",
+          "label": "Gust",
+          "tags": ["Air", "Blinded", "Deafened", "Motion"],
+          "sourcePage": 87
+        },
+        {
+          "id": "dc20.spell.haste",
+          "label": "Haste",
+          "tags": ["Embolden", "Motion", "Time"],
+          "sourcePage": 70
+        },
+        {
+          "id": "dc20.spell.heal",
+          "label": "Heal",
+          "tags": ["Healing"],
+          "sourcePage": 100
+        },
+        {
+          "id": "dc20.spell.hex",
+          "label": "Hex",
+          "tags": ["Curse", "Enfeeble"],
+          "sourcePage": 96
+        },
+        {
+          "id": "dc20.spell.hydro-lance",
+          "label": "Hydro Lance",
+          "tags": ["Bleeding", "Motion", "Piercing", "Water"],
+          "sourcePage": 87
+        },
+        {
+          "id": "dc20.spell.illusory-image",
+          "label": "Illusory Image",
+          "tags": ["Illusion", "Scent", "Sound"],
+          "sourcePage": 75
+        },
+        {
+          "id": "dc20.spell.inflict-poison",
+          "label": "Inflict Poison",
+          "tags": ["Ailment", "Dazed", "Frightened", "Impaired", "Slowed", "Stunned"],
+          "sourcePage": 87
+        },
+        {
+          "id": "dc20.spell.invisibility",
+          "label": "Invisibility",
+          "tags": ["Illusion", "Invisible"],
+          "sourcePage": 112
+        },
+        {
+          "id": "dc20.spell.life-transfer",
+          "label": "Life Transfer",
+          "tags": ["Blood", "Cleansing", "Healing"],
+          "sourcePage": 101
+        },
+        {
+          "id": "dc20.spell.light",
+          "label": "Light",
+          "tags": ["Light", "Blinded"],
+          "sourcePage": 101
+        },
+        {
+          "id": "dc20.spell.lightning-blast",
+          "label": "Lightning Blast",
+          "tags": ["Lightning"],
+          "sourcePage": 88
+        },
+        {
+          "id": "dc20.spell.lightning-bolt",
+          "label": "Lightning Bolt",
+          "tags": ["Lightning", "Stunned"],
+          "sourcePage": 88
+        },
+        {
+          "id": "dc20.spell.lightning-cloud",
+          "label": "Lightning Cloud",
+          "tags": ["Deafened", "Disoriented", "Lightning", "Sound", "Stunned"],
+          "sourcePage": 88
+        },
+        {
+          "id": "dc20.spell.lightning-imbued",
+          "label": "Lightning Imbued",
+          "tags": ["Lightning", "Strike", "Trap", "Weapon"],
+          "sourcePage": 112
+        },
+        {
+          "id": "dc20.spell.lightning-storm",
+          "label": "Lightning Storm",
+          "tags": ["Deafened", "Lightning", "Sound"],
+          "sourcePage": 89
+        },
+        {
+          "id": "dc20.spell.lightning-torrent",
+          "label": "Lightning Torrent",
+          "tags": ["Dazed", "Lightning"],
+          "sourcePage": 89
+        },
+        {
+          "id": "dc20.spell.living-bomb",
+          "label": "Living Bomb",
+          "tags": ["Burning", "Fire", "Trap"],
+          "sourcePage": 89
+        },
+        {
+          "id": "dc20.spell.luminous-burst",
+          "label": "Luminous Burst",
+          "tags": ["Exposed", "Light", "Radiant", "Tethered"],
+          "sourcePage": 101
+        },
+        {
+          "id": "dc20.spell.maelstrom",
+          "label": "Maelstrom",
+          "tags": ["Motion", "Slowed", "Water"],
+          "sourcePage": 90
+        },
+        {
+          "id": "dc20.spell.mage-armor",
+          "label": "Mage Armor",
+          "tags": ["Embolden", "Ward"],
+          "sourcePage": 75
+        },
+        {
+          "id": "dc20.spell.mass-heal",
+          "label": "Mass Heal",
+          "tags": ["Healing"],
+          "sourcePage": 102
+        },
+        {
+          "id": "dc20.spell.message",
+          "label": "Message",
+          "tags": ["Communication", "Thoughts"],
+          "sourcePage": 97
+        },
+        {
+          "id": "dc20.spell.mind-blast",
+          "label": "Mind Blast",
+          "tags": ["Dazed", "Psychic", "Sense"],
+          "sourcePage": 97
+        },
+        {
+          "id": "dc20.spell.muffle",
+          "label": "Muffle",
+          "tags": ["Communication", "Deafened", "Disoriented", "Sound"],
+          "sourcePage": 107
+        },
+        {
+          "id": "dc20.spell.oil-slick",
+          "label": "Oil Slick",
+          "tags": ["Burning", "Trap"],
+          "sourcePage": 75
+        },
+        {
+          "id": "dc20.spell.planar-protection",
+          "label": "Planar Protection",
+          "tags": ["Cleansing", "Embolden", "Thoughts", "Ward"],
+          "sourcePage": 97
+        },
+        {
+          "id": "dc20.spell.poison-bolt",
+          "label": "Poison Bolt",
+          "tags": ["Ailment", "Hindered", "Impaired", "Poison"],
+          "sourcePage": 90
+        },
+        {
+          "id": "dc20.spell.poison-cloud",
+          "label": "Poison Cloud",
+          "tags": ["Ailment", "Hindered", "Impaired", "Poison"],
+          "sourcePage": 91
+        },
+        {
+          "id": "dc20.spell.poison-imbued",
+          "label": "Poison Imbued",
+          "tags": ["Ailment", "Impaired", "Poison", "Strike", "Weapon"],
+          "sourcePage": 112
+        },
+        {
+          "id": "dc20.spell.primal-hide",
+          "label": "Primal Hide",
+          "tags": ["Embolden", "Ward"],
+          "sourcePage": 112
+        },
+        {
+          "id": "dc20.spell.psi-bolt",
+          "label": "Psi Bolt",
+          "tags": ["Dazed", "Intimidated", "Psychic", "Thoughts"],
+          "sourcePage": 97
+        },
+        {
+          "id": "dc20.spell.psychic-imbued",
+          "label": "Psychic Imbued",
+          "tags": ["Dazed", "Deafened", "Psychic", "Strike", "Weapon"],
+          "sourcePage": 113
+        },
+        {
+          "id": "dc20.spell.psychic-wave",
+          "label": "Psychic Wave",
+          "tags": ["Enfeeble", "Motion", "Psychic"],
+          "sourcePage": 98
+        },
+        {
+          "id": "dc20.spell.quicksand",
+          "label": "Quicksand",
+          "tags": ["Earth", "Hindered", "Illusion", "Motion", "Slowed", "Tethered"],
+          "sourcePage": 113
+        },
+        {
+          "id": "dc20.spell.radiant-beam",
+          "label": "Radiant Beam",
+          "tags": ["Blinded", "Burning", "Light", "Radiant"],
+          "sourcePage": 102
+        },
+        {
+          "id": "dc20.spell.radiant-bolt",
+          "label": "Radiant Bolt",
+          "tags": ["Blinded", "Exposed", "Light", "Radiant"],
+          "sourcePage": 102
+        },
+        {
+          "id": "dc20.spell.radiant-imbued",
+          "label": "Radiant Imbued",
+          "tags": ["Light", "Radiant", "Strike", "Weapon"],
+          "sourcePage": 113
+        },
+        {
+          "id": "dc20.spell.regenerate",
+          "label": "Regenerate",
+          "tags": ["Cleansing", "Healing"],
+          "sourcePage": 103
+        },
+        {
+          "id": "dc20.spell.sanctuary",
+          "label": "Sanctuary",
+          "tags": ["Embolden", "Spirit", "Ward"],
+          "sourcePage": 107
+        },
+        {
+          "id": "dc20.spell.shatter-reality",
+          "label": "Shatter Reality",
+          "tags": ["Chaos", "Dazed", "Madness", "Psychic"],
+          "sourcePage": 98
+        },
+        {
+          "id": "dc20.spell.slow-time",
+          "label": "Slow Time",
+          "tags": ["Slowed", "Stunned", "Paralyzed", "Time"],
+          "sourcePage": 70
+        },
+        {
+          "id": "dc20.spell.slumber",
+          "label": "Slumber",
+          "tags": [],
+          "sourcePage": 98
+        },
+        {
+          "id": "dc20.spell.solar-beam",
+          "label": "Solar Beam",
+          "tags": ["Blinded", "Burning", "Light", "Radiant"],
+          "sourcePage": 103
+        },
+        {
+          "id": "dc20.spell.sphere-of-death",
+          "label": "Sphere of Death",
+          "tags": ["Death", "Doomed", "Exhaustion", "Umbral"],
+          "sourcePage": 107
+        },
+        {
+          "id": "dc20.spell.spike-bolt",
+          "label": "Spike Bolt",
+          "tags": ["Earth", "Impaired", "Piercing", "Plants"],
+          "sourcePage": 91
+        },
+        {
+          "id": "dc20.spell.spike-surge",
+          "label": "Spike Surge",
+          "tags": ["Earth", "Impaired", "Piercing", "Plants"],
+          "sourcePage": 91
+        },
+        {
+          "id": "dc20.spell.spirit-link",
+          "label": "Spirit Link",
+          "tags": ["Blood", "Curse", "Spirit", "Ward"],
+          "sourcePage": 103
+        },
+        {
+          "id": "dc20.spell.summon-familiar",
+          "label": "Summon Familiar",
+          "tags": ["Communication", "Sense", "Summoning"],
+          "sourcePage": 76
+        },
+        {
+          "id": "dc20.spell.sunburst",
+          "label": "Sunburst",
+          "tags": ["Blinded", "Exposed", "Light", "Radiant"],
+          "sourcePage": 104
+        },
+        {
+          "id": "dc20.spell.telekinesis",
+          "label": "Telekinesis",
+          "tags": ["Immobilized", "Motion", "Restrained"],
+          "sourcePage": 71
+        },
+        {
+          "id": "dc20.spell.teleport",
+          "label": "Teleport",
+          "tags": ["Teleportation", "Motion", "Slowed"],
+          "sourcePage": 71
+        },
+        {
+          "id": "dc20.spell.tendrils-from-beyond",
+          "label": "Tendrils from Beyond",
+          "tags": ["Aberration", "Bludgeoning", "Madness", "Psychic"],
+          "sourcePage": 77
+        },
+        {
+          "id": "dc20.spell.tornado",
+          "label": "Tornado",
+          "tags": ["Air", "Chaos", "Blinded", "Motion", "Slowed"],
+          "sourcePage": 92
+        },
+        {
+          "id": "dc20.spell.toxic-aura",
+          "label": "Toxic Aura",
+          "tags": ["Ailment", "Enfeeble", "Poison"],
+          "sourcePage": 92
+        },
+        {
+          "id": "dc20.spell.translocation",
+          "label": "Translocation",
+          "tags": ["Teleportation"],
+          "sourcePage": 72
+        },
+        {
+          "id": "dc20.spell.umbral-burst",
+          "label": "Umbral Burst",
+          "tags": ["Death", "Doomed", "Umbral"],
+          "sourcePage": 108
+        },
+        {
+          "id": "dc20.spell.umbral-imbued",
+          "label": "Umbral Imbued",
+          "tags": ["Blood", "Doomed", "Healing", "Strike", "Umbral", "Weapon"],
+          "sourcePage": 113
+        },
+        {
+          "id": "dc20.spell.umbral-wave",
+          "label": "Umbral Wave",
+          "tags": ["Doomed", "Umbral", "Undead"],
+          "sourcePage": 108
+        },
+        {
+          "id": "dc20.spell.unholy-aura",
+          "label": "Unholy Aura",
+          "tags": ["Death", "Doomed", "Shadow", "Tethered"],
+          "sourcePage": 78
+        },
+        {
+          "id": "dc20.spell.vampiric-touch",
+          "label": "Vampiric Touch",
+          "tags": ["Blood", "Doomed", "Healing", "Slowed", "Umbral"],
+          "sourcePage": 108
+        },
+        {
+          "id": "dc20.spell.vicious-mockery",
+          "label": "Vicious Mockery",
+          "tags": ["Emotion", "Enfeeble", "Psychic", "Taunted"],
+          "sourcePage": 99
+        },
+        {
+          "id": "dc20.spell.wall-of-fire",
+          "label": "Wall of Fire",
+          "tags": ["Burning", "Fire", "Shadow"],
+          "sourcePage": 93
+        },
+        {
+          "id": "dc20.spell.wall-of-force",
+          "label": "Wall of Force",
+          "tags": ["Ward"],
+          "sourcePage": 78
+        },
+        {
+          "id": "dc20.spell.wall-of-water",
+          "label": "Wall of Water",
+          "tags": ["Motion", "Slowed", "Water"],
+          "sourcePage": 93
+        },
+        {
+          "id": "dc20.spell.water-bolt",
+          "label": "Water Bolt",
+          "tags": ["Bludgeoning", "Motion", "Water"],
+          "sourcePage": 94
+        },
+        {
+          "id": "dc20.spell.wild-guard",
+          "label": "Wild Guard",
+          "tags": ["Motion", "Ward"],
+          "sourcePage": 109
+        },
+        {
+          "id": "dc20.spell.wind-blade",
+          "label": "Wind Blade",
+          "tags": ["Air", "Bleeding", "Motion", "Slashing"],
+          "sourcePage": 94
+        },
+        {
+          "id": "dc20.spell.wind-burst",
+          "label": "Wind Burst",
+          "tags": ["Air", "Bleeding", "Motion", "Slashing"],
+          "sourcePage": 94
+        },
+        {
+          "id": "dc20.spell.wind-tunnel",
+          "label": "Wind Tunnel",
+          "tags": ["Air", "Motion", "Slowed"],
+          "sourcePage": 95
+        },
+        {
+          "id": "dc20.spell.zone-of-peace",
+          "label": "Zone of Peace",
+          "tags": ["Emotion", "Tethered", "Ward"],
+          "sourcePage": 109
+        }
+      ],
+      "spellTags": [
+        {
+          "id": "Aberration"
+        },
+        {
+          "id": "Ailment"
+        },
+        {
+          "id": "Air"
+        },
+        {
+          "id": "Bleeding"
+        },
+        {
+          "id": "Blinded"
+        },
+        {
+          "id": "Blood"
+        },
+        {
+          "id": "Bludgeoning"
+        },
+        {
+          "id": "Burning"
+        },
+        {
+          "id": "Chaos"
+        },
+        {
+          "id": "Charmed"
+        },
+        {
+          "id": "Cleansing"
+        },
+        {
+          "id": "Cold"
+        },
+        {
+          "id": "Communication"
+        },
+        {
+          "id": "Corrosion"
+        },
+        {
+          "id": "Curse"
+        },
+        {
+          "id": "Dazed"
+        },
+        {
+          "id": "Deafened"
+        },
+        {
+          "id": "Death"
+        },
+        {
+          "id": "Disoriented"
+        },
+        {
+          "id": "Doomed"
+        },
+        {
+          "id": "Earth"
+        },
+        {
+          "id": "Embolden"
+        },
+        {
+          "id": "Emotion"
+        },
+        {
+          "id": "Enfeeble"
+        },
+        {
+          "id": "Exhaustion"
+        },
+        {
+          "id": "Exposed"
+        },
+        {
+          "id": "Fire"
+        },
+        {
+          "id": "Frightened"
+        },
+        {
+          "id": "Gravity"
+        },
+        {
+          "id": "Healing"
+        },
+        {
+          "id": "Hindered"
+        },
+        {
+          "id": "Illusion"
+        },
+        {
+          "id": "Immobilized"
+        },
+        {
+          "id": "Impaired"
+        },
+        {
+          "id": "Incapacitated"
+        },
+        {
+          "id": "Intimidated"
+        },
+        {
+          "id": "Invisible"
+        },
+        {
+          "id": "Light"
+        },
+        {
+          "id": "Lightning"
+        },
+        {
+          "id": "Madness"
+        },
+        {
+          "id": "Metamorphosis"
+        },
+        {
+          "id": "Motion"
+        },
+        {
+          "id": "Paralyzed"
+        },
+        {
+          "id": "Piercing"
+        },
+        {
+          "id": "Planes"
+        },
+        {
+          "id": "Plants"
+        },
+        {
+          "id": "Poison"
+        },
+        {
+          "id": "Psychic"
+        },
+        {
+          "id": "Radiant"
+        },
+        {
+          "id": "Restrained"
+        },
+        {
+          "id": "Scent"
+        },
+        {
+          "id": "Sense"
+        },
+        {
+          "id": "Shadow"
+        },
+        {
+          "id": "Slashing"
+        },
+        {
+          "id": "Slowed"
+        },
+        {
+          "id": "Sound"
+        },
+        {
+          "id": "Spirit"
+        },
+        {
+          "id": "Strike"
+        },
+        {
+          "id": "Stunned"
+        },
+        {
+          "id": "Summoning"
+        },
+        {
+          "id": "Taunted"
+        },
+        {
+          "id": "Teleportation"
+        },
+        {
+          "id": "Terrified"
+        },
+        {
+          "id": "Tethered"
+        },
+        {
+          "id": "Thoughts"
+        },
+        {
+          "id": "Time"
+        },
+        {
+          "id": "Trap"
+        },
+        {
+          "id": "True"
+        },
+        {
+          "id": "Umbral"
+        },
+        {
+          "id": "Undead"
+        },
+        {
+          "id": "Ward"
+        },
+        {
+          "id": "Water"
+        },
+        {
+          "id": "Weakened"
+        },
+        {
+          "id": "Weapon"
+        }
+      ]
+    }
   }
-]
+}

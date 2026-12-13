@@ -1,7 +1,6 @@
 {
-  "packageVersion": "6",
-  "actions": [
-    {
+  "targetedActions": {
+    "sheet.mass-heal": {
       "presentation": {
         "entity": "dc20.spell.mass-heal",
         "action": "sheet.mass-heal",
@@ -25,9 +24,19 @@
         "success": "{actor} restored a combined {healed} HP to {targets} with Mass Heal (Spell Check {total})."
       },
       "sourcePage": 102,
-      "eligibility": { "path": "profile.spells", "minimum": 1 },
-      "target": { "maximum": 60, "range": 5, "sphereDiameter": 2 },
-      "cost": { "action": 2, "mana": 1 },
+      "eligibility": {
+        "path": "profile.spells",
+        "minimum": 1
+      },
+      "target": {
+        "maximum": 60,
+        "range": 5,
+        "sphereDiameter": 2
+      },
+      "cost": {
+        "action": 2,
+        "mana": 1
+      },
       "effect": {
         "kind": "healing",
         "resource": "health",
@@ -41,5 +50,5 @@
         "criticalBonus": 0
       }
     }
-  ]
+  }
 }

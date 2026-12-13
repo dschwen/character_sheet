@@ -1,93 +1,100 @@
 {
-  "Barbarian": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Bard": {
-    "health": 7,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
-  },
-  "Champion": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Cleric": {
-    "health": 7,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
-  },
-  "Commander": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Druid": {
-    "health": 7,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
-  },
-  "Hunter": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Monk": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Rogue": {
-    "health": 8,
-    "stamina": 2,
-    "mana": 0,
-    "maneuvers": 2,
-    "spells": 0
-  },
-  "Sorcerer": {
-    "health": 7,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
-  },
-  "Spellblade": {
-    "health": 8,
-    "stamina": 1,
-    "mana": 2,
-    "maneuvers": 1,
-    "spells": 2
-  },
-  "Warlock": {
-    "health": 8,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
-  },
-  "Wizard": {
-    "health": 7,
-    "stamina": 0,
-    "mana": 6,
-    "maneuvers": 0,
-    "spells": 4
+  "tables": {
+    "profile": {
+      "by": "className",
+      "rows": {
+        "Barbarian": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Bard": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Champion": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Cleric": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Commander": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Druid": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Hunter": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Monk": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Rogue": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Sorcerer": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Spellblade": {
+          "health": 8,
+          "stamina": 1,
+          "mana": 2,
+          "maneuvers": 1,
+          "spells": 2
+        },
+        "Warlock": {
+          "health": 8,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Wizard": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        }
+      }
+    }
   }
 }

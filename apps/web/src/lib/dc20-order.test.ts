@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { evaluateSheet, proposeSheetAction } from "../../../../packages/system-workflows/sheet.mjs";
-import { dc20CreationPackage } from "./dc20.mjs";
-import { dc20EquipmentKit, makeEquippedDc20Character } from "./dc20-equipment.mjs";
-import {
-  dc20OrderedSheetDefinition,
-  dc20OrderedSheetInputs,
-  makeOrderedDc20Character,
-  orderedDc20CharacterSchema,
-} from "./dc20-order.mjs";
+import { installedSystem } from "./system-packages.mjs";
 
-const build = { ...dc20CreationPackage.creation.defaults, className: "Cleric" };
-const kit = dc20EquipmentKit(build);
-if (!kit) throw new Error("Expected Cleric starting equipment.");
+const rules = installedSystem("dc20").rules("9");
+const { schema, sheetDefinition } = rules;
+const build = { ...rules.creation.defaults, className: "Cleric" };
+const kit = {
+  arsenal: { first: "short-sword", second: "orb", third: "buckler" },
+  armor: "defensive",
+  tools: "herbalist",
+  held: ["first", "second"],
+};
 const order = {
   divineDamage: "Radiant",
   first: { domain: "magic", tag: "Fire", spell: "dc20.spell.fireball" },
@@ -21,16 +20,16 @@ const spells = ["mass-heal", "bless", "light", "fire-bolt"].map((id) => "dc20.sp
 
 describe("DC20 Cleric Order", () => {
   it("learns two distinct tagged spells from repeatable Magic domains and preserves spent Mana", () => {
-    const older = makeEquippedDc20Character("Aster", build);
-    expect(orderedDc20CharacterSchema.parse(older)).toEqual(older);
+    const older = installedSystem("dc20").rules("8").makeCharacter("Aster", build);
+    expect(schema.parse(older)).toEqual(older);
     older.state.mana = 4;
-    const character = makeOrderedDc20Character("Aster", { ...build, spells, order }, older);
-    const inputs = dc20OrderedSheetInputs(character);
-    const sheet = evaluateSheet(dc20OrderedSheetDefinition, inputs);
-    expect(inputs.build.spells).toEqual([...spells, "dc20.spell.fireball", "dc20.spell.heal"]);
+    const character = rules.makeCharacter("Aster", { ...build, spells, order }, older);
+    const inputs = rules.sheetInputs(character);
+    const sheet = evaluateSheet(sheetDefinition, inputs);
+    expect(inputs.lists.spells).toEqual([...spells, "dc20.spell.fireball", "dc20.spell.heal"]);
     expect(sheet.resources.mana?.max).toBe(8);
     expect(character.state.mana).toBe(6);
-    const rest = dc20OrderedSheetDefinition.actions["finish-long-rest"];
+    const rest = sheetDefinition.actions["finish-long-rest"];
     if (!rest) throw new Error("Expected Long Rest action.");
     expect(proposeSheetAction(sheet, rest)).toMatchObject({ changes: { mana: 8 } });
     for (const invalid of [
@@ -45,18 +44,16 @@ describe("DC20 Cleric Order", () => {
       },
       { ...character.build, order: { ...order, divineDamage: "True" } },
     ])
-      expect(orderedDc20CharacterSchema.safeParse({ ...character, build: invalid }).success).toBe(
-        false,
-      );
+      expect(schema.safeParse({ ...character, build: invalid }).success).toBe(false);
   });
 
   it("gives Peace the heavy gear options and validates maneuvers by domain", () => {
-    const character = makeOrderedDc20Character("Aster", {
+    const character = rules.makeCharacter("Aster", {
       ...build,
       equipment: {
-        ...kit.defaults,
+        ...kit,
         armor: "deflecting-heavy",
-        arsenal: { ...kit.defaults.arsenal, third: "tower-shield" },
+        arsenal: { ...kit.arsenal, third: "tower-shield" },
         held: ["first", "third"],
       },
       order: {
@@ -65,19 +62,19 @@ describe("DC20 Cleric Order", () => {
         second: { domain: "peace", maneuver: "parry" },
       },
     });
-    const sheet = evaluateSheet(dc20OrderedSheetDefinition, dc20OrderedSheetInputs(character));
+    const sheet = evaluateSheet(sheetDefinition, rules.sheetInputs(character));
     expect(sheet.read("facts.precision")).toBe(15);
     expect(sheet.read("facts.area")).toBe(14);
     expect(sheet.read("facts.speed")).toBe(3);
-    const previous = character.build.order;
+    const previous = character.build.order as object;
     expect(
-      orderedDc20CharacterSchema.safeParse({
+      schema.safeParse({
         ...character,
         build: { ...character.build, order: { ...previous, second: { domain: "life" } } },
       }).success,
     ).toBe(false);
     expect(
-      orderedDc20CharacterSchema.safeParse({
+      schema.safeParse({
         ...character,
         build: {
           ...character.build,
@@ -101,10 +98,10 @@ describe("DC20 Cleric Order", () => {
         second: { domain: "life" },
       },
     };
-    const character = makeOrderedDc20Character("Aster", choices);
+    const character = rules.makeCharacter("Aster", choices);
     expect(character.build.skills).toHaveLength(6);
     expect(
-      orderedDc20CharacterSchema.safeParse({
+      schema.safeParse({
         ...character,
         build: {
           ...character.build,

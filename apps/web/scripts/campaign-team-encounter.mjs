@@ -179,6 +179,12 @@ function controlEncounter(context) {
       break;
     case "end":
       if (state.phase === "idle") throw new RequestError(409, "There is no active encounter.");
+      if (state.phase === "turns" && definition.resources.combatEnd)
+        refreshParty(
+          context,
+          state.participants.map(({ id }) => id),
+          definition.resources.combatEnd,
+        );
       next = emptyTeamEncounter(state.elapsedRounds);
       break;
   }

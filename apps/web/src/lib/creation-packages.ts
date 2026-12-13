@@ -1,5 +1,8 @@
 import type { LoadedRulesPackage } from "@dnd/rules-api";
-import navigation from "../../../../packages/content-dc20-0.10/creation-navigation.json";
+import {
+  tidyCreation,
+  type CreationValues,
+} from "../../../../packages/system-workflows/creation.mjs";
 import {
   buildCharacter,
   characterBuilderCatalog,
@@ -8,24 +11,10 @@ import {
   previewBuilderCharacter,
 } from "./character-builder";
 import { bindCreation, type CreationSession } from "./creation-session";
-import { dc20CreationPackage, makeDc20Character } from "./dc20.mjs";
-import { dc20SpellWorkflow, makeCurrentDc20Character } from "./dc20-build.mjs";
-import {
-  dc20EquipmentKit,
-  makeEquippedDc20Character,
-  withDc20Equipment,
-} from "./dc20-equipment.mjs";
-import {
-  dc20OrderIssues,
-  emptyDc20Order,
-  makeOrderedDc20Character,
-  supportsDc20Order,
-  tidyDc20Order,
-  withDc20Order,
-} from "./dc20-order.mjs";
-import { describeCreation } from "./declared-creation";
+import { describeCreation, type CreationNavigation } from "./declared-creation";
 import { dndCreationForm } from "./dnd-creation";
-import type { Dc20Character, GameSystemId } from "./stored-character";
+import type { GameSystemId, SystemCharacter } from "./stored-character";
+import { installedSystems, type SystemRules } from "./system-packages.mjs";
 import { systemPresentation } from "./system-presentation";
 
 function startSrdCreation(rulesPackage: LoadedRulesPackage) {
@@ -52,111 +41,85 @@ function startSrdCreation(rulesPackage: LoadedRulesPackage) {
   );
 }
 
-export function openDefinitionCreation(
-  initial?: Dc20Character,
-  {
-    spells: allowSpellLoadout = true,
-    equipment: allowEquipment = true,
-    setupEquipment = false,
-    order: allowOrder = true,
-    setupOrder = false,
-  } = {},
+/**
+ * Creates or edits a character with one release of a data-defined system. `setup` names groups of
+ * choices to open on a character saved without them.
+ */
+export function openSystemCreation(
+  rules: SystemRules,
+  navigation: CreationNavigation,
+  initial?: SystemCharacter,
+  setup: readonly string[] = [],
 ): CreationSession {
-  const base = dc20CreationPackage.creation;
-  function withStartingKit(build: Record<string, unknown>) {
-    if (
-      !allowEquipment ||
-      (initial &&
-        build.className === initial.build.className &&
-        !initial.build.equipment &&
-        !setupEquipment)
-    )
-      return build;
-    const kit = dc20EquipmentKit(build);
-    return kit ? { ...build, equipment: build.equipment ?? kit.defaults } : build;
+  const { creation } = rules;
+  // A saved character keeps working without choices that a later release introduced.
+  const missing = Object.entries(creation.groups).filter(
+    ([id]) =>
+      initial !== undefined && initial.build[id] === undefined && rules.supports(id, initial.build),
+  );
+  const waiting = missing
+    .filter(([id, { adopt }]) => adopt === "setup" && !setup.includes(id))
+    .map(([id]) => id);
+  const offered = missing.filter(([, { adopt }]) => adopt === "offer");
+  const unused = (build: CreationValues) =>
+    offered
+      .filter(
+        ([id, { defaults }]) =>
+          build[id] === undefined || JSON.stringify(build[id]) === JSON.stringify(defaults),
+      )
+      .map(([id]) => id);
+
+  function prepare(values: CreationValues) {
+    const build = { ...tidyCreation(creation, values) };
+    for (const [id, { defaults }] of Object.entries(creation.groups))
+      if (build[id] === undefined && rules.supports(id, build) && !waiting.includes(id))
+        build[id] = defaults;
+    return build;
   }
-  function keepLegacyChoices(build: Record<string, unknown>) {
-    return (
-      initial !== undefined &&
-      initial.build.className === build.className &&
-      initial.build.spells === undefined &&
-      (build.spells === undefined || (Array.isArray(build.spells) && build.spells.length === 0))
-    );
-  }
-  function prepareBuild(values: Record<string, unknown>) {
-    const build = withStartingKit(values);
-    if (
-      !allowOrder ||
-      !supportsDc20Order(build) ||
-      (initial?.build.className === build.className && !initial?.build.order && !setupOrder)
-    )
-      return build;
-    return { ...build, order: tidyDc20Order(build) ?? emptyDc20Order() };
-  }
+  const without = (build: CreationValues, omit: (id: string) => boolean) =>
+    Object.fromEntries(Object.entries(build).filter(([id]) => !omit(id)));
+
   return bindCreation(
-    { name: initial?.name ?? "", build: initial?.build ?? base.defaults },
-    (draft, update) => {
-      const build: Record<string, unknown> = { spells: [], ...prepareBuild(draft.build) };
-      const spellWorkflow = (allowSpellLoadout ? dc20SpellWorkflow(build) : undefined) ?? base;
-      const ordered = allowOrder && supportsDc20Order(build) && build.order !== undefined;
-      const workflow = ordered
-        ? withDc20Order(spellWorkflow, build)
-        : build.equipment
-          ? withDc20Equipment(spellWorkflow, build)
-          : spellWorkflow;
-      const legacy = workflow !== base && keepLegacyChoices(draft.build);
-      const model = describeCreation(
-        legacy
-          ? {
-              ...workflow,
-              sections: workflow.sections.map((section) =>
-                section.id === "spells"
-                  ? {
-                      ...section,
-                      fields: section.fields.map((field) =>
-                        field.type === "multiple" ? { ...field, min: 0 } : field,
-                      ),
-                    }
-                  : section,
-              ),
-            }
-          : workflow,
+    { name: initial?.name ?? "", build: prepare(initial?.build ?? creation.defaults) },
+    (draft, update) =>
+      describeCreation(
+        creation,
         {
           ...draft,
-          build,
+          // Choices for another class stay in the draft in case the player switches back.
+          build: without(
+            draft.build,
+            (id) => Object.hasOwn(creation.groups, id) && !rules.supports(id, draft.build),
+          ),
         },
         (change) => {
-          update((current) => change({ ...current, build: prepareBuild(current.build) }));
+          update((current) => {
+            const next = change(current);
+            return { ...next, build: prepare(next.build) };
+          });
         },
         navigation,
         initial !== undefined,
-      );
-      return ordered
-        ? {
-            ...model,
-            issues: [...model.issues, ...dc20OrderIssues(build).map(({ message }) => message)],
-          }
-        : model;
-    },
+        unused(draft.build),
+      ),
     ({ name, build }) => {
-      if (!allowSpellLoadout) return makeDc20Character(name.trim(), build, initial);
-      const choices = keepLegacyChoices(build) ? { ...build, spells: undefined } : build;
-      if (!allowEquipment) return makeCurrentDc20Character(name.trim(), choices, initial);
-      if (allowOrder) return makeOrderedDc20Character(name.trim(), prepareBuild(choices), initial);
-      return makeEquippedDc20Character(name.trim(), withStartingKit(choices), initial);
+      const skipped = unused(build);
+      return rules.makeCharacter(
+        name.trim(),
+        without(build, (id) => skipped.includes(id)),
+        initial,
+      );
     },
   );
 }
 
-const creators: Record<GameSystemId, (rulesPackage: LoadedRulesPackage) => CreationSession> = {
-  dnd5e: startSrdCreation,
-  dc20: () => openDefinitionCreation(),
-};
-
 export function availableCreationPackages(rulesPackage: LoadedRulesPackage) {
-  return (Object.keys(creators) as GameSystemId[]).map((id) => ({
-    id,
-    label: systemPresentation(id).label,
-    open: () => creators[id](rulesPackage),
-  }));
+  const creators: [GameSystemId, () => CreationSession][] = [
+    ["dnd5e", () => startSrdCreation(rulesPackage)],
+    ...[...installedSystems].map(([id, system]): [GameSystemId, () => CreationSession] => [
+      id,
+      () => openSystemCreation(system.rules(), system.presentation.navigation),
+    ]),
+  ];
+  return creators.map(([id, open]) => ({ id, label: systemPresentation(id).label, open }));
 }

@@ -722,7 +722,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
           character,
           revision: row.revision,
           bundleDigest: rules.bundleDigest,
-          sheetFeatures: rules.sheetFeatures,
+          packageVersion: rules.packageVersion,
           teamEncounter: !!rules.encounter,
           effects: campaignEffects(db, id, characterId),
           viewerId: user.id,

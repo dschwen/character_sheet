@@ -66,7 +66,7 @@ export function SheetContent({
   presentation,
 }: {
   block: Content;
-  presentation?: { listClass?: string; rowClass?: string } | undefined;
+  presentation?: { listClass?: string | undefined; rowClass?: string | undefined } | undefined;
 }) {
   switch (block.type) {
     case "commands":

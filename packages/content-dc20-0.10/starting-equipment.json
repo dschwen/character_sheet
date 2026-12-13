@@ -1,150 +1,419 @@
 {
-  "packageVersion": "8",
-  "classes": {
-    "Cleric": {
-      "sourcePage": 187,
-      "defaults": {
-        "arsenal": { "first": "short-sword", "second": "orb", "third": "buckler" },
-        "armor": "defensive",
-        "tools": "herbalist",
-        "held": ["first", "second"]
-      },
+  "creation": {
+    "catalogs": {
+      "armor": [
+        {
+          "id": "defensive",
+          "label": "Defensive Light Armor",
+          "precision": 1,
+          "area": 1,
+          "sourcePage": 139
+        },
+        {
+          "id": "deflecting",
+          "label": "Deflecting Light Armor",
+          "precision": 2,
+          "area": 0,
+          "sourcePage": 139
+        },
+        {
+          "id": "fortified",
+          "label": "Fortified Light Armor",
+          "precision": 0,
+          "area": 2,
+          "sourcePage": 139
+        }
+      ],
+      "arsenal": [
+        {
+          "id": "club",
+          "label": "Club",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "bludgeoning",
+          "reach": 1,
+          "detail": "Concealable · Toss 5/10",
+          "sourcePage": 135
+        },
+        {
+          "id": "light-hammer",
+          "label": "Light Hammer",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "bludgeoning",
+          "reach": 1,
+          "impact": 1,
+          "detail": "Impact · Toss 5/10",
+          "sourcePage": 135
+        },
+        {
+          "id": "short-sword",
+          "label": "Short Sword",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "slashing",
+          "reach": 1,
+          "impact": 1,
+          "precision": 1,
+          "detail": "Guard · Impact",
+          "sourcePage": 135
+        },
+        {
+          "id": "javelin",
+          "label": "Javelin",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "piercing",
+          "reach": 1,
+          "detail": "Thrown 10/20",
+          "sourcePage": 135
+        },
+        {
+          "id": "chain-whip",
+          "label": "Chain Whip",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "slashing",
+          "reach": 2,
+          "impact": 1,
+          "detail": "Reach · Impact",
+          "sourcePage": 135
+        },
+        {
+          "id": "orb",
+          "label": "Orb",
+          "kind": "focus",
+          "spellCheck": 1,
+          "detail": "Channeling · +1 Spell Checks",
+          "sourcePage": 138
+        },
+        {
+          "id": "totem",
+          "label": "Totem",
+          "kind": "focus",
+          "area": 1,
+          "detail": "Protective · +1 AD",
+          "sourcePage": 138
+        },
+        {
+          "id": "buckler",
+          "label": "Buckler",
+          "kind": "shield",
+          "precision": 1,
+          "detail": "Grasp · +1 PD",
+          "sourcePage": 140
+        },
+        {
+          "id": "round-shield",
+          "label": "Round Shield",
+          "kind": "shield",
+          "area": 1,
+          "detail": "Toss · +1 AD",
+          "sourcePage": 140
+        },
+        {
+          "id": "heater-shield",
+          "label": "Heater Shield",
+          "kind": "shield",
+          "precision": 1,
+          "area": 1,
+          "detail": "+1 PD · +1 AD",
+          "sourcePage": 140
+        }
+      ],
       "tools": [
-        { "id": "brewer", "label": "Brewer’s Supplies" },
-        { "id": "calligrapher", "label": "Calligrapher’s Supplies" },
-        { "id": "herbalist", "label": "Herbalist’s Supplies" },
-        { "id": "instrument", "label": "Musical Instrument" },
-        { "id": "sculptor", "label": "Sculptor’s Tools" }
+        {
+          "id": "brewer",
+          "label": "Brewer’s Supplies"
+        },
+        {
+          "id": "calligrapher",
+          "label": "Calligrapher’s Supplies"
+        },
+        {
+          "id": "herbalist",
+          "label": "Herbalist’s Supplies"
+        },
+        {
+          "id": "instrument",
+          "label": "Musical Instrument"
+        },
+        {
+          "id": "sculptor",
+          "label": "Sculptor’s Tools"
+        }
+      ],
+      "held": {
+        "named": [
+          {
+            "id": "first",
+            "label": "Arsenal item 1",
+            "path": "equipment.arsenal.first",
+            "catalog": "arsenal",
+            "text": "{label} · item 1"
+          },
+          {
+            "id": "second",
+            "label": "Arsenal item 2",
+            "path": "equipment.arsenal.second",
+            "catalog": "arsenal",
+            "text": "{label} · item 2"
+          },
+          {
+            "id": "third",
+            "label": "Arsenal item 3",
+            "path": "equipment.arsenal.third",
+            "catalog": "arsenal",
+            "text": "{label} · item 3"
+          }
+        ]
+      }
+    },
+    "groups": {
+      "equipment": {
+        "when": {
+          "kind": "equals",
+          "path": "build.className",
+          "value": "Cleric"
+        },
+        "unavailable": "This class has no starting equipment kit.",
+        "defaults": {
+          "arsenal": {
+            "first": "short-sword",
+            "second": "orb",
+            "third": "buckler"
+          },
+          "armor": "defensive",
+          "tools": "herbalist",
+          "held": ["first", "second"]
+        },
+        "adopt": "setup"
+      }
+    },
+    "sections": {
+      "starting-equipment": {
+        "id": "starting-equipment",
+        "label": "Starting equipment",
+        "group": "equipment",
+        "help": [
+          {
+            "text": "Choose three arsenal items, a set of light armor, and trade tools."
+          },
+          {
+            "text": "Choose which items you hold. Your armor and held items contribute to your defenses."
+          }
+        ],
+        "fields": [
+          {
+            "path": "equipment.arsenal.first",
+            "label": "Arsenal item 1",
+            "type": "choice",
+            "catalog": "arsenal"
+          },
+          {
+            "path": "equipment.arsenal.second",
+            "label": "Arsenal item 2",
+            "type": "choice",
+            "catalog": "arsenal"
+          },
+          {
+            "path": "equipment.arsenal.third",
+            "label": "Arsenal item 3",
+            "type": "choice",
+            "catalog": "arsenal"
+          },
+          {
+            "path": "equipment.armor",
+            "label": "Armor",
+            "type": "choice",
+            "catalog": "armor"
+          },
+          {
+            "path": "equipment.tools",
+            "label": "Trade tools",
+            "type": "choice",
+            "catalog": "tools"
+          },
+          {
+            "path": "equipment.held",
+            "label": "Held items",
+            "type": "multiple",
+            "catalog": "held",
+            "min": 0,
+            "max": 2,
+            "slots": ["Main hand", "Off hand"]
+          }
+        ]
+      }
+    }
+  },
+  "items": {
+    "arsenal": {
+      "catalog": "arsenal",
+      "slots": [
+        {
+          "id": "first",
+          "path": "equipment.arsenal.first"
+        },
+        {
+          "id": "second",
+          "path": "equipment.arsenal.second"
+        },
+        {
+          "id": "third",
+          "path": "equipment.arsenal.third"
+        }
+      ],
+      "selectedIn": "equipment.held"
+    },
+    "armor": {
+      "catalog": "armor",
+      "slots": [
+        {
+          "id": "armor",
+          "path": "equipment.armor"
+        }
+      ]
+    },
+    "tools": {
+      "catalog": "tools",
+      "slots": [
+        {
+          "id": "tools",
+          "path": "equipment.tools"
+        }
       ]
     }
   },
-  "armor": [
-    {
-      "id": "defensive",
-      "label": "Defensive Light Armor",
-      "precision": 1,
-      "area": 1,
-      "sourcePage": 139
+  "sheet": {
+    "facts": {
+      "precision": {
+        "args": {
+          "5": {
+            "kind": "items",
+            "from": "armor",
+            "property": "precision",
+            "reduce": "first"
+          },
+          "6": {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "precision",
+            "reduce": "first",
+            "where": {
+              "property": "kind",
+              "equals": "shield"
+            },
+            "selected": true
+          },
+          "7": {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "precision",
+            "reduce": "max",
+            "where": {
+              "property": "kind",
+              "equals": "weapon"
+            },
+            "selected": true
+          }
+        }
+      },
+      "area": {
+        "args": {
+          "5": {
+            "kind": "items",
+            "from": "armor",
+            "property": "area",
+            "reduce": "first"
+          },
+          "6": {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "area",
+            "reduce": "first",
+            "where": {
+              "property": "kind",
+              "equals": "shield"
+            },
+            "selected": true
+          },
+          "7": {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "area",
+            "reduce": "max",
+            "where": {
+              "property": "kind",
+              "equals": "focus"
+            },
+            "selected": true
+          }
+        }
+      }
     },
-    {
-      "id": "deflecting",
-      "label": "Deflecting Light Armor",
-      "precision": 2,
-      "area": 0,
-      "sourcePage": 139
-    },
-    {
-      "id": "fortified",
-      "label": "Fortified Light Armor",
-      "precision": 0,
-      "area": 2,
-      "sourcePage": 139
+    "actions": {
+      "spell": {
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "facts.combatCheck"
+            },
+            {
+              "kind": "items",
+              "from": "arsenal",
+              "property": "spellCheck",
+              "reduce": "max",
+              "where": {
+                "property": "kind",
+                "equals": "focus"
+              },
+              "selected": true
+            }
+          ]
+        }
+      }
     }
-  ],
-  "arsenal": [
-    {
-      "id": "club",
-      "label": "Club",
-      "kind": "weapon",
-      "damage": 1,
-      "damageType": "bludgeoning",
-      "reach": 1,
-      "detail": "Concealable · Toss 5/10",
-      "sourcePage": 135
-    },
-    {
-      "id": "light-hammer",
-      "label": "Light Hammer",
-      "kind": "weapon",
-      "damage": 1,
-      "damageType": "bludgeoning",
-      "reach": 1,
-      "impact": 1,
-      "detail": "Impact · Toss 5/10",
-      "sourcePage": 135
-    },
-    {
-      "id": "short-sword",
-      "label": "Short Sword",
-      "kind": "weapon",
-      "damage": 1,
-      "damageType": "slashing",
-      "reach": 1,
-      "impact": 1,
-      "precision": 1,
-      "detail": "Guard · Impact",
-      "sourcePage": 135
-    },
-    {
-      "id": "javelin",
-      "label": "Javelin",
-      "kind": "weapon",
-      "damage": 1,
-      "damageType": "piercing",
-      "reach": 1,
-      "detail": "Thrown 10/20",
-      "sourcePage": 135
-    },
-    {
-      "id": "chain-whip",
-      "label": "Chain Whip",
-      "kind": "weapon",
-      "damage": 1,
-      "damageType": "slashing",
-      "reach": 2,
-      "impact": 1,
-      "detail": "Reach · Impact",
-      "sourcePage": 135
-    },
-    {
-      "id": "orb",
-      "label": "Orb",
-      "kind": "focus",
-      "spellCheck": 1,
-      "detail": "Channeling · +1 Spell Checks",
-      "sourcePage": 138
-    },
-    {
-      "id": "totem",
-      "label": "Totem",
-      "kind": "focus",
-      "area": 1,
-      "detail": "Protective · +1 AD",
-      "sourcePage": 138
-    },
-    {
-      "id": "buckler",
-      "label": "Buckler",
-      "kind": "shield",
-      "precision": 1,
-      "detail": "Grasp · +1 PD",
-      "sourcePage": 140
-    },
-    {
-      "id": "round-shield",
-      "label": "Round Shield",
-      "kind": "shield",
-      "area": 1,
-      "detail": "Toss · +1 AD",
-      "sourcePage": 140
-    },
-    {
-      "id": "heater-shield",
-      "label": "Heater Shield",
-      "kind": "shield",
-      "precision": 1,
-      "area": 1,
-      "detail": "+1 PD · +1 AD",
-      "sourcePage": 140
-    }
-  ],
-  "weaponAttack": {
+  },
+  "sources": {
+    "equipment": [187]
+  },
+  "attack": {
     "id": "sheet.weapon-attack",
+    "items": "arsenal",
+    "where": {
+      "property": "kind",
+      "equals": "weapon"
+    },
     "check": "attack",
     "resource": "action",
     "cost": 1,
+    "damage": {
+      "property": "damage",
+      "type": "damageType",
+      "stepBonus": "impact"
+    },
     "damageStep": 5,
     "criticalBonus": 2,
-    "sourcePages": [31, 36, 43, 135]
+    "sourcePages": [31, 36, 43, 135],
+    "defense": {
+      "label": "PD",
+      "max": 99
+    },
+    "outcomes": {
+      "hits": ["Hit", "Heavy hit", "Brutal hit"],
+      "miss": "Miss",
+      "critical": {
+        "label": "Critical hit",
+        "note": "Bypasses damage reduction"
+      },
+      "criticalMiss": {
+        "label": "Critical miss",
+        "note": "Resolve Exposed at the table"
+      }
+    },
+    "unavailable": "The weapon must be held and the character needs 1 AP."
   }
 }

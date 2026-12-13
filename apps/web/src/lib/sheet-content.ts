@@ -101,6 +101,9 @@ export interface SheetRuntime {
   previousRoll: D20RollResult | DicePoolRollResult | undefined;
   inspect: (inspection: SheetInspection) => void;
   openForm: (session: CreationSession) => void;
+  /** Initiative benefits the player selected for the next campaign roll. */
+  rollBenefits:
+    { encounterId: string; grants: readonly { id: string; label: string }[] } | undefined;
   targetedActions: readonly TargetedAction[];
   openTargetedAction: (data: TargetedAction, preferredValue: number) => void;
 }

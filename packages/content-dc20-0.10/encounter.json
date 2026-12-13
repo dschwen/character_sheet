@@ -1,23 +1,36 @@
 {
-  "schemaVersion": 1,
-  "type": "alternating-teams",
-  "packageVersion": "2",
-  "title": "DC20 encounter",
-  "difficulty": { "label": "Encounter DC", "default": 13, "min": 1, "max": 99 },
-  "teams": { "party": "PC", "opposition": "Enemy" },
-  "initiative": {
-    "action": "initiative",
-    "success": "meet-or-exceed",
-    "partyThreshold": { "numerator": 1, "denominator": 2 },
-    "benefits": {
-      "success": "Gain a d6 Inspiration Die for one check or save during this combat.",
-      "criticalSuccess": "Gain advantage on one check or save in round 1.",
-      "criticalFailure": "The first attack against you in round 1 has advantage."
+  "encounter": {
+    "schemaVersion": 1,
+    "type": "alternating-teams",
+    "packageVersion": "2",
+    "title": "DC20 encounter",
+    "difficulty": {
+      "label": "Encounter DC",
+      "default": 13,
+      "min": 1,
+      "max": 99
+    },
+    "teams": {
+      "party": "PC",
+      "opposition": "Enemy"
+    },
+    "initiative": {
+      "action": "initiative",
+      "success": "meet-or-exceed",
+      "partyThreshold": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "benefits": {
+        "success": "Gain a d6 Inspiration Die for one check or save during this combat.",
+        "criticalSuccess": "Gain advantage on one check or save in round 1.",
+        "criticalFailure": "The first attack against you in round 1 has advantage."
+      }
+    },
+    "sharedPartyTurns": "matching-initiative",
+    "resources": {
+      "combatStart": "refresh-action-points",
+      "partyTurnEnd": "refresh-action-points"
     }
-  },
-  "sharedPartyTurns": "matching-initiative",
-  "resources": {
-    "combatStart": "refresh-action-points",
-    "partyTurnEnd": "refresh-action-points"
   }
 }

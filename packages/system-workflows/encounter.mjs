@@ -31,7 +31,9 @@ export const teamEncounterDefinitionSchema = z
       })
       .strict(),
     sharedPartyTurns: z.enum(["matching-initiative", "none"]),
-    resources: z.object({ combatStart: name, partyTurnEnd: name }).strict(),
+    resources: z
+      .object({ combatStart: name, partyTurnEnd: name, combatEnd: name.optional() })
+      .strict(),
   })
   .strict()
   .superRefine(({ difficulty, initiative }, context) => {

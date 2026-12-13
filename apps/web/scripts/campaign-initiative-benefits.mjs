@@ -2,8 +2,8 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import {
   availableInitiativeGrants,
-  initiativeRollModifiers,
   spendInitiativeGrants,
+  withInitiativeGrants,
 } from "../../../packages/system-workflows/initiative-benefits.mjs";
 import {
   evaluateSheet,
@@ -38,7 +38,7 @@ function grantsFor({ rules, actor }, encounter) {
   );
 }
 
-function spendGrants({ db, campaignId, actor }, encounter, grants) {
+export function spendGrants({ db, campaignId, actor }, encounter, grants) {
   return saveEncounter(db, campaignId, {
     ...encounter,
     initiativeBenefitUses: spendInitiativeGrants(
@@ -50,15 +50,25 @@ function spendGrants({ db, campaignId, actor }, encounter, grants) {
   });
 }
 
+/** Returns the selected roll grants, or rejects the command when one is spent or expired. */
+export function claimRollGrants(context) {
+  const encounter = requireActiveEncounter(context);
+  const { grants: selected } = context.inputs;
+  const grants = grantsFor(context, encounter).filter(
+    ({ id, effect }) => effect.type !== "incoming-advantage" && selected.includes(id),
+  );
+  if (grants.length !== selected.length)
+    throw new RequestError(409, "One of the selected initiative benefits was spent or expired.");
+  return { encounter, grants };
+}
+
+export function rollBonusDice(bonusDice) {
+  return bonusDice.map((sides) => ({ sides, value: randomInt(1, sides + 1) }));
+}
+
 function rollWithGrants(context) {
   const { db, rules, campaignId, actor, user, command, inputs } = context;
-  const encounter = requireActiveEncounter(context);
-  const available = grantsFor(context, encounter).filter(
-    ({ effect }) => effect.type !== "incoming-advantage",
-  );
-  const grants = available.filter(({ id }) => inputs.grants.includes(id));
-  if (grants.length !== inputs.grants.length)
-    throw new RequestError(409, "One of the selected initiative benefits was spent or expired.");
+  const { encounter, grants } = claimRollGrants(context);
 
   const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
   const definition = Object.hasOwn(rules.sheetDefinition.actions, inputs.check)
@@ -70,12 +80,11 @@ function rollWithGrants(context) {
   const proposal = proposeSheetAction(view, definition, inputs.advantage);
   if (proposal?.type !== "roll")
     throw new RequestError(422, "This check is unavailable on the saved sheet.");
-  const { bonusDice, netAdvantage } = initiativeRollModifiers(grants, inputs.advantage);
-  const request = { ...proposal.request, diceCount: 1 + Math.abs(netAdvantage) };
-  const keep = netAdvantage < 0 ? "lowest" : "highest";
+  const boosted = withInitiativeGrants(proposal, grants, inputs.advantage);
+  const { request, keep } = boosted.proposal;
   const dice = Array.from({ length: request.diceCount }, () => randomInt(1, request.diceSize + 1));
-  const base = resolveSheetRoll({ ...proposal, request, keep }, dice);
-  const bonus = bonusDice.map((sides) => ({ sides, value: randomInt(1, sides + 1) }));
+  const base = resolveSheetRoll(boosted.proposal, dice);
+  const bonus = rollBonusDice(boosted.bonusDice);
   const total = base.total + bonus.reduce((sum, die) => sum + die.value, 0);
   const keepNotation = request.diceCount > 1 ? (keep === "lowest" ? "kl1" : "kh1") : "";
   const modifier = proposal.modifier > 0 ? "+" + proposal.modifier : proposal.modifier || "";

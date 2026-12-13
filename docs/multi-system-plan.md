@@ -85,7 +85,7 @@ Reference the supplied _DC20 RPG 0.10 Beta v1.0_ PDF. The implementation uses it
 | Play               | Flat attribute and skill checks, attribute saves, attack, martial, spell and initiative checks, stacked advantage or disadvantage, critical dice, HP and resource tracking, manual rest actions | 24–32, 35, 41–42, 115–116, 146             |
 | Storage            | Browser sheets, account synchronization, revision-aware autosave, edit and delete, JSON export and import                                                                                       | Application behavior                       |
 
-The DC20 [sheet presentation](../packages/content-dc20-0.10/sheet-views.ts) groups existing rules into Overview, Combat, and Spellcasting. The shared renderer displays attribute cards and mastery rows and routes all checks through the existing roll evaluator. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. Package 7 also displays the Cleric’s learned spells and resolves two targeted healing spells.
+The DC20 [sheet presentation](../packages/content-dc20-0.10/presentation.json) groups existing rules into Overview, Combat, and Spellcasting. The shared renderer displays attribute cards and mastery rows and routes all checks through the existing roll evaluator. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. Package 7 also displays the Cleric’s learned spells and resolves two targeted healing spells.
 
 The character creation examples and class tables disagree on some base values. Use the class tables for class HP, mana and stamina. Use the general formulas for checks and defenses. Class and ancestry features, equipment, spells and maneuvers can be recorded in notes. Numeric ancestry, class, or equipment adjustments can be entered separately where the sheet exposes a corresponding bonus.
 
@@ -99,7 +99,7 @@ The character creation examples and class tables disagree on some base values. U
 | 4     | Move initiative and cross-sheet effects to the generic command runner. Encode existing D&D initiative, Bless and timer behavior, then DC20 encounter setup and initiative from the beta’s combat rules, pp. 115–118. Convert the optional out-of-combat round control to a package-described action.                         | Two players and a GM see the same encounter after reconnecting. A D&D roll enters the sorted tracker once and accepts GM override. A DC20 party check selects the starting side, slots alternate and the package refreshes AP at the declared point. A repeat cast spends once and expiry removes the correct source. |
 | 5     | Complete the supported DC20 level-one catalogs and extend progression within the shared contract. Encode ancestry trait budgets, class options and paths, equipment, spells and maneuvers, rolled attributes, talents, and source-specific grants. Audit the beta’s class tables and changelog against each published slice. | The package has source-linked rules and fixtures for supported options. Tests cover invalid selections, resource and action transitions, and explicit manual adjudication for rules outside automated coverage.                                                                                                       |
 
-[D&D](../packages/content-srd-5.2.1/creation-navigation.json) and [DC20](../packages/content-dc20-0.10/creation-navigation.json) now use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D adapter](../apps/web/src/lib/dnd-creation.ts) binds the live SRD catalog and draft transitions for class features, feats, proficiencies, spells, and equipment. DC20 fields and budgets come from its [creation definition](../packages/content-dc20-0.10/creation.json). Step layouts are presentation data, so changing them leaves the character document formats and campaign rules pins intact.
+[D&D](../packages/content-srd-5.2.1/creation-navigation.json) and [DC20](../packages/content-dc20-0.10/presentation.json) now use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D adapter](../apps/web/src/lib/dnd-creation.ts) binds the live SRD catalog and draft transitions for class features, feats, proficiencies, spells, and equipment. DC20 fields and budgets come from its [creation definition](../packages/content-dc20-0.10/creation.json). Step layouts are presentation data, so changing them leaves the character document formats and campaign rules pins intact.
 
 The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies definitions, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/targeted-actions.json) use the same form and command runner.
 
@@ -122,3 +122,40 @@ From Equipment, a player can attack with a held weapon against a table-supplied 
 DC20 package 9 adds the [Cleric Order](../packages/content-dc20-0.10/cleric-order.json) from beta page 188. A Cleric chooses an Elemental or Mystical damage type and two domains. Magic can repeat and increases maximum Mana, grants a spell, and expands regular spell choices by its selected [tag](../packages/content-dc20-0.10/spell-tags.json). Knowledge adds two Skill Points and removes the point normally spent raising a Knowledge Trade’s mastery limit to Adept. War and Peace grant training and an Attack or Defense Maneuver respectively. Peace unlocks heavy armor and shields, including their defense and Speed adjustments.
 
 The sheet presents the selected domains and their other benefits for use at the table, including reactions, aura effects, damage reduction and resistance, Darkvision, maneuvers, and heavy equipment’s disadvantage on Agility Checks. Existing Clerics can add an Order from the Overview panel. Existing saves load without an Order, and package 8 and earlier campaign pins retain their rules. Level-2 advancement and timed effects remain open.
+
+DC20 package 10 [corrects released rules](../packages/content-dc20-0.10/corrections.json). Packages 1–9 keep their earlier behavior.
+
+- Stamina refills when combat ends, after a Short Rest, and on a Long Rest (beta page 42).
+- Heal and Mass Heal reject a target at or below its Death Threshold (page 35).
+- A weapon attack, Heal, or Mass Heal outside the character’s turn must be declared as a Reaction or Held Action. A Held Action spends no more AP because the player paid when declaring it (page 46).
+- A weapon attack can spend the selected initiative benefits. The Heal and Mass Heal dialog does not apply them.
+- Editing a build keeps the points already spent when a maximum changes, so a new class starts with its resources available.
+- A skill can reach Adept for three Skill Points in total and a +4 bonus (page 21).
+
+### Defining a system with package data
+
+DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D still uses its own rules code and is the next system to convert.
+
+Each release file changes the definition built by the releases before it. [Release changes](../packages/system-workflows/releases.mjs) merge objects, remove a value with `null`, and edit a list by entry ID, field path or position. The [system loader](../packages/system-workflows/system.mjs) checks the result and reads these parts:
+
+- `creation`: catalogs, fields, limits and point budgets. A catalog can combine others, filter by tag, or list earlier selections. A group holds choices that only some characters make, such as a spell loadout, and older saves can omit it.
+- `sheet`, `tables`, `items` and `lists`: formulas, resources and actions, class tables, chosen items and their bonuses, and IDs gathered from several choices.
+- `attack`, `targetedActions`, `timing`, `encounter`, `initiativeBenefits` and `delayedInitiative`: campaign play.
+
+Formulas and conditions share one [expression vocabulary](../packages/system-workflows/expression.mjs). When a rule does not fit, extend that vocabulary for every system. Do not add a module for one system.
+
+`presentation.json` holds views, creation steps, card layout and wording. It cannot change results, so digests leave it out.
+
+To install a new system, add its package directory with a `releases.json`. The campaign server finds it there. The static site needs an `index.mjs` listing the files and a line in the [installed packages](../apps/web/src/lib/system-packages.mjs).
+
+### Releasing a rules package
+
+Each system package has a `releases.json` ([D&D](../packages/content-srd-5.2.1/releases.json), [DC20](../packages/content-dc20-0.10/releases.json)). It names the system, edition and engine version, and lists each release’s data files and content digest. The [release reader](../apps/web/scripts/system-releases.mjs) handles every system the same way and contains no system names.
+
+A content digest covers the release’s own data and every earlier release. Releases made before this format also keep the bundle digest that campaign databases already store. If released data changes, that release and all later ones receive new digests, so campaigns pinned to them stop resolving and the [release test](../apps/web/src/lib/system-releases.test.ts) fails.
+
+Source code is outside the digest, so refactoring and rebuilding leave pins intact. Recorded snapshots cover behavior: [evaluated characters](../apps/web/src/lib/system-releases.test.ts) for D&D, and [characters, sheets, rolls, healing, attacks and turn order](../apps/web/src/lib/dc20-releases.test.ts) for each DC20 package. They do not cover the server commands.
+
+- To change a DC20 rule, add a data file and a release. Do not update an existing digest or snapshot.
+- D&D installs one release at a time. When its data changes, replace the release with a new version and digest. Campaigns on the earlier release need the rules upgrade command.
+- When D&D code changes a snapshot, update the snapshot if pinned campaigns keep their results, such as for an added field. Otherwise change `engineVersion`, which also requires the upgrade command.

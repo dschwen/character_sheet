@@ -8,12 +8,15 @@ import {
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
 import { parseRulesCharacter } from "./campaign-rules.mjs";
+import { resolveTiming, timingInput } from "./campaign-action-timing.mjs";
 
 export function sheetTargetedCommand(rules, action) {
   const { presentation, target, effect } = action;
   const sheet = rules.sheetDefinition;
-  const actorStatus = (character) =>
-    sheetTargetedActor(action, sheet, rules.sheetInputs(character));
+  const { timing } = presentation;
+  const actorStatus = (character, prepaid) =>
+    sheetTargetedActor(action, sheet, rules.sheetInputs(character), prepaid);
+  const payments = timing?.options.map(({ prepaid }) => prepaid ?? []) ?? [[]];
   return {
     presentation,
     actor: "revision",
@@ -22,16 +25,22 @@ export function sheetTargetedCommand(rules, action) {
       .object({
         [presentation.resource.input]: z.literal(1),
         [presentation.confirmation.input]: z.literal(true),
+        ...timingInput(timing),
       })
       .strict(),
     // Entity commands are placed on learned spell rows by the sheet.
     visible: (character) => presentation.placement === "entity" || actorStatus(character).eligible,
     options: (character) => {
-      const { eligible, canPay } = actorStatus(character);
-      return eligible && canPay ? [{ value: 1, maximumTargets: target.maximum }] : [];
+      const usable = payments.some((prepaid) => {
+        const { eligible, canPay } = actorStatus(character, prepaid);
+        return eligible && canPay;
+      });
+      return usable ? [{ value: 1, maximumTargets: target.maximum }] : [];
     },
     eligibleTarget: (character) => sheetTargetEligible(action, sheet, rules.sheetInputs(character)),
-    apply({ db, campaignId, user, actor, targetRows }) {
+    apply(context) {
+      const { db, campaignId, user, actor, targetRows } = context;
+      const prepaid = resolveTiming(context, timing);
       const character = parseRulesCharacter(rules, JSON.parse(actor.document)).character;
       const targets = targetRows.map(
         (row) => parseRulesCharacter(rules, JSON.parse(row.document)).character,
@@ -42,6 +51,7 @@ export function sheetTargetedCommand(rules, action) {
         rules.sheetInputs(character),
         targets.map(rules.sheetInputs),
         (sides) => randomInt(1, sides + 1),
+        prepaid,
       );
       if (!proposal)
         throw new RequestError(

@@ -1,364 +1,233 @@
 {
-  "schemaVersion": 1,
-  "facts": {
-    "prime": {
-      "kind": "max",
-      "args": [
-        {
-          "kind": "ref",
-          "path": "build.attributes.Might"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Agility"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Intelligence"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Charisma"
+  "sheet": {
+    "schemaVersion": 1,
+    "facts": {
+      "prime": {
+        "kind": "max",
+        "args": [
+          {
+            "kind": "ref",
+            "path": "build.attributes.Might"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Agility"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Intelligence"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Charisma"
+          }
+        ]
+      },
+      "combatMastery": {
+        "kind": "ceil",
+        "value": {
+          "kind": "multiply",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.level"
+            },
+            0.5
+          ]
         }
-      ]
-    },
-    "combatMastery": {
-      "kind": "ceil",
-      "value": {
+      },
+      "combatCheck": {
+        "kind": "add",
+        "args": [
+          {
+            "kind": "ref",
+            "path": "facts.prime"
+          },
+          {
+            "kind": "ref",
+            "path": "facts.combatMastery"
+          }
+        ]
+      },
+      "maximumHealth": {
+        "kind": "max",
+        "args": [
+          1,
+          {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "ref",
+                "path": "profile.health"
+              },
+              {
+                "kind": "ref",
+                "path": "build.attributes.Might"
+              },
+              {
+                "kind": "ref",
+                "path": "build.bonuses.health"
+              }
+            ]
+          }
+        ]
+      },
+      "precision": {
+        "kind": "add",
+        "args": [
+          8,
+          {
+            "kind": "ref",
+            "path": "facts.combatMastery"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Agility"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Intelligence"
+          },
+          {
+            "kind": "ref",
+            "path": "build.bonuses.precision"
+          }
+        ]
+      },
+      "area": {
+        "kind": "add",
+        "args": [
+          8,
+          {
+            "kind": "ref",
+            "path": "facts.combatMastery"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Might"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Charisma"
+          },
+          {
+            "kind": "ref",
+            "path": "build.bonuses.area"
+          }
+        ]
+      },
+      "saveDc": {
+        "kind": "add",
+        "args": [
+          10,
+          {
+            "kind": "ref",
+            "path": "facts.combatCheck"
+          }
+        ]
+      },
+      "initiative": {
+        "kind": "add",
+        "args": [
+          {
+            "kind": "ref",
+            "path": "facts.combatMastery"
+          },
+          {
+            "kind": "ref",
+            "path": "build.attributes.Agility"
+          }
+        ]
+      },
+      "deathThreshold": {
         "kind": "multiply",
         "args": [
+          -1,
           {
             "kind": "ref",
-            "path": "build.level"
-          },
-          0.5
+            "path": "facts.combatCheck"
+          }
         ]
-      }
-    },
-    "combatCheck": {
-      "kind": "add",
-      "args": [
-        {
-          "kind": "ref",
-          "path": "facts.prime"
-        },
-        {
-          "kind": "ref",
-          "path": "facts.combatMastery"
-        }
-      ]
-    },
-    "maximumHealth": {
-      "kind": "max",
-      "args": [
-        1,
-        {
-          "kind": "add",
-          "args": [
-            {
-              "kind": "ref",
-              "path": "profile.health"
-            },
-            {
-              "kind": "ref",
-              "path": "build.attributes.Might"
-            },
-            {
-              "kind": "ref",
-              "path": "build.bonuses.health"
-            }
-          ]
-        }
-      ]
-    },
-    "precision": {
-      "kind": "add",
-      "args": [
-        8,
-        {
-          "kind": "ref",
-          "path": "facts.combatMastery"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Agility"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Intelligence"
-        },
-        {
-          "kind": "ref",
-          "path": "build.bonuses.precision"
-        }
-      ]
-    },
-    "area": {
-      "kind": "add",
-      "args": [
-        8,
-        {
-          "kind": "ref",
-          "path": "facts.combatMastery"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Might"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Charisma"
-        },
-        {
-          "kind": "ref",
-          "path": "build.bonuses.area"
-        }
-      ]
-    },
-    "saveDc": {
-      "kind": "add",
-      "args": [
-        10,
-        {
-          "kind": "ref",
-          "path": "facts.combatCheck"
-        }
-      ]
-    },
-    "initiative": {
-      "kind": "add",
-      "args": [
-        {
-          "kind": "ref",
-          "path": "facts.combatMastery"
-        },
-        {
-          "kind": "ref",
-          "path": "build.attributes.Agility"
-        }
-      ]
-    },
-    "deathThreshold": {
-      "kind": "multiply",
-      "args": [
-        -1,
-        {
-          "kind": "ref",
-          "path": "facts.combatCheck"
-        }
-      ]
-    },
-    "speed": {
-      "kind": "max",
-      "args": [
-        0,
-        {
-          "kind": "add",
-          "args": [
-            5,
-            {
-              "kind": "ref",
-              "path": "build.bonuses.speed"
-            }
-          ]
-        }
-      ]
-    },
-    "jump": {
-      "kind": "max",
-      "args": [
-        1,
-        {
-          "kind": "ref",
-          "path": "build.attributes.Agility"
-        }
-      ]
-    },
-    "maneuvers": {
-      "kind": "ref",
-      "path": "profile.maneuvers"
-    },
-    "spells": {
-      "kind": "ref",
-      "path": "profile.spells"
-    }
-  },
-  "resources": {
-    "health": {
-      "label": "Health",
-      "min": {
-        "kind": "ref",
-        "path": "facts.deathThreshold"
       },
-      "max": {
-        "kind": "ref",
-        "path": "facts.maximumHealth"
-      }
-    },
-    "action": {
-      "label": "Action points",
-      "min": 0,
-      "max": 4
-    },
-    "stamina": {
-      "label": "Stamina points",
-      "min": 0,
-      "max": {
+      "speed": {
         "kind": "max",
         "args": [
           0,
           {
             "kind": "add",
             "args": [
+              5,
               {
                 "kind": "ref",
-                "path": "profile.stamina"
-              },
-              {
-                "kind": "ref",
-                "path": "build.bonuses.stamina"
+                "path": "build.bonuses.speed"
               }
             ]
           }
         ]
-      }
-    },
-    "mana": {
-      "label": "Mana points",
-      "min": 0,
-      "max": {
-        "kind": "max",
-        "args": [
-          0,
-          {
-            "kind": "add",
-            "args": [
-              {
-                "kind": "ref",
-                "path": "profile.mana"
-              },
-              {
-                "kind": "ref",
-                "path": "build.bonuses.mana"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "grit": {
-      "label": "Grit points",
-      "min": 0,
-      "max": {
-        "kind": "max",
-        "args": [
-          0,
-          {
-            "kind": "add",
-            "args": [
-              2,
-              {
-                "kind": "ref",
-                "path": "build.attributes.Charisma"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "rest": {
-      "label": "Rest points",
-      "min": 0,
-      "max": {
-        "kind": "ref",
-        "path": "facts.maximumHealth"
-      }
-    }
-  },
-  "actions": {
-    "refresh-action-points": {
-      "type": "update",
-      "label": "Refresh action points",
-      "changes": {
-        "action": 4
-      }
-    },
-    "heal-from-rest": {
-      "type": "update",
-      "label": "Spend a Rest Point to heal",
-      "changes": {
-        "health": {
-          "kind": "add",
-          "args": [
-            {
-              "kind": "ref",
-              "path": "state.health"
-            },
-            1
-          ]
-        },
-        "rest": {
-          "kind": "add",
-          "args": [
-            {
-              "kind": "ref",
-              "path": "state.rest"
-            },
-            -1
-          ]
-        }
       },
-      "when": [
-        {
-          "kind": "compare",
-          "op": "gt",
-          "left": {
+      "jump": {
+        "kind": "max",
+        "args": [
+          1,
+          {
             "kind": "ref",
-            "path": "state.rest"
-          },
-          "right": 0
-        },
-        {
-          "kind": "compare",
-          "op": "lt",
-          "left": {
-            "kind": "ref",
-            "path": "state.health"
-          },
-          "right": {
-            "kind": "ref",
-            "path": "facts.maximumHealth"
+            "path": "build.attributes.Agility"
           }
-        },
-        {
-          "kind": "compare",
-          "op": "gt",
-          "left": {
-            "kind": "ref",
-            "path": "state.health"
-          },
-          "right": {
-            "kind": "ref",
-            "path": "facts.deathThreshold"
-          }
-        }
-      ]
+        ]
+      },
+      "maneuvers": {
+        "kind": "ref",
+        "path": "profile.maneuvers"
+      },
+      "spells": {
+        "kind": "ref",
+        "path": "profile.spells"
+      }
     },
-    "recover-rest-points": {
-      "type": "update",
-      "label": "Recover Rest Points",
-      "changes": {
-        "rest": {
+    "resources": {
+      "health": {
+        "label": "Health",
+        "min": {
+          "kind": "ref",
+          "path": "facts.deathThreshold"
+        },
+        "max": {
           "kind": "ref",
           "path": "facts.maximumHealth"
         }
-      }
-    },
-    "finish-long-rest": {
-      "type": "update",
-      "label": "Finish long rest",
-      "changes": {
-        "mana": {
+      },
+      "action": {
+        "label": "Action points",
+        "min": 0,
+        "max": 4
+      },
+      "stamina": {
+        "label": "Stamina points",
+        "min": 0,
+        "max": {
+          "kind": "max",
+          "args": [
+            0,
+            {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "ref",
+                  "path": "profile.stamina"
+                },
+                {
+                  "kind": "ref",
+                  "path": "build.bonuses.stamina"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "mana": {
+        "label": "Mana points",
+        "min": 0,
+        "max": {
           "kind": "max",
           "args": [
             0,
@@ -376,8 +245,12 @@
               ]
             }
           ]
-        },
-        "grit": {
+        }
+      },
+      "grit": {
+        "label": "Grit points",
+        "min": 0,
+        "max": {
           "kind": "max",
           "args": [
             0,
@@ -393,794 +266,923 @@
             }
           ]
         }
+      },
+      "rest": {
+        "label": "Rest points",
+        "min": 0,
+        "max": {
+          "kind": "ref",
+          "path": "facts.maximumHealth"
+        }
       }
     },
-    "initiative": {
-      "type": "roll",
-      "label": "Initiative",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "facts.initiative"
+    "actions": {
+      "refresh-action-points": {
+        "type": "update",
+        "label": "Refresh action points",
+        "changes": {
+          "action": 4
+        }
       },
-      "critical": {
-        "success": 20,
-        "failure": 1
+      "heal-from-rest": {
+        "type": "update",
+        "label": "Spend a Rest Point to heal",
+        "changes": {
+          "health": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "ref",
+                "path": "state.health"
+              },
+              1
+            ]
+          },
+          "rest": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "ref",
+                "path": "state.rest"
+              },
+              -1
+            ]
+          }
+        },
+        "when": [
+          {
+            "kind": "compare",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "path": "state.rest"
+            },
+            "right": 0
+          },
+          {
+            "kind": "compare",
+            "op": "lt",
+            "left": {
+              "kind": "ref",
+              "path": "state.health"
+            },
+            "right": {
+              "kind": "ref",
+              "path": "facts.maximumHealth"
+            }
+          },
+          {
+            "kind": "compare",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "path": "state.health"
+            },
+            "right": {
+              "kind": "ref",
+              "path": "facts.deathThreshold"
+            }
+          }
+        ]
+      },
+      "recover-rest-points": {
+        "type": "update",
+        "label": "Recover Rest Points",
+        "changes": {
+          "rest": {
+            "kind": "ref",
+            "path": "facts.maximumHealth"
+          }
+        }
+      },
+      "finish-long-rest": {
+        "type": "update",
+        "label": "Finish long rest",
+        "changes": {
+          "mana": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "path": "profile.mana"
+                  },
+                  {
+                    "kind": "ref",
+                    "path": "build.bonuses.mana"
+                  }
+                ]
+              }
+            ]
+          },
+          "grit": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  2,
+                  {
+                    "kind": "ref",
+                    "path": "build.attributes.Charisma"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "initiative": {
+        "type": "roll",
+        "label": "Initiative",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "facts.initiative"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        }
+      },
+      "attack": {
+        "type": "roll",
+        "label": "Attack check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "facts.combatCheck"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "rollLabel": "Attack"
+      },
+      "martial": {
+        "type": "roll",
+        "label": "Martial check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "facts.combatCheck"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "rollLabel": "Martial"
+      },
+      "spell": {
+        "type": "roll",
+        "label": "Spell check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "facts.combatCheck"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "rollLabel": "Spell"
+      },
+      "might-save": {
+        "type": "roll",
+        "label": "Might save",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Might"
+            },
+            {
+              "kind": "ref",
+              "path": "facts.combatMastery"
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "numeric"
+      },
+      "might-check": {
+        "type": "roll",
+        "label": "Might check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "build.attributes.Might"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        }
+      },
+      "agility-save": {
+        "type": "roll",
+        "label": "Agility save",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Agility"
+            },
+            {
+              "kind": "ref",
+              "path": "facts.combatMastery"
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "numeric"
+      },
+      "agility-check": {
+        "type": "roll",
+        "label": "Agility check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "build.attributes.Agility"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        }
+      },
+      "intelligence-save": {
+        "type": "roll",
+        "label": "Intelligence save",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Intelligence"
+            },
+            {
+              "kind": "ref",
+              "path": "facts.combatMastery"
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "numeric"
+      },
+      "intelligence-check": {
+        "type": "roll",
+        "label": "Intelligence check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "build.attributes.Intelligence"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        }
+      },
+      "charisma-save": {
+        "type": "roll",
+        "label": "Charisma save",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Charisma"
+            },
+            {
+              "kind": "ref",
+              "path": "facts.combatMastery"
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "numeric"
+      },
+      "charisma-check": {
+        "type": "roll",
+        "label": "Charisma check",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "ref",
+          "path": "build.attributes.Charisma"
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        }
+      },
+      "athletics": {
+        "type": "roll",
+        "label": "Athletics",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Might"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Athletics"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "intimidation": {
+        "type": "roll",
+        "label": "Intimidation",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Might"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Intimidation"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "acrobatics": {
+        "type": "roll",
+        "label": "Acrobatics",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Agility"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Acrobatics"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "trickery": {
+        "type": "roll",
+        "label": "Trickery",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Agility"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Trickery"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "stealth": {
+        "type": "roll",
+        "label": "Stealth",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Agility"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Stealth"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "investigation": {
+        "type": "roll",
+        "label": "Investigation",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Intelligence"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Investigation"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "medicine": {
+        "type": "roll",
+        "label": "Medicine",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Intelligence"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Medicine"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "survival": {
+        "type": "roll",
+        "label": "Survival",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Intelligence"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Survival"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "animal": {
+        "type": "roll",
+        "label": "Animal",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Charisma"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Animal"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "insight": {
+        "type": "roll",
+        "label": "Insight",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Charisma"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Insight"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "influence": {
+        "type": "roll",
+        "label": "Influence",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "build.attributes.Charisma"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Influence"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
+      },
+      "awareness": {
+        "type": "roll",
+        "label": "Awareness",
+        "diceSize": 20,
+        "modifier": {
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "facts.prime"
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.skills",
+                "value": "Awareness"
+              },
+              "then": 2,
+              "else": 0
+            }
+          ]
+        },
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "showModifier": "signed"
       }
     },
-    "attack": {
-      "type": "roll",
-      "label": "Attack check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "facts.combatCheck"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "rollLabel": "Attack"
+    "advantage": {
+      "label": "Net advantage",
+      "min": -10,
+      "max": 10
     },
-    "martial": {
-      "type": "roll",
-      "label": "Martial check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "facts.combatCheck"
+    "summary": {
+      "subtitle": "DC20 Beta 0.10 · Level {build.level} {build.className}",
+      "description": {
+        "path": "build.ancestries",
+        "separator": " / "
       },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "rollLabel": "Martial"
+      "readouts": [
+        "Prime modifier {facts.prime}",
+        "Combat mastery {facts.combatMastery}",
+        "Precision defense {facts.precision}",
+        "Area defense {facts.area}",
+        "Physical DR {build.bonuses.physicalReduction}",
+        "Elemental DR {build.bonuses.elementalReduction}",
+        "Mystical DR {build.bonuses.mysticalReduction}",
+        "Save DC {facts.saveDc}",
+        "Speed {facts.speed} spaces",
+        "Jump {facts.jump} spaces",
+        "Death threshold {facts.deathThreshold} HP"
+      ]
     },
-    "spell": {
-      "type": "roll",
-      "label": "Spell check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "facts.combatCheck"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "rollLabel": "Spell"
-    },
-    "might-save": {
-      "type": "roll",
-      "label": "Might save",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
+    "panels": [
+      {
+        "id": "health-and-resources",
+        "title": "Health & resources",
+        "blocks": [
           {
-            "kind": "ref",
-            "path": "build.attributes.Might"
+            "type": "resources",
+            "ids": ["health", "action", "stamina", "mana", "grit", "rest"]
           },
           {
-            "kind": "ref",
-            "path": "facts.combatMastery"
+            "type": "text",
+            "text": "Dead",
+            "when": [
+              {
+                "kind": "compare",
+                "op": "lte",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "ref",
+                  "path": "facts.deathThreshold"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "At Death’s Door",
+            "when": [
+              {
+                "kind": "compare",
+                "op": "lte",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": 0
+              },
+              {
+                "kind": "compare",
+                "op": "gt",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "ref",
+                  "path": "facts.deathThreshold"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Well-Bloodied",
+            "when": [
+              {
+                "kind": "compare",
+                "op": "gt",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "ref",
+                  "path": "facts.deathThreshold"
+                }
+              },
+              {
+                "kind": "compare",
+                "op": "lte",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "multiply",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "facts.maximumHealth"
+                    },
+                    0.25
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Bloodied",
+            "when": [
+              {
+                "kind": "compare",
+                "op": "gt",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "multiply",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "facts.maximumHealth"
+                    },
+                    0.25
+                  ]
+                }
+              },
+              {
+                "kind": "compare",
+                "op": "lte",
+                "left": {
+                  "kind": "ref",
+                  "path": "state.health"
+                },
+                "right": {
+                  "kind": "multiply",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "facts.maximumHealth"
+                    },
+                    0.5
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "actions",
+            "ids": [
+              "refresh-action-points",
+              "heal-from-rest",
+              "recover-rest-points",
+              "finish-long-rest"
+            ]
           }
         ]
       },
-      "critical": {
-        "success": 20,
-        "failure": 1
+      {
+        "id": "checks-and-saves",
+        "title": "Checks & saves",
+        "blocks": [
+          {
+            "type": "roll-controls"
+          },
+          {
+            "type": "actions",
+            "ids": ["initiative", "attack", "martial", "spell"]
+          },
+          {
+            "type": "actions",
+            "ids": ["might-save", "agility-save", "intelligence-save", "charisma-save"]
+          },
+          {
+            "type": "actions",
+            "ids": ["might-check", "agility-check", "intelligence-check", "charisma-check"]
+          },
+          {
+            "type": "actions",
+            "ids": [
+              "athletics",
+              "intimidation",
+              "acrobatics",
+              "trickery",
+              "stealth",
+              "investigation",
+              "medicine",
+              "survival",
+              "animal",
+              "insight",
+              "influence",
+              "awareness"
+            ]
+          }
+        ]
       },
-      "showModifier": "numeric"
-    },
-    "might-check": {
-      "type": "roll",
-      "label": "Might check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "build.attributes.Might"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
+      {
+        "id": "notes",
+        "title": "Character notes",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "{facts.spells} class-table spell choices · {facts.maneuvers} class-table maneuvers"
+          },
+          {
+            "type": "list",
+            "path": "build.trades",
+            "label": "Trades",
+            "ranks": {
+              "1": "Novice",
+              "2": "Adept"
+            }
+          },
+          {
+            "type": "list",
+            "path": "build.languages",
+            "label": "Languages",
+            "prefix": ["Common (Fluent)"],
+            "ranks": {
+              "1": "Limited",
+              "2": "Fluent"
+            }
+          },
+          {
+            "type": "text",
+            "text": "{build.notes}"
+          }
+        ]
       }
-    },
-    "agility-save": {
-      "type": "roll",
-      "label": "Agility save",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Agility"
-          },
-          {
-            "kind": "ref",
-            "path": "facts.combatMastery"
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "numeric"
-    },
-    "agility-check": {
-      "type": "roll",
-      "label": "Agility check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "build.attributes.Agility"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      }
-    },
-    "intelligence-save": {
-      "type": "roll",
-      "label": "Intelligence save",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Intelligence"
-          },
-          {
-            "kind": "ref",
-            "path": "facts.combatMastery"
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "numeric"
-    },
-    "intelligence-check": {
-      "type": "roll",
-      "label": "Intelligence check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "build.attributes.Intelligence"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      }
-    },
-    "charisma-save": {
-      "type": "roll",
-      "label": "Charisma save",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Charisma"
-          },
-          {
-            "kind": "ref",
-            "path": "facts.combatMastery"
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "numeric"
-    },
-    "charisma-check": {
-      "type": "roll",
-      "label": "Charisma check",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "ref",
-        "path": "build.attributes.Charisma"
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      }
-    },
-    "athletics": {
-      "type": "roll",
-      "label": "Athletics",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Might"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Athletics"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "intimidation": {
-      "type": "roll",
-      "label": "Intimidation",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Might"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Intimidation"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "acrobatics": {
-      "type": "roll",
-      "label": "Acrobatics",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Agility"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Acrobatics"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "trickery": {
-      "type": "roll",
-      "label": "Trickery",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Agility"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Trickery"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "stealth": {
-      "type": "roll",
-      "label": "Stealth",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Agility"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Stealth"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "investigation": {
-      "type": "roll",
-      "label": "Investigation",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Intelligence"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Investigation"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "medicine": {
-      "type": "roll",
-      "label": "Medicine",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Intelligence"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Medicine"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "survival": {
-      "type": "roll",
-      "label": "Survival",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Intelligence"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Survival"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "animal": {
-      "type": "roll",
-      "label": "Animal",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Charisma"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Animal"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "insight": {
-      "type": "roll",
-      "label": "Insight",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Charisma"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Insight"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "influence": {
-      "type": "roll",
-      "label": "Influence",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "build.attributes.Charisma"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Influence"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    },
-    "awareness": {
-      "type": "roll",
-      "label": "Awareness",
-      "diceSize": 20,
-      "modifier": {
-        "kind": "add",
-        "args": [
-          {
-            "kind": "ref",
-            "path": "facts.prime"
-          },
-          {
-            "kind": "if",
-            "when": {
-              "kind": "includes",
-              "path": "build.skills",
-              "value": "Awareness"
-            },
-            "then": 2,
-            "else": 0
-          }
-        ]
-      },
-      "critical": {
-        "success": 20,
-        "failure": 1
-      },
-      "showModifier": "signed"
-    }
-  },
-  "advantage": {
-    "label": "Net advantage",
-    "min": -10,
-    "max": 10
-  },
-  "summary": {
-    "subtitle": "DC20 Beta 0.10 · Level {build.level} {build.className}",
-    "description": {
-      "path": "build.ancestries",
-      "separator": " / "
-    },
-    "readouts": [
-      "Prime modifier {facts.prime}",
-      "Combat mastery {facts.combatMastery}",
-      "Precision defense {facts.precision}",
-      "Area defense {facts.area}",
-      "Physical DR {build.bonuses.physicalReduction}",
-      "Elemental DR {build.bonuses.elementalReduction}",
-      "Mystical DR {build.bonuses.mysticalReduction}",
-      "Save DC {facts.saveDc}",
-      "Speed {facts.speed} spaces",
-      "Jump {facts.jump} spaces",
-      "Death threshold {facts.deathThreshold} HP"
     ]
-  },
-  "panels": [
-    {
-      "id": "health-and-resources",
-      "title": "Health & resources",
-      "blocks": [
-        {
-          "type": "resources",
-          "ids": ["health", "action", "stamina", "mana", "grit", "rest"]
-        },
-        {
-          "type": "text",
-          "text": "Dead",
-          "when": [
-            {
-              "kind": "compare",
-              "op": "lte",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "ref",
-                "path": "facts.deathThreshold"
-              }
-            }
-          ]
-        },
-        {
-          "type": "text",
-          "text": "At Death’s Door",
-          "when": [
-            {
-              "kind": "compare",
-              "op": "lte",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": 0
-            },
-            {
-              "kind": "compare",
-              "op": "gt",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "ref",
-                "path": "facts.deathThreshold"
-              }
-            }
-          ]
-        },
-        {
-          "type": "text",
-          "text": "Well-Bloodied",
-          "when": [
-            {
-              "kind": "compare",
-              "op": "gt",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "ref",
-                "path": "facts.deathThreshold"
-              }
-            },
-            {
-              "kind": "compare",
-              "op": "lte",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "multiply",
-                "args": [
-                  {
-                    "kind": "ref",
-                    "path": "facts.maximumHealth"
-                  },
-                  0.25
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "type": "text",
-          "text": "Bloodied",
-          "when": [
-            {
-              "kind": "compare",
-              "op": "gt",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "multiply",
-                "args": [
-                  {
-                    "kind": "ref",
-                    "path": "facts.maximumHealth"
-                  },
-                  0.25
-                ]
-              }
-            },
-            {
-              "kind": "compare",
-              "op": "lte",
-              "left": {
-                "kind": "ref",
-                "path": "state.health"
-              },
-              "right": {
-                "kind": "multiply",
-                "args": [
-                  {
-                    "kind": "ref",
-                    "path": "facts.maximumHealth"
-                  },
-                  0.5
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "type": "actions",
-          "ids": [
-            "refresh-action-points",
-            "heal-from-rest",
-            "recover-rest-points",
-            "finish-long-rest"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "checks-and-saves",
-      "title": "Checks & saves",
-      "blocks": [
-        {
-          "type": "roll-controls"
-        },
-        {
-          "type": "actions",
-          "ids": ["initiative", "attack", "martial", "spell"]
-        },
-        {
-          "type": "actions",
-          "ids": ["might-save", "agility-save", "intelligence-save", "charisma-save"]
-        },
-        {
-          "type": "actions",
-          "ids": ["might-check", "agility-check", "intelligence-check", "charisma-check"]
-        },
-        {
-          "type": "actions",
-          "ids": [
-            "athletics",
-            "intimidation",
-            "acrobatics",
-            "trickery",
-            "stealth",
-            "investigation",
-            "medicine",
-            "survival",
-            "animal",
-            "insight",
-            "influence",
-            "awareness"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "notes",
-      "title": "Character notes",
-      "blocks": [
-        {
-          "type": "text",
-          "text": "{facts.spells} class-table spell choices · {facts.maneuvers} class-table maneuvers"
-        },
-        {
-          "type": "list",
-          "path": "build.trades",
-          "label": "Trades",
-          "ranks": {
-            "1": "Novice",
-            "2": "Adept"
-          }
-        },
-        {
-          "type": "list",
-          "path": "build.languages",
-          "label": "Languages",
-          "prefix": ["Common (Fluent)"],
-          "ranks": {
-            "1": "Limited",
-            "2": "Fluent"
-          }
-        },
-        {
-          "type": "text",
-          "text": "{build.notes}"
-        }
-      ]
-    }
-  ]
+  }
 }

@@ -1,30 +1,21 @@
 import { describe, expect, it } from "vitest";
-import data from "../../../../packages/content-dc20-0.10/targeted-actions.json";
-import massHealData from "../../../../packages/content-dc20-0.10/mass-heal.json";
-import {
-  loadSheetTargetedActions,
-  proposeSheetTargetedAction,
-} from "../../../../packages/system-workflows/targeted-actions.mjs";
-import {
-  dc20CreationPackage,
-  dc20SheetDefinition,
-  dc20SheetInputs,
-  makeDc20Character,
-} from "./dc20.mjs";
+import { proposeSheetTargetedAction } from "../../../../packages/system-workflows/targeted-actions.mjs";
+import { installedSystem } from "./system-packages.mjs";
 
-const definition = dc20SheetDefinition;
-const heal = loadSheetTargetedActions(data, definition).actions[0];
-const defaults = dc20CreationPackage.creation.defaults;
-const caster = makeDc20Character("Angel", { ...defaults, className: "Cleric" });
-const patient = makeDc20Character("River", defaults);
+const rules = installedSystem("dc20").rules("6");
+const { sheetDefinition: definition, sheetInputs } = rules;
+const { defaults } = rules.creation;
+const [heal, massHeal] = rules.sheetTargetedActions ?? [];
+const caster = rules.makeCharacter("Angel", { ...defaults, className: "Cleric" });
+const patient = rules.makeCharacter("River", defaults);
 
 function propose(die: number, action = 4, health = 0) {
   if (!heal) throw new Error("Missing Heal definition.");
   return proposeSheetTargetedAction(
     heal,
     definition,
-    dc20SheetInputs({ ...caster, state: { ...caster.state, action } }),
-    [dc20SheetInputs({ ...patient, state: { ...patient.state, health } })],
+    sheetInputs({ ...caster, state: { ...caster.state, action } }),
+    [sheetInputs({ ...patient, state: { ...patient.state, health } })],
     () => die,
   );
 }
@@ -38,24 +29,23 @@ describe("DC20 targeted healing", () => {
   });
 
   it("caps healing and rejects insufficient points or a target already at full HP", () => {
-    expect(propose(20, 4, patient.state.health - 1)?.healing).toEqual([1]);
+    expect(propose(20, 4, (patient.state.health ?? 0) - 1)?.healing).toEqual([1]);
     expect(propose(20, 0)).toBeUndefined();
-    expect(propose(20, 4, patient.state.health)).toBeUndefined();
+    expect(propose(20, 4, patient.state.health ?? 0)).toBeUndefined();
   });
 
   it("rolls Mass Heal once for all targets and caps each target independently", () => {
-    const [massHeal] = loadSheetTargetedActions(massHealData, definition).actions;
     if (!massHeal) throw new Error("Missing Mass Heal definition.");
-    const wounded = dc20SheetInputs({ ...patient, state: { ...patient.state, health: 1 } });
-    const grazed = dc20SheetInputs({
+    const wounded = sheetInputs({ ...patient, state: { ...patient.state, health: 1 } });
+    const grazed = sheetInputs({
       ...patient,
-      state: { ...patient.state, health: patient.state.health - 1 },
+      state: { ...patient.state, health: (patient.state.health ?? 0) - 1 },
     });
     let throws = 0;
     const result = proposeSheetTargetedAction(
       massHeal,
       definition,
-      dc20SheetInputs(caster),
+      sheetInputs(caster),
       [wounded, grazed],
       () => {
         throws += 1;
@@ -69,7 +59,7 @@ describe("DC20 targeted healing", () => {
       result: { total: 24, critical: "success" },
     });
     expect(
-      proposeSheetTargetedAction(massHeal, definition, dc20SheetInputs(caster), [wounded], () => 1),
+      proposeSheetTargetedAction(massHeal, definition, sheetInputs(caster), [wounded], () => 1),
     ).toMatchObject({ healing: [1] });
   });
 });

@@ -20,7 +20,7 @@ import {
 import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encounter.mjs";
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
 import { sheetTargetedCommand } from "./campaign-targeted-actions.mjs";
-import { weaponAttackCommand } from "./campaign-weapon-attacks.mjs";
+import { attackCommand } from "./campaign-attacks.mjs";
 import { blessTargetLimit, campaignBlessSlots } from "@dnd/rules-core";
 
 const id = z.string().uuid();
@@ -243,20 +243,24 @@ export function campaignCommandDefinitions(rules) {
     for (const [id, action] of initiativeBenefitCommands) definitions.set(id, action);
   }
   if (rules.delayedInitiative) definitions.set("team.delay-turn", delayedTurnCommand);
-  if (rules.weaponAttack) definitions.set(rules.weaponAttack.id, weaponAttackCommand);
+  if (rules.attack) definitions.set(rules.attack.id, attackCommand(rules.attack));
   for (const [id, definition] of Object.entries(rules.sheetDefinition?.actions ?? {})) {
     if (definition.type === "update") {
       definitions.set("sheet." + id, {
         actor: "revision",
         inputs: emptyInputs,
         apply(context) {
-          if (id === rules.encounter?.resources.partyTurnEnd) {
+          const { partyTurnEnd, combatEnd } = rules.encounter?.resources ?? {};
+          if (id === partyTurnEnd || id === combatEnd) {
             const state = loadEncounter(context.db, context.campaignId).teamEncounter;
             if (
               state?.phase === "turns" &&
               state.participants.some(({ id }) => id === context.actor.id)
             )
-              throw new RequestError(409, "The encounter refreshes these points when a turn ends.");
+              throw new RequestError(
+                409,
+                `The encounter refreshes these points when ${id === combatEnd ? "combat" : "a turn"} ends.`,
+              );
           }
           return applySheetUpdate(context, definition);
         },

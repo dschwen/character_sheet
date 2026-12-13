@@ -1,0 +1,410 @@
+{
+  "sources": {
+    "stamina": [42],
+    "healingTarget": [35],
+    "timing": [46, 47],
+    "adeptSkills": [21]
+  },
+  "creation": {
+    "catalogs": {
+      "adeptSkills": {
+        "selectedIn": "skills",
+        "catalog": "skills"
+      }
+    },
+    "sections": {
+      "background": {
+        "fields": {
+          "adeptSkills": {
+            "$after": "skills",
+            "path": "adeptSkills",
+            "type": "multiple",
+            "label": "Adept skills (2 more points each)",
+            "catalog": "adeptSkills",
+            "min": 0,
+            "max": {
+              "kind": "count",
+              "path": "build.skills"
+            },
+            "optional": true,
+            "prune": true,
+            "when": {
+              "kind": "compare",
+              "op": "gt",
+              "left": {
+                "kind": "count",
+                "path": "build.skills"
+              },
+              "right": 0
+            }
+          }
+        }
+      }
+    },
+    "budgets": {
+      "skills": {
+        "spends": {
+          "adeptSkills": {
+            "path": "adeptSkills",
+            "measure": "count",
+            "factor": 2
+          }
+        }
+      }
+    }
+  },
+  "sheet": {
+    "resources": {
+      "health": {
+        "carry": {
+          "keep": 1
+        }
+      },
+      "action": {
+        "carry": {
+          "keep": 1
+        }
+      },
+      "stamina": {
+        "carry": {
+          "keep": 1
+        }
+      },
+      "grit": {
+        "carry": {
+          "keep": 1
+        }
+      },
+      "rest": {
+        "carry": {
+          "keep": 1
+        }
+      },
+      "mana": {
+        "carry": {
+          "when": null,
+          "keep": 1
+        }
+      }
+    },
+    "actions": {
+      "athletics": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Athletics"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "intimidation": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Intimidation"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "acrobatics": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Acrobatics"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "trickery": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Trickery"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "stealth": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Stealth"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "investigation": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Investigation"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "medicine": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Medicine"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "survival": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Survival"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "animal": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Animal"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "insight": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Insight"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "influence": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Influence"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "awareness": {
+        "modifier": {
+          "args": {
+            "2": {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Awareness"
+              },
+              "then": 2,
+              "else": 0
+            }
+          }
+        }
+      },
+      "recover-stamina": {
+        "type": "update",
+        "label": "Recover Stamina after combat or a Short Rest",
+        "changes": {
+          "stamina": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "path": "profile.stamina"
+                  },
+                  {
+                    "kind": "ref",
+                    "path": "build.bonuses.stamina"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "finish-long-rest": {
+        "changes": {
+          "stamina": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "path": "profile.stamina"
+                  },
+                  {
+                    "kind": "ref",
+                    "path": "build.bonuses.stamina"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "panels": {
+      "health-and-resources": {
+        "blocks": {
+          "5": {
+            "ids": {
+              "4": "recover-stamina"
+            }
+          }
+        }
+      }
+    }
+  },
+  "timing": {
+    "input": "timing",
+    "label": "Timing",
+    "options": [
+      {
+        "id": "turn",
+        "label": "On your turn",
+        "activeTurn": true
+      },
+      {
+        "id": "reaction",
+        "label": "As a Reaction"
+      },
+      {
+        "id": "held",
+        "label": "Held Action · AP already spent",
+        "prepaid": ["action"]
+      }
+    ]
+  },
+  "targetedActions": {
+    "sheet.heal-target": {
+      "target": {
+        "when": [
+          {
+            "kind": "compare",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "path": "state.health"
+            },
+            "right": {
+              "kind": "ref",
+              "path": "facts.deathThreshold"
+            }
+          }
+        ]
+      }
+    },
+    "sheet.mass-heal": {
+      "target": {
+        "when": [
+          {
+            "kind": "compare",
+            "op": "gt",
+            "left": {
+              "kind": "ref",
+              "path": "state.health"
+            },
+            "right": {
+              "kind": "ref",
+              "path": "facts.deathThreshold"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "attack": {
+    "benefits": true
+  },
+  "encounter": {
+    "resources": {
+      "combatEnd": "recover-stamina"
+    }
+  }
+}

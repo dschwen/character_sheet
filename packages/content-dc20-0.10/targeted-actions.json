@@ -1,7 +1,6 @@
 {
-  "packageVersion": "5",
-  "actions": [
-    {
+  "targetedActions": {
+    "sheet.heal-target": {
       "presentation": {
         "entity": "dc20.spell.heal",
         "action": "sheet.heal-target",
@@ -10,7 +9,11 @@
         "submit": "Roll Spell Check and heal",
         "retry": "Confirm Heal",
         "close": "Close Heal dialog",
-        "resource": { "input": "cast", "label": "Cast", "option": "Base Heal · 1 AP and 1 MP" },
+        "resource": {
+          "input": "cast",
+          "label": "Cast",
+          "option": "Base Heal · 1 AP and 1 MP"
+        },
         "confirmation": {
           "input": "eligibleConfirmed",
           "label": "I can act, know Heal, and the living target is within {range} spaces"
@@ -21,9 +24,18 @@
         "success": "{actor} restored {healed} HP to {targets} with Heal (Spell Check {total})."
       },
       "sourcePage": 100,
-      "eligibility": { "path": "profile.spells", "minimum": 1 },
-      "target": { "maximum": 1, "range": 5 },
-      "cost": { "action": 1, "mana": 1 },
+      "eligibility": {
+        "path": "profile.spells",
+        "minimum": 1
+      },
+      "target": {
+        "maximum": 1,
+        "range": 5
+      },
+      "cost": {
+        "action": 1,
+        "mana": 1
+      },
       "effect": {
         "kind": "healing",
         "resource": "health",
@@ -37,5 +49,5 @@
         "criticalBonus": 2
       }
     }
-  ]
+  }
 }

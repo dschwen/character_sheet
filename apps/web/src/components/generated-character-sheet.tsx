@@ -84,7 +84,9 @@ export function GeneratedCharacterSheet({
   const [character, setCharacter] = useState<StoredCharacter | undefined>(
     snapshot?.character ?? fixtures[0]?.character,
   );
-  const sheet = character ? bindSheet(character, rulesPackage, snapshot?.sheetFeatures) : undefined;
+  const sheet = character
+    ? bindSheet(character, rulesPackage, snapshot?.packageVersion)
+    : undefined;
   const [fixture, setFixture] = useState(fixtures[0]?.filename ?? "");
   const [section, setSection] = useState<string>();
   const [showAdmin, setShowAdmin] = useState(false);
@@ -135,6 +137,10 @@ export function GeneratedCharacterSheet({
     encounter.latest.teamEncounter.participants.some(({ id }) => id === character?.id)
       ? encounter.latest
       : undefined;
+  const [benefitSelection, setBenefitSelection] = useState<{
+    encounterId: string | null | undefined;
+    ids: readonly string[];
+  }>();
   const stateLocked = committingAction || awaitedRevision !== undefined || moving;
   const rollBenefits = character
     ? availableInitiativeGrants(
@@ -144,6 +150,12 @@ export function GeneratedCharacterSheet({
         character.id,
       ).filter(({ effect }) => effect.type !== "incoming-advantage")
     : [];
+  const benefitEncounter = activeEncounter?.teamEncounter.id;
+  // Later encounters grant the same benefit IDs, so a selection belongs to one encounter.
+  const chosenBenefits = rollBenefits.filter(
+    ({ id }) =>
+      benefitSelection?.encounterId === benefitEncounter && benefitSelection?.ids.includes(id),
+  );
 
   useEffect(() => {
     const hash = window.location.hash.slice(1);
@@ -399,6 +411,10 @@ export function GeneratedCharacterSheet({
     externalEffects: effects.map(({ statusId }) => statusId),
     inspect: setInspection,
     openForm: setForm,
+    rollBenefits:
+      benefitEncounter && chosenBenefits.length
+        ? { encounterId: benefitEncounter, grants: chosenBenefits }
+        : undefined,
     targetedActions: snapshot?.targetedActions ?? [],
     openTargetedAction: (data, level) => {
       if (stateLocked || readyRevision === undefined) setError(data.waitForSync);
@@ -504,6 +520,7 @@ export function GeneratedCharacterSheet({
         .parse(await submitCampaignCommand(campaignPath, command));
       setUnconfirmedAction(undefined);
       setAwaitedRevision(revision);
+      if (action.inputs.benefits) setBenefitSelection(undefined);
       setLastRoll(roll);
       setError(roll.detail);
     } catch (cause) {
@@ -937,12 +954,20 @@ export function GeneratedCharacterSheet({
               onAction={campaignId ? applyAction : undefined}
               stateLocked={stateLocked || rolling}
               rollBenefits={rollBenefits}
+              selectedBenefits={chosenBenefits.map(({ id }) => id)}
+              onBenefitsChange={(ids) => {
+                setBenefitSelection({ encounterId: benefitEncounter, ids });
+              }}
               onBenefitRoll={rollWithBenefits}
               hiddenActions={
                 activeEncounter
                   ? [
                       activeEncounter.definition.initiative.action,
                       activeEncounter.definition.resources.partyTurnEnd,
+                      ...(activeEncounter.teamEncounter.phase === "turns" &&
+                      activeEncounter.definition.resources.combatEnd
+                        ? [activeEncounter.definition.resources.combatEnd]
+                        : []),
                     ]
                   : undefined
               }

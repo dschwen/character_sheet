@@ -85,6 +85,22 @@ export function spendInitiativeGrants(encounterId, uses, participantId, grants) 
   };
 }
 
+/**
+ * @template {{request: {diceCount: number}, keep: string}} T
+ * @param {T} proposal @param {readonly InitiativeGrant[]} grants @param {number} advantage
+ */
+export function withInitiativeGrants(proposal, grants, advantage) {
+  const { bonusDice, netAdvantage } = initiativeRollModifiers(grants, advantage);
+  return {
+    bonusDice,
+    proposal: {
+      ...proposal,
+      request: { ...proposal.request, diceCount: 1 + Math.abs(netAdvantage) },
+      keep: netAdvantage < 0 ? "lowest" : "highest",
+    },
+  };
+}
+
 /** @param {readonly InitiativeGrant[]} grants @param {number} advantage */
 export function initiativeRollModifiers(grants, advantage) {
   const bonusDice = [];

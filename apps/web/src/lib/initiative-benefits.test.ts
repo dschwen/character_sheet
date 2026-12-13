@@ -11,7 +11,7 @@ import {
   spendInitiativeGrants,
 } from "../../../../packages/system-workflows/initiative-benefits.mjs";
 
-const definition = initiativeBenefitsSchema.parse(data);
+const definition = initiativeBenefitsSchema.parse(data.initiativeBenefits);
 const id = "00000000-0000-4000-8000-000000000001";
 const pc = "00000000-0000-4000-8000-000000000002";
 const target = "00000000-0000-4000-8000-000000000003";
