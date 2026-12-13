@@ -12,13 +12,14 @@ import { mergeNamed } from "./sheet-program.mjs";
 const name = z.string().regex(/^[A-Za-z_]\w*$/);
 
 /**
- * The shape of a request. Whole numbers, lists and records can be nested, and a field with a
- * `default` may be left out.
+ * The shape of a request. Lists and records can be nested, and a list with a `default` may be left
+ * out. The `key` of a variant says which set of fields it has.
  * @typedef {{ type: "text" } | { type: "boolean" }
  *   | { type: "integer", min?: number | undefined, max?: number | undefined }
  *   | { type: "choice", options: string[] }
  *   | { type: "list", of: Shape, min?: number | undefined, default?: unknown[] | undefined }
- *   | { type: "record", fields: Record<string, Shape> }} Shape
+ *   | { type: "record", fields: Record<string, Shape> }
+ *   | { type: "variant", key: string, of: Record<string, Record<string, Shape>> }} Shape
  */
 /** @type {z.ZodType<Shape>} */
 const shapeSchema = z.lazy(() =>
@@ -42,8 +43,22 @@ const shapeSchema = z.lazy(() =>
       })
       .strict(),
     z.object({ type: z.literal("record"), fields: z.record(shapeSchema) }).strict(),
+    z
+      .object({
+        type: z.literal("variant"),
+        key: z.string(),
+        of: z.record(z.record(shapeSchema)),
+      })
+      .strict(),
   ]),
 );
+
+/** @param {Record<string, Shape>} fields @returns {Record<string, z.ZodTypeAny>} */
+function fieldSchemas(fields) {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, field]) => [key, requestSchema(field)]),
+  );
+}
 
 /** @param {Shape} shape @returns {z.ZodTypeAny} */
 function requestSchema(shape) {
@@ -67,13 +82,15 @@ function requestSchema(shape) {
       return shape.default ? list.default(shape.default) : list;
     }
     case "record":
-      return z
-        .object(
-          Object.fromEntries(
-            Object.entries(shape.fields).map(([key, field]) => [key, requestSchema(field)]),
-          ),
-        )
-        .strict();
+      return z.object(fieldSchemas(shape.fields)).strict();
+    case "variant": {
+      const variants = Object.entries(shape.of).map(([id, fields]) =>
+        z.object({ ...fieldSchemas(fields), [shape.key]: z.literal(id) }).strict(),
+      );
+      return z.union(
+        /** @type {[z.ZodTypeAny, z.ZodTypeAny]} */ (/** @type {unknown} */ (variants)),
+      );
+    }
   }
 }
 
@@ -273,5 +290,11 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
       traces,
     };
   }
-  return { propose };
+
+  /** Reads a definition, with arguments when it takes them. Inputs that are left out are missing.
+   * @param {string} definition @param {readonly unknown[]} [args] @param {Values} [values] */
+  function read(definition, args, values = {}) {
+    return program.read(program.bind(values), definition, args);
+  }
+  return { propose, read };
 }

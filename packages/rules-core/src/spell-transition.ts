@@ -473,7 +473,7 @@ export function proposeSpellCast(
             "Regaining Hit Points resets death saving throws and ends stability.",
             "reset-death-saves-after-healing",
             [previous, before, after],
-            deathSavingThrowSources,
+            deathSavingThrowSources(),
           );
         }
       }

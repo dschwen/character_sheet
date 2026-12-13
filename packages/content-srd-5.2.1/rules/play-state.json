@@ -1,0 +1,159 @@
+{
+  "definitions": {
+    "wholeNumber(value)": "=isNumber(value) ? max(0, floor(value)) : 0",
+    "lifeStatus(state)": "=state.dead == true || state.deathSaveFailures >= 3 || state.exhaustion >= 6 ? 'dead' : state.currentHitPoints > 0 ? 'alive' : state.stableAtZeroHitPoints == true || state.deathSaveSuccesses >= 3 ? 'stable' : 'dying'",
+    "clearedMarks(state)": "={...state, deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: state.stableAtZeroHitPoints == null ? null : false}",
+    "withoutEffects(state, ids)": "=let kept = settings => object(entries(settings).filter(entry => !(entry.key in ids)).map(entry => [entry.key, entry.value])); {...state, activeEffectIds: state.activeEffectIds.without(ids), activeEffectSelections: kept(state.activeEffectSelections), activeEffectParameters: kept(state.activeEffectParameters)}",
+
+    "savedByEffect(before, after, effectId)": "=effectId in before.activeEffectIds && before.currentHitPoints > 0 && after.currentHitPoints == 0 && lifeStatus(before) != 'dead' ? {...clearedMarks(withoutEffects(after, [effectId])), currentHitPoints: 1} : null",
+    "healedState(state, amount, maximum)": "=let healed = min(wholeNumber(maximum), state.currentHitPoints + wholeNumber(amount)); lifeStatus(state) == 'dead' ? fail('Ordinary healing cannot revive a dead character.') : {...(healed > state.currentHitPoints ? clearedMarks(state) : state), currentHitPoints: healed}",
+    "damagedState(state, amount, options)": {
+      "$let": {
+        "damage": "=wholeNumber(amount)",
+        "absorbed": "=min(state.temporaryHitPoints, damage)",
+        "left": "=damage - absorbed",
+        "hitPoints": "=max(0, state.currentHitPoints - left)",
+        "struck": "={...state, temporaryHitPoints: state.temporaryHitPoints - absorbed, currentHitPoints: hitPoints}",
+        "status": "=lifeStatus(state)",
+        "down": "=hitPoints == 0",
+        "fell": "=down && state.currentHitPoints > 0",
+        "hitWhileDown": "=damage > 0 && state.currentHitPoints == 0",
+        "freshMarks": "=fell && status != 'dead' || hitWhileDown && status == 'stable'",
+        "failures": "=min(3, (freshMarks ? 0 : state.deathSaveFailures) + (!hitWhileDown ? 0 : options.critical ? 2 : 1))",
+        "maximum": "=options.maximumHitPoints",
+        "killedOutright": "=down && maximum != null && (maximum <= 0 || (state.currentHitPoints == 0 ? damage : left - state.currentHitPoints) >= maximum)",
+        "afterEffects": "=down ? withoutEffects(struck, options.concentrationEffectIds ?? []) : struck"
+      },
+      "$value": "=savedByEffect(state, struck, options.dropToOneEffectId) ?? {...afterEffects, concentrationSpellId: down ? null : state.concentrationSpellId, deathSaveSuccesses: freshMarks ? 0 : state.deathSaveSuccesses, deathSaveFailures: failures, stableAtZeroHitPoints: hitWhileDown || fell && state.stableAtZeroHitPoints != null ? false : state.stableAtZeroHitPoints, dead: status == 'dead' || hitWhileDown && failures >= 3 || killedOutright ? true : state.dead}"
+    },
+    "exhaustedState(state, level)": "=let exhaustion = min(6, wholeNumber(level)); {...state, exhaustion, dead: exhaustion == 6 || lifeStatus(state) == 'dead' ? true : state.dead}",
+
+    "adjustedState(state, amount, protectingEffectId)": {
+      "$let": {
+        "next": "={...state, currentHitPoints: max(0, state.currentHitPoints + amount)}",
+        "down": "=next.currentHitPoints == 0"
+      },
+      "$value": "=lifeStatus(state) == 'dead' ? state : savedByEffect(state, next, protectingEffectId) ?? (down == (state.currentHitPoints == 0) ? next : {...clearedMarks(next), concentrationSpellId: down ? null : next.concentrationSpellId})"
+    },
+    "effectState(state, id, active, hitPointBonus, selection, protectingEffectId)": "=let adjusted = adjustedState(state, active ? hitPointBonus : -hitPointBonus, protectingEffectId); (id in state.activeEffectIds) == active || active && lifeStatus(state) == 'dead' ? state : active ? {...adjusted, activeEffectIds: [...adjusted.activeEffectIds, id].unique(), activeEffectSelections: {...adjusted.activeEffectSelections, [id]: selection}} : withoutEffects(adjusted, [id])",
+    "effectSelectionState(state, id, selection, hitPointAdjustment, protectingEffectId)": "=let adjusted = adjustedState(state, hitPointAdjustment, protectingEffectId); {...adjusted, activeEffectSelections: {...adjusted.activeEffectSelections, [id]: selection}}",
+
+    "durationRounds(entry)": {
+      "$let": {
+        "duration": "=isText(entry.body.duration) ? entry.body.duration.lower() : ''",
+        "parts": "=duration.replace('concentration, up to ', '').replace('concentration up to ', '').split(' ')",
+        "unitRounds": "={round: 1, rounds: 1, minute: 10, minutes: 10, hour: 600, hours: 600}[parts[1]]",
+        "rounds": "=parts.length == 2 && unitRounds != null && isInteger(number(parts[0])) ? number(parts[0]) * unitRounds : 0"
+      },
+      "$value": "=isInteger(rounds) && rounds > 0 ? rounds : null"
+    },
+    "statuses": "=entities.filter(entry => entry.kind == 'status')",
+    "concentrationStatusIds": "=statuses.filter(status => status.body.sourceSpellId != null && status.body.sourceSpellId == character.state.concentrationSpellId && status.body.concentration == true && status.id in character.state.activeEffectIds).map(status => status.id)",
+    "hitPointMaximum(document)": "=rules.evaluate({character: document, packages}).values['hitPoints.maximum'].value",
+    "expiredState(ids, concentration)": {
+      "$let": {
+        "first": "=concentration ? [...ids, ...concentrationStatusIds].unique() : ids.unique()",
+        "followUps": "=statuses.filter(status => status.id in first).map(status => status.body.onEndStatusId).filter(id => isText(id))",
+        "breaks": "=concentration || statuses.some(status => status.id in followUps && status.body.breaksConcentration == true)",
+        "ending": "=breaks ? [...first, ...concentrationStatusIds].unique() : first",
+        "ended": "=withoutEffects(character.state, ending)",
+        "state": "={...ended, activeEffectIds: [...ended.activeEffectIds, ...followUps].unique(), concentrationSpellId: breaks ? null : ended.concentrationSpellId}",
+        "lostMaximum": "=statuses.some(status => status.id in ending && status.body.hitPointBonus != null) ? hitPointMaximum({...character, state}) - hitPointMaximum(character) : 0",
+        "protectingId": "=statuses.find(status => status.body.preventsDropToZero == true && status.id in state.activeEffectIds).id"
+      },
+      "$value": "=lostMaximum < 0 ? adjustedState(state, lostMaximum, protectingId) : state"
+    },
+
+    "savingThrowDamage(target, request)": {
+      "$let": {
+        "damage": "=isInteger(request.damage) && request.damage >= 0 ? request.damage : fail('Enter a whole number of damage.')",
+        "succeeded": "=request.outcome == 'success'",
+        "baseline": "=!succeeded ? 1 : {half: 0.5, none: 0, full: 1}[request.damageOnSuccess]",
+        "effects": "=request.damageOnSuccess == 'half' ? (target.savingThrowDamageEffects ?? []).filter(effect => effect.active && effect.ability == request.ability).map(effect => {...effect, fraction: succeeded ? effect.successFraction : effect.failureFraction}) : []",
+        "fraction": "=min(baseline, ...effects.map(effect => effect.fraction))",
+        "applied": "=fraction < baseline ? effects.filter(effect => effect.fraction == fraction) : []",
+        "taken": "=floor(damage * fraction)"
+      },
+      "damage": "=taken",
+      "fraction": "=fraction",
+      "appliedEffectIds": "=applied.map(effect => effect.sourceId).unique()",
+      "explanation": "=`${succeeded ? 'Successful' : 'Failed'} ${request.ability} save${applied.length == 0 ? '' : ` · ${applied.map(effect => effect.sourceName).join(', ')}`}: ${damage} × ${fraction}, rounded down = ${taken} damage. Resistances, vulnerability, and other reductions are not applied.`",
+      "trace": {
+        "id": "incomingDamage.savingThrow",
+        "result": "=taken",
+        "nodes": [
+          {
+            "id": "incomingDamage.savingThrow.context",
+            "operation": "declare-saving-throw-context",
+            "inputs": "=[request.ability, request.outcome, request.damageOnSuccess]",
+            "output": "=baseline"
+          },
+          {
+            "id": "incomingDamage.savingThrow.effects",
+            "operation": "select-lowest-applicable-damage-fraction",
+            "inputs": "=[baseline, ...effects.map(effect => effect.fraction)]",
+            "output": "=fraction"
+          },
+          {
+            "id": "incomingDamage.savingThrow.damage",
+            "operation": "multiply-and-round-down",
+            "inputs": "=[damage, fraction]",
+            "output": "=taken"
+          }
+        ],
+        "sourceReferences": "=effects.flatMap(effect => target.traces[effect.traceId].sourceReferences ?? [])"
+      }
+    },
+
+    "deathSaveSources": "=[source('death-saving-throws', 17), source('death-saving-throws', 18)]",
+    "deathSave": {
+      "$let": {
+        "state": "=character.state",
+        "failures": "=min(3, state.deathSaveFailures + (request.naturalRoll == 1 ? 2 : 1))"
+      },
+      "$value": "=request.kind == 'stabilize' || request.naturalRoll != 1 && request.naturalRoll != 20 && request.total >= 10 && state.deathSaveSuccesses >= 2 ? {outcome: 'stable', state: {deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: true}} : request.naturalRoll == 20 ? {outcome: 'regain-one-hit-point', state: {currentHitPoints: 1, deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: false}} : request.naturalRoll != 1 && request.total >= 10 ? {outcome: 'success', state: {deathSaveSuccesses: state.deathSaveSuccesses + 1}} : failures == 3 ? {outcome: 'dead', state: {deathSaveFailures: 3, dead: true}} : {outcome: request.naturalRoll == 1 ? 'two-failures' : 'failure', state: {deathSaveFailures: failures}}"
+    }
+  },
+  "transitions": {
+    "deathSave": {
+      "trace": "deathSavingThrow",
+      "request": {
+        "type": "variant",
+        "key": "kind",
+        "of": {
+          "roll": {
+            "naturalRoll": { "type": "integer", "min": 1, "max": 20 },
+            "total": { "type": "integer" },
+            "startOfTurnConfirmed": { "type": "boolean" }
+          },
+          "stabilize": { "successfulFirstAidConfirmed": { "type": "boolean" } }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=lifeStatus(character.state) != 'dying' || !(request.startOfTurnConfirmed ?? request.successfulFirstAidConfirmed)",
+          "code": "DEATH_SAVE_NOT_ELIGIBLE",
+          "message": "Death saves require a living, non-Stable character at 0 HP and a confirmed start of turn; first aid requires a declared successful DC 10 Medicine check and Help action.",
+          "paths": ["state.currentHitPoints", "request"]
+        }
+      ],
+      "changes": [
+        {
+          "$each": "=entries(deathSave.state)",
+          "$as": "field",
+          "path": ["state", "=field.key"],
+          "value": "=field.value",
+          "reason": "=deathSave.outcome",
+          "operation": "resolve-death-saving-throw",
+          "inputs": "=[request, character.state[field.key] ?? false]",
+          "sources": "=deathSaveSources"
+        }
+      ],
+      "result": {
+        "kind": "death-saving-throw",
+        "outcome": "=applicable ? deathSave.outcome : null",
+        "nextState": "=next.state"
+      }
+    }
+  }
+}

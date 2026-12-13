@@ -137,7 +137,7 @@
       },
       "checks": [
         {
-          "$when": "=rules.deathSaveStatus(character.state) == 'dead'",
+          "$when": "=lifeStatus(character.state) == 'dead'",
           "code": "DEAD_CHARACTER_REST",
           "message": "A rest cannot revive a dead character. Resolve revival explicitly.",
           "paths": ["state.deathSaveFailures"]

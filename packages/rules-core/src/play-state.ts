@@ -1,6 +1,5 @@
 import type { CharacterDocument, CharacterState, CurrencyDenomination } from "@dnd/character-model";
-import { deathSaveStatus } from "./death-saving-throws.js";
-import { healCharacterState } from "./hit-point-healing.js";
+import { readRule } from "./package-rules.js";
 
 function nonNegativeInteger(value: number): number {
   return Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
@@ -33,49 +32,11 @@ export function applyDamage(
     dropToOneEffectId?: string;
   } = {},
 ): CharacterDocument {
-  const damage = nonNegativeInteger(amount);
-  const absorbed = Math.min(character.state.temporaryHitPoints, damage);
-  const remaining = damage - absorbed;
-  const state = {
-    ...character.state,
-    temporaryHitPoints: character.state.temporaryHitPoints - absorbed,
-    currentHitPoints: Math.max(0, character.state.currentHitPoints - remaining),
-  };
-  const protectedState = protectDropToZero(character.state, state, options.dropToOneEffectId);
-  if (protectedState !== undefined)
-    return commitCharacterState(character, protectedState, updatedAt);
-  const previousStatus = deathSaveStatus(character.state);
-  if (previousStatus === "dead") state.dead = true;
-  else if (character.state.currentHitPoints > 0 && state.currentHitPoints === 0) {
-    // Legacy sheets may retain marks after old healing workflows. A new fall starts afresh.
-    state.deathSaveSuccesses = 0;
-    state.deathSaveFailures = 0;
-  }
-  if (state.currentHitPoints === 0) {
-    Object.assign(state, withoutActiveEffects(state, options.concentrationEffectIds ?? []));
-    delete state.concentrationSpellId;
-    if (character.state.currentHitPoints > 0 && character.state.stableAtZeroHitPoints !== undefined)
-      state.stableAtZeroHitPoints = false;
-  }
-  if (damage > 0 && character.state.currentHitPoints === 0) {
-    state.stableAtZeroHitPoints = false;
-    state.deathSaveSuccesses = previousStatus === "stable" ? 0 : character.state.deathSaveSuccesses;
-    state.deathSaveFailures = Math.min(
-      3,
-      (previousStatus === "stable" ? 0 : state.deathSaveFailures) + (options.critical ? 2 : 1),
-    );
-    if (state.deathSaveFailures >= 3) state.dead = true;
-  }
-  if (
-    options.maximumHitPoints !== undefined &&
-    state.currentHitPoints === 0 &&
-    (options.maximumHitPoints <= 0 ||
-      (character.state.currentHitPoints === 0
-        ? damage
-        : remaining - character.state.currentHitPoints) >= options.maximumHitPoints)
-  )
-    state.dead = true;
-  return commitCharacterState(character, state, updatedAt);
+  return commitCharacterState(
+    character,
+    readRule("damagedState", [character.state, amount, options]),
+    updatedAt,
+  );
 }
 
 export function applyHealing(
@@ -86,7 +47,7 @@ export function applyHealing(
 ): CharacterDocument {
   return commitCharacterState(
     character,
-    healCharacterState(character.state, amount, maximumHitPoints),
+    readRule("healedState", [character.state, amount, maximumHitPoints]),
     updatedAt,
   );
 }
@@ -118,13 +79,7 @@ export function setExhaustion(
 ): CharacterDocument {
   return commitCharacterState(
     character,
-    {
-      ...character.state,
-      exhaustion: Math.min(6, nonNegativeInteger(exhaustion)),
-      ...(nonNegativeInteger(exhaustion) >= 6 || deathSaveStatus(character.state) === "dead"
-        ? { dead: true }
-        : {}),
-    },
+    readRule("exhaustedState", [character.state, exhaustion]),
     updatedAt,
   );
 }
@@ -139,17 +94,7 @@ export function clearConcentration(
 }
 
 function withoutActiveEffects(state: CharacterState, effectIds: readonly string[]): CharacterState {
-  const ending = new Set(effectIds);
-  return {
-    ...state,
-    activeEffectIds: state.activeEffectIds.filter((id) => !ending.has(id)),
-    activeEffectSelections: Object.fromEntries(
-      Object.entries(state.activeEffectSelections).filter(([id]) => !ending.has(id)),
-    ),
-    activeEffectParameters: Object.fromEntries(
-      Object.entries(state.activeEffectParameters).filter(([id]) => !ending.has(id)),
-    ),
-  };
+  return readRule("withoutEffects", [state, effectIds]);
 }
 
 export function endActiveEffects(
@@ -272,66 +217,15 @@ export function setActiveEffectWithHitPointBonus(
   updatedAt?: Date,
   dropToOneEffectId?: string,
 ): CharacterDocument {
-  if (active && deathSaveStatus(character.state) === "dead") return character;
-  if (character.state.activeEffectIds.includes(effectId) === active) return character;
-  const adjusted = adjustStatusHitPoints(
+  const state = readRule<CharacterState>("effectState", [
     character.state,
-    active ? hitPointBonus : -hitPointBonus,
+    effectId,
+    active,
+    hitPointBonus,
+    selection,
     dropToOneEffectId,
-  );
-  const state = active ? adjusted : withoutActiveEffects(adjusted, [effectId]);
-  return commitCharacterState(
-    character,
-    {
-      ...state,
-      activeEffectIds: setStateIdActive(state.activeEffectIds, effectId, active),
-      activeEffectSelections: active
-        ? { ...state.activeEffectSelections, [effectId]: selection }
-        : state.activeEffectSelections,
-    },
-    updatedAt,
-  );
-}
-
-function protectDropToZero(
-  previous: CharacterState,
-  next: CharacterState,
-  effectId: string | undefined,
-): CharacterState | undefined {
-  if (
-    effectId === undefined ||
-    !previous.activeEffectIds.includes(effectId) ||
-    previous.currentHitPoints === 0 ||
-    next.currentHitPoints !== 0 ||
-    deathSaveStatus(previous) === "dead"
-  )
-    return undefined;
-  return {
-    ...withoutActiveEffects(next, [effectId]),
-    currentHitPoints: 1,
-    deathSaveSuccesses: 0,
-    deathSaveFailures: 0,
-    ...(next.stableAtZeroHitPoints === undefined ? {} : { stableAtZeroHitPoints: false }),
-  };
-}
-
-export function adjustStatusHitPoints(
-  state: CharacterState,
-  amount: number,
-  dropToOneEffectId?: string,
-): CharacterState {
-  if (deathSaveStatus(state) === "dead") return state;
-  const currentHitPoints = Math.max(0, state.currentHitPoints + amount);
-  const next = { ...state, currentHitPoints };
-  const protectedState = protectDropToZero(state, next, dropToOneEffectId);
-  if (protectedState !== undefined) return protectedState;
-  if ((state.currentHitPoints === 0) !== (currentHitPoints === 0)) {
-    next.deathSaveSuccesses = 0;
-    next.deathSaveFailures = 0;
-    if (next.stableAtZeroHitPoints !== undefined) next.stableAtZeroHitPoints = false;
-    if (currentHitPoints === 0) delete next.concentrationSpellId;
-  }
-  return next;
+  ]);
+  return state === character.state ? character : commitCharacterState(character, state, updatedAt);
 }
 
 export function setActiveEffectSelectionWithHitPointAdjustment(
@@ -342,16 +236,15 @@ export function setActiveEffectSelectionWithHitPointAdjustment(
   updatedAt?: Date,
   dropToOneEffectId?: string,
 ): CharacterDocument {
-  const state = adjustStatusHitPoints(character.state, hitPointAdjustment, dropToOneEffectId);
   return commitCharacterState(
     character,
-    {
-      ...state,
-      activeEffectSelections: {
-        ...state.activeEffectSelections,
-        [effectId]: selection,
-      },
-    },
+    readRule("effectSelectionState", [
+      character.state,
+      effectId,
+      selection,
+      hitPointAdjustment,
+      dropToOneEffectId,
+    ]),
     updatedAt,
   );
 }

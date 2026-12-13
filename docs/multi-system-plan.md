@@ -179,16 +179,18 @@ The [transition runtime](../packages/system-workflows/transition-program.mjs) wo
 - `changes` run in order. Each names a place in the character, its new value, and the reason and sources that the sheet explains. Later changes see earlier ones as `next`.
 - `result` adds what the caller needs beyond the changes.
 
+Simpler changes, such as damage, are definitions that take the state and return the new one. `packages/rules-core` reads them by name.
+
 Formulas call the parts of the engine that are still code as `rules.name(…)`. Digests leave the `rules` directory out until the whole engine is data. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
 
 ### Remaining D&D conversion
 
-| Part                                         | State                                                                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms     | Package data                                                                                                                                 |
-| Character sheet, rolls and spell preparation | Package data                                                                                                                                 |
-| Short and Long Rests                         | Package data                                                                                                                                 |
-| Other rules                                  | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies actions, spells, damage and items. |
+| Part                                         | State                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Creation, level-up and tool choice forms     | Package data                                                                                                                         |
+| Character sheet, rolls and spell preparation | Package data                                                                                                                         |
+| Short and Long Rests                         | Package data                                                                                                                         |
+| Other rules                                  | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies actions, spells and items. |
 
 Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
 
