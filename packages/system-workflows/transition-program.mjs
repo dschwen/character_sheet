@@ -1,0 +1,277 @@
+import { z } from "zod";
+import { isRecord } from "./expression.mjs";
+import { sameValue } from "./formula.mjs";
+import { loadProgram } from "./program.mjs";
+import { mergeNamed } from "./sheet-program.mjs";
+
+/** @typedef {Readonly<Record<string, unknown>>} Values */
+/** @typedef {{ path: string, before: unknown, after: unknown, reason: string, traceId: string }} Change */
+/** @typedef {{ id: string, severity: string, code: string, message: Record<string, string>,
+ *   paths: string[] }} Issue */
+
+const name = z.string().regex(/^[A-Za-z_]\w*$/);
+
+/**
+ * The shape of a request. Whole numbers, lists and records can be nested, and a field with a
+ * `default` may be left out.
+ * @typedef {{ type: "text" } | { type: "boolean" }
+ *   | { type: "integer", min?: number | undefined, max?: number | undefined }
+ *   | { type: "choice", options: string[] }
+ *   | { type: "list", of: Shape, min?: number | undefined, default?: unknown[] | undefined }
+ *   | { type: "record", fields: Record<string, Shape> }} Shape
+ */
+/** @type {z.ZodType<Shape>} */
+const shapeSchema = z.lazy(() =>
+  z.discriminatedUnion("type", [
+    z.object({ type: z.literal("text") }).strict(),
+    z.object({ type: z.literal("boolean") }).strict(),
+    z
+      .object({
+        type: z.literal("integer"),
+        min: z.number().int().optional(),
+        max: z.number().int().optional(),
+      })
+      .strict(),
+    z.object({ type: z.literal("choice"), options: z.string().array().min(1) }).strict(),
+    z
+      .object({
+        type: z.literal("list"),
+        of: shapeSchema,
+        min: z.number().int().optional(),
+        default: z.unknown().array().optional(),
+      })
+      .strict(),
+    z.object({ type: z.literal("record"), fields: z.record(shapeSchema) }).strict(),
+  ]),
+);
+
+/** @param {Shape} shape @returns {z.ZodTypeAny} */
+function requestSchema(shape) {
+  switch (shape.type) {
+    case "text":
+      return z.string().min(1);
+    case "boolean":
+      return z.boolean();
+    case "integer": {
+      const { min = -Infinity, max = Infinity } = shape;
+      return z.number().int().min(min).max(max);
+    }
+    case "choice":
+      return z.string().refine((value) => shape.options.includes(value), {
+        message: `Expected one of ${shape.options.join(", ")}.`,
+      });
+    case "list": {
+      const list = requestSchema(shape.of)
+        .array()
+        .min(shape.min ?? 0);
+      return shape.default ? list.default(shape.default) : list;
+    }
+    case "record":
+      return z
+        .object(
+          Object.fromEntries(
+            Object.entries(shape.fields).map(([key, field]) => [key, requestSchema(field)]),
+          ),
+        )
+        .strict();
+  }
+}
+
+const transitionSchema = z
+  .object({
+    request: shapeSchema,
+    // Starts the ID of every trace, so that changes of different transitions stay apart.
+    trace: z.string().min(1),
+    checks: z.unknown().array(),
+    changes: z.unknown().array(),
+    result: z.record(z.unknown()).default({}),
+  })
+  .strict();
+
+/**
+ * Changes to a document that package data describes.
+ *
+ * - `request` is the shape of what the caller asks for.
+ * - `checks` is a template list of issues `{code, message, paths}`. Lists may be nested. An issue
+ *   with an `id` came from another check and stays as it is. Any error stops the transition.
+ * - `changes` is a list of templates. Each runs after the changes before it and sees their outcome
+ *   as `next`. A change names a `path` and its new `value`, or `remove`, and says why with `reason`,
+ *   `operation`, `inputs` and `sources`. An entry with its own `changes` groups them under `$when`.
+ * - `result` adds properties to the outcome. It sees `next` and `applicable`.
+ */
+const programSchema = z.object({
+  parts: z
+    .object({
+      definitions: z.record(z.unknown()).default({}),
+      transitions: z.record(name, transitionSchema).default({}),
+    })
+    .strict()
+    .array(),
+});
+
+const issueSchema = z.object({
+  id: z.string().optional(),
+  severity: z.string().default("error"),
+  code: z.string(),
+  message: z.union([z.string().transform((en) => ({ en })), z.record(z.string())]),
+  paths: z.string().array(),
+});
+const changeSchema = z
+  .object({
+    path: z.union([z.string(), z.number().int()]).array().min(1),
+    value: z.unknown(),
+    remove: z.boolean().default(false),
+    // What the player had, when the document leaves it out.
+    before: z.unknown(),
+    reason: z.string(),
+    operation: z.string(),
+    inputs: z.unknown().array(),
+    sources: z.unknown().array(),
+  })
+  .strict();
+
+/** @typedef {z.infer<typeof changeSchema>["path"]} Path */
+
+/** The place of a path step in a list: its index, or the entry with that ID.
+ * @param {readonly unknown[]} list @param {string | number} step */
+function placeIn(list, step) {
+  const at =
+    typeof step === "number" ? step : list.findIndex((item) => isRecord(item) && item.id === step);
+  if (at < 0 || at >= list.length) throw new Error(`The list has no entry ${String(step)}.`);
+  return at;
+}
+
+/** @param {unknown} source @param {Path} path @returns {unknown} */
+function readAt(source, [step, ...rest]) {
+  if (step === undefined) return source;
+  if (Array.isArray(source)) return readAt(source[placeIn(source, step)], rest);
+  return isRecord(source) && Object.hasOwn(source, step) ? readAt(source[step], rest) : undefined;
+}
+
+/** A copy with one value replaced, or removed when it is missing.
+ * @param {unknown} source @param {Path} path @param {unknown} value @returns {unknown} */
+function replaceAt(source, [step, ...rest], value) {
+  if (step === undefined) return value;
+  if (Array.isArray(source)) {
+    /** @type {unknown[]} */
+    const list = source;
+    const at = placeIn(list, step);
+    return list.map((item, index) => (index === at ? replaceAt(item, rest, value) : item));
+  }
+  if (!isRecord(source)) throw new Error(`Nothing holds ${String(step)}.`);
+  const next = replaceAt(source[step], rest, value);
+  if (next !== undefined) return { ...source, [step]: next };
+  return Object.fromEntries(Object.entries(source).filter(([key]) => key !== String(step)));
+}
+
+/**
+ * @param {unknown} data
+ * @param {{ inputs: readonly string[], document: string,
+ *   functions?: import("./program.mjs").Functions }} host `document` names the input that a
+ *   transition changes. Formulas also see the checked `request`.
+ */
+export function loadTransitions(data, { inputs, document, functions = {} }) {
+  const { parts } = programSchema.parse(data);
+  const program = loadProgram({
+    definitions: mergeNamed(parts.map(({ definitions }) => definitions)),
+    inputs: [...inputs, "request"],
+    functions,
+  });
+
+  /** @typedef {(scope: import("./formula.mjs").Scope, next: unknown) => Iterable<unknown>} Step */
+  /** @param {unknown} source @param {string} place @returns {Step} */
+  function compileChange(source, place) {
+    if (isRecord(source) && Array.isArray(source.changes)) {
+      const { changes, $when = "=true", ...others } = source;
+      if (Object.keys(others).length) throw new Error(`${place}: a group holds only changes.`);
+      const when = program.template([{ $when, $value: true }], place, ["next"]);
+      const steps = changes.map((change, index) =>
+        compileChange(change, `${place}[${String(index)}]`),
+      );
+      return (scope, next) =>
+        /** @type {unknown[]} */ (when(scope, { next })).length ? steps : [];
+    }
+    const run = program.template([source], place, ["next"]);
+    return (scope, next) => /** @type {unknown[]} */ (run(scope, { next }));
+  }
+
+  const transitions = Object.fromEntries(
+    Object.entries(mergeNamed(parts.map(({ transitions }) => transitions))).map(([id, source]) => [
+      id,
+      {
+        trace: source.trace,
+        request: requestSchema(source.request),
+        checks: program.template(source.checks, `${id} checks`),
+        changes: source.changes.map((change, index) =>
+          compileChange(change, `${id} change ${String(index + 1)}`),
+        ),
+        result: program.template(source.result, `${id} result`, ["next", "applicable"]),
+      },
+    ]),
+  );
+
+  /**
+   * Works out a transition without changing its inputs.
+   * @param {string} id @param {Values} values @param {unknown} request
+   */
+  function propose(id, values, request) {
+    const transition = Object.hasOwn(transitions, id) ? transitions[id] : undefined;
+    if (!transition) throw new Error(`The package has no transition ${id}.`);
+    const scope = program.bind({ ...values, request: transition.request.parse(request) });
+    const issues = /** @type {unknown[]} */ (transition.checks(scope))
+      .flat(Infinity)
+      .map((found, index) => {
+        const { id: known, ...issue } = issueSchema.parse(found);
+        /** @type {Issue} */
+        const numbered = {
+          id: known ?? `${issue.code.toLowerCase()}-${String(index + 1)}`,
+          ...issue,
+        };
+        return numbered;
+      });
+    const applicable = !issues.some(({ severity }) => severity === "error");
+    let next = values[document];
+    /** @type {Change[]} */
+    const changes = [];
+    /** @type {Record<string, unknown>} */
+    const traces = {};
+
+    /** @param {unknown} source */
+    function apply(source) {
+      const change = changeSchema.parse(source);
+      const path = change.path.join(".");
+      if (!change.remove && change.value === undefined) throw new Error(`${path} has no value.`);
+      const before = change.before ?? readAt(next, change.path) ?? null;
+      const after = change.remove ? null : change.value;
+      next = replaceAt(next, change.path, change.remove ? undefined : after);
+      if (sameValue(before, after)) return;
+      const { reason, operation, inputs: used, sources } = change;
+      const traceId = `${transition?.trace ?? ""}.${path}`;
+      changes.push({ path, before, after, reason, traceId });
+      traces[traceId] = {
+        id: traceId,
+        result: after,
+        nodes: [{ id: `${traceId}.apply`, operation, inputs: used, output: after, label: reason }],
+        sourceReferences: sources,
+      };
+    }
+    /** @param {Iterable<unknown>} steps */
+    function run(steps) {
+      for (const step of steps) {
+        if (typeof step === "function") {
+          const group = /** @type {Step} */ (step);
+          run(group(scope, next));
+        } else apply(step);
+      }
+    }
+    if (applicable) run(transition.changes);
+    return {
+      .../** @type {Values} */ (transition.result(scope, { next, applicable })),
+      applicable,
+      changes,
+      validations: issues,
+      traces,
+    };
+  }
+  return { propose };
+}

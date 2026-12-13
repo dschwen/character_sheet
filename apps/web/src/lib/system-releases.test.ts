@@ -7,6 +7,9 @@ import {
   parseRulesCharacter,
   resolveCampaignPin,
 } from "../../scripts/campaign-rules.mjs";
+import type { CharacterDocument } from "@dnd/character-model";
+import { evaluateCharacter, proposeRest } from "@dnd/rules-core";
+import { loadWebData } from "./server-data";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
 
 // Campaign databases hold these digests. Append new ones; never change an existing one.
@@ -82,6 +85,46 @@ describe("released character evaluation", () => {
       .map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`);
     await expect(lines.join("")).toMatchFileSnapshot(
       `__snapshots__/evaluation-${file.replace(/\.json$/, "")}.snap`,
+    );
+  });
+});
+
+describe("released rests", () => {
+  const { fixtures, rulesPackage } = loadWebData();
+  const packages = [rulesPackage];
+  it.each(fixtures)("rests $filename as released", async ({ filename, character }) => {
+    const { resources, spellcasting } = evaluateCharacter({ character, packages });
+    const classId = character.build.levels[0]?.classId ?? "";
+    const tired: CharacterDocument = {
+      ...character,
+      state: {
+        ...character.state,
+        currentHitPoints: 1,
+        temporaryHitPoints: 3,
+        exhaustion: 2,
+        concentrationSpellId: "srd521.spell.bless",
+        expendedHitDice: {},
+        expendedResources: Object.fromEntries(
+          resources.map(({ id, maximum }) => [id, Math.min(2, maximum)]),
+        ),
+        expendedSpellSlots: Object.fromEntries(
+          (spellcasting?.slots ?? []).map(({ level }) => [String(level), 1]),
+        ),
+      },
+    };
+    const input = { character: tired, packages };
+    const lines = [
+      proposeRest(input, { event: "short-rest", hitDice: [{ classId, rolls: [4] }] }),
+      proposeRest(input, { event: "long-rest" }),
+    ].flatMap(({ event, applicable, changes }) => [
+      `${event}: ${String(applicable)}\n`,
+      ...changes.map(
+        ({ path, before, after }) =>
+          `  ${path}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}\n`,
+      ),
+    ]);
+    await expect(lines.join("")).toMatchFileSnapshot(
+      `__snapshots__/rest-${filename.replace(/\.json$/, "")}.snap`,
     );
   });
 });

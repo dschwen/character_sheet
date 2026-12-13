@@ -1,0 +1,9 @@
+{
+  "definitions": {
+    "entities": "=packages.flatMap(pack => pack.entities)",
+    "findEntity(id)": "=entities.find(entry => entry.id == id)",
+    "source(rule, page)": "={entityId: `srd521.rule.${rule}`, sourceId: 'wotc-srd-5.2.1-en', page}",
+    "sourcesOf(entry)": "=(entry.source ?? []).map(span => {entityId: entry.id, sourceId: span.sourceId, page: span.page})",
+    "classLevels(id)": "=character.build.levels.filter(level => level.classId == id).length"
+  }
+}

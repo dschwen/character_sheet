@@ -1,0 +1,15 @@
+short-rest: true
+  state.currentHitPoints: 1 -> 7
+  state.expendedHitDice.srd521.class.sorcerer: 0 -> 1
+long-rest: true
+  state.currentHitPoints: 1 -> 37
+  state.expendedSpellSlots.1: 1 -> 0
+  state.expendedSpellSlots.2: 1 -> 0
+  state.expendedSpellSlots.3: 1 -> 0
+  state.temporaryHitPoints: 3 -> 0
+  state.exhaustion: 2 -> 1
+  state.concentrationSpellId: "srd521.spell.bless" -> null
+  state.heroicInspiration: false -> true
+  state.expendedResources.srd521.resource.sorcerer.sorcery-points: 2 -> 0
+  state.expendedResources.srd521.resource.sorcerer.innate-sorcery: 2 -> 0
+  state.expendedResources.srd521.resource.sorcerer.sorcerous-restoration: 1 -> 0

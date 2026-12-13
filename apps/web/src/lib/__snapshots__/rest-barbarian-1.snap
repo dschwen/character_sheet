@@ -1,0 +1,11 @@
+short-rest: true
+  state.currentHitPoints: 1 -> 8
+  state.expendedHitDice.srd521.class.barbarian: 0 -> 1
+  state.expendedResources.srd521.resource.barbarian.rage: 2 -> 1
+long-rest: true
+  state.currentHitPoints: 1 -> 15
+  state.temporaryHitPoints: 3 -> 0
+  state.exhaustion: 2 -> 1
+  state.concentrationSpellId: "srd521.spell.bless" -> null
+  state.heroicInspiration: false -> true
+  state.expendedResources.srd521.resource.barbarian.rage: 2 -> 0

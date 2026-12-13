@@ -92,7 +92,18 @@ engines interpret it.
 | 2. Campaign pins that cover the rules data and stay valid across rebuilds | Done |
 | 3. D&D creation, level-up and tool choice forms as data | Done |
 | 4. D&D character sheet, rolls and spell preparation as data | Done |
-| 5. D&D rules engine (`packages/rules-core`) as data | Open |
+| 5. D&D rules engine (`packages/rules-core`) as data | In progress |
+
+Stage 5 proceeds in slices. Each one is compared with the code it replaces on random characters and requests.
+
+| Slice | Status |
+| --- | --- |
+| Short and Long Rests, resource and spell slot recovery | Done |
+| Death saves, damage, healing and other play state | Next |
+| Actions and features | Open |
+| Spellcasting and concentration | Open |
+| Magic items and inventory | Open |
+| Character evaluation | Open |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
 and how to check stage 5 against the current engine.

@@ -1,0 +1,453 @@
+{
+  "definitions": {
+    "isShortRest": "=request.event == 'short-rest'",
+    "shortRestSource": "=source('short-rest', 187)",
+    "longRestSource": "=source('long-rest', 185)",
+    "restSource": "=isShortRest ? shortRestSource : longRestSource",
+    "deathSaveSource": "=source('death-saving-throws', 17)",
+
+    "optionChoices": "=rules.featureOptionChoices(packages)",
+    "replacements": [
+      {
+        "$each": "=request.featureChoiceReplacements.map((entry, index) => {...entry, index})",
+        "$as": "entry",
+        "$let": {
+          "choice": "=optionChoices.find(option => option.choice.id == entry.choiceId).choice",
+          "records": "=character.build.levels.flatMap((level, index) => level.selectedFeatureChoices.map((choice, selection) => {level: index, selection, choiceId: choice.choiceId, optionIds: choice.optionIds})).filter(record => record.choiceId == entry.choiceId)",
+          "repeated": "=request.featureChoiceReplacements.slice(0, entry.index).some(other => other.choiceId == entry.choiceId)"
+        },
+        "allowed": "=!repeated && request.event in (choice.changeOn ?? []) && records.length == 1",
+        "level": "=records[0].level",
+        "selection": "=records[0].selection",
+        "before": "=records[0].optionIds",
+        "after": "=entry.optionIds",
+        "sourceId": "=choice.optionSelection.sourceFeatureId"
+      }
+    ],
+    "replacedOptions(level, selection)": "=replacements.find(entry => entry.allowed && entry.level == level && entry.selection == selection).after",
+    "restedBuild": "={...character.build, levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
+    "evaluation": "=rules.evaluate({character: {...character, build: restedBuild}, packages, context})",
+    "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
+
+    "spentDice": [
+      {
+        "$each": "=isShortRest ? request.hitDice.map((spend, index) => {...spend, index}) : []",
+        "$as": "spend",
+        "$let": { "class": "=findEntity(spend.classId)" },
+        "$spread": "=spend",
+        "known": "=class.kind == 'class' && classLevels(spend.classId) > 0",
+        "die": "=class.body.hitPointDie",
+        "left": "=max(0, classLevels(spend.classId) - (character.state.expendedHitDice[spend.classId] ?? 0))"
+      }
+    ],
+    "constitution": "=evaluation.values['ability.constitution.modifier'].value",
+    "maximumHitPoints": "=evaluation.values['hitPoints.maximum'].value",
+    "diceHealing": "=spentDice.flatMap(spend => spend.rolls).map(roll => max(1, roll + constitution)).sum()",
+    "regainsHitPoints": "=isShortRest ? diceHealing > 0 : isNumber(maximumHitPoints) && maximumHitPoints > character.state.currentHitPoints",
+
+    "recoveries": [
+      {
+        "$each": "=request.spellSlotRecoveries.map((entry, index) => {...entry, index})",
+        "$as": "entry",
+        "$let": {
+          "feature": "=(evaluation.spellSlotRecoveries ?? []).find(recovery => recovery.sourceId == entry.sourceId)",
+          "repeated": "=request.spellSlotRecoveries.slice(0, entry.index).some(other => other.sourceId == entry.sourceId)"
+        },
+        "$spread": "=entry",
+        "feature": "=feature",
+        "allowed": "=isShortRest && feature.available == true && !repeated"
+      }
+    ],
+    "recoveredSlots": "=recoveries.filter(entry => entry.allowed).flatMap(entry => entry.slots.map((slot, position) => {...slot, position, recovery: entry.index, feature: entry.feature}))",
+    "usesUpTo(index, resourceId)": "=recoveries.filter(entry => entry.allowed && entry.index <= index && entry.feature.resourceId == resourceId).length",
+    "countUpTo(slot)": "=recoveredSlots.filter(other => other.level == slot.level && (other.recovery < slot.recovery || other.recovery == slot.recovery && other.position <= slot.position)).map(other => other.count).sum()",
+    "slotAt(level)": "=(evaluation.spellcasting.slots ?? []).find(slot => slot.level == level)",
+    "canRecover(slot)": "=evaluation.spellcasting.slotRecharge != 'short-rest' && slot.level <= slot.feature.maximumSlotLevel && slotAt(slot.level) != null && countUpTo(slot) <= slotAt(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
+    "namesOf(features)": "=features.map(feature => feature.name).join(' and ')",
+
+    "recharged(resource)": "=resource.recharge.filter(rule => rule.event == request.event).reduce((total, rule) => rule.amount == 'all' ? resource.expended : min(resource.expended, total + rule.amount), 0)",
+    "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && entry.body.endsOnRest == true && entry.id in character.state.activeEffectIds)",
+    "restedItems": [
+      {
+        "$each": "=character.loadout.inventory",
+        "$let": {
+          "timed": "=evaluation.inventory.find(entry => entry.id == item.id).timedPower",
+          "previous": "=item.timedPowerState",
+          "rounds": "=isShortRest ? 0 : timed.maximumRounds"
+        },
+        "$when": "=timed != null && previous != null && (timed.active || !isShortRest) && (previous.active || previous.remainingRounds != rounds)",
+        "id": "=item.id",
+        "previous": "=previous",
+        "rounds": "=rounds",
+        "sources": "=sourcesOf(findEntity(item.entityId))"
+      }
+    ]
+  },
+  "transitions": {
+    "rest": {
+      "trace": "transition",
+      "request": {
+        "type": "record",
+        "fields": {
+          "event": { "type": "choice", "options": ["short-rest", "long-rest"] },
+          "featureChoiceReplacements": {
+            "type": "list",
+            "default": [],
+            "of": {
+              "type": "record",
+              "fields": {
+                "choiceId": { "type": "text" },
+                "optionIds": { "type": "list", "min": 1, "of": { "type": "text" } }
+              }
+            }
+          },
+          "hitDice": {
+            "type": "list",
+            "default": [],
+            "of": {
+              "type": "record",
+              "fields": {
+                "classId": { "type": "text" },
+                "rolls": { "type": "list", "min": 1, "of": { "type": "integer", "min": 1 } }
+              }
+            }
+          },
+          "spellSlotRecoveries": {
+            "type": "list",
+            "default": [],
+            "of": {
+              "type": "record",
+              "fields": {
+                "sourceId": { "type": "text" },
+                "slots": {
+                  "type": "list",
+                  "min": 1,
+                  "of": {
+                    "type": "record",
+                    "fields": {
+                      "level": { "type": "integer", "min": 1, "max": 9 },
+                      "count": { "type": "integer", "min": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=rules.deathSaveStatus(character.state) == 'dead'",
+          "code": "DEAD_CHARACTER_REST",
+          "message": "A rest cannot revive a dead character. Resolve revival explicitly.",
+          "paths": ["state.deathSaveFailures"]
+        },
+        {
+          "$each": "=replacements.filter(entry => !entry.allowed)",
+          "code": "REST_FEATURE_CHOICE_INVALID",
+          "message": "Only an acquired, rest-replaceable feature option can be changed once per rest.",
+          "paths": ["request.featureChoiceReplacements"]
+        },
+        "=replacements.length == 0 ? [] : [...rules.validateFeatureOptionChoices(character, packages), ...rules.validateFeatureOptionChoices({...character, build: restedBuild}, packages)]",
+        {
+          "$when": "=character.state.currentHitPoints < 1",
+          "code": "REST_REQUIRES_POSITIVE_HIT_POINTS",
+          "message": "A Short or Long Rest requires at least 1 Hit Point to start.",
+          "paths": ["state.currentHitPoints"]
+        },
+        {
+          "$when": "=!isShortRest && request.hitDice.length > 0",
+          "code": "HIT_DICE_SPEND_REQUIRES_SHORT_REST",
+          "message": "Hit Dice can be spent only as part of a Short Rest proposal.",
+          "paths": ["request.hitDice"]
+        },
+        {
+          "$let": { "ids": "=spentDice.map(spend => spend.classId)" },
+          "$when": "=ids.unique().length < ids.length",
+          "code": "DUPLICATE_HIT_DIE_SPEND",
+          "message": "Combine Hit Die rolls for the same class into one request entry.",
+          "paths": ["request.hitDice"]
+        },
+        {
+          "$each": "=spentDice",
+          "$as": "spend",
+          "$value": [
+            {
+              "$when": "=!spend.known",
+              "code": "HIT_DIE_CLASS_INVALID",
+              "message": "=`${spend.classId} is not a loaded class on this character.`",
+              "paths": ["=`request.hitDice.${spend.index}.classId`"]
+            },
+            {
+              "$when": "=spend.known && spend.rolls.length > spend.left",
+              "code": "HIT_DICE_INSUFFICIENT",
+              "message": "=`${spend.classId} has only ${spend.left} unspent Hit Dice.`",
+              "paths": ["=`request.hitDice.${spend.index}.rolls`"]
+            },
+            {
+              "$each": "=spend.known ? spend.rolls.map((value, index) => {value, index}).filter(roll => roll.value > spend.die) : []",
+              "$as": "roll",
+              "code": "HIT_DIE_ROLL_OUT_OF_RANGE",
+              "message": "=`A d${spend.die} Hit Die roll cannot be ${roll.value}.`",
+              "paths": ["=`request.hitDice.${spend.index}.rolls.${roll.index}`"]
+            }
+          ]
+        },
+        {
+          "$each": "=replacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpellIds')))",
+          "$as": "issue",
+          "code": "REST_PREPARED_SPELL_CONFLICT",
+          "message": "=`${issue.message.en ?? issue.code} Replace conflicting ordinary preparations in your spell loadout before completing this rest. No replacement spell was chosen automatically.`",
+          "paths": "=issue.paths"
+        },
+        {
+          "$each": "=recoveries",
+          "$as": "recovery",
+          "$let": {
+            "allowed": "=recovery.allowed",
+            "feature": "=recovery.feature",
+            "remaining": "=evaluation.resources.find(resource => resource.id == feature.resourceId).current ?? 0"
+          },
+          "$value": [
+            {
+              "$when": "=!allowed",
+              "code": "SPELL_SLOT_RECOVERY_UNAVAILABLE",
+              "message": "Choose a granted, unspent Short Rest recovery feature only once.",
+              "paths": ["request.spellSlotRecoveries"]
+            },
+            {
+              "$when": "=allowed && usesUpTo(recovery.index, feature.resourceId) > remaining",
+              "code": "SPELL_SLOT_RECOVERY_UNAVAILABLE",
+              "message": "The selected recoveries exceed their shared resource's remaining uses.",
+              "paths": ["request.spellSlotRecoveries"]
+            },
+            {
+              "$when": "=allowed && recovery.slots.map(slot => slot.level * slot.count).sum() > feature.maximumCombinedLevel",
+              "code": "SPELL_SLOT_RECOVERY_BUDGET_EXCEEDED",
+              "message": "=`${feature.name} can recover only ${feature.maximumCombinedLevel} combined slot levels.`",
+              "paths": ["request.spellSlotRecoveries"]
+            },
+            {
+              "$each": "=recoveredSlots.filter(slot => slot.recovery == recovery.index && !canRecover(slot))",
+              "code": "SPELL_SLOT_RECOVERY_SELECTION_INVALID",
+              "message": "Recover only eligible expended slots, without duplicate slot levels or over-recovery.",
+              "paths": ["request.spellSlotRecoveries"]
+            }
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "$each": "=replacements",
+          "$as": "entry",
+          "path": [
+            "build",
+            "levels",
+            "=entry.level",
+            "selectedFeatureChoices",
+            "=entry.selection",
+            "optionIds"
+          ],
+          "value": "=entry.after",
+          "reason": "Replace a feature option after completing the rest.",
+          "operation": "replace-feature-option-on-rest",
+          "inputs": "=[request.event, ...entry.before]",
+          "sources": "=sourcesOf(findEntity(entry.sourceId))"
+        },
+        {
+          "$let": { "ended": "=endedStatuses.map(entry => entry.id)" },
+          "$when": "=ended.length > 0",
+          "path": ["state", "activeEffectIds"],
+          "value": "=character.state.activeEffectIds.without(ended)",
+          "reason": "Rest ends short-duration feature statuses.",
+          "operation": "expire-statuses-on-rest",
+          "inputs": "=ended",
+          "sources": "=endedStatuses.flatMap(entry => sourcesOf(entry))"
+        },
+        {
+          "$when": "=isShortRest && diceHealing > 0",
+          "path": ["state", "currentHitPoints"],
+          "value": "=min(maximumHitPoints, character.state.currentHitPoints + diceHealing)",
+          "reason": "Spent Hit Dice restore Hit Points.",
+          "operation": "spend-hit-dice-for-healing",
+          "inputs": "=[character.state.currentHitPoints, constitution, ...request.hitDice.flatMap(spend => spend.rolls)]",
+          "sources": ["=shortRestSource"]
+        },
+        {
+          "$when": "=!isShortRest && isNumber(maximumHitPoints)",
+          "path": ["state", "currentHitPoints"],
+          "value": "=maximumHitPoints",
+          "reason": "A Long Rest restores all lost Hit Points.",
+          "operation": "restore-all-hit-points",
+          "inputs": "=[character.state.currentHitPoints, maximumHitPoints]",
+          "sources": ["=longRestSource"]
+        },
+        {
+          "$when": "=regainsHitPoints",
+          "changes": [
+            {
+              "$when": "=character.state.stableAtZeroHitPoints != null",
+              "path": ["state", "stableAtZeroHitPoints"],
+              "value": false,
+              "reason": "Regaining Hit Points ends zero-HP stabilization.",
+              "operation": "end-stabilization-after-healing",
+              "inputs": "=[next.state.currentHitPoints]",
+              "sources": ["=deathSaveSource"]
+            },
+            {
+              "$each": "=['deathSaveSuccesses', 'deathSaveFailures']",
+              "$as": "field",
+              "path": ["state", "=field"],
+              "value": 0,
+              "reason": "Regaining Hit Points resets Death Saving Throw marks.",
+              "operation": "reset-death-saves-after-healing",
+              "inputs": "=[character.state[field]]",
+              "sources": ["=deathSaveSource"]
+            }
+          ]
+        },
+        {
+          "$each": "=spentDice",
+          "$as": "spend",
+          "$let": { "before": "=character.state.expendedHitDice[spend.classId] ?? 0" },
+          "path": ["state", "expendedHitDice", "=spend.classId"],
+          "before": "=before",
+          "value": "=before + spend.rolls.length",
+          "reason": "=`Spent ${spend.rolls.length} ${spend.classId} Hit Dice.`",
+          "operation": "expend-hit-dice",
+          "inputs": "=[before, spend.rolls.length, spend.die]",
+          "sources": ["=shortRestSource"]
+        },
+        {
+          "$when": "=!isShortRest",
+          "changes": [
+            {
+              "$each": "=entries(character.state.expendedHitDice)",
+              "$as": "spent",
+              "path": ["state", "expendedHitDice", "=spent.key"],
+              "value": 0,
+              "reason": "A Long Rest restores all spent Hit Dice.",
+              "operation": "restore-all-hit-dice",
+              "inputs": "=[spent.value]",
+              "sources": ["=longRestSource"]
+            },
+            {
+              "$each": "=entries(character.state.expendedSpellSlots)",
+              "$as": "spent",
+              "path": ["state", "expendedSpellSlots", "=spent.key"],
+              "value": 0,
+              "reason": "A Long Rest restores all expended spell slots.",
+              "operation": "restore-all-spell-slots",
+              "inputs": "=[spent.value, number(spent.key)]",
+              "sources": "=tracedSources(slotAt(number(spent.key)).traceId, longRestSource)"
+            },
+            {
+              "path": ["state", "temporaryHitPoints"],
+              "value": 0,
+              "reason": "Temporary Hit Points expire when a Long Rest finishes.",
+              "operation": "expire-temporary-hit-points",
+              "inputs": "=[character.state.temporaryHitPoints]",
+              "sources": ["=source('temporary-hit-points', 18)"]
+            },
+            {
+              "path": ["state", "exhaustion"],
+              "value": "=max(0, character.state.exhaustion - 1)",
+              "reason": "A Long Rest reduces Exhaustion by 1.",
+              "operation": "reduce-exhaustion",
+              "inputs": "=[character.state.exhaustion, 1]",
+              "sources": ["=longRestSource"]
+            },
+            {
+              "$when": "=character.state.concentrationSpellId != null",
+              "path": ["state", "concentrationSpellId"],
+              "remove": true,
+              "reason": "Sleeping during a Long Rest ends Concentration.",
+              "operation": "end-concentration",
+              "inputs": "=[character.state.concentrationSpellId]",
+              "sources": ["=longRestSource"]
+            },
+            {
+              "$when": "=evaluation.facts['species.longRestGrantsHeroicInspiration'] == true",
+              "path": ["state", "heroicInspiration"],
+              "value": true,
+              "reason": "Resourceful grants Heroic Inspiration after a Long Rest.",
+              "operation": "grant-heroic-inspiration",
+              "inputs": "=[character.state.heroicInspiration]",
+              "sources": "=tracedSources('species.longRestGrantsHeroicInspiration', longRestSource)"
+            }
+          ]
+        },
+        {
+          "$each": "=evaluation.resources.filter(resource => resource.expended != 0 && resource.recharge.some(rule => rule.event == request.event))",
+          "$as": "resource",
+          "path": ["state", "expendedResources", "=resource.id"],
+          "before": "=character.state.expendedResources[resource.id] ?? 0",
+          "value": "=max(0, resource.expended - recharged(resource))",
+          "reason": "=`${isShortRest ? 'Short' : 'Long'} Rest recharges ${resource.id}.`",
+          "operation": "recharge-resource",
+          "inputs": "=[resource.expended, recharged(resource)]",
+          "sources": "=tracedSources(resource.traceId, restSource)"
+        },
+        {
+          "$each": "=isShortRest && evaluation.spellcasting.slotRecharge == 'short-rest' ? evaluation.spellcasting.slots.filter(slot => slot.expended != 0) : []",
+          "$as": "slot",
+          "path": ["state", "expendedSpellSlots", "=`${slot.level}`"],
+          "before": "=character.state.expendedSpellSlots[slot.level] ?? 0",
+          "value": 0,
+          "reason": "A Short Rest restores all expended Pact Magic spell slots.",
+          "operation": "restore-short-rest-spell-slots",
+          "inputs": "=[slot.expended, slot.level, slot.maximum]",
+          "sources": "=tracedSources(slot.traceId, shortRestSource)"
+        },
+        {
+          "$each": "=recoveredSlots.map(slot => slot.level).unique()",
+          "$as": "level",
+          "$let": {
+            "slots": "=recoveredSlots.filter(slot => slot.level == level)",
+            "features": "=slots.map(slot => slot.feature)",
+            "count": "=slots.map(slot => slot.count).sum()",
+            "before": "=next.state.expendedSpellSlots[level] ?? 0"
+          },
+          "path": ["state", "expendedSpellSlots", "=`${level}`"],
+          "before": "=before",
+          "value": "=before - count",
+          "reason": "=`${namesOf(features)} restores ${count} level ${level} spell slot(s).`",
+          "operation": "recover-selected-spell-slots",
+          "inputs": "=[before, count, level]",
+          "sources": "=features.flatMap(feature => feature.sources)"
+        },
+        {
+          "$each": "=recoveries.map(recovery => recovery.feature.resourceId).unique()",
+          "$as": "resourceId",
+          "$let": {
+            "features": "=recoveries.map(recovery => recovery.feature).filter(feature => feature.resourceId == resourceId)",
+            "before": "=next.state.expendedResources[resourceId] ?? 0"
+          },
+          "path": ["state", "expendedResources", "=resourceId"],
+          "before": "=before",
+          "value": "=before + features.length",
+          "reason": "=`${namesOf(features)} expends its slot recovery use.`",
+          "operation": "expend-spell-slot-recovery",
+          "inputs": "=[before, features.length]",
+          "sources": "=features.flatMap(feature => feature.sources)"
+        },
+        {
+          "$each": "=restedItems",
+          "path": ["loadout", "inventory", "=item.id", "timedPowerState"],
+          "value": { "active": false, "remainingRounds": "=item.rounds" },
+          "reason": "=isShortRest ? 'An active item\\'s remaining duration elapses during a Short Rest.' : 'Restore the item\\'s duration on a Long Rest.'",
+          "operation": "resolve-timed-item-on-rest",
+          "inputs": "=[request.event, item.previous.remainingRounds]",
+          "sources": "=item.sources"
+        }
+      ],
+      "result": {
+        "kind": "rest",
+        "event": "=request.event",
+        "nextState": "=next.state",
+        "nextBuild": "=applicable && replacements.length > 0 ? next.build : null",
+        "nextLoadout": "=applicable && restedItems.length > 0 ? next.loadout : null"
+      }
+    }
+  }
+}

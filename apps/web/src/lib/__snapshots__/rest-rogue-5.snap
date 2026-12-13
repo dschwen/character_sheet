@@ -1,0 +1,9 @@
+short-rest: true
+  state.currentHitPoints: 1 -> 7
+  state.expendedHitDice.srd521.class.rogue: 0 -> 1
+long-rest: true
+  state.currentHitPoints: 1 -> 38
+  state.temporaryHitPoints: 3 -> 0
+  state.exhaustion: 2 -> 1
+  state.concentrationSpellId: "srd521.spell.bless" -> null
+  state.heroicInspiration: false -> true

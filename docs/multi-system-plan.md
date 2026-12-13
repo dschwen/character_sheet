@@ -170,15 +170,31 @@ The D&D sheet has many panels that react to each other, such as an attack whose 
 
 Formulas call the rules engine as `rules.name(…)`, using the [functions the host provides](../apps/web/src/lib/rules-functions.ts). The [host](../apps/web/src/lib/declared-sheet.ts) carries out each step and contains no D&D rules. Digests leave the sheet out because the pinned rules engine checks every saved character.
 
+### Rules that change a character
+
+The [transition runtime](../packages/system-workflows/transition-program.mjs) works out a change such as a rest from the package's [`rules` directory](../packages/content-srd-5.2.1/rules/index.mjs). A transition has four parts:
+
+- `request` is the shape of what the player asks for.
+- `checks` list the issues that stop it.
+- `changes` run in order. Each names a place in the character, its new value, and the reason and sources that the sheet explains. Later changes see earlier ones as `next`.
+- `result` adds what the caller needs beyond the changes.
+
+Formulas call the parts of the engine that are still code as `rules.name(…)`. Digests leave the `rules` directory out until the whole engine is data. Recorded [rests](../apps/web/src/lib/system-releases.test.ts) show when a change alters their results.
+
 ### Remaining D&D conversion
 
-| Part                                         | State                                                                                                                                               |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creation, level-up and tool choice forms     | Package data                                                                                                                                        |
-| Character sheet, rolls and spell preparation | Package data                                                                                                                                        |
-| Rules engine                                 | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies actions, rests, spells, damage and items. |
+| Part                                         | State                                                                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creation, level-up and tool choice forms     | Package data                                                                                                                                 |
+| Character sheet, rolls and spell preparation | Package data                                                                                                                                 |
+| Short and Long Rests                         | Package data                                                                                                                                 |
+| Other rules                                  | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies actions, spells, damage and items. |
 
-Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. The recorded D&D snapshots must not change, so pinned campaigns keep their results.
+Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. All saved characters and campaigns are test data for now, so a slice may break old saves and pins when that keeps the result simpler. When the engine is data:
+
+- Add the `rules` directory to the D&D release, so its digest covers the rules.
+- Remove the support for campaigns and saves from before package versions, and the bundle digests that only they use.
+- Reduce DC20 to its newest release.
 
 ### Releasing a rules package
 
