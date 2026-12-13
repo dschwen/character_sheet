@@ -148,7 +148,7 @@ decision; natural 1/20 results, successes/failures, stabilization, and regained 
 the sheet. Declare first aid and turn timing manually. Ordinary healing cannot revive the dead.
 Ability Score Improvement offers +2 to one ability or +1 to two abilities, with the 20-point cap
 validated before saving. New sheets record each allocation at its acquisition level. Advancement
-locks earlier allocations and preserves legacy aggregate-only bonuses without inventing history.
+locks earlier allocations.
 Grappler is also offered from source-linked feat metadata, with a +1 Strength or Dexterity choice,
 non-repeatability, and a level-4 plus Strength-or-Dexterity-13 prerequisite checked before its own
 increase. Combat now provides declared Punch and Grab damage/save feedback, target-specific
@@ -223,8 +223,7 @@ damage modifiers remain manual.
 Rogues reach level 7 with Evasion and Reliable Talent. Proficient skill and fixed-tool checks
 automatically treat d20 results below 10 as 10, preserving the animated faces and explaining the
 adjustment. Fixed and selected tool grants appear with ability-specific roll buttons. Tool ownership,
-skill/tool overlap Advantage and tool-use requirements remain manual; older saves identify missing
-original tool choices rather than inventing selections.
+skill/tool overlap Advantage and tool-use requirements remain manual.
 Paladins reach level 7 with Aura of Devotion: Charmed is suppressed while their Aura of Protection
 is active. Allies can set “Aura of Devotion (other Paladin)” in Play → Beneficial statuses;
 remove it when leaving range or when the source Paladin becomes Incapacitated. Charmed stays

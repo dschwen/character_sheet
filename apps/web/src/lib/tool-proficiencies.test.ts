@@ -64,11 +64,11 @@ describe("source-driven tool proficiency choices", () => {
       expect(character.build.toolProficiencyChoices).toBeDefined();
       if (id === bardId)
         expect(
-          character.build.toolProficiencyChoices?.find(({ sourceId }) => sourceId === id)?.toolIds,
+          character.build.toolProficiencyChoices.find(({ sourceId }) => sourceId === id)?.toolIds,
         ).toHaveLength(3);
       if (id === monkId)
         expect(
-          character.build.toolProficiencyChoices?.find(({ sourceId }) => sourceId === id)?.toolIds,
+          character.build.toolProficiencyChoices.find(({ sourceId }) => sourceId === id)?.toolIds,
         ).toHaveLength(1);
     },
   );
@@ -150,7 +150,7 @@ describe("source-driven tool proficiency choices", () => {
       expect(validateBuilderDraft(invalid, catalog).length).toBeGreaterThan(0);
     }
     const character = buildCharacter(draft, rulesPackage, options);
-    const choice = character.build.toolProficiencyChoices?.find(
+    const choice = character.build.toolProficiencyChoices.find(
       ({ sourceId }) => sourceId === bardId,
     );
     if (!choice) throw new Error("Missing source");
@@ -170,14 +170,14 @@ describe("source-driven tool proficiency choices", () => {
     expect(evaluate(character).validations.map(({ code }) => code)).toContain(
       "TOOL_PROFICIENCY_NOT_ALLOWED",
     );
-    character.build.toolProficiencyChoices?.push({
+    character.build.toolProficiencyChoices.push({
       sourceId: "srd521.class.wizard",
       toolIds: ["srd521.tool.lute"],
     });
     expect(evaluate(character).validations.map(({ code }) => code)).toContain(
       "TOOL_PROFICIENCY_SOURCE_NOT_GRANTED",
     );
-    character.build.toolProficiencyChoices?.push({ sourceId: bardId, toolIds: [] });
+    character.build.toolProficiencyChoices.push({ sourceId: bardId, toolIds: [] });
     expect(evaluate(character).validations.map(({ code }) => code)).toContain(
       "TOOL_PROFICIENCY_SOURCE_NOT_GRANTED",
     );
@@ -188,7 +188,7 @@ describe("source-driven tool proficiency choices", () => {
     expect(sourceToolCandidates(acolyte, catalog, monkId)).not.toContain(
       "srd521.tool.calligraphers-supplies",
     );
-    expect(acolyte.toolProficiencySelections?.["srd521.background.soldier"]).toBeUndefined();
+    expect(acolyte.toolProficiencySelections["srd521.background.soldier"]).toBeUndefined();
     let repeated = updateAdvancementFeatSelection(acolyte, catalog, 0, {
       featId: skilled,
       abilityScoreIncreases: {},
@@ -200,24 +200,17 @@ describe("source-driven tool proficiency choices", () => {
     repeated = mixedOrigin(repeated, ["srd521.tool.lute"]);
     expect(advancementToolCandidates(repeated, catalog, 0)).not.toContain("srd521.tool.lute");
   });
-  it("keeps legacy tool choices absent through advancement without inventing grants", () => {
-    const { fixtures, catalog, rulesPackage, evaluate } = setup();
+  it("requires the tool choices of every granted source", () => {
+    const { fixtures, evaluate } = setup();
     const fixture = fixtures.find(({ filename }) => filename === "fighter-1.json");
     if (!fixture) throw new Error("Missing fixture");
-    const before = structuredClone(fixture.character);
-    expect(before.build.toolProficiencyChoices).toBeUndefined();
-    const advanced = levelUpCharacter(
-      before,
-      createLevelUpDraft(before, catalog),
-      rulesPackage,
-      options,
-    );
-    expect(advanced.build.toolProficiencyChoices).toBeUndefined();
-    expect(evaluate(advanced).validations.filter(({ severity }) => severity === "error")).toEqual(
-      [],
-    );
-    expect(Object.keys(evaluate(advanced).d20Tests).some((id) => id.startsWith("tool.dice."))).toBe(
-      false,
-    );
+    const character = structuredClone(fixture.character);
+    const codes = () =>
+      evaluate(character)
+        .validations.filter(({ severity }) => severity === "error")
+        .map(({ code }) => code);
+    expect(codes()).toEqual([]);
+    character.build.toolProficiencyChoices = [];
+    expect(codes()).toEqual(["TOOL_PROFICIENCY_COUNT"]);
   });
 });

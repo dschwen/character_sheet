@@ -3,13 +3,11 @@ import {
   abilityScoreImprovementId,
   asiFeatSelection,
   featAllocationOptions,
-  savedAdvancementFeats,
   buildCharacter,
   builderClassIds,
   characterBuilderCatalog,
   createLevelUpDraft,
   defaultBuilderDraft,
-  featIncreases,
   featSelectionKey,
   fighterId,
   levelUpCharacter,
@@ -116,31 +114,6 @@ describe("repeatable, per-level Ability Score Improvements", () => {
     expect(character).toEqual(before);
   });
 
-  it("preserves legacy aggregate-only split choices without inventing records on old levels", () => {
-    const { character, catalog, rulesPackage } = setup();
-    for (const level of character.build.levels) delete level.featSelections;
-    const before = structuredClone(character);
-    const draft = createLevelUpDraft(character, catalog);
-    expect(featIncreases(draft.advancementFeats.slice(0, 2))).toEqual(
-      character.build.featAbilityScoreIncreases,
-    );
-    draft.advancementFeats[2] = asiFeatSelection(["constitution", "charisma"]);
-    const next = levelUpCharacter(character, draft, rulesPackage, options);
-    expect(next.build.levels.slice(0, 7)).toEqual(before.build.levels);
-    expect(next.build.featAbilityScoreIncreases).toEqual({
-      wisdom: 2,
-      dexterity: 1,
-      intelligence: 1,
-      constitution: 1,
-      charisma: 1,
-    });
-    expect(
-      evaluateCharacter({ character: next, packages: [rulesPackage] }).validations.filter(
-        ({ severity }) => severity === "error",
-      ),
-    ).toEqual([]);
-  });
-
   it.each([
     "totals",
     "wrong-level",
@@ -152,12 +125,12 @@ describe("repeatable, per-level Ability Score Improvements", () => {
     const { character, rulesPackage } = setup();
     const fourth = character.build.levels[3];
     const first = character.build.levels[0];
-    const record = fourth?.featSelections?.[0];
+    const record = fourth?.featSelections[0];
     if (!fourth || !first || !record) throw new Error("Missing acquisition fixture");
     if (kind === "totals") character.build.featAbilityScoreIncreases.wisdom = 1;
     if (kind === "wrong-level") {
       first.featSelections = fourth.featSelections;
-      delete fourth.featSelections;
+      fourth.featSelections = [];
     }
     if (kind === "missing-feat")
       character.build.featIds = character.build.featIds.filter(
@@ -202,12 +175,5 @@ describe("repeatable, per-level Ability Score Improvements", () => {
     if (!first) throw new Error("Missing allocation");
     first.abilityScoreIncreases.charisma = 1;
     expect(draft.advancementFeats[0]).toEqual(asiFeatSelection(["dexterity", "wisdom"]));
-  });
-
-  it("fails explicitly for incompatible legacy totals instead of silently adding a fallback", () => {
-    const { character, catalog } = setup(5);
-    delete character.build.levels[3]?.featSelections;
-    character.build.featAbilityScoreIncreases = { wisdom: 1 };
-    expect(() => savedAdvancementFeats(character, [4], catalog)).toThrow("cannot be represented");
   });
 });

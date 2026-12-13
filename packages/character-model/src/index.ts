@@ -80,7 +80,7 @@ const characterLevelSchema = z
           })
           .strict(),
       )
-      .optional(),
+      .default([]),
   })
   .strict()
   .superRefine((level, context) => {
@@ -145,7 +145,7 @@ const characterBuildSchema = z
           })
           .strict(),
       )
-      .optional(),
+      .default([]),
   })
   .strict()
   .superRefine((build, context) => {

@@ -61,6 +61,7 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.paladin",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [],
     });
     return character;

@@ -46,6 +46,7 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.monk",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [],
     });
     character.state.currentHitPoints = 10;

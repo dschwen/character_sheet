@@ -49,6 +49,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.cleric",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [],
     });
     preparedSpells(character).push("srd521.spell.command");

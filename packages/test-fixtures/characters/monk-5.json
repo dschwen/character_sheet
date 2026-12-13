@@ -33,7 +33,15 @@
       {
         "characterLevel": 4,
         "classId": "srd521.class.monk",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "featSelections": [
+          {
+            "featId": "srd521.feat.general.ability-score-improvement",
+            "abilityScoreIncreases": {
+              "dexterity": 2
+            }
+          }
+        ]
       },
       {
         "characterLevel": 5,
@@ -93,7 +101,17 @@
           "sourceId": "srd521.feat.origin.skilled"
         }
       ]
-    }
+    },
+    "toolProficiencyChoices": [
+      {
+        "sourceId": "srd521.background.soldier",
+        "toolIds": ["srd521.tool.dice"]
+      },
+      {
+        "sourceId": "srd521.class.monk",
+        "toolIds": ["srd521.tool.flute"]
+      }
+    ]
   },
   "loadout": {
     "inventory": [

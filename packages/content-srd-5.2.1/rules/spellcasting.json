@@ -215,7 +215,7 @@
       "$let": {
         "rule": "=feat.body.ritualCaster",
         "allowed": "=feat.body.abilityScoreIncreaseAbilities",
-        "taken": "=character.build.levels.flatMap(level => (level.featSelections ?? []).filter(selection => selection.featId == feat.id).map(selection => {level: level.characterLevel, raised: entries(selection.abilityScoreIncreases).filter(entry => entry.value > 0)}))",
+        "taken": "=character.build.levels.flatMap(level => level.featSelections.filter(selection => selection.featId == feat.id).map(selection => {level: level.characterLevel, raised: entries(selection.abilityScoreIncreases).filter(entry => entry.value > 0)}))",
         "raised": "=taken.flatMap(entry => entry.raised)",
         "ability": "=taken.length == 1 && raised.length == 1 && raised[0].value == 1 ? allowed.find(ability => ability == raised[0].key) : null",
         "ids": "=choicesFor(`${feat.id}.choice.ritual-spells`)",

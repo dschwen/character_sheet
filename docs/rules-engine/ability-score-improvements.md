@@ -26,11 +26,8 @@ to previous allocations, even when the new total would otherwise be legal. Curre
 currency, conditions, and expended resources are retained. A Constitution modifier increase
 recalculates maximum HP for all levels; it does not heal the character during this workflow.
 
-Legacy sheets without acquisition records remain loadable. Advancement reconstructs a legal
-draft representation of their aggregate points, preserves the exact old totals and level records,
-and records only the newly acquired choice. The UI explicitly says that historical allocation
-order is unknown; no reconstructed order is written into old levels. Incompatible legacy totals
-produce an explanatory error rather than silently granting default bonuses.
+Every granting level must record its feat and allocation, and the recorded allocations must add up
+to the saved totals. A sheet without these records is invalid and cannot level up.
 
 Defaults retain existing choices and choose a legal new allocation where available. Users may
 choose another allocation, and the complete rules evaluation must pass before confirmation.
@@ -40,10 +37,7 @@ choose another allocation, and the complete rules evaluation must pass before co
 The pinned page-87 feat grants +1 Strength or Dexterity (maximum 20), requires character level 4
 and Strength **or** Dexterity 13, and is not repeatable. Its prerequisite is evaluated at acquisition,
 before its own increase and before later feat bonuses. Explicit earlier acquisition records may
-qualify the character; ambiguous legacy aggregate bonuses are not assumed to have occurred earlier.
-Sheets with an unrecorded ability-prerequisite feat need their history repaired explicitly before
-advancement. Recorded Grappler plus unrecorded legacy ASIs is supported when qualification can
-be established without guessing the ASIs' historical order.
+qualify the character.
 
 Creation and advancement share one selector. Advancement cannot change a previous feat ID or
 its allocation. Combat shows source-derived Punch and Grab, Attack Advantage, and Fast Wrestler

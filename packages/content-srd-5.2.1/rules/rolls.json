@@ -44,7 +44,7 @@
         "minimum": "=choice.minimum * times",
         "maximum": "=choice.maximum * times",
         "allowed": "=skillIds",
-        "tools": "=[...(character.build.toolProficiencyChoices ?? []).filter(entry => entry.sourceId == feat.id), ...recordedFeats.filter(selection => selection.featId == feat.id)].flatMap(entry => entry.toolIds ?? []).length"
+        "tools": "=[...character.build.toolProficiencyChoices.filter(entry => entry.sourceId == feat.id), ...recordedFeats.filter(selection => selection.featId == feat.id)].flatMap(entry => entry.toolIds ?? []).length"
       }
     ],
     "proficiencyOf(level, bonus, sources)": "={level, bonus: level == 'none' ? 0 : level == 'expertise' ? bonus * 2 : bonus, sources: sources.unique().sortBy(id => id)}",

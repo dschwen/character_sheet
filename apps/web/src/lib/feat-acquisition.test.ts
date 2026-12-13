@@ -114,7 +114,7 @@ describe("shared unrestricted feat acquisition", () => {
       ),
     ).toBe(false);
     const character = buildCharacter(draft, rulesPackage, options);
-    const first = character.build.levels[3]?.featSelections?.[0];
+    const first = character.build.levels[3]?.featSelections[0];
     if (!first) throw new Error("Missing acquisition");
     character.build.featIds = character.build.featIds.filter((id) => id !== first.featId);
     character.build.featIds.push("srd521.feat.fighting-style.archery");

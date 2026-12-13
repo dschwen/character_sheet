@@ -232,6 +232,7 @@ describe("rest-based spell slot recovery", () => {
         characterLevel: level,
         classId: druidId,
         hitPointChoice: "fixed",
+        featSelections: [],
         selectedFeatureChoices: [],
       });
     character.state.expendedSpellSlots["6"] = 1;
@@ -255,6 +256,7 @@ describe("rest-based spell slot recovery", () => {
         characterLevel: level,
         classId: wizardId,
         hitPointChoice: "fixed",
+        featSelections: [],
         selectedFeatureChoices: [],
       });
     character.state.expendedSpellSlots["1"] = 2;

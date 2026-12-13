@@ -112,7 +112,7 @@
   },
   "toolSources": "=[...[...toolClassIds.map(id => {sourceId: id, choice: id == firstClassId ? toolChoice(id) : toolChoiceOf(multiclassing.classes[id].toolProficiencyChoice)}), {sourceId: draft.backgroundId, choice: toolChoice(draft.backgroundId)}].filter(source => source.choice != null).map(source => {sourceId: source.sourceId, ...source.choice}), ...(originFeat.allowsTools ? [{sourceId: originFeat.id, minimum: max(0, originFeat.skillMinimum - draft.originFeatSkillIds.length), maximum: max(0, originFeat.skillMaximum - draft.originFeatSkillIds.length), options: toolIds}] : [])]",
   "fixedTools": "=[...toolClassIds.flatMap(id => id == firstClassId ? fixedToolIds(id) : toolIdsNamed(multiclassing.classes[id].toolProficiencies)), ...fixedToolIds(draft.backgroundId)]",
-  "toolSelections": "=draft.toolProficiencySelections ?? {}",
+  "toolSelections": "=draft.toolProficiencySelections",
   "sourceToolCandidates(sourceId)": "=(toolSources.find(source => source.sourceId == sourceId).options ?? []).without([...fixedTools, ...entries(toolSelections).filter(entry => entry.key != sourceId).flatMap(entry => entry.value), ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? [])])",
   "advancementToolCandidates(index)": "=featInfo(draft.advancementFeats[index].featId).allowsTools ? toolIds.without([...fixedTools, ...values(toolSelections).flatMap(tools => tools), ...otherFeats(index).flatMap(selection => selection.toolIds ?? [])]) : []",
   "filledTools": "=toolSources.reduce((done, source) => let candidates = source.options.without([...fixedTools, ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? []), ...values(done).flatMap(tools => tools)]); let current = (toolSelections[source.sourceId] ?? []).filter(id => id in candidates).unique(); {...done, [source.sourceId]: source.sourceId == draft.originFeatId ? current.slice(0, originFeat.skillMaximum) : fill(current, candidates, source.maximum)}, {})",
@@ -295,7 +295,7 @@
       "$value": "Remove tool choices from sources that no longer grant them."
     },
     {
-      "$each": "=draft.toolProficiencySelections == null ? [] : toolSources",
+      "$each": "=toolSources",
       "$as": "source",
       "$when": "=outside(toolSelections[source.sourceId] ?? [], source.minimum, source.maximum, sourceToolCandidates(source.sourceId))",
       "$value": "Choose the required distinct tool proficiencies for each source."
@@ -394,7 +394,7 @@
               "optionIds": "=ids"
             }
           ],
-          "featSelections": "=level in featLevels ? [draft.advancementFeats[featLevels.indexOf(level)]] : null"
+          "featSelections": "=level in featLevels ? [draft.advancementFeats[featLevels.indexOf(level)]] : []"
         }
       ],
       "abilityScores": "=draft.abilityScores",
@@ -430,7 +430,7 @@
         "skills": "=[...draft.classSkillIds.map(id => {skillId: id, sourceId: draft.classId}), ...draft.speciesSkillIds.map(id => {skillId: id, sourceId: draft.speciesId}), ...(originFeat == null ? [] : draft.originFeatSkillIds.map(id => {skillId: id, sourceId: originFeat.id})), ...draft.advancementFeats.flatMap(selection => (selection.skillIds ?? []).map(id => {skillId: id, sourceId: selection.featId}))]",
         "expertise": "=expertiseSources(draft.level).length == 0 ? [] : draft.expertiseSkillIds.map((id, index) => {skillId: id, sourceId: expertiseSources(draft.level)[index] ?? ''})"
       },
-      "toolProficiencyChoices": "=draft.toolProficiencySelections == null ? null : entries(draft.toolProficiencySelections).map(entry => {sourceId: entry.key, toolIds: entry.value})"
+      "toolProficiencyChoices": "=entries(toolSelections).map(entry => {sourceId: entry.key, toolIds: entry.value})"
     },
     "loadout": {
       "$let": {

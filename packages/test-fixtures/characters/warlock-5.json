@@ -48,7 +48,15 @@
       {
         "characterLevel": 4,
         "classId": "srd521.class.warlock",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "featSelections": [
+          {
+            "featId": "srd521.feat.general.ability-score-improvement",
+            "abilityScoreIncreases": {
+              "charisma": 2
+            }
+          }
+        ]
       },
       {
         "characterLevel": 5,
@@ -124,7 +132,13 @@
           "sourceId": "srd521.feat.origin.skilled"
         }
       ]
-    }
+    },
+    "toolProficiencyChoices": [
+      {
+        "sourceId": "srd521.background.soldier",
+        "toolIds": ["srd521.tool.dice"]
+      }
+    ]
   },
   "loadout": {
     "preparedSpells": {

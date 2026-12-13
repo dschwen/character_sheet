@@ -281,7 +281,9 @@ describe("data-driven declared Grappler benefits", () => {
     character.state.conditionIds.push("srd521.condition.unconscious");
     expect(() => resolvePunchAndGrab(evaluate(), punchRequest())).toThrow();
     character.state.conditionIds = [];
-    delete character.build.levels[3]?.featSelections;
+    const fourth = character.build.levels[3];
+    if (!fourth) throw new Error("Missing level");
+    fourth.featSelections = [];
     expect(() => resolvePunchAndGrab(evaluate(), punchRequest())).toThrow(/validation errors/);
     character.build.featIds = character.build.featIds.filter((id) => id !== featId);
     expect(() => resolvePunchAndGrab(evaluate(), punchRequest())).toThrow();

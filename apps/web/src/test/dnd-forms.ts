@@ -10,7 +10,6 @@ import type {
   StartingEquipmentChoice,
 } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
-import { evaluateCharacter } from "@dnd/rules-core";
 import type { z } from "zod";
 import { completeForm, packageForms, previewForm } from "../lib/package-forms";
 import type { FormField } from "../lib/creation-form";
@@ -67,7 +66,7 @@ export interface CharacterBuilderDraft {
   speciesSkillIds: string[];
   speciesChoiceSelections: Readonly<Record<string, string[]>>;
   originFeatSkillIds: string[];
-  toolProficiencySelections?: Readonly<Record<string, string[]>> | undefined;
+  toolProficiencySelections: Readonly<Record<string, string[]>>;
   magicInitiateChoices: Readonly<Record<string, MagicInitiateSelection>>;
   ritualCasterChoices: Readonly<Record<string, RitualCasterSelection>>;
   expertiseSkillIds: string[];
@@ -501,33 +500,4 @@ export function featIncreases(selections: readonly AdvancementFeatSelection[]) {
       if (increase !== undefined) result[ability] = (result[ability] ?? 0) + increase;
     }
   return result;
-}
-
-type ToolSelections = Readonly<Record<string, string[]>>;
-/** The original sources whose tools an older character never recorded. */
-export const missingToolSources = (character: CharacterDocument, catalog: BuilderCatalog) =>
-  read(catalog, "missingToolSources", {
-    character,
-  }) as { sourceId: string; minimum: number; maximum: number }[];
-export const missingToolCandidates = (
-  character: CharacterDocument,
-  catalog: BuilderCatalog,
-  tools: ToolSelections,
-  sourceId: string,
-) =>
-  packageForms(catalog.rulesPackage).read(
-    "missingToolCandidates",
-    { draft: { tools }, options: { character } },
-    [sourceId],
-  ) as string[];
-export function recordTools(
-  character: CharacterDocument,
-  { rulesPackage }: BuilderCatalog,
-  tools: ToolSelections,
-  now = new Date(),
-) {
-  const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
-  const options = { character, evaluation, now: now.toISOString() };
-  const preview = previewForm(rulesPackage, "recordTools", { tools }, options);
-  return { ...preview, character: preview.issues.length > 0 ? undefined : preview.character };
 }

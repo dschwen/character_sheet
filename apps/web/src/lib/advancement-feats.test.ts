@@ -177,38 +177,27 @@ describe("source-driven advancement feat choices", () => {
     expect(errors(next, rulesPackage)).toEqual([]);
   });
 
-  it("retains explicit Grappler history alongside a legacy ASI without writing old records", () => {
-    const { draft, rulesPackage, catalog } = setup(7);
-    const character = buildCharacter(draft, rulesPackage, options);
-    delete character.build.levels[5]?.featSelections;
-    const advancement = createLevelUpDraft(character, catalog);
-    expect(advancement.advancementFeats[0]).toEqual(grappler("strength"));
-    const next = levelUpCharacter(character, advancement, rulesPackage, options);
-    expect(next.build.levels.slice(0, 7)).toEqual(character.build.levels);
-    expect(errors(next, rulesPackage)).toEqual([]);
-  });
-
   it.each(["wrong-ability", "wrong-amount", "duplicate", "missing-history", "early", "over-cap"])(
     "rejects forged selections: %s",
     (kind) => {
       const { draft, rulesPackage } = setup(8);
       const character = buildCharacter(draft, rulesPackage, options);
-      const record = character.build.levels[3]?.featSelections?.[0];
+      const record = character.build.levels[3]?.featSelections[0];
       if (record === undefined) throw new Error("Missing feat record");
       if (kind === "wrong-ability" || kind === "wrong-amount") {
         record.abilityScoreIncreases = kind === "wrong-ability" ? { wisdom: 1 } : { strength: 2 };
         character.build.featAbilityScoreIncreases = featIncreases(
-          character.build.levels.flatMap((level) => level.featSelections ?? []),
+          character.build.levels.flatMap((level) => level.featSelections),
         );
       }
       if (kind === "duplicate") {
         character.build.featIds.push(grapplerId);
       }
-      if (kind === "missing-history") delete character.build.levels[3]?.featSelections;
+      const fourth = character.build.levels[3];
+      if (kind === "missing-history" && fourth) fourth.featSelections = [];
       if (kind === "early") {
         const first = character.build.levels[0];
-        if (first !== undefined) first.featSelections = [record];
-        delete character.build.levels[3]?.featSelections;
+        if (first && fourth) [first.featSelections, fourth.featSelections] = [[record], []];
       }
       if (kind === "over-cap") character.build.abilityScores.strength = 20;
       expect(errors(character, rulesPackage).length).toBeGreaterThan(0);
@@ -221,7 +210,12 @@ describe("source-driven advancement feat choices", () => {
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).facts["attackRoll.mode"],
     ).toBe("normal");
-    delete character.build.levels[3]?.featSelections;
-    expect(() => savedAdvancementFeats(character, [4], catalog)).toThrow("explicit history");
+    const fourth = character.build.levels[3];
+    if (!fourth) throw new Error("Missing level");
+    fourth.featSelections = [];
+    expect(() => savedAdvancementFeats(character, [4], catalog)).toThrow("acquisition is invalid");
+    expect(errors(character, rulesPackage).map(({ code }) => code)).toContain(
+      "FEAT_ACQUISITION_LEVEL",
+    );
   });
 });

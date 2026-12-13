@@ -24,11 +24,9 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   for the exact tested paths and remaining boundaries; this is not completion of the source audit.
 - Tool proficiency choices use a source-linked 37-tool catalog and shared pickers for Bard, Monk,
   Soldier and mixed skill/tool Skilled grants. Source-specific original choices and per-acquisition
-  records persist through reload/advancement, and tool checks include source traces. Legacy missing
-  choices stay unrecorded until explicitly confirmed in Overview's missing-tool editor. It preserves
-  skills, fixed grants, feat history and play state, supports Undo and works at the level cap;
-  ambiguous feat histories require repair. Ownership, crafting and skill/tool
-  overlap Advantage remain manual. See [Tool proficiencies](rules-engine/tool-proficiencies.md).
+  records persist through reload/advancement, and tool checks include source traces. A save
+  without the required choices is invalid. Ownership, crafting and skill/tool overlap Advantage
+  remain manual. See [Tool proficiencies](rules-engine/tool-proficiencies.md).
 - Savage Attacker now exposes a declared once-per-turn weapon-hit damage choice. Shared feat
   metadata drives attack summaries, source traces and the Combat UI; fullscreen dice roll two
   complete pools and let the player choose either. Critical dice and declared damage modes are
@@ -109,8 +107,7 @@ queue|inspect|record|apply` flags unreviewed and changed records, pins each appr
   Improvement. All builders support both +2 and split +1/+1 allocations. New documents store
   feat selections and their ability allocations on the acquisition level; engine validation checks
   grant levels, feat prerequisites, counts, patterns, and consistency with aggregate bonuses.
-  Advancement locks earlier choices and preserves legacy totals without inventing acquisition
-  history. The full General/Epic Boon selection workflow remains outstanding.
+  Advancement locks earlier choices. The full General/Epic Boon selection workflow remains outstanding.
 - All twelve builders and same-class advancement workflows now reach level 8. Repeated ASI
   table entries resolve to their original source-linked feature. Bard and Rogue retain their
   existing Expertise counts. Full casters gain twelve selected prepared spells and 4/3/3/2
@@ -210,8 +207,7 @@ browser viewports. See `docs/rules-engine/bard-level-11.md`.
 Grappler is now available through shared, catalog-driven creation/advancement controls alongside
 ASI. Per-acquisition records store the feat and ability allocation. The engine enforces its
 Strength-or-Dexterity prerequisite before its own increase, allowed +1 abilities, level, maximum,
-non-repeatability, and aggregate consistency. Earlier selections remain locked; ambiguous legacy
-qualification is not invented. Combat now offers shared metadata-driven declarations for its
+non-repeatability, and aggregate consistency. Earlier selections remain locked. Combat now offers shared metadata-driven declarations for its
 three benefits: target-specific weapon/unarmed/spell Advantage with normal cancellation, Punch
 and Grab's damage and Strength/Dexterity target-save instructions, and size-aware grapple movement
 cost guidance. The Monk's alternate grapple DC is source-linked and equipment-gated. Target saves,

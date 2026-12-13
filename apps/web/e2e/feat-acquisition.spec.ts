@@ -70,7 +70,7 @@ test("an additional Fighting Style is acquired separately from the class style",
   expect(
     document.build.featIds.filter((id) => id.startsWith("srd521.feat.fighting-style.")),
   ).toHaveLength(2);
-  expect(document.build.levels[3]?.featSelections?.[0]?.abilityScoreIncreases).toEqual({});
+  expect(document.build.levels[3]?.featSelections[0]?.abilityScoreIncreases).toEqual({});
 });
 
 test("repeatable Skilled saves separate skill choices and preserves them through the next level", async ({
@@ -95,7 +95,7 @@ test("repeatable Skilled saves separate skill choices and preserves them through
       (choice) => choice.sourceId === "srd521.feat.origin.skilled",
     ),
   ).toHaveLength(6);
-  expect(before.build.levels[3]?.featSelections?.[0]?.skillIds).toHaveLength(3);
+  expect(before.build.levels[3]?.featSelections[0]?.skillIds).toHaveLength(3);
   await levelUpOnce(page);
   const after = await saved(page);
   expect(after.build.levels.slice(0, 4)).toEqual(before.build.levels);

@@ -91,11 +91,11 @@ engines interpret it.
 | --- | --- |
 | 1. DC20 rules, creation, sheet and encounters as data | Done |
 | 2. Campaign pins that cover the rules data and stay valid across rebuilds | Done |
-| 3. D&D creation, level-up and tool choice forms as data | Done |
+| 3. D&D creation and level-up forms as data | Done |
 | 4. D&D character sheet, rolls and spell preparation as data | Done |
 | 5. D&D rules engine (`packages/rules-core`) as data | Done |
 | 6. Multiclassing as data ([rules and limits](docs/rules-engine/multiclassing.md)) | Done |
-| 7. Release digest for the rules, and removal of support for old saves and releases | Next |
+| 7. Release digest for the rules, and removal of support for old saves and releases | Done |
 
 Stage 5 proceeds in slices. Each one is compared with the code it replaces on random characters and requests.
 
@@ -117,8 +117,8 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Character evaluation 6: species traits, and the order of the steps | Done |
 | Casting Bless in a campaign, and its timer | Done |
 
-The [multi-system plan](docs/multi-system-plan.md#after-the-dd-conversion) describes the package format
-and what remains for stage 7.
+The [multi-system plan](docs/multi-system-plan.md#after-the-dd-conversion) describes the package format,
+and how to release a change to a package.
 
 ---
 

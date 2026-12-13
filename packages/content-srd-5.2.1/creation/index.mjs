@@ -7,7 +7,6 @@ import actions from "./actions.json" with { type: "json" };
 import create from "./create.json" with { type: "json" };
 import advance from "./advance.json" with { type: "json" };
 import prepare from "./prepare.json" with { type: "json" };
-import tools from "./tools.json" with { type: "json" };
 
 export default {
   definitions: {
@@ -16,9 +15,8 @@ export default {
     ...rules,
     ...fields,
     ...advance.definitions,
-    ...tools.definitions,
     ...prepare.definitions,
   },
-  actions: { ...actions, ...tools.actions, ...prepare.actions },
-  forms: { create, advance: advance.form, recordTools: tools.form, prepareSpells: prepare.form },
+  actions: { ...actions, ...prepare.actions },
+  forms: { create, advance: advance.form, prepareSpells: prepare.form },
 };

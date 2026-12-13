@@ -178,6 +178,7 @@ describe("shared Expertise grants and Scholar", () => {
       characterLevel: index + 1,
       classId: rogueId,
       hitPointChoice: "fixed" as const,
+      featSelections: [],
       selectedFeatureChoices: [],
     }));
     expect(

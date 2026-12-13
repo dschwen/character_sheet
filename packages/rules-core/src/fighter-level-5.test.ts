@@ -239,7 +239,7 @@ describe("evaluateCharacter Fighter level-5 vertical slice", () => {
         "SUBCLASS_LEVEL_REQUIRED",
         "GENERAL_FEAT_CHOICE_COUNT",
         "FEAT_LEVEL_PREREQUISITE",
-        "FEAT_ABILITY_INCREASE_PATTERN",
+        "FEAT_ABILITY_INCREASE_TOTAL",
         "WEAPON_MASTERY_SELECTION_LIMIT",
       ]),
     );

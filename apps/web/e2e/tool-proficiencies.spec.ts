@@ -85,12 +85,12 @@ for (const className of ["Bard", "Monk"]) {
     await walkBuilderSteps(builder);
     const before = await saved(page);
     expect(
-      before.build.toolProficiencyChoices?.find(
+      before.build.toolProficiencyChoices.find(
         ({ sourceId }) => sourceId === "srd521.background.soldier",
       )?.toolIds,
     ).toEqual(["srd521.tool.dragonchess"]);
     expect(
-      before.build.toolProficiencyChoices?.find(
+      before.build.toolProficiencyChoices.find(
         ({ sourceId }) => sourceId === "srd521.feat.origin.skilled",
       )?.toolIds,
     ).toHaveLength(count);
@@ -126,8 +126,8 @@ test("Skilled acquired at level 4 can mix skills/tools and locks earlier acquisi
   await dialog.getByRole("button", { name: "Apply level 4" }).click();
   await expect(dialog).toBeHidden();
   const before = await saved(page);
-  expect(before.build.levels[3]?.featSelections?.[0]?.skillIds).toHaveLength(2);
-  expect(before.build.levels[3]?.featSelections?.[0]?.toolIds).toEqual(["srd521.tool.lute"]);
+  expect(before.build.levels[3]?.featSelections[0]?.skillIds).toHaveLength(2);
+  expect(before.build.levels[3]?.featSelections[0]?.toolIds).toEqual(["srd521.tool.lute"]);
   await levelUpOnce(page);
   expect((await saved(page)).build.levels.slice(0, 4)).toEqual(before.build.levels);
 });

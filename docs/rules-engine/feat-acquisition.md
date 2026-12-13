@@ -20,7 +20,6 @@ the default choices for a later additional-style feature.
 Each advancement feat remains in `build.levels[].featSelections` and `build.featIds`. Source grant
 accounting removes those acquisitions before validating a species' additional Origin feat count;
 a single aggregate feat cannot satisfy both an acquisition and a background/class choice.
-Legacy ASI reconstruction still does not invent a non-ASI acquisition history.
 
 Magic Initiate's existing class-list variant entities supply ability and spell pickers, independent
 of whether the feat came from an origin or advancement. The acquired list cannot repeat; choosing

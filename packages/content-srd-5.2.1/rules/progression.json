@@ -38,7 +38,7 @@
     "advancementRows(classId)": "=let class = findEntity(classId); class.kind == 'class' ? class.body.progression : []",
     "advancementFeats": "=[...character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.category == 'general'), ...recordedFeats.map(selection => selection.featId).filter(id => isFeat(id) && findEntity(id).body.category in ['origin', 'fighting-style'])]",
     "advancements": "=classIds.map(id => advancementsIn(advancementRows(id).filter(row => row.level <= classLevels(id)))).sum()",
-    "recordedBefore(index, position)": "=[...character.build.levels.slice(0, index).flatMap(level => level.featSelections ?? []), ...character.build.levels[index].featSelections.slice(0, position)]",
+    "recordedBefore(index, position)": "=[...character.build.levels.slice(0, index).flatMap(level => level.featSelections), ...character.build.levels[index].featSelections.slice(0, position)]",
     "scoreBefore(ability, earlier)": "=character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + earlier.map(selection => selection.abilityScoreIncreases[ability] ?? 0).sum()",
     "validProficiencies(selection, choice)": {
       "$let": {
@@ -49,7 +49,7 @@
       },
       "$value": "=count >= (choice.minimum ?? 0) && count <= (choice.maximum ?? 0) && (skills.length == 0 || 'skill' in categories) && (tools.length == 0 || 'tool' in categories) && skills.unique().length == skills.length && skills.every(id => character.build.proficiencyChoices.skills.some(entry => entry.skillId == id && entry.sourceId == selection.featId))"
     },
-    "increasingFeats": "=character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.abilityScoreIncreasePatterns != null)",
+    "increasingFeats": "=recordedFeats.map(selection => selection.featId).filter(id => isFeat(id) && findEntity(id).body.abilityScoreIncreasePatterns != null)",
     "sharesOf(featId)": {
       "$let": {
         "body": "=findEntity(featId).body",
@@ -58,16 +58,8 @@
       },
       "$value": "=(patterns.length == 0 ? [[]] : patterns).flatMap(pattern => pattern.reduce((shares, amount) => shares.flatMap(share => allowed.without(keys(share)).map(ability => {...share, [ability]: amount})), [{}]))"
     },
-    "sharesOfAcquisition(index)": {
-      "$let": {
-        "featId": "=increasingFeats[index]",
-        "earlier": "=increasingFeats.slice(0, index).filter(id => id == featId).length",
-        "recorded": "=recordedFeats.filter(selection => selection.featId == featId)[earlier].abilityScoreIncreases"
-      },
-      "$value": "=recorded == null ? sharesOf(featId) : sharesOf(featId).filter(share => abilityIds.every(ability => (share[ability] ?? 0) == (recorded[ability] ?? 0)))"
-    },
-    "spendShare(left, share)": "=left.split(',').map((amount, index) => number(amount) - (share[abilityIds[index]] ?? 0))",
-    "matchesIncreases": "=let start = abilityIds.map(ability => character.build.featAbilityScoreIncreases[ability] ?? 0).join(','); let rest = increasingFeats.reduce((found, id, index) => found.flatMap(left => sharesOfAcquisition(index).map(share => spendShare(left, share))).filter(amounts => amounts.every(amount => amount >= 0)).map(amounts => amounts.join(',')).unique(), [start]); abilityIds.map(ability => 0).join(',') in rest"
+    "sameIncreases(left, right)": "=abilityIds.every(ability => (left[ability] ?? 0) == (right[ability] ?? 0))",
+    "recordedIncreases": "=object(abilityIds.map(ability => [ability, recordedFeats.map(selection => selection.abilityScoreIncreases[ability] ?? 0).sum()]))"
   },
   "steps": {
     "progression": [
@@ -277,7 +269,7 @@
         }
       },
       {
-        "$each": "=character.build.levels.map((level, index) => {level, index}).filter(found => found.level.featSelections != null)",
+        "$each": "=character.build.levels.map((level, index) => {level, index})",
         "$as": "found",
         "$let": {
           "level": "=found.level",
@@ -342,19 +334,18 @@
                   "message": "Recorded feat does not grant ability score increases.",
                   "paths": ["build.levels"]
                 }
+              },
+              {
+                "$when": "=body.abilityScoreIncreasePatterns != null && !sharesOf(selection.featId).some(share => sameIncreases(share, selection.abilityScoreIncreases))",
+                "issue": {
+                  "code": "FEAT_ABILITY_INCREASE_PATTERN",
+                  "message": "Feat ability increases must match the feat's allowed pattern.",
+                  "paths": ["build.levels"]
+                }
               }
             ]
           }
         ]
-      },
-      {
-        "$each": "=advancementFeats.filter(id => findEntity(id).body.prerequisite.anyAbilityScoreMinimums != null && !recordedFeats.some(selection => selection.featId == id))",
-        "$as": "id",
-        "issue": {
-          "code": "FEAT_ACQUISITION_HISTORY_REQUIRED",
-          "message": "Ability-prerequisite feats require a recorded acquisition so qualification can be checked before their own increase.",
-          "paths": ["build.levels"]
-        }
       },
       {
         "$each": "=recordedFeats.map(selection => selection.featId).unique()",
@@ -377,18 +368,10 @@
         },
         "$value": [
           {
-            "$when": "=first == null && increases.length > 0",
+            "$when": "=!sameIncreases(character.build.featAbilityScoreIncreases, recordedIncreases)",
             "issue": {
-              "code": "FEAT_ABILITY_INCREASE_WITHOUT_FEAT",
-              "message": "Feat ability increases require a selected feat that grants them.",
-              "paths": ["build.featAbilityScoreIncreases"]
-            }
-          },
-          {
-            "$when": "=first != null && !matchesIncreases",
-            "issue": {
-              "code": "FEAT_ABILITY_INCREASE_PATTERN",
-              "message": "Feat ability increases must match every selected feat's allowed pattern.",
+              "code": "FEAT_ABILITY_INCREASE_TOTAL",
+              "message": "Feat ability increases must match the recorded feat choices.",
               "paths": ["build.featAbilityScoreIncreases"]
             }
           },

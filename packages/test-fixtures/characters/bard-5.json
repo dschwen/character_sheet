@@ -37,7 +37,15 @@
         "characterLevel": 4,
         "classId": "srd521.class.bard",
         "hitPointChoice": "fixed",
-        "selectedFeatureChoices": []
+        "selectedFeatureChoices": [],
+        "featSelections": [
+          {
+            "featId": "srd521.feat.general.ability-score-improvement",
+            "abilityScoreIncreases": {
+              "charisma": 2
+            }
+          }
+        ]
       },
       {
         "characterLevel": 5,
@@ -132,7 +140,17 @@
           "sourceId": "srd521.class-feature.bard.expertise"
         }
       ]
-    }
+    },
+    "toolProficiencyChoices": [
+      {
+        "sourceId": "srd521.background.soldier",
+        "toolIds": ["srd521.tool.dice"]
+      },
+      {
+        "sourceId": "srd521.class.bard",
+        "toolIds": ["srd521.tool.lute", "srd521.tool.horn", "srd521.tool.flute"]
+      }
+    ]
   },
   "loadout": {
     "preparedSpells": {

@@ -35,6 +35,8 @@ function loadCriminal(): CharacterDocument {
     constitution: 1,
     intelligence: 1,
   };
+  // Criminal grants a fixed tool, so it has no tool choice to record.
+  character.build.toolProficiencyChoices = [];
   character.build.featIds = ["srd521.feat.origin.alert", "srd521.feat.origin.skilled"];
   const skilledStealth = character.build.proficiencyChoices.skills.find(
     (choice) =>

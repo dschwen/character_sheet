@@ -2,7 +2,6 @@
   "definitions": {
     "tests": "=evaluation.d20Tests",
     "usesMinimums": "=controls.minimums ?? true",
-    "missingTraining": "=character.build.toolProficiencyChoices == null",
     "abilityEntries": [
       {
         "$each": "=abilities",
@@ -69,14 +68,6 @@
         }
       }
     ],
-    "recordTools": [
-      {
-        "$openForm": {
-          "id": "recordTools",
-          "options": "={character, evaluation}"
-        }
-      }
-    ],
     "openAdvance": [
       {
         "$openForm": {
@@ -117,11 +108,7 @@
         "entries": "=skillEntries",
         "responsive": true,
         "help": [
-          "Tool checks list each ability; use the ability called for by the DM. Tool ownership and skill/tool overlap Advantage remain manual.",
-          {
-            "$when": "=missingTraining",
-            "$value": "This older save has no recorded class/background tool choices; missing choices are not assumed."
-          }
+          "Tool checks list each ability; use the ability called for by the DM. Tool ownership and skill/tool overlap Advantage remain manual."
         ],
         "controls": [
           {
@@ -130,12 +117,6 @@
             "label": "=`Optional d20 minimums: ${usesMinimums ? 'On' : 'Off'}`",
             "pressed": "=usesMinimums",
             "action": ["toggleMinimums"]
-          },
-          {
-            "$when": "=missingTraining",
-            "id": "training",
-            "label": "Record missing tool choices",
-            "action": ["recordTools"]
           }
         ]
       }

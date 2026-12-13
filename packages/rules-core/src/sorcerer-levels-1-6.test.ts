@@ -219,6 +219,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.sorcerer",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [
         {
           choiceId: "srd521.choice.sorcerer.draconic.elemental-affinity",
@@ -246,6 +247,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.sorcerer",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [],
     });
     preparedSpells(character).push("srd521.spell.counterspell");

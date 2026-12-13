@@ -4,7 +4,7 @@
     "species": "=let entry = findEntity(character.build.speciesId); entry.kind == 'species' ? entry : null",
     "backgroundIncreases": "=entries(character.build.backgroundAbilityScoreIncreases)",
     "amountsOf(list)": "=list.sortBy(amount => -amount).join(',')",
-    "recordedFeats": "=character.build.levels.flatMap(level => level.featSelections ?? [])",
+    "recordedFeats": "=character.build.levels.flatMap(level => level.featSelections)",
     "freeOriginFeats": {
       "$let": {
         "without": "=(ids, id) => let position = ids.indexOf(id); ids.filter((other, index) => index != position)",

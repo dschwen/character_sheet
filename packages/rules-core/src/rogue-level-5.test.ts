@@ -192,6 +192,7 @@ describe("evaluateCharacter Rogue level-5 and level-6 vertical slice", () => {
       characterLevel: 6,
       classId: "srd521.class.rogue",
       hitPointChoice: "fixed",
+      featSelections: [],
       selectedFeatureChoices: [],
     });
     character.build.proficiencyChoices.expertise.push(

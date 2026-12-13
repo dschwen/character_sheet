@@ -7,7 +7,7 @@
     "otherLevels": "=wholeLevels.filter(level => level.classId != savedClassId)",
     "otherClassIds": "=otherLevels.map(level => level.classId).unique()",
     "otherLevelsIn(id)": "=otherLevels.filter(level => level.classId == id).length",
-    "otherFeatRecords": "=otherLevels.flatMap(level => level.featSelections ?? [])",
+    "otherFeatRecords": "=otherLevels.flatMap(level => level.featSelections)",
     "otherFeatIds": "=[...otherFeatRecords.map(record => record.featId), ...otherLevels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).filter(id => entity(id).kind == 'feat' && id in whole.build.featIds)]",
     "onceOnlyFeatIds": "=otherFeatIds.filter(id => !featInfo(id).repeatable)",
     "otherFeatureIds": "=otherClassIds.flatMap(id => grantedFeatureIds(id, otherLevelsIn(id)))",
@@ -17,7 +17,7 @@
     "otherMasteryIds": "=otherClassIds.filter(id => (row(id, otherLevelsIn(id)).weaponMastery ?? 0) > 0).flatMap(id => classInfo(id).weaponMasteryIds).unique()",
     "toolClassIds": "=[...wholeLevels.map(level => level.classId), draft.classId].unique()",
     "characterLevelAt(level)": "=whole == null ? level : level > savedLevel ? wholeLevels.length + level - savedLevel : saved.build.levels[level - 1].characterLevel ?? 0",
-    "wholeFeatRecords": "=wholeLevels.flatMap(level => level.featSelections ?? [])",
+    "wholeFeatRecords": "=wholeLevels.flatMap(level => level.featSelections)",
     "saved": {
       "$spread": "=whole",
       "build": {
@@ -61,22 +61,9 @@
     "savedFeatureChoices": "=choiceHistory(saved.build.levels)",
     "wholeFeatureChoices": "=choiceHistory(wholeLevels)",
     "choiceHistory(levels)": "=levels.flatMap(level => level.selectedFeatureChoices).reduce((done, choice) => {...done, [choice.choiceId]: [...(done[choice.choiceId] ?? []), ...choice.optionIds]}, {})",
-    "savedFeatRecords": "=saved.build.levels.flatMap(level => level.featSelections ?? [])",
+    "savedFeatRecords": "=saved.build.levels.flatMap(level => level.featSelections)",
     "withoutOnce(list, removed)": "=removed.reduce((left, id) => let position = left.indexOf(id); position < 0 ? left : left.filter((item, index) => index != position), list)",
-    "savedFeats(levels)": {
-      "$let": {
-        "records": "=levels.map(level => let found = saved.build.levels[level - 1].featSelections; found == null ? null : found.length == 1 ? found[0] : fail('Saved feat acquisition is invalid.'))",
-        "known": "=records.filter(record => record != null)",
-        "recorded": "=featIncreases(known)",
-        "left": "=abilities.map(ability => {ability: ability, points: (saved.build.featAbilityScoreIncreases[ability] ?? 0) - (recorded[ability] ?? 0)})",
-        "points": "=left.some(entry => entry.points < 0) ? fail('Saved feat allocations disagree with ability increase totals.') : left.flatMap(entry => range(1, entry.points).map(point => entry.ability))",
-        "knownIds": "=known.map(record => record.featId)",
-        "otherIds": "=knownIds.some(id => knownIds.filter(other => other == id).length > saved.build.featIds.filter(other => other == id).length) ? fail('Saved feat is missing from the selected feat list.') : withoutOnce(saved.build.featIds, knownIds)",
-        "missing": "=levels.length - known.length",
-        "legacy": "=points.length >= 0 && otherIds.filter(id => id == asiFeatId).length != missing ? fail('Existing feat acquisitions need explicit history; only legacy ASIs can be reconstructed.') : points.length != missing * 2 ? fail('Existing feat bonuses cannot be represented by the supported ASI choices.') : range(0, missing - 1).map(index => let first = points[index * 2]; let second = points[index * 2 + 1]; {featId: asiFeatId, abilityScoreIncreases: first == second ? {[first]: 2} : {[first]: 1, [second]: 1}})"
-      },
-      "$value": "=records.map((record, index) => record ?? legacy[records.slice(0, index).filter(other => other == null).length])"
-    },
+    "savedFeats(levels)": "=levels.map(level => let found = saved.build.levels[level - 1].featSelections; found.length == 1 ? found[0] : fail('Saved feat acquisition is invalid.'))",
     "savedSkills(sourceId)": "=saved.build.proficiencyChoices.skills.filter(choice => choice.sourceId == sourceId).map(choice => choice.skillId)",
     "savedSpecies": "=saved.build.speciesId in speciesIds ? speciesInfo(saved.build.speciesId) : null",
     "savedBackground": "=saved.build.backgroundId in backgroundIds ? backgroundInfo(saved.build.backgroundId) : null",
@@ -121,7 +108,7 @@
         "$value": "Earlier Ability Score Improvement allocations cannot change during level up."
       },
       {
-        "$when": "=(saved.build.toolProficiencyChoices == null) != (draft.toolProficiencySelections == null) || (saved.build.toolProficiencyChoices ?? []).some(choice => toolSelections[choice.sourceId] != choice.toolIds)",
+        "$when": "=saved.build.toolProficiencyChoices.some(choice => toolSelections[choice.sourceId] != choice.toolIds)",
         "$value": "Earlier tool proficiency choices cannot change during level up."
       },
       {
@@ -312,7 +299,7 @@
         "backgroundId": "=savedBackground.id",
         "backgroundAbilityScoreIncreases": "=saved.build.backgroundAbilityScoreIncreases",
         "originFeatId": "=savedOriginFeatId",
-        "toolProficiencySelections": "=saved.build.toolProficiencyChoices == null ? null : object(saved.build.toolProficiencyChoices.map(choice => [choice.sourceId, choice.toolIds]))",
+        "toolProficiencySelections": "=object(saved.build.toolProficiencyChoices.map(choice => [choice.sourceId, choice.toolIds]))",
         "abilityScores": "=saved.build.abilityScores",
         "advancementFeats": "=savedFeats(savedClass.abilityScoreImprovementLevels.filter(level => level <= savedLevel))",
         "classSkillIds": "=savedSkills(savedClassId)",
