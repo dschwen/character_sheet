@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter, proposeSpellCast } from "@dnd/rules-core";
 
-import { buildCharacter, characterBuilderCatalog, clericId } from "./character-builder";
-import { defaultBuilderDraft, updateBuilderBackground } from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+import {
+  buildCharacter,
+  characterBuilderCatalog,
+  clericId,
+  createLevelUpDraft,
+  defaultBuilderDraft,
+  levelUpCharacter,
+  levelUpEligibility,
+  updateBuilderBackground,
+} from "../test/dnd-forms";
 import { spellHealingRequests } from "./spell-healing";
 import { loadWebData } from "./server-data";
 

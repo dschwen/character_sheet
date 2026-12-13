@@ -3,21 +3,21 @@ import { evaluateCharacter } from "@dnd/rules-core";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
   advancementOptions,
+  asiFeatSelection,
   buildCharacter,
   builderClassIds,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  fighterId,
-  previewBuilderCharacter,
-} from "./character-builder";
-import {
-  asiFeatSelection,
   featAllocationOptions,
   featIncreases,
   featSelectionKey,
+  fighterId,
+  levelUpCharacter,
+  previewBuilderCharacter,
+  previewLevelUp,
   savedAdvancementFeats,
-} from "./advancement-feats";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const grapplerId = "srd521.feat.general.grappler";
@@ -61,7 +61,7 @@ describe("source-driven advancement feat choices", () => {
         ],
       },
     });
-    expect(featAllocationOptions(feat).map(({ selection }) => selection)).toEqual([
+    expect(featAllocationOptions(feat.id, catalog).map(({ selection }) => selection)).toEqual([
       grappler("strength"),
       grappler("dexterity"),
     ]);
@@ -78,7 +78,7 @@ describe("source-driven advancement feat choices", () => {
       draft.advancementFeats[0] = grappler("dexterity");
       expect(
         advancementOptions(draft, catalog, 0).some(
-          ({ value }) => value === featSelectionKey(grappler("dexterity")),
+          ({ value }) => value === featSelectionKey(grappler("dexterity"), catalog),
         ),
       ).toBe(true);
       const character = buildCharacter(draft, rulesPackage, options);
@@ -216,12 +216,12 @@ describe("source-driven advancement feat choices", () => {
   );
 
   it("does not invent missing Grappler history or apply its Advantage globally", () => {
-    const { draft, rulesPackage } = setup();
+    const { draft, rulesPackage, catalog } = setup();
     const character = buildCharacter(draft, rulesPackage, options);
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).facts["attackRoll.mode"],
     ).toBe("normal");
     delete character.build.levels[3]?.featSelections;
-    expect(() => savedAdvancementFeats(character, [4])).toThrow("explicit history");
+    expect(() => savedAdvancementFeats(character, [4], catalog)).toThrow("explicit history");
   });
 });

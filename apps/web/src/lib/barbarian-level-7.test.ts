@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
 import {
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  barbarianId,
   fighterId,
+  levelUpCharacter,
+  levelUpEligibility,
   rogueId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { actionDiceRequest, actionMovementMessage } from "./action-roll";
 import { loadWebData } from "./server-data";
 

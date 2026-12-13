@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateCharacter, proposeRest, resolveAttackRollOptions } from "@dnd/rules-core";
 import {
   buildCharacter,
+  type BuilderClassId,
   builderClassIds,
   characterBuilderCatalog,
   defaultBuilderDraft,
@@ -9,8 +10,7 @@ import {
   sorcererId,
   updateBuilderBackground,
   updateBuilderSpecies,
-  type BuilderClassId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { declaredAttackRollRequest } from "./attack-roll-options";
 import { resolveD20Roll } from "./dice-roll";

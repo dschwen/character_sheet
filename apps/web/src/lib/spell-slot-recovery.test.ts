@@ -4,12 +4,14 @@ import { evaluateCharacter, proposeRest, proposeSpellCast } from "@dnd/rules-cor
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   druidId,
+  levelUpCharacter,
+  levelUpEligibility,
   updateBuilderFeatureChoice,
   wizardId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "recovering-caster", now: new Date("2026-10-09T12:00:00Z") };

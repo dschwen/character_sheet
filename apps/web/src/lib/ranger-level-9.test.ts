@@ -11,19 +11,17 @@ import {
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   expertiseCount,
   expertiseSelectionSources,
   expertiseSkillCandidates,
-  rangerId,
-  validateBuilderDraft,
-} from "./character-builder";
-import {
-  createLevelUpDraft,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  rangerId,
+  validateBuilderDraft,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "ranger-nine", now: new Date("2026-10-11T19:00:00Z") };

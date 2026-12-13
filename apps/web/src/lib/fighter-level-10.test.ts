@@ -4,18 +4,20 @@ import { heroicInspirationGrantSchema } from "@dnd/content-schema";
 import { evaluateCharacter, proposeAction, proposeRest } from "@dnd/rules-core";
 import type { ActionUseRequest } from "@dnd/rules-api";
 import {
+  abilityScoreImprovementId,
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
-  barbarianId,
+  levelUpCharacter,
+  levelUpEligibility,
   updateBuilderSpecies,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { heroicInspirationGrant, heroicInspirationTrigger } from "./heroic-inspiration";
 import { actionDiceRequest } from "./action-roll";
-import { abilityScoreImprovementId } from "./ability-score-improvements";
 
 const actionId = "action.heroic-warrior";
 const featureId = "srd521.subclass-feature.fighter.champion.heroic-warrior";

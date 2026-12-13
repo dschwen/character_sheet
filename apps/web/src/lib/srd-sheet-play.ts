@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   applyDamage,
   applyHealing,
@@ -19,8 +20,7 @@ import {
   setHeroicInspiration,
   setTemporaryHitPoints,
 } from "@dnd/rules-core";
-import { characterBuilderCatalog } from "./character-builder";
-import { shortEntityName } from "./presentation";
+import { packageForms } from "./package-forms";
 import type { ActionUseRequest, RestRequest } from "@dnd/rules-api";
 import type { FormField } from "./creation-form";
 import {
@@ -526,24 +526,25 @@ export function effectContent(ctx: SrdContext): SheetContent {
   };
 }
 
+const restChoicesSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    selected: z.string(),
+    changeOn: z.string().array(),
+    options: z.object({ id: z.string(), label: z.string() }).array(),
+  })
+  .array();
+
 export function recoveryContent(ctx: SrdContext): SheetContent {
   const { character, runtime } = ctx;
-  const recorded = new Map(
-    character.build.levels.flatMap(({ selectedFeatureChoices }) =>
-      selectedFeatureChoices.map(({ choiceId, optionIds }) => [choiceId, optionIds[0]] as const),
-    ),
+  const options = restChoicesSchema.parse(
+    packageForms(ctx.rulesPackage).read("restChoices", { options: { character } }),
   );
-  const options = Object.values(characterBuilderCatalog(ctx.rulesPackage).classes)
-    .flatMap(({ featureChoices }) => featureChoices)
-    .filter(
-      (choice) =>
-        recorded.has(choice.id) &&
-        choice.changeOn?.some((event) => event === "short-rest" || event === "long-rest"),
-    );
   const rest = (event: RestRequest["event"], op?: RestRequest["spellSlotRecoveries"]) => {
     const featureChoiceReplacements = options.flatMap((choice) => {
       const option = ctx.text(choice.id);
-      return choice.changeOn?.includes(event) && option && option !== recorded.get(choice.id)
+      return choice.changeOn.includes(event) && option && option !== choice.selected
         ? [{ choiceId: choice.id, optionIds: [option] }]
         : [];
     });
@@ -590,9 +591,9 @@ export function recoveryContent(ctx: SrdContext): SheetContent {
       ...options.map((choice) =>
         select(
           choice.id,
-          `${shortEntityName(choice.id)} · choose for your next rest`,
-          ctx.text(choice.id) === "" ? (recorded.get(choice.id) ?? "") : ctx.text(choice.id),
-          choice.options.map(({ id, name }) => ({ id, label: name })),
+          choice.label,
+          ctx.text(choice.id) || choice.selected,
+          choice.options,
           (value) => {
             runtime.change(choice.id, value);
           },

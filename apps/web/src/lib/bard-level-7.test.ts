@@ -5,9 +5,11 @@ import {
   bardId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { savingThrowRerollRequest } from "./saving-throw-reroll";
 import { resolveD20Roll, rollD20 } from "./dice-roll";

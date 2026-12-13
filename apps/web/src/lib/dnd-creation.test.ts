@@ -7,17 +7,15 @@ import {
   bardId,
   buildCharacter,
   builderClassIds,
-  builderOriginChoiceDefinitions,
+  offeredOptions,
   characterBuilderCatalog,
   clericId,
   defaultBuilderDraft,
   druidId,
-  fighterId,
-  expertiseSkillCandidates,
   expertiseCount,
+  expertiseSkillCandidates,
+  fighterId,
   monkId,
-  migrateMagicInitiateChoices,
-  migrateFeatureSpellbookChoices,
   paladinId,
   rangerId,
   rogueId,
@@ -31,7 +29,7 @@ import {
   validateBuilderDraft,
   warlockId,
   wizardId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "builder-test-character", now: new Date("2026-08-02T12:00:00.000Z") };
@@ -318,28 +316,19 @@ describe("guided character builder", () => {
     const { rulesPackage } = loadWebData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(fighterId, catalog, 1, "Projected origins");
-    const choices = builderOriginChoiceDefinitions(draft, catalog);
-    const choice = (selection: (typeof choices)[number]["selection"]) =>
-      choices.find((candidate) => candidate.selection === selection);
+    const human = "srd521.species.human";
+    const offered = (id: string) => offeredOptions(draft, catalog, id);
 
-    expect(choices.map((candidate) => candidate.selection)).toEqual([
-      "speciesId",
-      "backgroundId",
-      "speciesSize",
-      "backgroundAbilityScoreIncreases",
-      "originFeatId",
-      "speciesSkillIds",
-      "originFeatSkillIds",
-    ]);
-    expect(choice("speciesSize")?.options.map((option) => option.id)).toEqual(["medium", "small"]);
-    expect(choice("backgroundId")?.options.map((option) => option.label)).toEqual([
+    expect(draft.speciesId).toBe(human);
+    expect(offered(`${human}.choice.size`).map(({ id }) => id)).toEqual(["medium", "small"]);
+    expect(offered("builder.choice.background").map(({ label }) => label)).toEqual([
       "Acolyte",
       "Criminal",
       "Sage",
       "Soldier",
     ]);
-    expect(choice("backgroundAbilityScoreIncreases")?.options).toHaveLength(7);
-    expect(choice("originFeatId")?.options).toEqual(
+    expect(offered(`${draft.backgroundId}.choice.ability-score-increases`)).toHaveLength(7);
+    expect(offered(`${human}.choice.origin-feat`)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "srd521.feat.origin.skilled" }),
         expect.objectContaining({ id: "srd521.feat.origin.alert" }),
@@ -348,7 +337,7 @@ describe("guided character builder", () => {
         expect.objectContaining({ id: "srd521.feat.origin.magic-initiate.wizard" }),
         expect.objectContaining({
           id: "srd521.feat.origin.savage-attacker",
-          disabledReason: "Already granted by Soldier.",
+          unavailable: "Already granted by Soldier.",
         }),
       ]),
     );
@@ -1260,7 +1249,7 @@ describe("guided character builder", () => {
     expect(initial.options.some((option) => option.id === "srd521.spell.fire-bolt")).toBe(false);
     const initialSpell = draft.featureChoiceSelections[initial.id]?.[0];
     if (initialSpell === undefined) throw new Error("Missing initial spell");
-    expect(updateBuilderFeatureChoice(draft, catalog, later.id, initialSpell)).toBe(draft);
+    expect(updateBuilderFeatureChoice(draft, catalog, later.id, initialSpell)).toEqual(draft);
     for (const choice of choices.filter((choice) => choice.level <= 5)) {
       expect(evaluation.traces[choice.id]?.nodes[0]?.operation).toBe(
         "grant-feature-spellbook-spells",
@@ -1304,57 +1293,6 @@ describe("guided character builder", () => {
         (issue) => issue.code,
       ),
     ).toContain("FEATURE_SPELLBOOK_SELECTION_INVALID");
-  });
-
-  it("migrates missing Savant grants without changing existing spells, preparation, or play state", () => {
-    const { rulesPackage } = loadWebData();
-    const catalog = characterBuilderCatalog(rulesPackage);
-    const character = buildCharacter(
-      defaultBuilderDraft(wizardId, catalog, 5, "Legacy Savant"),
-      rulesPackage,
-      options,
-    );
-    const grantIds = character.build.levels.flatMap((level) =>
-      level.selectedFeatureChoices
-        .filter((choice) => choice.choiceId.includes("evocation-savant"))
-        .flatMap((choice) => choice.optionIds),
-    );
-    character.build.levels.forEach((level) => {
-      level.selectedFeatureChoices = level.selectedFeatureChoices.filter(
-        (choice) => !choice.choiceId.includes("evocation-savant"),
-      );
-    });
-    character.build.learnedSpellIds = character.build.learnedSpellIds.filter(
-      (id) => !grantIds.includes(id),
-    );
-    character.loadout.preparedSpellIds = character.build.learnedSpellIds
-      .filter((id) =>
-        catalog.classes[wizardId].spellcasting?.spells.some(
-          (spell) => spell.id === id && spell.level > 0,
-        ),
-      )
-      .slice(0, 9);
-    const original = structuredClone(character);
-    const migrated = migrateFeatureSpellbookChoices(character, catalog);
-    expect(character).toEqual(original);
-    expect(migrated.build.learnedSpellIds).toEqual(
-      expect.arrayContaining(original.build.learnedSpellIds),
-    );
-    expect(migrated.build.learnedSpellIds).toHaveLength(original.build.learnedSpellIds.length + 3);
-    expect(migrated.state).toEqual(original.state);
-    expect(migrated.loadout).toEqual(original.loadout);
-    expect(migrated.metadata).toEqual(original.metadata);
-    expect(
-      evaluateCharacter({ character: migrated, packages: [rulesPackage] }).validations,
-    ).toEqual([]);
-    expect(migrateFeatureSpellbookChoices(migrated, catalog)).toBe(migrated);
-    const explicit = structuredClone(migrated);
-    const explicitSelection = explicit.build.levels[2]?.selectedFeatureChoices.find((choice) =>
-      choice.choiceId.includes("evocation-savant"),
-    );
-    if (!explicitSelection) throw new Error("Missing explicit Savant choice");
-    explicitSelection.optionIds = [];
-    expect(migrateFeatureSpellbookChoices(explicit, catalog)).toBe(explicit);
   });
 
   it("builds, evaluates, casts, and recharges Magic Initiate spells", () => {
@@ -2128,28 +2066,6 @@ describe("guided character builder", () => {
         expect.objectContaining({ id: "srd521.resource.tiefling.ray-of-enfeeblement.free-cast" }),
       ]),
     );
-  });
-
-  it("migrates Magic Initiate defaults into characters saved before spell choices", () => {
-    const { rulesPackage } = loadWebData();
-    const catalog = characterBuilderCatalog(rulesPackage);
-    const current = buildCharacter(
-      updateBuilderBackground(
-        defaultBuilderDraft(fighterId, catalog, 1, "Legacy Initiate"),
-        catalog,
-        "srd521.background.acolyte",
-      ),
-      rulesPackage,
-      options,
-    );
-    const legacy = { ...current, build: { ...current.build, choices: [] } };
-    const migrated = migrateMagicInitiateChoices(legacy, catalog);
-
-    expect(migrated.build.choices).toHaveLength(3);
-    expect(
-      evaluateCharacter({ character: migrated, packages: [rulesPackage] }).validations,
-    ).toEqual([]);
-    expect(migrateMagicInitiateChoices(migrated, catalog)).toBe(migrated);
   });
 
   it("reconciles dependent choices when a draft changes level", () => {

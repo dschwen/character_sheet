@@ -3,10 +3,12 @@ import { evaluateCharacter, proposeAction, proposeRest } from "@dnd/rules-core";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  levelUpCharacter,
+  levelUpEligibility,
   warlockId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "./action-roll";
 import { resolveD20Roll } from "./dice-roll";

@@ -10,17 +10,15 @@ import {
 import {
   buildCharacter,
   characterBuilderCatalog,
-  defaultBuilderDraft,
-  featureChoiceOptionsForLevel,
-  validateBuilderDraft,
-  warlockId,
-} from "./character-builder";
-import {
   createLevelUpDraft,
+  defaultBuilderDraft,
+  offeredOptions,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  validateBuilderDraft,
+  warlockId,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "warlock-nine", now: new Date("2026-10-11T17:00:00Z") };
@@ -154,12 +152,13 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toContain(
       "Replace no more than 1 Warlock feature option during level up.",
     );
-    const choice = catalog.classes[warlockId].featureChoices.find(({ id }) => id === choiceId);
-    if (!choice) throw new Error("Missing invocation choice");
-    expect(
-      featureChoiceOptionsForLevel(choice, 8).find(({ id }) => id === visions)?.minimumClassLevel,
-    ).toBe(9);
-    expect(featureChoiceOptionsForLevel(choice, 9).map(({ id }) => id)).toContain(visions);
+    const offered = (level: number) => {
+      const draft = defaultBuilderDraft(warlockId, catalog, level, "Patron Caller");
+      return offeredOptions(draft, catalog, choiceId).find(({ id }) => id === visions);
+    };
+    expect(offered(8)?.unavailable).toBe("Requires level 9");
+    expect(offered(9)).toBeDefined();
+    expect(offered(9)?.unavailable).toBeUndefined();
   });
 });
 

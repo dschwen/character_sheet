@@ -3,10 +3,12 @@ import { evaluateCharacter, proposeRest } from "@dnd/rules-core";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  levelUpCharacter,
+  levelUpEligibility,
   rangerId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const tactics = "srd521.choice.ranger.defensive-tactics";

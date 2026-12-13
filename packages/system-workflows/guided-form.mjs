@@ -5,6 +5,7 @@ import { loadProgram } from "./program.mjs";
 /** @typedef {import("./formula.mjs").Scope} Scope */
 /** @typedef {import("./formula.mjs").Callable} Callable */
 /** @typedef {Record<string, unknown>} Draft */
+/** @typedef {Readonly<Record<string, unknown>>} Options */
 /** @typedef {{ value?: unknown, clicked?: unknown, args?: readonly unknown[] }} ActionInput */
 
 const formula = z.string().startsWith("=");
@@ -38,8 +39,20 @@ const actionSchema = z
   .object({ parameters: name.array().default([]), steps: z.record(z.unknown()).array() })
   .strict();
 
+const formSchema = z
+  .object({
+    start: z.record(z.unknown()).array().min(1),
+    issues: z.unknown(),
+    // What the host's check of the document adds.
+    resultIssues: z.unknown().default([]),
+    form: z.unknown(),
+    document: z.unknown(),
+  })
+  .strict();
+
 /**
- * A form whose choices depend on each other, described by package data.
+ * Forms whose choices depend on each other, described by package data. The forms of a package
+ * share definitions and actions.
  *
  * - `start` creates the first draft from `options`.
  * - `actions` change the draft. They read the control's `value` and the `clicked` option.
@@ -48,9 +61,9 @@ const actionSchema = z
  * - `document` is the saved result.
  *
  * The templates can read `draft`, `options` and `result`, which the host works out from the
- * document.
+ * document. `form` also reads the current `issues`.
  */
-export const guidedFormSchema = z
+export const guidedFormsSchema = z
   .object({
     definitions: z.record(z.unknown()),
     actions: z.record(
@@ -63,14 +76,11 @@ export const guidedFormSchema = z
         actionSchema,
       ]),
     ),
-    start: z.record(z.unknown()).array().min(1),
-    issues: z.unknown().array(),
-    form: z.record(z.unknown()),
-    document: z.unknown(),
+    forms: z.record(name, formSchema),
   })
   .strict();
 
-const inputs = ["draft", "options", "result"];
+const inputs = ["draft", "options", "result", "issues"];
 const controls = ["value", "clicked"];
 
 /** @param {unknown} value */
@@ -79,10 +89,10 @@ function asRecord(value) {
 }
 
 /** @param {unknown} data @param {{ functions: Readonly<Record<string, Callable>> }} host */
-export function loadGuidedForm(data, { functions }) {
-  const source = guidedFormSchema.parse(data);
+export function loadGuidedForms(data, { functions }) {
+  const source = guidedFormsSchema.parse(data);
   const program = loadProgram({ definitions: source.definitions, inputs, functions });
-  /** @typedef {{ draft: Draft, options: unknown, stopped: boolean }} Run */
+  /** @typedef {{ draft: Draft, options: Options, stopped: boolean, restart: (options: Options) => Draft }} Run */
   /** @typedef {(run: Run, values: Readonly<Scope>) => void} Change */
 
   /** @type {Map<string, { parameters: readonly string[], change: Change }>} */
@@ -135,7 +145,7 @@ export function loadGuidedForm(data, { functions }) {
       }
       if (when && !when(run, values)) return;
       const options = restart?.(run, values);
-      if (isRecord(options)) run.draft = create({ ...options });
+      if (isRecord(options)) run.draft = run.restart(options);
       const changes = { ...asRecord(assign(run, values)), ...asRecord(named?.(run, values)) };
       if (Object.keys(changes).length) run.draft = { ...run.draft, ...changes };
       const items = list?.(run, values);
@@ -168,48 +178,72 @@ export function loadGuidedForm(data, { functions }) {
       parameters,
       change: compileSteps(steps, id, [...controls, ...parameters]),
     });
-  const start = compileSteps(source.start, "start", []);
-  const issues = program.template(source.issues, "issues");
-  const form = program.template(source.form, "form");
-  const document = program.template(source.document, "document");
 
-  /** @param {Readonly<Record<string, unknown>>} options @returns {Draft} */
-  function create(options) {
-    const run = { draft: {}, options, stopped: false };
-    start(run, {});
-    return run.draft;
+  /** @param {string} id */
+  function loadForm(id) {
+    const form = source.forms[id];
+    if (!form) throw new Error(`Unknown form ${id}.`);
+    const start = compileSteps(form.start, `${id}.start`, []);
+    const issues = program.template(form.issues, `${id}.issues`);
+    const resultIssues = program.template(form.resultIssues, `${id}.resultIssues`);
+    const layout = program.template(form.form, `${id}.form`);
+    const document = program.template(form.document, `${id}.document`);
+
+    /** @param {Options} options @returns {Draft} */
+    function create(options) {
+      const run = { draft: {}, options, stopped: false, restart: create };
+      start(run, {});
+      return run.draft;
+    }
+    return {
+      start: create,
+      /** @param {Draft} draft @param {string} action @param {ActionInput} [input]
+       * @param {Options} [options] @returns {Draft} */
+      act(draft, action, input = {}, options = {}) {
+        const run = { draft, options, stopped: false, restart: create };
+        runAction(action, run, input);
+        return run.draft;
+      },
+      /** @param {Draft} draft @param {Options} [options] */
+      issues(draft, options = {}) {
+        return z
+          .string()
+          .array()
+          .parse(issues(program.bind({ draft, options })));
+      },
+      /** @param {Draft} draft @param {Options} options @param {unknown} result */
+      resultIssues(draft, options, result) {
+        return z
+          .string()
+          .array()
+          .parse(resultIssues(program.bind({ draft, options, result })));
+      },
+      /** @param {Draft} draft @param {Options} options @param {unknown} [result] */
+      document(draft, options, result) {
+        return document(program.bind({ draft, options, result }));
+      },
+      /** @param {Draft} draft @param {Options} options @param {unknown} result
+       * @param {readonly string[]} issues */
+      form(draft, options, result, issues) {
+        return layout(program.bind({ draft, options, result, issues }));
+      },
+    };
   }
 
+  /** @type {Map<string, ReturnType<typeof loadForm>>} */
+  const forms = new Map();
   return {
-    start: create,
-    /** @param {Draft} draft @param {string} action @param {ActionInput} [input]
-     * @param {Readonly<Record<string, unknown>>} [options] @returns {Draft} */
-    act(draft, action, input = {}, options = {}) {
-      const run = { draft, options, stopped: false };
-      runAction(action, run, input);
-      return run.draft;
-    },
-    /** @param {Draft} draft @param {Readonly<Record<string, unknown>>} [options] */
-    issues(draft, options = {}) {
-      return z
-        .string()
-        .array()
-        .parse(issues(program.bind({ draft, options })));
-    },
-    /** @param {Draft} draft @param {Readonly<Record<string, unknown>>} options
-     * @param {unknown} [result] */
-    document(draft, options, result) {
-      return document(program.bind({ draft, options, result }));
-    },
-    /** @param {Draft} draft @param {unknown} result
-     * @param {Readonly<Record<string, unknown>>} [options] */
-    form(draft, result, options = {}) {
-      return form(program.bind({ draft, options, result }));
+    /** @param {string} id */
+    form(id) {
+      const form = forms.get(id) ?? loadForm(id);
+      forms.set(id, form);
+      return form;
     },
     /** Reads a definition, with arguments when it takes them.
-     * @param {string} definition @param {Draft} [draft] @param {readonly unknown[]} [args] */
-    read(definition, draft, args) {
-      const value = program.bind({ draft })[definition];
+     * @param {string} definition @param {{ draft?: Draft, options?: Options }} [values]
+     * @param {readonly unknown[]} [args] */
+    read(definition, values = {}, args) {
+      const value = program.bind(values)[definition];
       if (!args || typeof value !== "function") return value;
       const call = /** @type {Callable} */ (value);
       return call(...args);
@@ -217,4 +251,5 @@ export function loadGuidedForm(data, { functions }) {
   };
 }
 
-/** @typedef {ReturnType<typeof loadGuidedForm>} GuidedForm */
+/** @typedef {ReturnType<typeof loadGuidedForms>} GuidedForms */
+/** @typedef {ReturnType<GuidedForms["form"]>} GuidedForm */

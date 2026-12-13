@@ -3,11 +3,13 @@ import { evaluateCharacter, setActiveEffectActive, setConditionActive } from "@d
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  paladinId,
   fighterId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+  paladinId,
+} from "../test/dnd-forms";
 
 import { loadWebData } from "./server-data";
 

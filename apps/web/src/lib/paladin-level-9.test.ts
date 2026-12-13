@@ -9,14 +9,16 @@ import {
 } from "@dnd/rules-core";
 import {
   buildCharacter,
+  type BuilderClassId,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
+  levelUpCharacter,
+  levelUpEligibility,
   paladinId,
   validateBuilderDraft,
-  type BuilderClassId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { actionInstructions, actionTargeting, actionTargetingRequest } from "./action-targeting";
 import { loadWebData } from "./server-data";
 

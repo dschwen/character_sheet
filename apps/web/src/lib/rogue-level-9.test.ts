@@ -3,13 +3,16 @@ import { characterDocumentSchema } from "@dnd/character-model";
 import { onHitExtraDamageSchema } from "@dnd/content-schema";
 import { evaluateCharacter } from "@dnd/rules-core";
 import {
+  abilityScoreImprovementId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  rogueId,
   fighterId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+  rogueId,
+} from "../test/dnd-forms";
 import {
   eligibleDamageWeapon,
   onHitDamageDefinition,
@@ -23,7 +26,6 @@ import { actionMovementMessage } from "./action-roll";
 import { rollDiceFullscreen } from "./fullscreen-dice";
 import { rollDice } from "./dice-roll";
 import { loadWebData } from "./server-data";
-import { abilityScoreImprovementId } from "./ability-score-improvements";
 
 const options = { id: "rogue-nine", now: new Date("2026-10-12T12:00:00Z") };
 const supremeId = "srd521.subclass-feature.rogue.thief.supreme-sneak";

@@ -10,22 +10,20 @@ import {
 import {
   bardId,
   buildCharacter,
+  type BuilderClassId,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   expertiseCount,
   expertiseSkillCandidates,
-  featureChoiceOptionsForLevel,
-  rangerId,
-  rogueId,
-  validateBuilderDraft,
-  type BuilderClassId,
-} from "./character-builder";
-import {
-  createLevelUpDraft,
+  offeredOptions,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  rangerId,
+  rogueId,
+  validateBuilderDraft,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "bard-nine", now: new Date("2026-10-11T15:00:00Z") };
@@ -230,11 +228,7 @@ describe("Bard level 9 and additional Expertise", () => {
   it("retains two separate Discoveries and permits one fifth-level replacement, not two", () => {
     const { character, catalog, rulesPackage } = setup(8);
     const draft = createLevelUpDraft(character, catalog);
-    const discoveries = catalog.classes[bardId].featureChoices.find(
-      ({ id }) => id === discoveryChoice,
-    );
-    if (!discoveries) throw new Error("Missing Discoveries choice");
-    expect(featureChoiceOptionsForLevel(discoveries, 9).map(({ id }) => id)).toContain(
+    expect(offeredOptions(draft, catalog, discoveryChoice).map(({ id }) => id)).toContain(
       "srd521.spell.cone-of-cold",
     );
     expect(draft.featureChoiceSelections[discoveryChoice]).toHaveLength(2);

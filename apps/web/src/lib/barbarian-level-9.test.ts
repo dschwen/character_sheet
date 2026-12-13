@@ -7,13 +7,15 @@ import {
 import type { AttackSummary } from "@dnd/rules-api";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  barbarianId,
   fighterId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { declaredAttackRollRequest, attackTradeoffDamageRequest } from "./attack-roll-options";
 import { resolveD20Roll, resolveDicePoolRoll } from "./dice-roll";

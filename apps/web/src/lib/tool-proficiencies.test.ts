@@ -2,22 +2,25 @@ import { describe, expect, it } from "vitest";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { evaluateCharacter } from "@dnd/rules-core";
 import {
+  advancementToolCandidates,
+  bardId,
   buildCharacter,
+  type BuilderClassId,
   characterBuilderCatalog,
+  type CharacterBuilderDraft,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
-  bardId,
+  levelUpCharacter,
   monkId,
+  previewLevelUp,
   rogueId,
-  updateBuilderBackground,
+  sourceToolCandidates,
   updateAdvancementFeatSelection,
+  updateBuilderBackground,
   validateBuilderDraft,
-  type BuilderClassId,
-  type CharacterBuilderDraft,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { advancementToolCandidates, sourceToolCandidates } from "./tool-proficiencies";
 
 const skilled = "srd521.feat.origin.skilled";
 const options = { id: "tools", now: new Date("2026-11-14T12:00:00Z") };

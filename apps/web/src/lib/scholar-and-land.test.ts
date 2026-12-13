@@ -9,14 +9,16 @@ import { validateExpertiseChoices } from "../../../../packages/rules-core/src/ex
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  druidId,
   expertiseSkillCandidates,
+  levelUpCharacter,
+  previewLevelUp,
+  rogueId,
   updateBuilderBackground,
   wizardId,
-  druidId,
-  rogueId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const { rulesPackage } = loadWebData();

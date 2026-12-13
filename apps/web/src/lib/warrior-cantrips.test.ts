@@ -4,14 +4,15 @@ import { featureChoiceEnabled } from "@dnd/content-schema";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  migrateFeatureFeatChoices,
+  levelUpCharacter,
   paladinId,
+  previewLevelUp,
   rangerId,
   updateBuilderFeatureChoice,
   validateBuilderDraft,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const classes = [
@@ -49,25 +50,6 @@ function setup(entry: (typeof classes)[number], level = 2) {
   return { rulesPackage, catalog, draft, parent, child, option };
 }
 describe.each(classes)("$name source-driven Fighting Style alternative", (entry) => {
-  it("migrates legacy style feats into explicit choices without changing other saved data", () => {
-    const { rulesPackage, catalog, draft, parent } = setup(entry);
-    const character = buildCharacter(draft, rulesPackage, options);
-    const level = character.build.levels[1];
-    if (!level) throw new Error("Missing level 2");
-    level.selectedFeatureChoices = level.selectedFeatureChoices.filter(
-      (choice) => choice.choiceId !== parent.id,
-    );
-    const before = structuredClone(character);
-    const migrated = migrateFeatureFeatChoices(character, catalog);
-    expect(migrated.build.featIds).toEqual(before.build.featIds);
-    expect(migrated.state).toEqual(before.state);
-    expect(migrated.loadout).toEqual(before.loadout);
-    expect(character).toEqual(before);
-    expect(
-      evaluateCharacter({ character: migrated, packages: [rulesPackage] }).validations,
-    ).toEqual([]);
-    expect(migrateFeatureFeatChoices(migrated, catalog)).toBe(migrated);
-  });
   it.each(["archery", "defense", "great-weapon-fighting", "two-weapon-fighting"])(
     "offers and evaluates %s",
     (style) => {

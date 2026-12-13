@@ -6,7 +6,7 @@ import {
   characterBuilderCatalog,
   defaultBuilderDraft,
   fighterId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { weaponDamageChoiceRequest } from "./weapon-damage-roll";
 import {

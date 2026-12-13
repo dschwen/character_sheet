@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { evaluateCharacter } from "@dnd/rules-core";
 import type { AttackSummary } from "@dnd/rules-api";
 import {
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
   defaultBuilderDraft,
   fighterId,
-  barbarianId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import {
   dicePoolRollDetail,

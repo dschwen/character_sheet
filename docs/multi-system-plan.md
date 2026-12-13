@@ -99,7 +99,7 @@ The character creation examples and class tables disagree on some base values. U
 | 4     | Move initiative and cross-sheet effects to the generic command runner. Encode existing D&D initiative, Bless and timer behavior, then DC20 encounter setup and initiative from the beta’s combat rules, pp. 115–118. Convert the optional out-of-combat round control to a package-described action.                         | Two players and a GM see the same encounter after reconnecting. A D&D roll enters the sorted tracker once and accepts GM override. A DC20 party check selects the starting side, slots alternate and the package refreshes AP at the declared point. A repeat cast spends once and expiry removes the correct source. |
 | 5     | Complete the supported DC20 level-one catalogs and extend progression within the shared contract. Encode ancestry trait budgets, class options and paths, equipment, spells and maneuvers, rolled attributes, talents, and source-specific grants. Audit the beta’s class tables and changelog against each published slice. | The package has source-linked rules and fixtures for supported options. Tests cover invalid selections, resource and action transitions, and explicit manual adjudication for rules outside automated coverage.                                                                                                       |
 
-[D&D](../packages/content-srd-5.2.1/creation-navigation.json) and [DC20](../packages/content-dc20-0.10/presentation.json) now use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D adapter](../apps/web/src/lib/dnd-creation.ts) binds the live SRD catalog and draft transitions for class features, feats, proficiencies, spells, and equipment. DC20 fields and budgets come from its [creation definition](../packages/content-dc20-0.10/creation.json). Step layouts are presentation data, so changing them leaves the character document formats and campaign rules pins intact.
+D&D and DC20 use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D forms](../packages/content-srd-5.2.1/creation/index.mjs) and the [DC20 creation definition](../packages/content-dc20-0.10/creation.json) are both package data. D&D level-up and the dialog for recording missing tool choices come from the same data. Changing these forms leaves the character document formats and campaign rules pins intact.
 
 The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies definitions, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/targeted-actions.json) use the same form and command runner.
 
@@ -134,7 +134,7 @@ DC20 package 10 [corrects released rules](../packages/content-dc20-0.10/correcti
 
 ### Defining a system with package data
 
-DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D still uses its own rules code and is the next system to convert.
+DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D is being converted: its creation, level-up and tool choice forms are data, while its sheet and rules engine are still code.
 
 Each release file changes the definition built by the releases before it. [Release changes](../packages/system-workflows/releases.mjs) merge objects, remove a value with `null`, and edit a list by entry ID, field path or position. The [system loader](../packages/system-workflows/system.mjs) checks the result and reads these parts:
 
@@ -147,6 +147,18 @@ Formulas and conditions share one [expression vocabulary](../packages/system-wor
 `presentation.json` holds views, creation steps, card layout and wording. It cannot change results, so digests leave it out.
 
 To install a new system, add its package directory with a `releases.json`. The campaign server finds it there. The static site needs an `index.mjs` listing the files and a line in the [installed packages](../apps/web/src/lib/system-packages.mjs).
+
+### Forms whose choices depend on each other
+
+A D&D choice can refill several others. Picking a species, for example, changes the skills, feats and spells on offer. The [guided form runtime](../packages/system-workflows/guided-form.mjs) covers this case with three parts in the package's [`creation` directory](../packages/content-srd-5.2.1/creation/index.mjs):
+
+- `definitions` are named values, such as `expertiseCount`, or functions, such as `featInfo(id)`. They read the rules entities and the draft.
+- `actions` change the draft. Each field names the action it runs, and an action lists its steps in order.
+- `forms` give each form its starting draft, checks, layout and saved document.
+
+Text that starts with `=` is a [formula](../packages/system-workflows/formula.mjs). Formulas can only read the values and functions passed to them. A missing value equals `null`, and reading a property of a missing value also gives `null`. [Templates](../packages/system-workflows/program.mjs) build lists and objects with `$each`, `$when`, `$let`, `$spread` and `$value`.
+
+Digests leave these files out because they only prepare a character. The pinned rules engine still checks every saved character.
 
 ### Releasing a rules package
 

@@ -4,12 +4,13 @@ import { featureAutomationBodySchema } from "@dnd/content-schema";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   featureSpellbookChoices,
+  levelUpCharacter,
   updateBuilderBackground,
   wizardId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { spellProtectionInstructions } from "./spell-protection";
 

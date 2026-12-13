@@ -5,14 +5,17 @@ import {
   bardId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  featureChoiceOptionsForLevel,
+  formField,
+  offeredOptions,
   fighterId,
+  levelUpCharacter,
+  previewLevelUp,
   spellSelectionCounts,
   updateBuilderFeatureChoice,
   validateBuilderDraft,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const choiceId = "srd521.choice.bard.magical-discoveries";
@@ -129,21 +132,17 @@ describe("Bard level 6 Magical Discoveries", () => {
 
   it("projects searchable, level-eligible choices from the complete three-list union", () => {
     const { catalog } = setup();
-    const choice = catalog.classes[bardId].featureChoices.find(({ id }) => id === choiceId);
-    if (choice === undefined) throw new Error("Missing spell choice.");
-    expect(featureChoiceOptionsForLevel(choice, 6, " ACID ARROW ").map(({ id }) => id)).toEqual([
-      "srd521.spell.acid-arrow",
-    ]);
-    expect(
-      featureChoiceOptionsForLevel(choice, 6).some(({ id }) => id === "srd521.spell.guidance"),
-    ).toBe(true);
-    expect(
-      featureChoiceOptionsForLevel(choice, 6).some(({ id }) => id === "srd521.spell.ice-storm"),
-    ).toBe(false);
-    expect(
-      featureChoiceOptionsForLevel(choice, 7).some(({ id }) => id === "srd521.spell.ice-storm"),
-    ).toBe(true);
-    expect(choice.options.some(({ id }) => id === "srd521.spell.eldritch-blast")).toBe(false);
+    const offered = (level: number) => {
+      const draft = defaultBuilderDraft(bardId, catalog, level, "Discovering Bard");
+      return offeredOptions(draft, catalog, choiceId).map(({ id }) => id);
+    };
+    const field = formField(setup().draft, catalog, choiceId);
+    expect(field).toMatchObject({ fields: [{ searchable: true }] });
+    expect(offered(6)).toContain("srd521.spell.acid-arrow");
+    expect(offered(6)).toContain("srd521.spell.guidance");
+    expect(offered(6)).not.toContain("srd521.spell.ice-storm");
+    expect(offered(7)).toContain("srd521.spell.ice-storm");
+    expect(offered(7)).not.toContain("srd521.spell.eldritch-blast");
   });
 
   it.each(

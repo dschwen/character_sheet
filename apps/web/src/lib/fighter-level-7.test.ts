@@ -3,13 +3,13 @@ import { evaluateCharacter } from "@dnd/rules-core";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
-  migrateFeatureFeatChoices,
+  levelUpCharacter,
   updateBuilderFeatureChoice,
   validateBuilderDraft,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const baseChoice = "srd521.choice.fighter.fighting-style";
@@ -126,7 +126,9 @@ describe("Fighter level 7 and shared feature feat selections", () => {
 
   it("rejects duplicate styles in both the builder and direct engine input", () => {
     const { character, draft, catalog, rulesPackage } = setup();
-    expect(updateBuilderFeatureChoice(draft, catalog, extraChoice, prefix + "defense")).toBe(draft);
+    expect(updateBuilderFeatureChoice(draft, catalog, extraChoice, prefix + "defense")).toEqual(
+      draft,
+    );
     draft.featureChoiceSelections = {
       ...draft.featureChoiceSelections,
       [extraChoice]: [prefix + "defense"],
@@ -169,28 +171,6 @@ describe("Fighter level 7 and shared feature feat selections", () => {
         ({ code }) => code,
       ),
     ).toContain("FEATURE_FEAT_CHOICE_INVALID");
-  });
-
-  it("records an old saved Fighter's existing style without inventing a new feat", () => {
-    const { character, catalog, rulesPackage } = setup(6);
-    const entry = character.build.levels[0];
-    if (!entry) throw new Error("Missing level 1");
-    entry.selectedFeatureChoices = [];
-    const original = structuredClone(character);
-    const migrated = migrateFeatureFeatChoices(character, catalog);
-    expect(migrated.build.featIds).toEqual(original.build.featIds);
-    expect(migrated.state).toEqual(original.state);
-    expect(migrated.loadout).toEqual(original.loadout);
-    expect(migrated.metadata).toEqual(original.metadata);
-    expect(character).toEqual(original);
-    expect(
-      evaluateCharacter({ character: migrated, packages: [rulesPackage] }).validations.filter(
-        ({ severity }) => severity === "error",
-      ),
-    ).toEqual([]);
-    expect(migrateFeatureFeatChoices(migrated, catalog)).toBe(migrated);
-    character.build.featIds = character.build.featIds.filter((id) => !id.startsWith(prefix));
-    expect(migrateFeatureFeatChoices(character, catalog)).toBe(character);
   });
 
   it("offers conditional damage styles with their source descriptions", () => {

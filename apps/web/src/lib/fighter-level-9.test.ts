@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import { evaluateCharacter, proposeAction, proposeRest } from "@dnd/rules-core";
 import type { ActionUseRequest, RollMode } from "@dnd/rules-api";
 import {
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
-  barbarianId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { failedSaveRerollRequest } from "./failed-save-reroll";
 import { resolveD20Roll, rollD20 } from "./dice-roll";

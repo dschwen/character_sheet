@@ -1,0 +1,511 @@
+{
+  "namedOptions(items)": "=items.map(item => {id: item.id, label: item.name})",
+  "proficiencyOptions(skills, tools)": "=[...skills.map(id => {id: id, label: skillName(id)}), ...tools.map(id => {id: id, label: `Tool: ${name(id)}`})]",
+  "provenance(feat)": "=feat.editionReference == null ? [] : [`Out-of-SRD edition reference: ${feat.editionReference.edition} ${feat.editionReference.book}. ${feat.editionReference.referenceUrl}`]",
+  "itemText(item)": "=let label = item.kind == 'text' ? item.name : item.label ?? name(item.entityId); item.quantity == 1 ? label : `${item.quantity} ${label}`",
+  "equipmentText(option)": "=[...option.items.map(item => itemText(item)), `${option.currencyGp} GP`].join(', ')",
+  "nameList(ids)": "=ids.length == 0 ? 'None' : ids.map(id => entity(id) == null ? shortName(id) : name(id)).join(', ')",
+  "magicFields(featId)": {
+    "$let": {
+      "rules": "=featInfo(featId).magicInitiate",
+      "current": "=draft.magicInitiateChoices[featId]"
+    },
+    "id": "=featId",
+    "type": "group",
+    "label": "=`${name(featId)} spell choices`",
+    "appearance": "fieldset",
+    "className": "builder-subsection",
+    "help": ["One free cast per Long Rest."],
+    "fields": [
+      {
+        "id": "ability",
+        "type": "select",
+        "label": "Spellcasting ability",
+        "value": "=current.ability",
+        "options": "=rules.abilityIds.map(id => {id: id, label: id.title()})",
+        "action": ["setMagicChoice", "=featId", "ability"]
+      },
+      {
+        "id": "cantrips",
+        "type": "choices",
+        "label": "Cantrips",
+        "showLabel": true,
+        "selected": "=current.cantripIds",
+        "max": "=rules.cantripMaximum",
+        "options": "=namedOptions(rules.cantrips)",
+        "action": ["setMagicChoice", "=featId", "cantripIds"]
+      },
+      {
+        "id": "spell",
+        "type": "select",
+        "label": "Level 1 spell",
+        "value": "=current.levelOneSpellId",
+        "options": "=namedOptions(rules.levelOneSpells)",
+        "action": ["setMagicChoice", "=featId", "levelOneSpellId"]
+      }
+    ]
+  },
+  "ritualFields(featId)": {
+    "$let": {
+      "feat": "=featInfo(featId)",
+      "rules": "=feat.ritualCaster",
+      "current": "=draft.ritualCasterChoices[featId]",
+      "bounds": "=ritualBounds(featId)",
+      "listed": "=rules.edition == '2014'"
+    },
+    "id": "=featId",
+    "type": "group",
+    "label": "=feat.name",
+    "appearance": "fieldset",
+    "className": "builder-subsection",
+    "help": [
+      "=listed ? 'Level 1 spells from the chosen class list · exactly two' : `Level 1 Ritual-tagged spells · select ${bounds.minimum}–${bounds.maximum} (Proficiency Bonus ${bounds.maximum})`",
+      {
+        "$each": "=provenance(feat)",
+        "$value": "=item"
+      }
+    ],
+    "fields": [
+      {
+        "$when": "=listed",
+        "id": "class-list",
+        "type": "select",
+        "label": "Spell list class",
+        "value": "=current.listClassId",
+        "options": "=namedOptions(rules.classListOptions)",
+        "action": ["setRitualChoice", "=featId", "listClassId"]
+      },
+      {
+        "id": "rituals",
+        "type": "choices",
+        "label": "Level 1 ritual spells",
+        "showLabel": true,
+        "selected": "=current.spellIds",
+        "max": "=bounds.maximum",
+        "options": "=ritualInitialIds(featId, current.listClassId).map(id => {id: id, label: name(id)})",
+        "action": ["setRitualChoice", "=featId", "spellIds"]
+      }
+    ]
+  },
+  "advancementFields(index)": [
+    {
+      "$let": {
+        "selection": "=draft.advancementFeats[index]",
+        "feat": "=featInfo(selection.featId)",
+        "choices": "=advancementOptions(index)",
+        "current": "=featKey(selection)"
+      },
+      "id": "=`feat-${index}`",
+      "type": "select",
+      "value": "=current",
+      "label": "=`Level ${featLevels[index]} Feat`",
+      "help": "=[...provenance(feat), ...feat.advancement.combatGuidance]",
+      "options": [
+        {
+          "$when": "=!choices.some(option => option.value == current)",
+          "id": "=current",
+          "label": "Choose a legal feat and ability increase"
+        },
+        {
+          "$each": "=choices",
+          "id": "=item.value",
+          "label": "=item.label"
+        }
+      ],
+      "action": ["chooseFeat", "=index"]
+    },
+    {
+      "$let": {
+        "selection": "=draft.advancementFeats[index]",
+        "feat": "=featInfo(selection.featId)"
+      },
+      "$when": "=feat.skillMaximum > 0",
+      "id": "=`feat-proficiencies-${index}`",
+      "type": "choices",
+      "showLabel": true,
+      "label": "=`${feat.name} proficiency choices`",
+      "className": "builder-subsection",
+      "max": "=feat.skillMaximum",
+      "replaceAtLimit": "=feat.skillMaximum == 1",
+      "selected": "=[...(selection.skillIds ?? []), ...(selection.toolIds ?? [])]",
+      "options": "=proficiencyOptions(advancementSkillCandidates(index), advancementToolCandidates(index))",
+      "action": ["chooseFeatProficiencies", "=index"]
+    },
+    {
+      "$let": {
+        "featId": "=draft.advancementFeats[index].featId"
+      },
+      "$when": "=featId in magicFeatIds && featId != draft.originFeatId && featId != background.featId",
+      "$value": "=magicFields(featId)"
+    }
+  ],
+  "featureOptionField(choice, option)": {
+    "$let": {
+      "selected": "=featureSelections(choice)",
+      "missing": "=option.prerequisiteOptionIds.find(id => !(id in selected))",
+      "granted": "=grantedElsewhere(choice, option.id) || !(option.id in selected) && choice.spellSelection.spellbookAddition == true && option.id in featureSpellbookIds"
+    },
+    "id": "=option.id",
+    "label": "=option.name",
+    "detail": "=option.description",
+    "unavailable": "=granted ? 'Already selected for another feature grant' : option.minimumClassLevel > draft.level ? `Requires level ${option.minimumClassLevel}` : missing != null ? `Requires ${choice.options.find(other => other.id == missing).name ?? shortName(missing)}` : null"
+  },
+  "skillField(key, label, count, ids)": {
+    "id": "=key",
+    "type": "group",
+    "label": "=label",
+    "className": "skill-choice-section",
+    "fields": [
+      {
+        "id": "skills",
+        "type": "choices",
+        "layout": "rows",
+        "label": "=label",
+        "max": "=count",
+        "selected": "=draft[key]",
+        "options": "=ids.map(id => {id: id, label: skillName(id), unavailable: key != 'expertiseSkillIds' && id in selectedSkillIds && !(id in draft[key]) ? 'Already proficient' : null})",
+        "action": ["set", "=key"]
+      }
+    ]
+  },
+  "spellField(id, label, spells, count)": {
+    "id": "=id",
+    "type": "choices",
+    "label": "=label",
+    "showLabel": true,
+    "max": "=count",
+    "selected": "=let offered = spells.map(spell => spell.id); draft.learnedSpellIds.filter(id => id in offered)",
+    "options": "=spells.map(spell => {id: spell.id, label: spell.name, detail: `${spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`} · ${spell.school.title()}`, unavailable: spell.id in featureSpellbookIds ? 'Feature spellbook addition' : null})",
+    "action": ["chooseLearnedSpells", "=id"]
+  },
+  "identityFields": [
+    {
+      "id": "name",
+      "type": "text",
+      "label": "Character name",
+      "value": "=draft.name",
+      "maxLength": 80,
+      "required": true,
+      "action": ["set", "name"]
+    },
+    {
+      "id": "class",
+      "type": "choices",
+      "layout": "cards",
+      "label": "Choose a starting class",
+      "showLabel": true,
+      "badge": "Starting class",
+      "selected": "=[draft.classId]",
+      "single": true,
+      "options": "=classIds.map(id => {id: id, label: classInfo(id).name, detail: classInfo(id).description})",
+      "action": ["chooseClass"]
+    },
+    {
+      "id": "builder.choice.species",
+      "type": "choices",
+      "label": "Choose a species",
+      "showLabel": true,
+      "layout": "cards",
+      "badge": "Species",
+      "single": true,
+      "selected": "=[draft.speciesId]",
+      "options": "=speciesIds.map(id => {id: id, label: name(id), detail: speciesInfo(id).description})",
+      "action": ["chooseSpecies"]
+    },
+    {
+      "id": "builder.choice.background",
+      "type": "choices",
+      "label": "Choose a background",
+      "showLabel": true,
+      "layout": "cards",
+      "badge": "Background",
+      "single": true,
+      "selected": "=[draft.backgroundId]",
+      "options": "=backgroundIds.sortBy(id => name(id)).map(id => {id: id, label: name(id), detail: backgroundInfo(id).description})",
+      "action": ["chooseBackground"]
+    },
+    {
+      "$when": "=species.originFeatMaximum > 0",
+      "id": "=`${species.id}.choice.origin-feat`",
+      "type": "choices",
+      "label": "Choose an Origin feat",
+      "showLabel": true,
+      "layout": "cards",
+      "badge": "Origin feat",
+      "single": true,
+      "selected": "=[draft.originFeatId]",
+      "options": "=originFeatIds.map(id => {id: id, label: name(id), detail: featInfo(id).description, unavailable: id in eligibleOriginFeatIds ? null : `Already granted by ${background.name}.`})",
+      "action": ["chooseOriginFeat"]
+    },
+    {
+      "id": "=`${species.id}.choice.size`",
+      "type": "select",
+      "label": "Choose a size",
+      "value": "=draft.speciesSize",
+      "options": "=species.sizeOptions.map(size => {id: size, label: shortName(size)})",
+      "help": ["=`Walking speed ${species.walkingSpeed} feet.`"],
+      "action": ["set", "speciesSize"]
+    },
+    {
+      "$each": "=currentSpeciesChoices",
+      "$as": "choice",
+      "id": "=choice.id",
+      "type": "select",
+      "label": "=choice.prompt",
+      "value": "=draft.speciesChoiceSelections[choice.id][0] ?? ''",
+      "options": "=choice.options.map(option => {id: option.id, label: option.label, detail: option.description})",
+      "help": [
+        "='long-rest' in choice.changeOn ? 'This choice can be replaced after a Long Rest.' : 'This choice is preserved when you level up.'"
+      ],
+      "action": ["chooseSpeciesOption", "=choice.id"]
+    },
+    {
+      "$each": "=magicFeatIds.filter(id => id == draft.originFeatId || id == background.featId)",
+      "$value": "=magicFields(item)"
+    },
+    {
+      "id": "level",
+      "type": "select",
+      "label": "Starting level",
+      "value": "=`${draft.level}`",
+      "options": "=range(selectedClass.builder.supportedLevelMinimum, selectedClass.builder.supportedLevelMaximum).map(level => {id: `${level}`, label: `Level ${level}`, detail: selectedClass.subclassLevel != null && level >= selectedClass.subclassLevel ? selectedClass.subclassName : null})",
+      "action": ["setLevel"]
+    },
+    {
+      "$each": "=activeFeatureChoices",
+      "$as": "choice",
+      "$let": {
+        "title": "=shortName(choice.id)",
+        "count": "=featureChoiceCount(choice, draft.level)"
+      },
+      "id": "=choice.id",
+      "type": "group",
+      "label": "=`Choose ${title}`",
+      "className": "skill-choice-section",
+      "fields": [
+        {
+          "id": "selection",
+          "type": "choices",
+          "label": "=title",
+          "badge": "=title",
+          "layout": "cards",
+          "single": "=count == 1",
+          "max": "=count",
+          "selected": "=featureSelections(choice)",
+          "searchable": "=choice.spellSelection != null",
+          "help": "=choice.spellSelection == null ? null : [choice.spellSelection.alwaysPrepared ? 'Always prepared and separate from your normal spell selections.' : 'Added to your spellbook. Prepare these spells normally.']",
+          "options": "=choice.options.filter(option => choice.spellSelection == null || option.minimumClassLevel <= draft.level).map(option => featureOptionField(choice, option))",
+          "action": ["chooseFeature", "=choice.id"]
+        }
+      ]
+    }
+  ],
+  "abilityFields": [
+    {
+      "id": "=`${background.id}.choice.ability-score-increases`",
+      "type": "choices",
+      "label": "Choose background ability increases",
+      "showLabel": true,
+      "single": true,
+      "help": ["=`Choose the ability increases granted by your ${background.name} background.`"],
+      "selected": "=background.abilityIncreaseOptions.filter(option => option.abilityIncreases == draft.backgroundAbilityScoreIncreases).map(option => option.id)",
+      "options": "=background.abilityIncreaseOptions.map(option => {id: option.id, label: option.label})",
+      "action": ["chooseBackgroundIncreases"]
+    },
+    {
+      "id": "ability-scores",
+      "type": "group",
+      "label": "Base ability scores",
+      "appearance": "fieldset",
+      "layout": "grid",
+      "fields": [
+        {
+          "$each": "=abilities",
+          "$as": "ability",
+          "id": "=ability",
+          "type": "integer",
+          "appearance": "card",
+          "label": "=ability.title()",
+          "value": "=draft.abilityScores[ability]",
+          "min": 3,
+          "max": 18,
+          "help": [
+            "=isNumber(draft.abilityScores[ability]) ? `Final ${abilityTotal(ability, draft.advancementFeats)} · ${signed(floor((abilityTotal(ability, draft.advancementFeats) - 10) / 2))}` : 'Enter a base score from 3 to 18.'"
+          ],
+          "action": ["setAbilityScore", "=ability"]
+        }
+      ]
+    },
+    {
+      "$each": "=range(0, draft.advancementFeats.length - 1).flatMap(index => advancementFields(index))",
+      "$value": "=item"
+    },
+    {
+      "$each": "=ritualFeatIds",
+      "$value": "=ritualFields(item)"
+    }
+  ],
+  "proficiencyFields": [
+    {
+      "id": "background-skills",
+      "type": "group",
+      "label": "=background.name",
+      "help": ["=`Background skills: ${background.skillIds.map(id => skillName(id)).join(', ')}`"],
+      "fields": []
+    },
+    "=skillField('classSkillIds', `Choose ${classSkillCount} class skill${plural(classSkillCount)}`, classSkillCount, selectedClass.skillIds)",
+    {
+      "$when": "=expertiseCount > 0",
+      "$value": "=skillField('expertiseSkillIds', `Choose ${expertiseCount} Expertise skill${plural(expertiseCount)}`, expertiseCount, expertiseCandidates)"
+    },
+    {
+      "$when": "=species.skillMaximum > 0",
+      "$value": "=skillField('speciesSkillIds', `Choose ${species.skillMaximum} ${species.name} skill${plural(species.skillMaximum)}`, species.skillMaximum, species.skillIds)"
+    },
+    {
+      "$each": "=toolSources.filter(source => source.sourceId != draft.originFeatId)",
+      "$as": "source",
+      "id": "=source.sourceId",
+      "type": "choices",
+      "label": "=`${shortName(source.sourceId)} tool choices`",
+      "className": "builder-subsection",
+      "showLabel": true,
+      "max": "=source.maximum",
+      "replaceAtLimit": "=source.maximum == 1",
+      "selected": "=toolSelections[source.sourceId] ?? []",
+      "options": "=proficiencyOptions([], sourceToolCandidates(source.sourceId))",
+      "action": ["chooseTools", "=source.sourceId"]
+    },
+    {
+      "$when": "=originFeat != null && originFeat.skillMaximum > 0",
+      "id": "=originFeat.id",
+      "type": "choices",
+      "label": "=`${originFeat.name} origin proficiency choices`",
+      "showLabel": true,
+      "className": "builder-subsection",
+      "max": "=originFeat.skillMaximum",
+      "replaceAtLimit": "=originFeat.skillMaximum == 1",
+      "selected": "=[...draft.originFeatSkillIds, ...(toolSelections[originFeat.id] ?? [])]",
+      "options": "=proficiencyOptions(skillIds.filter(id => !(id in selectedSkillIds) || id in draft.originFeatSkillIds), originFeat.allowsTools ? sourceToolCandidates(originFeat.id) : [])",
+      "action": ["chooseOriginFeatProficiencies"]
+    }
+  ],
+  "equipmentFields": [
+    {
+      "id": "starting-equipment",
+      "type": "choices",
+      "label": "Starting equipment",
+      "showLabel": true,
+      "single": true,
+      "layout": "cards",
+      "badge": "Starting equipment",
+      "options": "=selectedClass.startingEquipment.options.map(option => {id: option.id, label: option.label, detail: equipmentText(option)})",
+      "selected": "=[draft.startingEquipmentOptionId]",
+      "action": ["chooseEquipment"]
+    },
+    {
+      "$when": "=selectedClass.spellcasting == null && masteryCount > 0",
+      "id": "mastery",
+      "type": "choices",
+      "label": "Weapon Mastery",
+      "showLabel": true,
+      "max": "=masteryCount",
+      "selected": "=draft.weaponMasteryIds",
+      "options": "=selectedClass.weaponMasteryIds.map(id => {id: id, label: name(id)})",
+      "action": ["set", "weaponMasteryIds"]
+    },
+    {
+      "$when": "=spellCounts != null",
+      "$value": "=spellField('cantrips', 'Cantrips', selectedClass.spellcasting.spells.filter(spell => spell.level == 0), spellCounts.cantrips)"
+    },
+    {
+      "$when": "=spellCounts != null && hasSpellbook",
+      "$value": "=spellField('spellbook', 'Spellbook', availableSpells, spellCounts.learnedLeveledSpells)"
+    },
+    {
+      "$when": "=spellCounts != null",
+      "id": "prepared-spells",
+      "type": "choices",
+      "label": "Prepared spells",
+      "showLabel": true,
+      "max": "=spellCounts.preparedSpells",
+      "selected": "=draft.preparedSpellIds",
+      "className": "prepared-choice-section",
+      "help": "=spellCounts.maximumExpandedSelections > 0 ? [`Choose at most ${spellCounts.maximumExpandedSelections} off-list preparations.`] : null",
+      "options": "=availableSpells.filter(spell => spell.id in preparableSpellIds && !(spell.id in spellCounts.alwaysPreparedSpellIds) && (!hasSpellbook || spell.id in draft.learnedSpellIds)).map(spell => {id: spell.id, label: spell.name, detail: `Level ${spell.level}`})",
+      "action": ["set", "preparedSpellIds"]
+    }
+  ],
+  "reviewEntries": [
+    {
+      "label": "Class",
+      "value": "=`Level ${draft.level} ${selectedClass.name}${selectedClass.subclassLevel != null && draft.level >= selectedClass.subclassLevel ? ` · ${selectedClass.subclassName}` : ''}`"
+    },
+    {
+      "label": "Origin",
+      "value": "=`${species.name} (${draft.speciesSize.title()}) · ${background.name}`"
+    },
+    {
+      "$when": "=result.facts != null",
+      "label": "Hit Points",
+      "value": "=`${result.facts['hitPoints.maximum'] ?? 0}`"
+    },
+    {
+      "$when": "=result.facts != null",
+      "label": "Armor Class",
+      "value": "=`${result.facts.armorClass ?? 0}`"
+    },
+    {
+      "$when": "=result.facts != null",
+      "label": "Speed",
+      "value": "=`${result.facts['speed.walking'] ?? 0} ft.`"
+    },
+    {
+      "$when": "=result.facts != null",
+      "label": "Proficiency bonus",
+      "value": "=signed(result.facts.proficiencyBonus ?? 0)"
+    },
+    {
+      "label": "Abilities",
+      "value": "=abilities.map(ability => `${ability.title()} ${result.facts[`ability.${ability}.score`] ?? draft.abilityScores[ability] ?? 0}`).join(' · ')"
+    },
+    {
+      "label": "Skills",
+      "value": "=selectedSkillIds.unique().map(id => skillName(id)).sortBy(skill => skill).join(', ')"
+    },
+    {
+      "$when": "=expertiseCount > 0",
+      "label": "=`Expertise (${expertiseSources(draft.level).unique().map(id => shortName(id)).join(' / ')})`",
+      "value": "=draft.expertiseSkillIds.map(id => skillName(id)).join(', ')"
+    },
+    {
+      "$each": "=activeFeatureChoices",
+      "$as": "choice",
+      "label": "=shortName(choice.id)",
+      "value": "=nameList(featureSelections(choice))"
+    },
+    {
+      "$when": "=equipmentOption != null",
+      "label": "=equipmentOption.label",
+      "value": "=equipmentText(equipmentOption)"
+    },
+    {
+      "$when": "=masteryCount > 0",
+      "label": "Weapon Masteries",
+      "value": "=nameList(draft.weaponMasteryIds)"
+    },
+    {
+      "$when": "=selectedClass.spellcasting != null",
+      "label": "Prepared spells",
+      "value": "=nameList(draft.preparedSpellIds)"
+    }
+  ],
+  "reviewFields": [
+    {
+      "id": "review",
+      "type": "summary",
+      "label": "=draft.name.trim() == '' ? `Unnamed ${selectedClass.name}` : draft.name.trim()",
+      "entries": "=reviewEntries"
+    }
+  ]
+}

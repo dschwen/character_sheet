@@ -3,32 +3,31 @@ import { z } from "zod";
 import { evaluateCharacter, proposeSpellCast } from "@dnd/rules-core";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
+  abilityScoreImprovementId,
+  asiFeatSelection,
+  barbarianId,
+  bardId,
   buildCharacter,
   builderClassIds,
   characterBuilderCatalog,
-  defaultBuilderDraft,
-  fighterId,
-  barbarianId,
-  wizardId,
-  warlockId,
-  bardId,
   clericId,
-  druidId,
-  sorcererId,
-  paladinId,
-  rangerId,
-  monkId,
-  rogueId,
-  spellSelectionCounts,
-} from "./character-builder";
-import {
   createLevelUpDraft,
+  defaultBuilderDraft,
+  druidId,
+  featIncreases,
+  fighterId,
   levelUpCharacter,
   levelUpEligibility,
+  monkId,
+  paladinId,
   previewLevelUp,
-} from "./character-level-up";
-import { abilityScoreImprovementId } from "./ability-score-improvements";
-import { asiFeatSelection, featIncreases } from "./advancement-feats";
+  rangerId,
+  rogueId,
+  sorcererId,
+  spellSelectionCounts,
+  warlockId,
+  wizardId,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "level-eight", now: new Date("2026-10-10T18:00:00Z") };

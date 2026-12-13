@@ -1,25 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { asiFeatSelection } from "./advancement-feats";
-
-import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
-
 import {
-  createLevelUpDraft,
-  levelUpCharacter,
-  levelUpEligibility,
-  previewLevelUp,
-} from "./character-level-up";
-import {
+  asiFeatSelection,
   barbarianId,
   bardId,
   buildCharacter,
   characterBuilderCatalog,
   clericId,
+  createLevelUpDraft,
   defaultBuilderDraft,
   druidId,
   fighterId,
+  levelUpCharacter,
+  levelUpEligibility,
   monkId,
   paladinId,
+  previewLevelUp,
   rangerId,
   rogueId,
   sorcererId,
@@ -29,7 +24,10 @@ import {
   updateBuilderSpecies,
   warlockId,
   wizardId,
-} from "./character-builder";
+} from "../test/dnd-forms";
+
+import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
+
 import { loadWebData } from "./server-data";
 
 const initialOptions = {
@@ -873,7 +871,6 @@ describe("guided character level up", () => {
       eligible: true,
       currentLevel: 5,
       targetLevel: 6,
-      classId: rangerId,
     });
 
     const draft = createLevelUpDraft(original, catalog);
@@ -922,7 +919,6 @@ describe("guided character level up", () => {
       eligible: true,
       currentLevel: 5,
       targetLevel: 6,
-      classId: rogueId,
     });
 
     const draft = createLevelUpDraft(original, catalog);

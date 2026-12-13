@@ -9,19 +9,17 @@ import {
 } from "@dnd/rules-core";
 import {
   buildCharacter,
-  characterBuilderCatalog,
-  defaultBuilderDraft,
-  wizardId,
-  sorcererId,
-  validateBuilderDraft,
   type BuilderClassId,
-} from "./character-builder";
-import {
+  characterBuilderCatalog,
   createLevelUpDraft,
+  defaultBuilderDraft,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  sorcererId,
+  validateBuilderDraft,
+  wizardId,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "arcane-nine", now: new Date("2026-10-11T11:00:00Z") };

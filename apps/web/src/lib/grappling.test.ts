@@ -10,14 +10,14 @@ import {
 import type { EvaluateCharacterInput } from "@dnd/rules-api";
 import {
   buildCharacter,
+  type BuilderClassId,
   characterBuilderCatalog,
   defaultBuilderDraft,
-  updateBuilderBackground,
   fighterId,
   monkId,
+  updateBuilderBackground,
   wizardId,
-  type BuilderClassId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { grappledTargetRollRequest, punchAndGrabDamageRequest } from "./grappling";
 import { resolveDicePoolRoll } from "./dice-roll";

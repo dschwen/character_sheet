@@ -1,0 +1,323 @@
+{
+  "definitions": {
+    "saved": "=options.character",
+    "savedLevel": "=saved.build.levels.length",
+    "savedClassId": "=saved.build.levels[0].classId",
+    "savedClass": "=classInfo(savedClassId)",
+    "advancement": {
+      "$let": {
+        "limits": "=savedClass.builder",
+        "reason": "=savedLevel == 0 ? 'The character has no starting class level.' : saved.build.levels.some(level => level.classId != savedClassId) ? 'This phase supports same-class characters only; multiclass advancement comes later.' : !(savedClassId in classIds) ? `Level-up support currently covers ${classIds.slice(0, -1).map(id => name(id)).join(', ')}, and ${name(classIds[classIds.length - 1])}.` : savedLevel < limits.supportedLevelMinimum ? `${savedClass.name} advancement starts at level ${limits.supportedLevelMinimum}.` : savedLevel >= limits.supportedLevelMaximum ? `${savedClass.name} advancement is currently reviewed through level ${limits.supportedLevelMaximum}.` : null"
+      },
+      "eligible": "=reason == null",
+      "currentLevel": "=savedLevel",
+      "targetLevel": "=reason == null ? savedLevel + 1 : null",
+      "reason": "=reason"
+    },
+    "targetLevel": "=savedLevel + 1",
+    "savedChoice(id)": "=saved.build.choices.find(choice => choice.choiceId == id).optionIds",
+    "savedFeatureChoices": "=choiceHistory(saved.build.levels)",
+    "choiceHistory(levels)": "=levels.flatMap(level => level.selectedFeatureChoices).reduce((done, choice) => {...done, [choice.choiceId]: [...(done[choice.choiceId] ?? []), ...choice.optionIds]}, {})",
+    "savedFeatRecords": "=saved.build.levels.flatMap(level => level.featSelections ?? [])",
+    "withoutOnce(list, removed)": "=removed.reduce((left, id) => let position = left.indexOf(id); position < 0 ? left : left.filter((item, index) => index != position), list)",
+    "savedFeats(levels)": {
+      "$let": {
+        "records": "=levels.map(level => let found = saved.build.levels[level - 1].featSelections; found == null ? null : found.length == 1 ? found[0] : fail('Saved feat acquisition is invalid.'))",
+        "known": "=records.filter(record => record != null)",
+        "recorded": "=featIncreases(known)",
+        "left": "=abilities.map(ability => {ability: ability, points: (saved.build.featAbilityScoreIncreases[ability] ?? 0) - (recorded[ability] ?? 0)})",
+        "points": "=left.some(entry => entry.points < 0) ? fail('Saved feat allocations disagree with ability increase totals.') : left.flatMap(entry => range(1, entry.points).map(point => entry.ability))",
+        "knownIds": "=known.map(record => record.featId)",
+        "otherIds": "=knownIds.some(id => knownIds.filter(other => other == id).length > saved.build.featIds.filter(other => other == id).length) ? fail('Saved feat is missing from the selected feat list.') : withoutOnce(saved.build.featIds, knownIds)",
+        "missing": "=levels.length - known.length",
+        "legacy": "=points.length >= 0 && otherIds.filter(id => id == asiFeatId).length != missing ? fail('Existing feat acquisitions need explicit history; only legacy ASIs can be reconstructed.') : points.length != missing * 2 ? fail('Existing feat bonuses cannot be represented by the supported ASI choices.') : range(0, missing - 1).map(index => let first = points[index * 2]; let second = points[index * 2 + 1]; {featId: asiFeatId, abilityScoreIncreases: first == second ? {[first]: 2} : {[first]: 1, [second]: 1}})"
+      },
+      "$value": "=records.map((record, index) => record ?? legacy[records.slice(0, index).filter(other => other == null).length])"
+    },
+    "savedSkills(sourceId)": "=saved.build.proficiencyChoices.skills.filter(choice => choice.sourceId == sourceId).map(choice => choice.skillId)",
+    "savedSpecies": "=saved.build.speciesId in speciesIds ? speciesInfo(saved.build.speciesId) : null",
+    "savedBackground": "=saved.build.backgroundId in backgroundIds ? backgroundInfo(saved.build.backgroundId) : null",
+    "savedOriginFeatId": "=let found = withoutOnce(saved.build.featIds, savedFeatRecords.map(record => record.featId)).find(id => id in originFeatIds && (id != savedBackground.featId || featInfo(id).repeatable)); found == null && savedSpecies.originFeatMaximum > 0 ? fail(`The character's species-granted Origin feat could not be identified.`) : found ?? ''",
+    "savedSpeciesChoices": "=let all = object(savedSpecies.choices.map(choice => [choice.id, savedChoice(choice.id) ?? []])); object(activeSpeciesChoices(savedSpecies.id, all).map(choice => [choice.id, all[choice.id]]))",
+    "savedMagicChoices": "=object(magicFeatIds.map(id => [id, {ability: savedChoice(`${id}.choice.spellcasting-ability`)[0], cantripIds: savedChoice(`${id}.choice.cantrips`), levelOneSpellId: savedChoice(`${id}.choice.level-one-spell`)[0]}]).filter(entry => keys(entry[1]).length == 3).map(entry => [entry[0], {...entry[1], ability: entry[1].ability.replace('srd521.ability.', '')}]))",
+    "savedRitualChoices": "=object(ritualFeatIds.filter(id => savedChoice(`${id}.choice.ritual-spells`) != null).map(id => [id, {listClassId: featInfo(id).ritualCaster.edition == '2014' ? savedChoice(`${id}.choice.spell-list-class`)[0] ?? '' : '', spellIds: savedChoice(`${id}.choice.ritual-spells`), researchSpellIds: savedChoice(`${id}.choice.ritual-book-research`) ?? []}]))",
+    "changedAtLevelUp(choice)": "='level-up' in (choice.changeOn ?? [])",
+    "earlierFeatureChoices": "=savedClass.featureChoices.filter(choice => choice.level < targetLevel)",
+    "replacementLimit(choice)": "=choice.replacementMaximum ?? 1",
+    "sameItems(before, after)": "=before.length == after.length && before.every(id => id in after)",
+    "featRecordChanged(before, after)": "=after == null || featKey(before) != featKey(after) || (before.skillIds ?? []) != (after.skillIds ?? []) || (before.toolIds ?? []) != (after.toolIds ?? [])",
+    "levelUpIssues": [
+      {
+        "$when": "=draft.name != saved.name || draft.speciesId != saved.build.speciesId || draft.speciesSize != saved.build.speciesSize || draft.backgroundId != saved.build.backgroundId || abilities.some(ability => draft.abilityScores[ability] != saved.build.abilityScores[ability])",
+        "$value": "Identity and base ability scores cannot change during level up."
+      },
+      {
+        "$when": "=draft.classId != savedClassId || draft.level != targetLevel",
+        "$value": "Level up must add exactly one level in the character's current class."
+      },
+      {
+        "$each": "=creationIssues",
+        "$value": "=item"
+      },
+      {
+        "$let": {
+          "expected": "=expertiseSources(savedLevel)"
+        },
+        "$when": "=expertiseRule != null && [expertiseRule.sourceId, ...(expertiseRule.grants ?? []).map(grant => grant.sourceId)].unique().some(id => saved.build.proficiencyChoices.expertise.filter(choice => choice.sourceId == id).length != expected.filter(source => source == id).length)",
+        "$value": "Existing Expertise records must match their granted counts before leveling up. Record missing choices explicitly."
+      },
+      {
+        "$let": {
+          "sources": "=expertiseSources(draft.level)"
+        },
+        "$when": "=saved.build.proficiencyChoices.expertise.some(choice => choice.sourceId in sources && !draft.expertiseSkillIds.some((id, index) => id == choice.skillId && sources[index] == choice.sourceId))",
+        "$value": "Earlier Expertise selections cannot change during level up."
+      },
+      {
+        "$when": "=savedFeats(featLevels.filter(level => level < targetLevel)).some((before, index) => featRecordChanged(before, draft.advancementFeats[index]))",
+        "$value": "Earlier Ability Score Improvement allocations cannot change during level up."
+      },
+      {
+        "$when": "=saved.build.toolProficiencyChoices != (draft.toolProficiencySelections == null ? null : entries(draft.toolProficiencySelections).map(entry => {sourceId: entry.key, toolIds: entry.value}))",
+        "$value": "Earlier tool proficiency choices cannot change during level up."
+      },
+      {
+        "$each": "=earlierFeatureChoices.filter(choice => !changedAtLevelUp(choice))",
+        "$as": "choice",
+        "$when": "=!sameItems(savedFeatureChoices[choice.id] ?? [], featureSelections(choice))",
+        "$value": "Earlier feature choices cannot change during this level up."
+      },
+      {
+        "$each": "=earlierFeatureChoices.filter(choice => changedAtLevelUp(choice))",
+        "$as": "choice",
+        "$let": {
+          "before": "=savedFeatureChoices[choice.id] ?? []",
+          "after": "=featureSelections(choice)",
+          "growth": "=max(0, featureChoiceCount(choice, targetLevel) - featureChoiceCount(choice, savedLevel))"
+        },
+        "$when": "=before.without(after).length > replacementLimit(choice) || after.without(before).length > growth + replacementLimit(choice)",
+        "$value": "=`Replace no more than ${replacementLimit(choice)} ${savedClass.name} feature option during level up.`"
+      },
+      {
+        "$let": {
+          "rule": "=selectedClass.spellcasting.cantripChange"
+        },
+        "$when": "=rule.event == 'level-up' && rule.replacementMaximum > 0 && saved.build.learnedSpellIds.filter(id => id in cantripIds).without(draft.learnedSpellIds).length > rule.replacementMaximum",
+        "$value": "=`Replace no more than ${rule.replacementMaximum} ${savedClass.name} cantrip during level up.`"
+      },
+      {
+        "$let": {
+          "rule": "=selectedClass.spellcasting.preparationChange"
+        },
+        "$when": "=rule.event == 'level-up' && rule.replacementMaximum > 0 && saved.loadout.preparedSpellIds.without([...draft.preparedSpellIds, ...spellCounts.alwaysPreparedSpellIds]).length > rule.replacementMaximum",
+        "$value": "=`Replace no more than ${rule.replacementMaximum} ${savedClass.name} prepared spell during level up.`"
+      },
+      {
+        "$each": "=magicFeatIds.filter(id => savedMagicChoices[id] != null && draft.magicInitiateChoices[id] != null)",
+        "$as": "featId",
+        "$when": "=savedMagicChoices[featId].ability != draft.magicInitiateChoices[featId].ability",
+        "$value": "=`${name(featId)} cannot change its spellcasting ability.`"
+      },
+      {
+        "$each": "=magicFeatIds.filter(id => savedMagicChoices[id] != null && draft.magicInitiateChoices[id] != null)",
+        "$as": "featId",
+        "$let": {
+          "before": "=savedMagicChoices[featId]",
+          "after": "=draft.magicInitiateChoices[featId]",
+          "limit": "=featInfo(featId).magicInitiate.replacementMaximum"
+        },
+        "$when": "=before.cantripIds.without(after.cantripIds).length + (before.levelOneSpellId == after.levelOneSpellId ? 0 : 1) > limit",
+        "$value": "=`Replace no more than ${limit} ${name(featId)} spell during level up.`"
+      },
+      {
+        "$each": "=ritualFeatIds.filter(id => savedRitualChoices[id] != null && draft.ritualCasterChoices[id] != null)",
+        "$as": "featId",
+        "$let": {
+          "before": "=savedRitualChoices[featId]",
+          "after": "=draft.ritualCasterChoices[featId]",
+          "listed": "=featInfo(featId).ritualCaster.edition == '2014'",
+          "growth": "=max(0, proficiencyBonus(targetLevel) - proficiencyBonus(savedLevel))"
+        },
+        "$when": "=listed ? before.listClassId != after.listClassId || !sameItems(before.spellIds, after.spellIds) || !sameItems(before.researchSpellIds, after.researchSpellIds) : before.spellIds.without(after.spellIds).length > 0 || after.spellIds.without(before.spellIds).length > growth",
+        "$value": "=listed ? `${name(featId)} ritual book selections cannot change during level up; new research happens during play.` : `${name(featId)} ritual spells cannot be removed; additions are limited to the ${growth} slot${plural(growth)} opened by Proficiency Bonus growth.`"
+      },
+      {
+        "$each": "=currentSpeciesChoices.filter(choice => !('level-up' in choice.changeOn))",
+        "$as": "choice",
+        "$when": "=!sameItems(savedSpeciesChoices[choice.id] ?? [], draft.speciesChoiceSelections[choice.id] ?? [])",
+        "$value": "=`${choice.prompt} cannot change during level up.`"
+      }
+    ],
+    "changeableChoiceIds": "=savedClass.featureChoices.filter(choice => changedAtLevelUp(choice)).map(choice => choice.id)",
+    "targetHistory": "=choiceHistory(characterDocument.build.levels)",
+    "extendedChoiceIds": "=changeableChoiceIds.filter(id => (savedFeatureChoices[id] ?? []).every(option => option in (targetHistory[id] ?? [])))",
+    "rewrittenChoiceIds": "=changeableChoiceIds.without(extendedChoiceIds)",
+    "replaceableFeatIds": "=savedClass.featureChoices.filter(choice => changedAtLevelUp(choice)).flatMap(choice => choice.options).map(option => option.grantedFeatId).filter(id => id != null)",
+    "mergedFeatIds": "=let target = characterDocument.build.featIds; let retained = saved.build.featIds.filter(id => id in target || !(id in replaceableFeatIds)); [...target, ...withoutOnce(retained, target)]",
+    "mergedProficiencies(kind)": "=[...characterDocument.build.proficiencyChoices[kind], ...saved.build.proficiencyChoices[kind]].reduce((done, choice) => done.some(other => other.sourceId == choice.sourceId && other.skillId == choice.skillId) ? done : [...done, choice], [])",
+    "sharedSlots(level)": "=body(savedClassId).spellcastingModel == 'pact-magic' ? `${spellSlotLevel(row(savedClassId, level))}` : null",
+    "carriedSpellSlots": {
+      "$let": {
+        "spent": "=saved.state.expendedSpellSlots",
+        "before": "=sharedSlots(savedLevel)",
+        "after": "=sharedSlots(targetLevel)"
+      },
+      "$value": "=before == after || spent[before] == null ? spent : {...object(entries(spent).filter(entry => entry.key != before).map(entry => [entry.key, entry.value])), [after]: (spent[after] ?? 0) + spent[before]}"
+    },
+    "advancedDocument": {
+      "$spread": "=saved",
+      "$let": {
+        "target": "=characterDocument"
+      },
+      "build": {
+        "$spread": "=saved.build",
+        "levels": [
+          {
+            "$each": "=saved.build.levels.map((level, index) => {level: level, target: target.build.levels[index]})",
+            "$as": "entry",
+            "$spread": "=entry.level",
+            "selectedFeatureChoices": "=[...entry.level.selectedFeatureChoices.filter(choice => !(choice.choiceId in rewrittenChoiceIds)), ...entry.target.selectedFeatureChoices.filter(choice => choice.choiceId in rewrittenChoiceIds)]"
+          },
+          {
+            "$let": {
+              "added": "=target.build.levels[savedLevel]"
+            },
+            "$spread": "=added",
+            "selectedFeatureChoices": "=[...added.selectedFeatureChoices.filter(choice => !(choice.choiceId in extendedChoiceIds)), ...extendedChoiceIds.map(id => {choiceId: id, optionIds: (targetHistory[id] ?? []).without(savedFeatureChoices[id] ?? [])}).filter(choice => choice.optionIds.length > 0)]"
+          }
+        ],
+        "subclassId": "=target.build.subclassId",
+        "featAbilityScoreIncreases": "=target.build.featAbilityScoreIncreases",
+        "featIds": "=mergedFeatIds",
+        "choices": "=let ids = target.build.choices.map(choice => choice.choiceId); [...saved.build.choices.filter(choice => !(choice.choiceId in ids)), ...target.build.choices]",
+        "learnedSpellIds": "=target.build.learnedSpellIds",
+        "proficiencyChoices": {
+          "skills": "=mergedProficiencies('skills')",
+          "expertise": "=mergedProficiencies('expertise')"
+        }
+      },
+      "loadout": {
+        "$spread": "=saved.loadout",
+        "selectedWeaponMasteryIds": "=target.loadout.selectedWeaponMasteryIds",
+        "preparedSpellIds": "=target.loadout.preparedSpellIds"
+      },
+      "state": {
+        "$spread": "=saved.state",
+        "expendedSpellSlots": "=carriedSpellSlots"
+      },
+      "metadata": {
+        "$spread": "=saved.metadata",
+        "updatedAt": "=options.now",
+        "revision": "=saved.metadata.revision + 1"
+      }
+    },
+    "lockField(field, ids)": "=field.type == 'group' ? {...field, fields: field.fields.map(child => lockField(child, ids))} : field.type == 'choices' ? {...field, options: field.options.map(option => option.id in ids && option.id in field.selected ? {...option, unavailable: 'Already granted'} : option)} : field",
+    "levelUpRitualField(field)": {
+      "$let": {
+        "earlier": "=savedRitualChoices[field.id].spellIds",
+        "opened": "=max(0, ritualBounds(field.id).maximum - earlier.length)"
+      },
+      "$spread": "=field",
+      "help": "=[...field.help, opened == 0 ? 'The chosen class list and its casting ability are fixed with this feat.' : `Earlier selections are locked; this level opens ${opened} new selection${plural(opened)}.`]",
+      "fields": "=field.fields.map(child => child.type == 'select' ? {...child, disabled: true} : lockField(child, earlier))"
+    },
+    "levelUpFeatureField(field, choice)": {
+      "$let": {
+        "earlier": "=savedFeatureChoices[choice.id] ?? []",
+        "full": "=earlier.without(featureSelections(choice)).length >= replacementLimit(choice)"
+      },
+      "$spread": "=field",
+      "label": "=shortName(choice.id)",
+      "fields": "=full ? field.fields.map(child => lockField(child, earlier)) : field.fields"
+    },
+    "levelUpPreparedField(field)": {
+      "$let": {
+        "earlier": "=saved.loadout.preparedSpellIds.length"
+      },
+      "$spread": "=field",
+      "layout": "cards",
+      "help": "=[...(field.max > earlier ? [`${field.selected.length - earlier} / ${field.max - earlier} new`] : []), ...(field.help ?? [])]"
+    },
+    "lockedAtLevelUp": {
+      "classSkillIds": "=saved.build.proficiencyChoices.skills.map(choice => choice.skillId)",
+      "expertiseSkillIds": "=saved.build.proficiencyChoices.expertise.map(choice => choice.skillId)",
+      "mastery": "=saved.loadout.selectedWeaponMasteryIds",
+      "spellbook": "=saved.build.learnedSpellIds"
+    },
+    "newFeatIndex": "=featLevels.indexOf(targetLevel)",
+    "levelUpFieldIds": "=[...selectedClass.featureChoices.filter(choice => choice.level == targetLevel || changedAtLevelUp(choice)).map(choice => choice.id), ...keys(savedRitualChoices), 'classSkillIds', 'expertiseSkillIds', 'mastery', 'cantrips', 'spellbook', 'prepared-spells', ...(newFeatIndex < 0 ? [] : [`feat-${newFeatIndex}`, `feat-proficiencies-${newFeatIndex}`, draft.advancementFeats[newFeatIndex].featId])]",
+    "levelUpField(field)": "=let choice = selectedClass.featureChoices.find(choice => choice.id == field.id); savedRitualChoices[field.id] != null ? levelUpRitualField(field) : lockedAtLevelUp[field.id] != null ? lockField(field, lockedAtLevelUp[field.id]) : choice != null && changedAtLevelUp(choice) && choice.level < draft.level ? levelUpFeatureField(field, choice) : field.id == 'prepared-spells' ? levelUpPreparedField(field) : field",
+    "levelUpFields": "=[...identityFields, ...abilityFields, ...proficiencyFields, ...equipmentFields].filter(field => field.id in levelUpFieldIds).map(field => levelUpField(field))",
+    "restChoices": [
+      {
+        "$each": "=classIds.flatMap(id => classInfo(id).featureChoices).filter(choice => savedFeatureChoices[choice.id] != null && (choice.changeOn ?? []).some(event => event in ['short-rest', 'long-rest']))",
+        "$as": "choice",
+        "id": "=choice.id",
+        "label": "=`${shortName(choice.id)} · choose for your next rest`",
+        "selected": "=savedFeatureChoices[choice.id][0]",
+        "changeOn": "=choice.changeOn",
+        "options": "=choice.options.map(option => {id: option.id, label: option.name})"
+      }
+    ]
+  },
+  "form": {
+    "start": [
+      {
+        "classId": "=advancement.eligible ? savedClassId : fail(advancement.reason)",
+        "level": "=savedLevel",
+        "name": "=saved.name",
+        "speciesId": "=savedSpecies == null || savedBackground == null || saved.build.speciesSize == null ? fail('Level up requires an origin supported by the guided builder.') : savedSpecies.id",
+        "speciesSize": "=saved.build.speciesSize",
+        "backgroundId": "=savedBackground.id",
+        "backgroundAbilityScoreIncreases": "=saved.build.backgroundAbilityScoreIncreases",
+        "originFeatId": "=savedOriginFeatId",
+        "toolProficiencySelections": "=saved.build.toolProficiencyChoices == null ? null : object(saved.build.toolProficiencyChoices.map(choice => [choice.sourceId, choice.toolIds]))",
+        "abilityScores": "=saved.build.abilityScores",
+        "advancementFeats": "=savedFeats(savedClass.abilityScoreImprovementLevels.filter(level => level <= savedLevel))",
+        "classSkillIds": "=savedSkills(savedClassId)",
+        "speciesSkillIds": "=savedSkills(savedSpecies.id)",
+        "speciesChoiceSelections": "=savedSpeciesChoices",
+        "originFeatSkillIds": "=savedSkills(savedOriginFeatId).without(savedFeatRecords.flatMap(record => record.skillIds ?? []))",
+        "magicInitiateChoices": {},
+        "ritualCasterChoices": {},
+        "featureChoiceSelections": "=savedFeatureChoices",
+        "startingEquipmentOptionId": "=let equipment = savedClass.startingEquipment; let ids = equipment.options.map(option => option.id); (saved.loadout.choices.find(choice => choice.choiceId == equipment.id).optionIds ?? []).find(id => id in ids) ?? ids[0]",
+        "weaponMasteryIds": "=saved.loadout.selectedWeaponMasteryIds",
+        "learnedSpellIds": "=saved.build.learnedSpellIds",
+        "preparedSpellIds": "=saved.loadout.preparedSpellIds"
+      },
+      {
+        "expertiseSkillIds": "=let sources = expertiseSources(savedLevel); saved.build.proficiencyChoices.expertise.filter(choice => choice.sourceId in sources).sortBy(choice => sources.indexOf(choice.sourceId)).map(choice => choice.skillId)",
+        "magicInitiateChoices": "=savedMagicChoices",
+        "ritualCasterChoices": "=savedRitualChoices"
+      },
+      {
+        "$run": "raiseLevel",
+        "$with": ["=targetLevel"]
+      }
+    ],
+    "issues": "=advancement.eligible ? levelUpIssues : [advancement.reason]",
+    "resultIssues": "=evaluationErrors(result)",
+    "form": {
+      "title": "Level up character",
+      "subtitle": "D&D 5e (2024) · SRD 5.2.1",
+      "closeLabel": "Close level-up dialog",
+      "submitLabel": "=`Apply level ${draft.level}`",
+      "continueLabel": "Review level up",
+      "steps": [
+        {
+          "id": "choices",
+          "label": "Choices",
+          "fields": "=levelUpFields"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "fields": "=reviewFields"
+        }
+      ],
+      "issues": "=issues"
+    },
+    "document": "=advancedDocument"
+  }
+}

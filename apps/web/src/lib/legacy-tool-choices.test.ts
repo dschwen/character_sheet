@@ -7,16 +7,14 @@ import {
   fighterId,
   bardId,
   monkId,
+  missingToolCandidates,
+  missingToolSources,
+  recordTools,
   updateAdvancementFeatSelection,
   updateBuilderBackground,
   type BuilderClassId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import {
-  legacyToolCandidates,
-  legacyToolChoiceEditor,
-  proposeLegacyToolChoices,
-} from "./legacy-tool-choices";
 
 const { rulesPackage, fixtures } = loadWebData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -40,19 +38,17 @@ describe("explicit legacy tool choices", () => {
     if (!fixture) throw new Error("Missing Fighter fixture");
     const character = fixture.character;
     const before = structuredClone(character);
-    expect(legacyToolChoiceEditor(character, catalog).sources).toEqual(
+    expect(missingToolSources(character, catalog)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ sourceId: soldier, minimum: 1, maximum: 1 }),
         expect.objectContaining({ sourceId: skilled, minimum: 0, maximum: 0 }),
       ]),
     );
-    expect(
-      proposeLegacyToolChoices(character, catalog, rulesPackage, {}).nextCharacter,
-    ).toBeUndefined();
+    expect(recordTools(character, catalog, {}).character).toBeUndefined();
     expect(character).toEqual(before);
     expect(
-      proposeLegacyToolChoices(character, catalog, rulesPackage, { [soldier]: [dice] }, now)
-        .nextCharacter?.build.toolProficiencyChoices,
+      recordTools(character, catalog, { [soldier]: [dice] }, now).character?.build
+        .toolProficiencyChoices,
     ).toContainEqual({ sourceId: soldier, toolIds: [dice] });
   });
   it.each([fighterId, bardId, monkId] as const)(
@@ -61,24 +57,24 @@ describe("explicit legacy tool choices", () => {
       const character = legacy(classId, catalog.classes[classId].builder.supportedLevelMaximum);
       character.state.currentHitPoints = 2;
       const before = structuredClone(character);
-      const editor = legacyToolChoiceEditor(character, catalog);
-      expect(editor.issues).toEqual([]);
+      const sources = missingToolSources(character, catalog);
       const selections: Record<string, string[]> = {};
-      for (const source of editor.sources)
-        selections[source.sourceId] = legacyToolCandidates(
-          editor,
+      for (const source of sources)
+        selections[source.sourceId] = missingToolCandidates(
+          character,
+          catalog,
           selections,
           source.sourceId,
         ).slice(0, source.maximum);
-      const proposal = proposeLegacyToolChoices(character, catalog, rulesPackage, selections, now);
+      const proposal = recordTools(character, catalog, selections, now);
       expect(proposal.issues).toEqual([]);
-      const next = proposal.nextCharacter;
+      const next = proposal.character;
       if (!next) throw new Error(proposal.issues.join(" "));
       expect(next).toEqual({
         ...before,
         build: {
           ...before.build,
-          toolProficiencyChoices: editor.sources.map(({ sourceId }) => ({
+          toolProficiencyChoices: sources.map(({ sourceId }) => ({
             sourceId,
             toolIds: selections[sourceId],
           })),
@@ -95,7 +91,7 @@ describe("explicit legacy tool choices", () => {
         ),
       ).toEqual([]);
       expect(character).toEqual(before);
-      expect(proposeLegacyToolChoices(next, catalog, rulesPackage, selections).issues).toContain(
+      expect(recordTools(next, catalog, selections).issues).toContain(
         "Original tool choices are already recorded.",
       );
     },
@@ -117,25 +113,15 @@ describe("explicit legacy tool choices", () => {
     delete character.build.toolProficiencyChoices;
     const before = structuredClone(character);
     expect(
-      legacyToolChoiceEditor(character, catalog).sources.find(
-        ({ sourceId }) => sourceId === skilled,
-      ),
+      missingToolSources(character, catalog).find(({ sourceId }) => sourceId === skilled),
     ).toMatchObject({ minimum: 1, maximum: 1 });
-    expect(
-      legacyToolCandidates(legacyToolChoiceEditor(character, catalog), {}, skilled),
-    ).not.toContain("srd521.tool.horn");
-    const proposal = proposeLegacyToolChoices(
-      character,
-      catalog,
-      rulesPackage,
-      { [soldier]: [dice], [skilled]: [lute] },
-      now,
+    expect(missingToolCandidates(character, catalog, {}, skilled)).not.toContain(
+      "srd521.tool.horn",
     );
+    const proposal = recordTools(character, catalog, { [soldier]: [dice], [skilled]: [lute] }, now);
     expect(proposal.issues).toEqual([]);
-    expect(proposal.nextCharacter?.build.levels).toEqual(before.build.levels);
-    expect(proposal.nextCharacter?.build.proficiencyChoices).toEqual(
-      before.build.proficiencyChoices,
-    );
+    expect(proposal.character?.build.levels).toEqual(before.build.levels);
+    expect(proposal.character?.build.proficiencyChoices).toEqual(before.build.proficiencyChoices);
     expect(character).toEqual(before);
   });
   it.each([
@@ -146,9 +132,7 @@ describe("explicit legacy tool choices", () => {
     { [soldier]: [dice], [skilled]: [lute] },
     { [soldier]: [dice], "srd521.class.wizard": [lute] },
   ])("rejects incomplete, ineligible, over-budget or foreign selections: %j", (selections) => {
-    expect(
-      proposeLegacyToolChoices(legacy(), catalog, rulesPackage, selections).nextCharacter,
-    ).toBeUndefined();
+    expect(recordTools(legacy(), catalog, selections).character).toBeUndefined();
   });
   it("excludes fixed grants and prevents the same choice across sources", () => {
     const draft = updateBuilderBackground(
@@ -158,18 +142,18 @@ describe("explicit legacy tool choices", () => {
     );
     const character = buildCharacter(draft, rulesPackage, { id: "fixed", now });
     delete character.build.toolProficiencyChoices;
-    expect(
-      legacyToolCandidates(legacyToolChoiceEditor(character, catalog), {}, monkId),
-    ).not.toContain("srd521.tool.calligraphers-supplies");
+    expect(missingToolCandidates(character, catalog, {}, monkId)).not.toContain(
+      "srd521.tool.calligraphers-supplies",
+    );
     const fighter = legacy();
     fighter.build.proficiencyChoices.skills = fighter.build.proficiencyChoices.skills.filter(
       ({ sourceId }) => sourceId !== skilled,
     );
     expect(
-      proposeLegacyToolChoices(fighter, catalog, rulesPackage, {
+      recordTools(fighter, catalog, {
         [soldier]: [dice],
         [skilled]: [dice, lute, "srd521.tool.horn"],
-      }).nextCharacter,
+      }).character,
     ).toBeUndefined();
   });
   it("can explicitly confirm that a fixed-grant background has no missing tool allowance", () => {
@@ -181,12 +165,12 @@ describe("explicit legacy tool choices", () => {
     const character = buildCharacter(draft, rulesPackage, { id: "fixed-only", now });
     delete character.build.toolProficiencyChoices;
     const before = structuredClone(character);
-    const proposal = proposeLegacyToolChoices(character, catalog, rulesPackage, {}, now);
+    const proposal = recordTools(character, catalog, {}, now);
     expect(proposal.issues).toEqual([]);
-    expect(proposal.nextCharacter?.build.toolProficiencyChoices).toEqual([
+    expect(proposal.character?.build.toolProficiencyChoices).toEqual([
       { sourceId: skilled, toolIds: [] },
     ]);
-    expect(proposal.nextCharacter?.loadout).toEqual(before.loadout);
+    expect(proposal.character?.loadout).toEqual(before.loadout);
     expect(character).toEqual(before);
   });
   it("refuses ambiguous or incomplete acquisition histories without inventing records", () => {
@@ -198,10 +182,7 @@ describe("explicit legacy tool choices", () => {
         acquisitionLevel.featSelections = [{ featId: skilled, abilityScoreIncreases: {} }];
       else delete acquisitionLevel.featSelections;
       const before = structuredClone(character);
-      expect(
-        proposeLegacyToolChoices(character, catalog, rulesPackage, { [soldier]: [dice] })
-          .nextCharacter,
-      ).toBeUndefined();
+      expect(recordTools(character, catalog, { [soldier]: [dice] }).character).toBeUndefined();
       expect(character).toEqual(before);
     }
   });

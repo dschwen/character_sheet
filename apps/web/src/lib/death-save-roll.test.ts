@@ -17,9 +17,9 @@ import {
   characterBuilderCatalog,
   defaultBuilderDraft,
   fighterId,
-  warlockId,
   updateBuilderSpecies,
-} from "./character-builder";
+  warlockId,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 import {

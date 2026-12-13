@@ -98,20 +98,20 @@ Tests are engineering evidence, not proof of every source rule or human review a
 
 ## Architecture and change rules
 
-| Location                                   | Responsibility / extension point                                                                           |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `extraction/srd_extract/`                  | Source parsers, class generators and formula annotations. Fix source metadata here, then regenerate.       |
-| `packages/content-srd-5.2.1/generated/`    | Committed generated entities, authoring IR, manifest, indexes and coverage. Never hand-edit as a shortcut. |
-| `packages/content-schema/src/index.ts`     | Shared content, choice and builder metadata schemas.                                                       |
-| `packages/character-model/src/`            | Persisted choices, per-level acquisition history, loadout and mutable state; compatibility matters.        |
-| `packages/rules-api/src/index.ts`          | Public evaluation and transition contracts.                                                                |
-| `packages/rules-core/src/`                 | Framework-independent evaluation, validation and atomic action/spell/rest proposals.                       |
-| `apps/web/src/lib/character-builder.ts`    | Shared catalog, choice candidates and character construction.                                              |
-| `apps/web/src/lib/character-level-up.ts`   | Shared advancement draft, legality checks and history preservation.                                        |
-| `apps/web/src/lib/spell-preparation.ts`    | Ordinary versus always-prepared accounting and preparation edits.                                          |
-| `apps/web/src/components/`                 | Metadata-driven controls; builder, advancement and sheet orchestration.                                    |
-| `packages/webgl-dice/`                     | Vendored fullscreen WebGL roller; `apps/web/src/lib/fullscreen-dice.ts` integrates it.                     |
-| `packages/test-fixtures/`, `apps/web/e2e/` | Canonical examples and production-export browser coverage.                                                 |
+| Location                                    | Responsibility / extension point                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `extraction/srd_extract/`                   | Source parsers, class generators and formula annotations. Fix source metadata here, then regenerate.       |
+| `packages/content-srd-5.2.1/generated/`     | Committed generated entities, authoring IR, manifest, indexes and coverage. Never hand-edit as a shortcut. |
+| `packages/content-schema/src/index.ts`      | Shared content, choice and builder metadata schemas.                                                       |
+| `packages/character-model/src/`             | Persisted choices, per-level acquisition history, loadout and mutable state; compatibility matters.        |
+| `packages/rules-api/src/index.ts`           | Public evaluation and transition contracts.                                                                |
+| `packages/rules-core/src/`                  | Framework-independent evaluation, validation and atomic action/spell/rest proposals.                       |
+| `packages/content-srd-5.2.1/creation/`      | D&D creation, level-up and tool choice forms: catalogs, refill order, checks and saved document as data.   |
+| `packages/system-workflows/guided-form.mjs` | Runs the forms that a package describes; `formula.mjs` and `program.mjs` read their formulas.              |
+| `apps/web/src/lib/spell-preparation.ts`     | Ordinary versus always-prepared accounting and preparation edits.                                          |
+| `apps/web/src/components/`                  | Metadata-driven controls; builder, advancement and sheet orchestration.                                    |
+| `packages/webgl-dice/`                      | Vendored fullscreen WebGL roller; `apps/web/src/lib/fullscreen-dice.ts` integrates it.                     |
+| `packages/test-fixtures/`, `apps/web/e2e/`  | Canonical examples and production-export browser coverage.                                                 |
 
 - Primary design constraint: content data declares grants, counts, eligibility, timing and sources;
   shared engine resolvers enforce them; shared UI renders them. Extend typed reusable semantics
@@ -136,8 +136,8 @@ Use this order; F5a/F5b are separate, commit-sized deliveries under audit findin
 
 Source passages: pinned SRD pages 36, 42 and 64. Start with `extraction/srd_extract/cleric.py`,
 `druid.py`, `sorcerer.py`; compare Bard/Warlock's emitted `cantripChange` metadata and the shared
-checks in `apps/web/src/lib/character-level-up.ts` and controls in
-`apps/web/src/components/character-level-up.tsx`.
+checks in `packages/content-srd-5.2.1/creation/advance.json` and controls in
+the [form renderer](../apps/web/src/components/creation-form.tsx).
 
 Acceptance: each gained class level permits zero or one ordinary class-cantrip replacement;
 newly granted cantrips are counted separately when the allowance grows; two replacements,

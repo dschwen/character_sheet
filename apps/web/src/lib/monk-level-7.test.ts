@@ -4,11 +4,13 @@ import { featureAutomationBodySchema } from "@dnd/content-schema";
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  monkId,
   fighterId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  levelUpCharacter,
+  levelUpEligibility,
+  monkId,
+} from "../test/dnd-forms";
 
 import { loadWebData } from "./server-data";
 

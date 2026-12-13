@@ -4,15 +4,13 @@ import {
   bardId,
   buildCharacter,
   characterBuilderCatalog,
-  defaultBuilderDraft,
-  validateBuilderDraft,
-} from "./character-builder";
-import {
   createLevelUpDraft,
+  defaultBuilderDraft,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  validateBuilderDraft,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "bard-eleven", now: new Date("2026-10-31T09:00:00Z") };

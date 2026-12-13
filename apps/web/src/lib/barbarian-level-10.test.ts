@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { evaluateCharacter, eligibleReactionAttack, resolveReactionAttack } from "@dnd/rules-core";
 import { reactionAttackSchema } from "@dnd/content-schema";
 import {
+  barbarianId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
-  barbarianId,
   fighterId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter } from "./character-level-up";
+  levelUpCharacter,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { weaponDamageRollRequest } from "./weapon-damage-roll";
 

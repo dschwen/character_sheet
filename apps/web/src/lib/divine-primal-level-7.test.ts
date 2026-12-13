@@ -4,12 +4,14 @@ import {
   buildCharacter,
   characterBuilderCatalog,
   clericId,
+  createLevelUpDraft,
   defaultBuilderDraft,
   druidId,
+  levelUpCharacter,
+  levelUpEligibility,
   updateBuilderBackground,
   updateBuilderFeatureChoice,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import {
   damageRiderRollRequest,

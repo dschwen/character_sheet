@@ -3,19 +3,17 @@ import { evaluateCharacter, proposeAction, proposeRest, proposeSpellCast } from 
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
   featureSpellbookChoices,
+  levelUpCharacter,
+  levelUpEligibility,
+  previewLevelUp,
   updateBuilderFeatureChoice,
   validateBuilderDraft,
   warlockId,
   wizardId,
-} from "./character-builder";
-import {
-  createLevelUpDraft,
-  levelUpCharacter,
-  levelUpEligibility,
-  previewLevelUp,
-} from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "caster-seven", now: new Date("2026-10-10T12:00:00Z") };

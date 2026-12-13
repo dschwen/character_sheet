@@ -5,18 +5,20 @@ import { featAcquisitionMetadataSchema } from "@dnd/content-schema";
 import {
   advancementOptions,
   buildCharacter,
+  type BuilderClassId,
   builderClassIds,
   characterBuilderCatalog,
+  clericId,
+  createLevelUpDraft,
   defaultBuilderDraft,
   fighterId,
-  clericId,
+  levelUpCharacter,
+  previewLevelUp,
+  savedAdvancementFeats,
   updateAdvancementFeatSelection,
   updateBuilderSpecies,
   validateBuilderDraft,
-  type BuilderClassId,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
-import { savedAdvancementFeats } from "./advancement-feats";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const alert = "srd521.feat.origin.alert";
@@ -143,7 +145,7 @@ describe("shared unrestricted feat acquisition", () => {
     const advanced = levelUpCharacter(character, nextDraft, rulesPackage, options);
     expect(advanced.state).toEqual(before.state);
     expect(advanced.build.levels.slice(0, 4)).toEqual(before.build.levels);
-    expect(savedAdvancementFeats(advanced, [4])).toEqual(draft.advancementFeats);
+    expect(savedAdvancementFeats(advanced, [4], catalog)).toEqual(draft.advancementFeats);
     expect(character).toEqual(before);
   });
   it("adds one repeatable acquisition at a later grant without rewriting earlier skill choices", () => {
@@ -237,14 +239,15 @@ describe("shared unrestricted feat acquisition", () => {
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
   });
   it("reads prerequisite feature IDs at the acquisition level rather than the final level", () => {
-    const { catalog, draft } = setup(fighterId, 8);
-    const feat = catalog.feats[alert];
-    if (!feat?.advancement) throw new Error("Missing metadata");
-    feat.advancement.requiresAnyFeatureIds = ["test.feature.future"];
-    catalog.classes[fighterId].grantedFeatureIdsByLevel = {
-      ...catalog.classes[fighterId].grantedFeatureIdsByLevel,
-      8: ["test.feature.future"],
-    };
+    const rulesPackage = structuredClone(loadWebData().rulesPackage);
+    const body = (id: string) =>
+      rulesPackage.entities.find((entity) => entity.id === id)?.body as
+        Record<string, unknown> | undefined;
+    Object.assign(body(alert) ?? {}, { requiresAnyFeatureIds: ["test.feature.future"] });
+    const progression = body(fighterId)?.progression as { level: number; features: unknown[] }[];
+    progression.find(({ level }) => level === 8)?.features.push("test.feature.future");
+    const catalog = characterBuilderCatalog(rulesPackage);
+    const draft = defaultBuilderDraft(fighterId, catalog, 8, "Feat Keeper");
     expect(
       advancementOptions(draft, catalog, 0).some((option) => option.selection.featId === alert),
     ).toBe(false);

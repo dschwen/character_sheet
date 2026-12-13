@@ -1,16 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { evaluateCharacter, resolveSavingThrowDamage, proposeAction } from "@dnd/rules-core";
 import {
+  bardId,
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  levelUpCharacter,
+  levelUpEligibility,
   rogueId,
-  bardId,
-  warlockId,
   updateBuilderBackground,
   updateBuilderSpecies,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  warlockId,
+} from "../test/dnd-forms";
 import { d20RerollRequest, resolveD20Roll, rollD20, applyD20MinimumPreference } from "./dice-roll";
 import { rollD20Fullscreen } from "./fullscreen-dice";
 import { loadWebData } from "./server-data";

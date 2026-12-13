@@ -9,13 +9,15 @@ import {
 import {
   buildCharacter,
   characterBuilderCatalog,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  levelUpCharacter,
+  levelUpEligibility,
   sorcererId,
-  wizardId,
   updateBuilderBackground,
   updateBuilderSpecies,
-} from "./character-builder";
-import { createLevelUpDraft, levelUpCharacter, levelUpEligibility } from "./character-level-up";
+  wizardId,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const statusId = "srd521.status.feature.innate-sorcery";

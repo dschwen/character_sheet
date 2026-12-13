@@ -6,18 +6,20 @@ import {
   advancementOptions,
   buildCharacter,
   characterBuilderCatalog,
+  type CharacterBuilderDraft,
+  createLevelUpDraft,
   defaultBuilderDraft,
+  featAllocationOptions,
+  levelUpCharacter,
+  previewLevelUp,
   proficiencyBonusAtLevel,
   reconcileRitualCasterChoices,
   ritualCasterFeatIds,
-  ritualCasterInitialCandidates,
+  ritualCasterInitialIds,
   updateRitualCasterSelection,
   validateBuilderDraft,
   wizardId,
-  type CharacterBuilderDraft,
-} from "./character-builder";
-import { featAllocationOptions } from "./advancement-feats";
-import { createLevelUpDraft, levelUpCharacter, previewLevelUp } from "./character-level-up";
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const ritual2014Id = "dnd2014.feat.general.ritual-caster";
@@ -62,8 +64,9 @@ function finalIntelligence(draft: CharacterBuilderDraft, featIncrease: number) {
 
 describe("Ritual Caster variants in the builder", () => {
   it("mirrors the shared Proficiency Bonus progression at the documented boundaries", () => {
+    const { catalog } = setup(4);
     expect(
-      [1, 4, 5, 8, 9, 12, 13, 16, 17, 20].map((level) => proficiencyBonusAtLevel(level)),
+      [1, 4, 5, 8, 9, 12, 13, 16, 17, 20].map((level) => proficiencyBonusAtLevel(level, catalog)),
     ).toEqual([2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
 
@@ -71,7 +74,7 @@ describe("Ritual Caster variants in the builder", () => {
     const { catalog } = setup(4);
     const feat = catalog.feats[ritual2014Id];
     if (feat === undefined) throw new Error("Missing 2014 Ritual Caster");
-    const allocations = featAllocationOptions(feat);
+    const allocations = featAllocationOptions(feat.id, catalog);
     expect(allocations).toHaveLength(1);
     expect(allocations[0]?.selection).toEqual(selection2014);
     expect(allocations[0]?.label).toContain("no ability score increase");
@@ -81,7 +84,7 @@ describe("Ritual Caster variants in the builder", () => {
     const { catalog } = setup(4);
     const feat = catalog.feats[ritual2024Id];
     if (feat === undefined) throw new Error("Missing 2024 Ritual Caster");
-    const abilities = featAllocationOptions(feat).map(({ selection }) =>
+    const abilities = featAllocationOptions(feat.id, catalog).map(({ selection }) =>
       Object.keys(selection.abilityScoreIncreases),
     );
     expect(abilities).toEqual([["intelligence"], ["wisdom"], ["charisma"]]);
@@ -114,10 +117,13 @@ describe("Ritual Caster variants in the builder", () => {
     const autoFilled = draft.ritualCasterChoices[ritual2014Id];
     if (autoFilled === undefined) throw new Error("Missing ritual selection");
     expect(autoFilled.listClassId).toBe(wizardId);
-    const candidates = ritualCasterInitialCandidates(draft, catalog, ritual2014Id);
+    const candidates = ritualCasterInitialIds(draft, catalog, ritual2014Id);
     expect(candidates.length).toBeGreaterThanOrEqual(2);
-    expect(candidates.every((spell) => spell.level === 1)).toBe(true);
-    expect(autoFilled.spellIds).toEqual(candidates.slice(0, 2).map((spell) => spell.id));
+    const spells = catalog.feats[ritual2014Id]?.ritualCaster?.spellsByClass[wizardId];
+    expect(candidates.every((id) => spells?.find((spell) => spell.id === id)?.level === 1)).toBe(
+      true,
+    );
+    expect(autoFilled.spellIds).toEqual(candidates.slice(0, 2));
     expect(autoFilled.researchSpellIds).toEqual([]);
   });
 
@@ -127,12 +133,12 @@ describe("Ritual Caster variants in the builder", () => {
     if (autoFilled === undefined) throw new Error("Missing ritual selection");
     // Choose two book rituals the class flow has not prepared, so the evaluation can show the
     // 2014 grants as never prepared and castable only through a ritual request.
-    const unprepared = ritualCasterInitialCandidates(draft, catalog, ritual2014Id)
-      .filter((spell) => !draft.preparedSpellIds.includes(spell.id))
+    const unprepared = ritualCasterInitialIds(draft, catalog, ritual2014Id)
+      .filter((id) => !draft.preparedSpellIds.includes(id))
       .slice(0, 2);
     draft.ritualCasterChoices = {
       ...draft.ritualCasterChoices,
-      [ritual2014Id]: { ...autoFilled, spellIds: unprepared.map((spell) => spell.id) },
+      [ritual2014Id]: { ...autoFilled, spellIds: unprepared },
     };
     expect(
       validateBuilderDraft(draft, catalog).filter((issue) => issue.includes("ritual")),
@@ -145,7 +151,7 @@ describe("Ritual Caster variants in the builder", () => {
         { choiceId: `${ritual2014Id}.choice.spell-list-class`, optionIds: [wizardId] },
         {
           choiceId: `${ritual2014Id}.choice.ritual-spells`,
-          optionIds: unprepared.map((spell) => spell.id),
+          optionIds: unprepared,
         },
       ]),
     );
@@ -166,9 +172,7 @@ describe("Ritual Caster variants in the builder", () => {
     const granted = evaluation.spells.filter((spell) =>
       spell.castingOptions?.some((option) => option.sourceId === ritual2014Id),
     );
-    expect(granted.map((spell) => spell.id).sort()).toEqual(
-      unprepared.map((spell) => spell.id).sort(),
-    );
+    expect(granted.map((spell) => spell.id).sort()).toEqual([...unprepared].sort());
     for (const spell of granted) {
       expect(spell.prepared).toBe(false);
       const option = spell.castingOptions?.find((candidate) => candidate.sourceId === ritual2014Id);
@@ -185,9 +189,9 @@ describe("Ritual Caster variants in the builder", () => {
     const { draft, catalog, rulesPackage } = withRitualFeat(4, selection2024);
     const selection = draft.ritualCasterChoices[ritual2024Id];
     if (selection === undefined) throw new Error("Missing ritual selection");
-    const candidates = ritualCasterInitialCandidates(draft, catalog, ritual2024Id);
+    const candidates = ritualCasterInitialIds(draft, catalog, ritual2024Id);
     // A new selection auto-fills exactly to the Proficiency Bonus at acquisition (2 at level 4).
-    expect(selection.spellIds).toEqual(candidates.slice(0, 2).map((spell) => spell.id));
+    expect(selection.spellIds).toEqual(candidates.slice(0, 2));
 
     const character = buildCharacter(draft, rulesPackage, options);
     expect(character.build.choices).toEqual(
@@ -244,13 +248,13 @@ describe("Ritual Caster variants in the builder", () => {
     const { catalog, rulesPackage } = saved;
     const selection = saved.draft.ritualCasterChoices[ritual2014Id];
     if (selection === undefined) throw new Error("Missing ritual selection");
-    const researchSpell = ritualCasterInitialCandidates(saved.draft, catalog, ritual2014Id).find(
-      (spell) => !selection.spellIds.includes(spell.id),
+    const researchSpell = ritualCasterInitialIds(saved.draft, catalog, ritual2014Id).find(
+      (id) => !selection.spellIds.includes(id),
     );
     if (researchSpell === undefined) throw new Error("Missing research candidate");
     saved.character.build.choices.push({
       choiceId: `${ritual2014Id}.choice.ritual-book-research`,
-      optionIds: [researchSpell.id],
+      optionIds: [researchSpell],
     });
     // A researched level 1 spell is legal at level 5 (the engine cap is ceil(5 / 2) = 3).
     expect(errors(saved.character, rulesPackage)).toEqual([]);
@@ -259,7 +263,7 @@ describe("Ritual Caster variants in the builder", () => {
     expect(advancement.ritualCasterChoices[ritual2014Id]).toEqual({
       listClassId: wizardId,
       spellIds: selection.spellIds,
-      researchSpellIds: [researchSpell.id],
+      researchSpellIds: [researchSpell],
     });
     const next = levelUpCharacter(saved.character, advancement, rulesPackage, options);
     expect(next.build.choices).toEqual(
@@ -268,7 +272,7 @@ describe("Ritual Caster variants in the builder", () => {
         { choiceId: `${ritual2014Id}.choice.ritual-spells`, optionIds: selection.spellIds },
         {
           choiceId: `${ritual2014Id}.choice.ritual-book-research`,
-          optionIds: [researchSpell.id],
+          optionIds: [researchSpell],
         },
       ]),
     );
@@ -279,7 +283,7 @@ describe("Ritual Caster variants in the builder", () => {
     if (current === undefined) throw new Error("Missing ritual selection");
     tampered.ritualCasterChoices = {
       ...tampered.ritualCasterChoices,
-      [ritual2014Id]: { ...current, spellIds: [researchSpell.id, current.spellIds[0] ?? ""] },
+      [ritual2014Id]: { ...current, spellIds: [researchSpell, current.spellIds[0] ?? ""] },
     };
     expect(
       previewLevelUp(saved.character, tampered, rulesPackage, options).issues.some((issue) =>
@@ -296,14 +300,14 @@ describe("Ritual Caster variants in the builder", () => {
 
     // Level 4 to 5 raises the Proficiency Bonus, so exactly one addition is legal.
     const grown = createLevelUpDraft(saved.character, catalog);
-    const extra = ritualCasterInitialCandidates(grown, catalog, ritual2024Id).find(
-      (spell) => !selection.spellIds.includes(spell.id),
+    const extra = ritualCasterInitialIds(grown, catalog, ritual2024Id).find(
+      (id) => !selection.spellIds.includes(id),
     );
     if (extra === undefined) throw new Error("Missing additional ritual");
     const grownLevel = levelUpCharacter(
       saved.character,
       updateRitualCasterSelection(grown, catalog, ritual2024Id, {
-        spellIds: [...selection.spellIds, extra.id],
+        spellIds: [...selection.spellIds, extra],
       }),
       rulesPackage,
       options,
@@ -311,22 +315,22 @@ describe("Ritual Caster variants in the builder", () => {
     const grownChoice = grownLevel.build.choices.find(
       (choice) => choice.choiceId === `${ritual2024Id}.choice.ritual-spells`,
     );
-    expect(grownChoice?.optionIds).toEqual([...selection.spellIds, extra.id]);
+    expect(grownChoice?.optionIds).toEqual([...selection.spellIds, extra]);
     expect(errors(grownLevel, rulesPackage)).toEqual([]);
 
     // Level 5 to 6 adds no Proficiency Bonus growth, so no addition is allowed there.
     const atSix = createLevelUpDraft(grownLevel, catalog);
     const current = atSix.ritualCasterChoices[ritual2024Id];
     if (current === undefined) throw new Error("Missing ritual selection");
-    const secondExtra = ritualCasterInitialCandidates(atSix, catalog, ritual2024Id).find(
-      (spell) => !current.spellIds.includes(spell.id),
+    const secondExtra = ritualCasterInitialIds(atSix, catalog, ritual2024Id).find(
+      (id) => !current.spellIds.includes(id),
     );
     if (secondExtra === undefined) throw new Error("Missing second additional ritual");
     atSix.ritualCasterChoices = {
       ...atSix.ritualCasterChoices,
       [ritual2024Id]: {
         ...current,
-        spellIds: [...current.spellIds, secondExtra.id],
+        spellIds: [...current.spellIds, secondExtra],
       },
     };
     expect(

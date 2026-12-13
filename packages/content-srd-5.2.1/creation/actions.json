@@ -1,152 +1,291 @@
 {
-  "start": [
+  "fillOriginSkills": [
     {
-      "classId": "=options.classId ?? 'srd521.class.fighter'",
-      "name": "=options.name ?? ''",
-      "level": "=options.level ?? 1",
-      "speciesId": "=speciesIds[0]",
-      "backgroundId": "=backgroundIds[0]"
+      "classSkillIds": "=fill(draft.classSkillIds.without([reservedSpeciesSkill]), classSkillCandidates.sortBy(id => id == reservedSpeciesSkill), classSkillCount)"
     },
     {
-      "level": "=draft.level < selectedClass.builder.supportedLevelMinimum || draft.level > selectedClass.builder.supportedLevelMaximum ? fail(`${selectedClass.name} supports levels ${selectedClass.builder.supportedLevelMinimum} through ${selectedClass.builder.supportedLevelMaximum}.`) : draft.level",
-      "speciesSize": "='medium' in species.sizeOptions ? 'medium' : species.sizeOptions[0] ?? 'medium'",
-      "speciesChoiceSelections": "=filledSpeciesChoices(draft.speciesId, {})",
-      "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.sortBy(option => -keys(option.abilityIncreases).length)[0].abilityIncreases",
-      "abilityScores": "=selectedClass.builder.defaultAbilityScores",
+      "speciesSkillIds": "=fill(draft.speciesSkillIds, speciesSkillCandidates, species.skillMaximum)"
+    },
+    {
       "originFeatId": "=grantedOriginFeatId",
-      "classSkillIds": "=fill(selectedClass.builder.defaultClassSkillIds, classSkillCandidates, classSkillCount)",
-      "featureChoiceSelections": "=filledFeatureChoices({}, [])",
-      "startingEquipmentOptionId": "=selectedClass.startingEquipment.options[0].id",
-      "toolProficiencySelections": {},
-      "magicInitiateChoices": {},
-      "ritualCasterChoices": {},
-      "learnedSpellIds": [],
-      "preparedSpellIds": []
+      "originFeatSkillIds": "=fill(grantedOriginFeatId == draft.originFeatId ? draft.originFeatSkillIds : [], originFeatSkillCandidates, featInfo(grantedOriginFeatId).skillMaximum ?? 0)",
+      "magicInitiateChoices": {}
     },
     {
-      "speciesSkillIds": "=speciesSkillCandidates.slice(0, species.skillMaximum)",
-      "advancementFeats": "=filledFeats",
-      "weaponMasteryIds": "=masteryCandidates.slice(0, masteryCount)"
+      "expertiseSkillIds": "=fill(draft.expertiseSkillIds, expertiseCandidates, expertiseCount)"
     },
-    { "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, originFeat.skillMaximum)" },
-    { "expertiseSkillIds": "=fill([], expertiseCandidates, expertiseCount)" },
-    { "$run": "fillSpells" },
-    { "$run": "fillTools" },
-    { "$run": "fillMagicChoices" },
-    { "$run": "fillRitualChoices" }
+    {
+      "$run": "fillTools"
+    },
+    {
+      "$run": "fillMagicChoices"
+    }
   ],
-  "actions": {
-    "fillOriginSkills": [
-      {
-        "classSkillIds": "=fill(draft.classSkillIds.without([reservedSpeciesSkill]), classSkillCandidates.sortBy(id => id == reservedSpeciesSkill), classSkillCount)"
-      },
-      {
-        "speciesSkillIds": "=fill(draft.speciesSkillIds, speciesSkillCandidates, species.skillMaximum)"
-      },
-      {
-        "originFeatId": "=grantedOriginFeatId",
-        "originFeatSkillIds": "=fill(grantedOriginFeatId == draft.originFeatId ? draft.originFeatSkillIds : [], originFeatSkillCandidates, featInfo(grantedOriginFeatId).skillMaximum ?? 0)",
-        "magicInitiateChoices": {}
-      },
-      {
-        "expertiseSkillIds": "=fill(draft.expertiseSkillIds, expertiseCandidates, expertiseCount)"
-      },
-      { "$run": "fillTools" },
-      { "$run": "fillMagicChoices" }
-    ],
-    "fillTools": [
-      { "$require": "=draft.toolProficiencySelections != null" },
-      {
-        "toolProficiencySelections": "=filledTools",
-        "originFeatSkillIds": "=draft.originFeatSkillIds.slice(0, max(0, (originFeat.skillMaximum ?? 0) - (filledTools[draft.originFeatId] ?? []).length))"
-      }
-    ],
-    "fillMagicChoices": [
-      { "magicInitiateChoices": "=object(magicFeatIds.map(id => [id, filledMagicChoice(id)]))" }
-    ],
-    "fillRitualChoices": [
-      { "ritualCasterChoices": "=object(ritualFeatIds.map(id => [id, filledRitualChoice(id)]))" }
-    ],
-    "fillSpells": [
-      { "$require": "=selectedClass.spellcasting != null" },
-      {
-        "learnedSpellIds": "=[...fill(draft.learnedSpellIds, cantripIds, spellCounts.cantrips), ...(hasSpellbook ? fill([...featureSpellbookIds, ...draft.learnedSpellIds], preparableSpellIds.sortBy(id => !(id in selectedClass.spellcasting.baseSpellIds)), spellCounts.learnedLeveledSpells) : [])]"
-      },
-      {
-        "preparedSpellIds": "=fill(draft.preparedSpellIds, (hasSpellbook ? draft.learnedSpellIds.without(cantripIds) : preparableSpellIds.sortBy(id => !(id in selectedClass.spellcasting.baseSpellIds))).without(spellCounts.alwaysPreparedSpellIds), spellCounts.preparedSpells)"
-      }
-    ],
-    "fillFeatChoices": [
-      {
-        "$each": "=range(0, draft.advancementFeats.length - 1)",
-        "$as": "index",
-        "$do": [
-          {
-            "advancementFeats": "=draft.advancementFeats.map((selection, position) => position == index ? reconciledFeat(index) : selection)"
-          }
-        ]
-      },
-      {
-        "featureChoiceSelections": "=filledFeatureChoices(draft.featureChoiceSelections, draft.advancementFeats.map(selection => selection.featId))"
-      },
-      { "$run": "fillMagicChoices" },
-      { "$run": "fillRitualChoices" }
-    ],
-
-    "set": { "parameters": ["key"], "steps": [{ "$assign": "={[key]: value}" }] },
-    "chooseClass": [
-      { "$require": "=clicked in classIds" },
-      {
-        "$restart": {
-          "classId": "=clicked",
-          "level": "=draft.level",
-          "name": "=draft.name"
-        }
-      }
-    ],
-    "chooseSpecies": [
-      { "$require": "=clicked in speciesIds && background != null" },
-      {
-        "speciesId": "=clicked",
-        "speciesSize": "=draft.speciesSize in speciesInfo(clicked).sizeOptions ? draft.speciesSize : speciesInfo(clicked).sizeOptions[0] ?? 'medium'",
-        "speciesChoiceSelections": "=filledSpeciesChoices(clicked, draft.speciesId == clicked ? draft.speciesChoiceSelections : {})"
-      },
-      { "$run": "fillOriginSkills" }
-    ],
-    "chooseBackground": [
-      { "$require": "=clicked in backgroundIds && species != null" },
-      {
-        "backgroundId": "=clicked",
-        "backgroundAbilityScoreIncreases": "=backgroundInfo(clicked).abilityIncreaseOptions[0].abilityIncreases"
-      },
-      { "$run": "fillOriginSkills" }
-    ],
-    "chooseOriginFeat": [
-      { "$require": "=clicked in featIds" },
-      {
-        "originFeatId": "=clicked",
-        "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, featInfo(clicked).skillMaximum)"
-      },
-      { "$run": "fillTools" },
-      { "$run": "fillMagicChoices" }
-    ],
-    "chooseSpeciesOption": {
-      "parameters": ["choiceId"],
-      "steps": [
-        { "$require": "=species.choices.some(choice => choice.id == choiceId)" },
+  "fillTools": [
+    {
+      "$require": "=draft.toolProficiencySelections != null"
+    },
+    {
+      "toolProficiencySelections": "=filledTools",
+      "originFeatSkillIds": "=draft.originFeatSkillIds.slice(0, max(0, (originFeat.skillMaximum ?? 0) - (filledTools[draft.originFeatId] ?? []).length))"
+    }
+  ],
+  "fillMagicChoices": [
+    {
+      "magicInitiateChoices": "=object(magicFeatIds.map(id => [id, filledMagicChoice(id)]))"
+    }
+  ],
+  "fillRitualChoices": [
+    {
+      "ritualCasterChoices": "=object(ritualFeatIds.map(id => [id, filledRitualChoice(id)]))"
+    }
+  ],
+  "fillSpells": [
+    {
+      "$require": "=selectedClass.spellcasting != null"
+    },
+    {
+      "learnedSpellIds": "=[...fill(draft.learnedSpellIds, cantripIds, spellCounts.cantrips), ...(hasSpellbook ? fill([...featureSpellbookIds, ...draft.learnedSpellIds], preparableSpellIds.sortBy(id => !(id in selectedClass.spellcasting.baseSpellIds)), spellCounts.learnedLeveledSpells) : [])]"
+    },
+    {
+      "preparedSpellIds": "=fill(draft.preparedSpellIds, (hasSpellbook ? draft.learnedSpellIds.without(cantripIds) : preparableSpellIds.sortBy(id => !(id in selectedClass.spellcasting.baseSpellIds))).without(spellCounts.alwaysPreparedSpellIds), spellCounts.preparedSpells)"
+    }
+  ],
+  "fillFeatChoices": [
+    {
+      "$each": "=range(0, draft.advancementFeats.length - 1)",
+      "$as": "index",
+      "$do": [
         {
-          "speciesChoiceSelections": "=filledSpeciesChoices(draft.speciesId, {...draft.speciesChoiceSelections, [choiceId]: isList(value) ? value : [value]})"
+          "advancementFeats": "=draft.advancementFeats.map((selection, position) => position == index ? reconciledFeat(index) : selection)"
         }
       ]
     },
-    "chooseEquipment": [{ "startingEquipmentOptionId": "=clicked" }],
-    "chooseBackgroundIncreases": [
+    {
+      "featureChoiceSelections": "=filledFeatureChoices(draft.featureChoiceSelections, draft.advancementFeats.map(selection => selection.featId))"
+    },
+    {
+      "$run": "fillMagicChoices"
+    },
+    {
+      "$run": "fillRitualChoices"
+    }
+  ],
+  "set": {
+    "parameters": ["key"],
+    "steps": [
       {
-        "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.find(option => option.id == clicked).abilityIncreases ?? draft.backgroundAbilityScoreIncreases"
+        "$assign": "={[key]: value}"
       }
-    ],
-    "setLevel": [
-      { "level": "=number(value)" },
+    ]
+  },
+  "chooseClass": [
+    {
+      "$require": "=clicked in classIds"
+    },
+    {
+      "$restart": {
+        "classId": "=clicked",
+        "level": "=draft.level",
+        "name": "=draft.name"
+      }
+    }
+  ],
+  "chooseSpecies": [
+    {
+      "$require": "=clicked in speciesIds && background != null"
+    },
+    {
+      "speciesId": "=clicked",
+      "speciesSize": "=draft.speciesSize in speciesInfo(clicked).sizeOptions ? draft.speciesSize : speciesInfo(clicked).sizeOptions[0] ?? 'medium'",
+      "speciesChoiceSelections": "=filledSpeciesChoices(clicked, draft.speciesId == clicked ? draft.speciesChoiceSelections : {})"
+    },
+    {
+      "$run": "fillOriginSkills"
+    }
+  ],
+  "chooseBackground": [
+    {
+      "$require": "=clicked in backgroundIds && species != null"
+    },
+    {
+      "backgroundId": "=clicked",
+      "backgroundAbilityScoreIncreases": "=backgroundInfo(clicked).abilityIncreaseOptions[0].abilityIncreases"
+    },
+    {
+      "$run": "fillOriginSkills"
+    }
+  ],
+  "chooseOriginFeat": [
+    {
+      "$require": "=clicked in featIds"
+    },
+    {
+      "originFeatId": "=clicked",
+      "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, featInfo(clicked).skillMaximum)"
+    },
+    {
+      "$run": "fillTools"
+    },
+    {
+      "$run": "fillMagicChoices"
+    }
+  ],
+  "chooseSpeciesOption": {
+    "parameters": ["choiceId"],
+    "steps": [
+      {
+        "$require": "=species.choices.some(choice => choice.id == choiceId)"
+      },
+      {
+        "speciesChoiceSelections": "=filledSpeciesChoices(draft.speciesId, {...draft.speciesChoiceSelections, [choiceId]: isList(value) ? value : [value]})"
+      }
+    ]
+  },
+  "chooseEquipment": [
+    {
+      "startingEquipmentOptionId": "=clicked"
+    }
+  ],
+  "chooseBackgroundIncreases": [
+    {
+      "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.find(option => option.id == clicked).abilityIncreases ?? draft.backgroundAbilityScoreIncreases"
+    }
+  ],
+  "setLevel": [
+    {
+      "$run": "raiseLevel",
+      "$with": ["=number(value)"]
+    }
+  ],
+  "chooseFeature": {
+    "parameters": ["choiceId"],
+    "steps": [
+      {
+        "$require": "=let choice = activeFeatureChoices.find(choice => choice.id == choiceId); let option = (choice.options ?? []).find(option => option.id == clicked); let current = draft.featureChoiceSelections[choiceId] ?? []; option != null && option.minimumClassLevel <= draft.level && !grantedElsewhere(choice, clicked) && (clicked in current || option.prerequisiteOptionIds.every(id => id in current) && !(choice.spellSelection.spellbookAddition == true && clicked in featureSpellbookIds))"
+      },
+      {
+        "featureChoiceSelections": "=let choice = selectedClass.featureChoices.find(choice => choice.id == choiceId); let current = featureSelections(choice); let count = featureChoiceCount(choice, draft.level); {...draft.featureChoiceSelections, [choiceId]: count == 1 ? [clicked] : clicked in current ? withoutDependents(choice, current, [clicked]) : [...current, clicked].slice(0, count)}"
+      },
+      {
+        "$when": "=selectedClass.featureChoices.some(choice => choice.requiredOption.choiceId == choiceId)",
+        "featureChoiceSelections": "=filledFeatureChoices(draft.featureChoiceSelections, draft.advancementFeats.map(selection => selection.featId))"
+      },
+      {
+        "$run": "fillSpells"
+      }
+    ]
+  },
+  "chooseFeat": {
+    "parameters": ["index"],
+    "steps": [
+      {
+        "$require": "=advancementOptions(index).some(option => option.value == value)"
+      },
+      {
+        "$run": "setFeat",
+        "$with": [
+          "=index",
+          "=advancementOptions(index).find(option => option.value == value).selection"
+        ]
+      }
+    ]
+  },
+  "setFeat": {
+    "parameters": ["index", "selection"],
+    "steps": [
+      {
+        "$when": "=draft.advancementFeats[index].featId == selection.featId",
+        "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? selection : current)"
+      },
+      {
+        "$when": "=draft.advancementFeats[index].featId != selection.featId",
+        "$run": "replaceFeat",
+        "$with": ["=index", "=selection"]
+      }
+    ]
+  },
+  "replaceFeat": {
+    "parameters": ["index", "selection"],
+    "steps": [
+      {
+        "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? selection : current)"
+      },
+      {
+        "$run": "fillFeatChoices"
+      }
+    ]
+  },
+  "chooseFeatProficiencies": {
+    "parameters": ["index"],
+    "steps": [
+      {
+        "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? {...current, skillIds: value.without(toolIds), toolIds: value.filter(id => id in toolIds)} : current)"
+      }
+    ]
+  },
+  "setMagicChoice": {
+    "parameters": ["featId", "key"],
+    "steps": [
+      {
+        "$require": "=featId in magicFeatIds"
+      },
+      {
+        "magicInitiateChoices": "={...draft.magicInitiateChoices, [featId]: draft.magicInitiateChoices[featId] == null ? filledMagicChoice(featId) : changedMagicChoice(featId, {[key]: value})}"
+      }
+    ]
+  },
+  "setRitualChoice": {
+    "parameters": ["featId", "key"],
+    "steps": [
+      {
+        "$require": "=featId in ritualFeatIds"
+      },
+      {
+        "ritualCasterChoices": "={...draft.ritualCasterChoices, [featId]: draft.ritualCasterChoices[featId] == null ? filledRitualChoice(featId) : changedRitualChoice(featId, {[key]: value})}"
+      }
+    ]
+  },
+  "setAbilityScore": {
+    "parameters": ["ability"],
+    "steps": [
+      {
+        "abilityScores": "={...draft.abilityScores, [ability]: value}"
+      }
+    ]
+  },
+  "chooseTools": {
+    "parameters": ["sourceId"],
+    "steps": [
+      {
+        "toolProficiencySelections": "={...toolSelections, [sourceId]: value}"
+      }
+    ]
+  },
+  "chooseOriginFeatProficiencies": [
+    {
+      "originFeatSkillIds": "=value.without(toolIds)",
+      "toolProficiencySelections": "={...toolSelections, [draft.originFeatId]: value.filter(id => id in toolIds)}"
+    }
+  ],
+  "chooseLearnedSpells": {
+    "parameters": ["kind"],
+    "steps": [
+      {
+        "learnedSpellIds": "=let offered = kind == 'cantrips' ? cantripIds : availableSpells.map(spell => spell.id); [...draft.learnedSpellIds.without(offered), ...value]"
+      },
+      {
+        "$when": "=hasSpellbook",
+        "preparedSpellIds": "=draft.preparedSpellIds.filter(id => id in draft.learnedSpellIds)"
+      }
+    ]
+  },
+  "raiseLevel": {
+    "parameters": ["level"],
+    "steps": [
+      {
+        "level": "=level"
+      },
       {
         "classSkillIds": "=fill(draft.classSkillIds, selectedClass.skillIds.filter(id => id in draft.classSkillIds || !(id in [...(background.skillIds ?? []), ...draft.speciesSkillIds, ...draft.originFeatSkillIds])), classSkillCount)",
         "advancementFeats": "=filledFeats",
@@ -156,112 +295,15 @@
       {
         "expertiseSkillIds": "=fill(draft.expertiseSkillIds, expertiseCandidates, expertiseCount)"
       },
-      { "$run": "fillSpells" },
-      { "$run": "fillMagicChoices" },
-      { "$run": "fillRitualChoices" }
-    ],
-    "chooseFeature": {
-      "parameters": ["choiceId"],
-      "steps": [
-        {
-          "$require": "=let choice = activeFeatureChoices.find(choice => choice.id == choiceId); let option = (choice.options ?? []).find(option => option.id == clicked); let current = draft.featureChoiceSelections[choiceId] ?? []; option != null && option.minimumClassLevel <= draft.level && !grantedElsewhere(choice, clicked) && (clicked in current || option.prerequisiteOptionIds.every(id => id in current) && !(choice.spellSelection.spellbookAddition == true && clicked in featureSpellbookIds))"
-        },
-        {
-          "featureChoiceSelections": "=let choice = selectedClass.featureChoices.find(choice => choice.id == choiceId); let current = featureSelections(choice); let count = featureChoiceCount(choice, draft.level); {...draft.featureChoiceSelections, [choiceId]: count == 1 ? [clicked] : clicked in current ? withoutDependents(choice, current, [clicked]) : [...current, clicked].slice(0, count)}"
-        },
-        {
-          "$when": "=selectedClass.featureChoices.some(choice => choice.requiredOption.choiceId == choiceId)",
-          "featureChoiceSelections": "=filledFeatureChoices(draft.featureChoiceSelections, draft.advancementFeats.map(selection => selection.featId))"
-        },
-        { "$run": "fillSpells" }
-      ]
-    },
-    "chooseFeat": {
-      "parameters": ["index"],
-      "steps": [
-        { "$require": "=advancementOptions(index).some(option => option.value == value)" },
-        {
-          "$run": "setFeat",
-          "$with": [
-            "=index",
-            "=advancementOptions(index).find(option => option.value == value).selection"
-          ]
-        }
-      ]
-    },
-    "setFeat": {
-      "parameters": ["index", "selection"],
-      "steps": [
-        {
-          "$when": "=draft.advancementFeats[index].featId == selection.featId",
-          "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? selection : current)"
-        },
-        {
-          "$when": "=draft.advancementFeats[index].featId != selection.featId",
-          "$run": "replaceFeat",
-          "$with": ["=index", "=selection"]
-        }
-      ]
-    },
-    "replaceFeat": {
-      "parameters": ["index", "selection"],
-      "steps": [
-        {
-          "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? selection : current)"
-        },
-        { "$run": "fillFeatChoices" }
-      ]
-    },
-    "chooseFeatProficiencies": {
-      "parameters": ["index"],
-      "steps": [
-        {
-          "advancementFeats": "=draft.advancementFeats.map((current, position) => position == index ? {...current, skillIds: value.without(toolIds), toolIds: value.filter(id => id in toolIds)} : current)"
-        }
-      ]
-    },
-    "setMagicChoice": {
-      "parameters": ["featId", "key"],
-      "steps": [
-        { "$require": "=featId in magicFeatIds" },
-        {
-          "magicInitiateChoices": "={...draft.magicInitiateChoices, [featId]: draft.magicInitiateChoices[featId] == null ? filledMagicChoice(featId) : changedMagicChoice(featId, {[key]: value})}"
-        }
-      ]
-    },
-    "setRitualChoice": {
-      "parameters": ["featId", "key"],
-      "steps": [
-        { "$require": "=featId in ritualFeatIds" },
-        {
-          "ritualCasterChoices": "={...draft.ritualCasterChoices, [featId]: draft.ritualCasterChoices[featId] == null ? filledRitualChoice(featId) : changedRitualChoice(featId, {[key]: value})}"
-        }
-      ]
-    },
-    "setAbilityScore": {
-      "parameters": ["ability"],
-      "steps": [{ "abilityScores": "={...draft.abilityScores, [ability]: value}" }]
-    },
-    "chooseTools": {
-      "parameters": ["sourceId"],
-      "steps": [{ "toolProficiencySelections": "={...toolSelections, [sourceId]: value}" }]
-    },
-    "chooseOriginFeatProficiencies": [
       {
-        "originFeatSkillIds": "=value.without(toolIds)",
-        "toolProficiencySelections": "={...toolSelections, [draft.originFeatId]: value.filter(id => id in toolIds)}"
+        "$run": "fillSpells"
+      },
+      {
+        "$run": "fillMagicChoices"
+      },
+      {
+        "$run": "fillRitualChoices"
       }
-    ],
-    "chooseLearnedSpells": {
-      "parameters": ["kind"],
-      "steps": [
-        {
-          "learnedSpellIds": "=let offered = kind == 'cantrips' ? cantripIds : availableSpells.map(spell => spell.id); [...draft.learnedSpellIds.without(offered), ...value]"
-        },
-        {
-          "preparedSpellIds": "=draft.preparedSpellIds.filter(id => id in draft.learnedSpellIds)"
-        }
-      ]
-    }
+    ]
   }
 }

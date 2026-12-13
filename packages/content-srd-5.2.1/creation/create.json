@@ -1,0 +1,86 @@
+{
+  "start": [
+    {
+      "classId": "=options.classId ?? 'srd521.class.fighter'",
+      "name": "=options.name ?? ''",
+      "level": "=options.level ?? 1",
+      "speciesId": "=speciesIds[0]",
+      "backgroundId": "=backgroundIds[0]"
+    },
+    {
+      "level": "=draft.level < selectedClass.builder.supportedLevelMinimum || draft.level > selectedClass.builder.supportedLevelMaximum ? fail(`${selectedClass.name} supports levels ${selectedClass.builder.supportedLevelMinimum} through ${selectedClass.builder.supportedLevelMaximum}.`) : draft.level",
+      "speciesSize": "='medium' in species.sizeOptions ? 'medium' : species.sizeOptions[0] ?? 'medium'",
+      "speciesChoiceSelections": "=filledSpeciesChoices(draft.speciesId, {})",
+      "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.sortBy(option => -keys(option.abilityIncreases).length)[0].abilityIncreases",
+      "abilityScores": "=selectedClass.builder.defaultAbilityScores",
+      "originFeatId": "=grantedOriginFeatId",
+      "classSkillIds": "=fill(selectedClass.builder.defaultClassSkillIds, classSkillCandidates, classSkillCount)",
+      "featureChoiceSelections": "=filledFeatureChoices({}, [])",
+      "startingEquipmentOptionId": "=selectedClass.startingEquipment.options[0].id",
+      "toolProficiencySelections": {},
+      "magicInitiateChoices": {},
+      "ritualCasterChoices": {},
+      "learnedSpellIds": [],
+      "preparedSpellIds": []
+    },
+    {
+      "speciesSkillIds": "=speciesSkillCandidates.slice(0, species.skillMaximum)",
+      "advancementFeats": "=filledFeats",
+      "weaponMasteryIds": "=masteryCandidates.slice(0, masteryCount)"
+    },
+    {
+      "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, originFeat.skillMaximum)"
+    },
+    {
+      "expertiseSkillIds": "=fill([], expertiseCandidates, expertiseCount)"
+    },
+    {
+      "$run": "fillSpells"
+    },
+    {
+      "$run": "fillTools"
+    },
+    {
+      "$run": "fillMagicChoices"
+    },
+    {
+      "$run": "fillRitualChoices"
+    }
+  ],
+  "issues": "=creationIssues",
+  "resultIssues": "=evaluationErrors(result)",
+  "form": {
+    "title": "Create a character",
+    "subtitle": "D&D 5e (2024) · SRD 5.2.1",
+    "closeLabel": "Close character builder",
+    "steps": [
+      {
+        "id": "identity",
+        "label": "Identity",
+        "fields": "=identityFields"
+      },
+      {
+        "id": "abilities",
+        "label": "Abilities",
+        "fields": "=abilityFields"
+      },
+      {
+        "id": "proficiencies",
+        "label": "Proficiencies",
+        "fields": "=proficiencyFields"
+      },
+      {
+        "id": "equipment",
+        "label": "=selectedClass.spellcasting == null ? 'Equipment' : 'Spells & Equipment'",
+        "fields": "=equipmentFields"
+      },
+      {
+        "id": "review",
+        "label": "Review",
+        "fields": "=reviewFields"
+      }
+    ],
+    "issues": "=issues"
+  },
+  "document": "=characterDocument"
+}

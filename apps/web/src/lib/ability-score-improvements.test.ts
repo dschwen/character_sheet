@@ -1,29 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { asiFeatSelection, featIncreases } from "./advancement-feats";
-import { characterDocumentSchema } from "@dnd/character-model";
-import { evaluateCharacter } from "@dnd/rules-core";
 import {
   abilityScoreImprovementId,
-  asiIncreases,
-  asiLabel,
-  asiOptions,
-  savedAsiAllocations,
-  validAsiAllocation,
-} from "./ability-score-improvements";
-import {
+  asiFeatSelection,
+  featAllocationOptions,
+  savedAdvancementFeats,
   buildCharacter,
   builderClassIds,
   characterBuilderCatalog,
-  defaultBuilderDraft,
-  fighterId,
-  updateBuilderLevel,
-} from "./character-builder";
-import {
   createLevelUpDraft,
+  defaultBuilderDraft,
+  featIncreases,
+  featSelectionKey,
+  fighterId,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  updateBuilderLevel,
+} from "../test/dnd-forms";
+import { characterDocumentSchema } from "@dnd/character-model";
+import { evaluateCharacter } from "@dnd/rules-core";
 import { loadWebData } from "./server-data";
 
 const options = { id: "repeat-asi", now: new Date("2026-10-10T16:00:00Z") };
@@ -40,28 +35,19 @@ function setup(level = 7) {
 
 describe("repeatable, per-level Ability Score Improvements", () => {
   it("offers all six +2 and fifteen distinct +1/+1 allocations", () => {
-    expect(asiOptions).toHaveLength(21);
-    expect(new Set(asiOptions.map(({ value }) => value)).size).toBe(21);
-    expect(asiOptions.filter(({ allocation }) => allocation[0] === allocation[1])).toHaveLength(6);
-    expect(asiLabel(["wisdom", "wisdom"])).toBe("+2 Wisdom");
-    expect(asiLabel(["dexterity", "wisdom"])).toBe("+1 Dexterity, +1 Wisdom");
+    const { catalog } = setup();
+    const options = featAllocationOptions(abilityScoreImprovementId, catalog);
+    expect(options).toHaveLength(21);
+    expect(new Set(options.map(({ value }) => value)).size).toBe(21);
     expect(
-      asiIncreases([
-        ["strength", "strength"],
-        ["dexterity", "wisdom"],
-      ]),
-    ).toEqual({ strength: 2, dexterity: 1, wisdom: 1 });
-  });
-
-  it("rejects missing, extra, and unknown ability points at the draft boundary", () => {
-    expect(validAsiAllocation(["strength", "dexterity"])).toBe(true);
-    for (const allocation of [
-      [],
-      ["strength"],
-      ["strength", "wisdom", "dexterity"],
-      ["strength", "luck"],
-    ])
-      expect(validAsiAllocation(allocation)).toBe(false);
+      options.filter(({ selection }) => Object.keys(selection.abilityScoreIncreases).length === 1),
+    ).toHaveLength(6);
+    const label = (first: "wisdom" | "dexterity") =>
+      options.find(
+        ({ value }) => value === featSelectionKey(asiFeatSelection([first, "wisdom"]), catalog),
+      )?.label;
+    expect(label("wisdom")).toContain("+2 Wisdom");
+    expect(label("dexterity")).toContain("+1 Dexterity, +1 Wisdom");
   });
 
   it.each(builderClassIds)("supports a split level-4 choice for %s", (classId) => {
@@ -219,9 +205,9 @@ describe("repeatable, per-level Ability Score Improvements", () => {
   });
 
   it("fails explicitly for incompatible legacy totals instead of silently adding a fallback", () => {
-    const { character } = setup(5);
+    const { character, catalog } = setup(5);
     delete character.build.levels[3]?.featSelections;
     character.build.featAbilityScoreIncreases = { wisdom: 1 };
-    expect(() => savedAsiAllocations(character, [4])).toThrow("cannot be represented");
+    expect(() => savedAdvancementFeats(character, [4], catalog)).toThrow("cannot be represented");
   });
 });

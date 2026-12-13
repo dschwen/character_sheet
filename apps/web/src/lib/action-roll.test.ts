@@ -9,7 +9,7 @@ import {
   characterBuilderCatalog,
   defaultBuilderDraft,
   monkId,
-} from "./character-builder";
+} from "../test/dnd-forms";
 
 describe("rules-driven action dice", () => {
   it("uses the Martial Arts die and Wisdom modifier for Wholeness of Body", () => {

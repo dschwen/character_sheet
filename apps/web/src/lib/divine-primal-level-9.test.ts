@@ -9,20 +9,18 @@ import {
 } from "@dnd/rules-core";
 import {
   buildCharacter,
+  type BuilderClassId,
   characterBuilderCatalog,
   clericId,
+  createLevelUpDraft,
   defaultBuilderDraft,
   druidId,
-  updateBuilderFeatureChoice,
-  validateBuilderDraft,
-  type BuilderClassId,
-} from "./character-builder";
-import {
-  createLevelUpDraft,
   levelUpCharacter,
   levelUpEligibility,
   previewLevelUp,
-} from "./character-level-up";
+  updateBuilderFeatureChoice,
+  validateBuilderDraft,
+} from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const options = { id: "divine-primal-nine", now: new Date("2026-10-11T13:00:00Z") };

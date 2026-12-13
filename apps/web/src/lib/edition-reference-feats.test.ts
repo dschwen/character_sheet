@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { characterBuilderCatalog, ritualCasterSpellOptions } from "./character-builder";
+import { characterBuilderCatalog, ritualCasterSpellIds } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
 const referenceFeatIds = [
@@ -66,15 +66,20 @@ describe("out-of-SRD edition-reference feats (ADR 0013)", () => {
     expect(variant2024?.ritualCaster).toMatchObject({
       edition: "2024",
       initialSpellCount: 0,
-      researchLevelCap: null,
     });
+    expect(variant2024?.ritualCaster?.researchLevelCap).toBeUndefined();
     // The catalog carries the full Ritual-tagged pool; the level bound is applied when picking.
     if (variant2024?.ritualCaster === undefined) throw new Error("Missing 2024 ritual definition");
     expect(variant2024.ritualCaster.allRitualSpells.length).toBeGreaterThan(0);
     expect(variant2024.ritualCaster.allRitualSpells.every((spell) => spell.level >= 1)).toBe(true);
-    const levelOnePool = ritualCasterSpellOptions(variant2024.ritualCaster, "", 1);
+    const levelOnePool = ritualCasterSpellIds(catalog, variant2024.id, "", 1);
     expect(levelOnePool.length).toBeGreaterThan(0);
-    expect(levelOnePool.every((spell) => spell.level === 1)).toBe(true);
+    expect(
+      levelOnePool.every(
+        (id) =>
+          variant2024.ritualCaster?.allRitualSpells.find((spell) => spell.id === id)?.level === 1,
+      ),
+    ).toBe(true);
     expect(variant2024.editionReference).toEqual({
       edition: "2024",
       book: "Player's Handbook",
