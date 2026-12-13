@@ -1,0 +1,129 @@
+{
+  "definitions": {
+    "label(id)": "=entity(id).name.en ?? shortName(id)",
+    "localized(message)": "=message.en ?? values(message)[0] ?? ''",
+    "joined(parts, separator)": "=parts.filter(part => part != null && part != '').join(separator)",
+    "ownEvaluation": "=rules.evaluate(character)",
+    "evaluation": "=externalEffects.length == 0 ? ownEvaluation : rules.evaluate({...character, state: {...character.state, activeEffectIds: [...character.state.activeEffectIds, ...externalEffects].unique()}})",
+    "fact(id)": "=isNumber(evaluation.facts[id]) ? evaluation.facts[id] : 0",
+    "maximumHitPoints": "=fact('hitPoints.maximum')",
+    "statuses": "=kind('status')",
+    "isActive(id)": "=id in character.state.activeEffectIds",
+    "linkedStatuses(spellId)": "=spellId == null ? [] : statuses.filter(status => status.body.sourceSpellId == spellId).map(status => status.id)",
+    "droppingId": "=statuses.find(status => status.body.preventsDropToZero == true && isActive(status.id)).id",
+    "d20Features(test, bonusDice)": {
+      "$let": {
+        "rerolls": "=(test.rerollValues ?? []).length > 0",
+        "sources": "=(test.rerollSources ?? []).join(', ')"
+      },
+      "rerollValues": "=rerolls ? test.rerollValues : null",
+      "rerollSource": "=rerolls ? (sources == '' ? 'Feature' : sources) : null",
+      "dieMinimum": "=test.dieMinimum",
+      "bonusDice": "=(bonusDice ?? []).length > 0 ? bonusDice : null"
+    },
+    "testRoll(test, label)": {
+      "$spread": "=d20Features(test, test.bonusDice)",
+      "label": "=label",
+      "testId": "=test.id",
+      "modifier": "=test.modifier",
+      "mode": "=test.rollMode"
+    }
+  },
+  "commands": {
+    "inspect": {
+      "parameters": ["id", "details"],
+      "steps": [
+        {
+          "$let": {
+            "trace": "=evaluation.traces[id]"
+          },
+          "$require": "=trace != null"
+        },
+        {
+          "$inspect": {
+            "title": "=label(id)",
+            "entries": "=[...(details ?? []), ...trace.nodes.map(step => {label: step.label ?? step.operation, value: values(step).filter(item => isText(item) || isNumber(item)).join(' · ')}), ...trace.sourceReferences.map(source => {label: source.entityId == null ? 'Source' : label(source.entityId), value: joined([source.sourceId, source.page == null ? '' : `p. ${source.page}`, ...(source.blocks ?? [])], ' · ')})]"
+          }
+        }
+      ]
+    },
+    "rollCheck": {
+      "parameters": ["request", "initiative"],
+      "steps": [
+        {
+          "$rollCheck": {
+            "request": "=request",
+            "initiative": "=initiative ?? false"
+          }
+        }
+      ]
+    },
+    "save": {
+      "parameters": ["next", "message", "rested", "restore"],
+      "steps": [
+        {
+          "$let": {
+            "previous": "=character.state",
+            "concentrationChanged": "=previous.concentrationSpellId != next.state.concentrationSpellId",
+            "ended": "=concentrationChanged ? linkedStatuses(previous.concentrationSpellId).filter(id => id in next.state.activeEffectIds) : []",
+            "afterConcentration": "=ended.length > 0 ? rules.endActiveEffects(next, ended).state : next.state",
+            "followUps": "=rested ?? false ? [] : statuses.filter(status => isText(status.body.onEndStatusId) && isActive(status.id) && !(status.id in afterConcentration.activeEffectIds)).map(status => status.body.onEndStatusId)",
+            "breaksConcentration": "=followUps.some(id => entity(id).body.breaksConcentration == true)",
+            "settled": "=breaksConcentration ? rules.clearConcentrationAndEffects({...next, state: afterConcentration}, linkedStatuses(afterConcentration.concentrationSpellId)).state : afterConcentration",
+            "finalState": "=followUps.length == 0 ? settled : {...settled, activeEffectIds: [...settled.activeEffectIds, ...followUps].unique()}"
+          },
+          "$save": {
+            "character": "=rules.commitCharacterState({...next, metadata: character.metadata}, finalState)",
+            "message": "=followUps.length > 0 ? `${message} Applied ${followUps.map(id => label(id)).join(', ')}.` : message",
+            "restore": "=restore"
+          }
+        }
+      ]
+    },
+    "transition": {
+      "parameters": ["proposal", "message", "rested", "restore"],
+      "steps": [
+        {
+          "$let": {
+            "reasons": "=proposal.validations.map(entry => localized(entry.message)).join(' ')"
+          },
+          "$when": "=!proposal.applicable",
+          "$message": "=reasons == '' ? 'That change is unavailable.' : reasons"
+        },
+        {
+          "$require": "=proposal.applicable"
+        },
+        {
+          "$when": "=proposal.changes.length == 0",
+          "$message": "=message"
+        },
+        {
+          "$when": "=proposal.changes.length > 0",
+          "$run": "save",
+          "$with": [
+            "={...character, build: proposal.nextBuild ?? character.build, loadout: proposal.nextLoadout ?? character.loadout, state: proposal.nextState}",
+            "=message",
+            "=rested",
+            "=restore"
+          ]
+        }
+      ]
+    },
+    "message": {
+      "parameters": ["text"],
+      "steps": [
+        {
+          "$message": "=text"
+        }
+      ]
+    },
+    "set": {
+      "parameters": ["changes"],
+      "steps": [
+        {
+          "$set": "=changes"
+        }
+      ]
+    }
+  }
+}

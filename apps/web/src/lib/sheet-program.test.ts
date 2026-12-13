@@ -34,7 +34,11 @@ const program = loadSheetProgram(
               { id: "name", type: "text", label: "Name", value: "", action: ["rename"] },
             ],
             commands: [
-              { id: "burn", label: "=label('burn-fuel')", action: ["burn", "=values.amount ?? 1"] },
+              {
+                id: "burn",
+                label: "=label('burn-fuel')",
+                action: ["burn", "=controls.amount ?? 1"],
+              },
               { id: "launch", label: "Launch", action: ["launch"] },
               { id: "broken", label: "Broken", action: ["broken"] },
             ],
@@ -46,11 +50,11 @@ const program = loadSheetProgram(
     inputs: {},
     quickActions: [],
   },
-  { inputs: ["character", "values"], effects: ["message", "save", "roll"] },
+  { inputs: ["character", "controls"], effects: ["message", "save", "roll"] },
 );
 
 function open(fuel: number, values = {}, total = 2) {
-  const sheet = program.open({ character: { fuel }, values });
+  const sheet = program.open({ character: { fuel }, controls: values });
   const effects = {
     message: vi.fn<(value: unknown) => void>(),
     save: vi.fn<(value: unknown) => void>(),
@@ -111,6 +115,9 @@ describe("sheets described by package data", () => {
       );
     expect(() => load([{ $explode: true }])).toThrow("unknown effect $explode");
     expect(() => load([{ $run: "missing" }])).toThrow("cannot run missing");
+    expect(() => loadSheetProgram({ parts: [] }, { inputs: ["keys"], effects: [] })).toThrow(
+      "hides a function",
+    );
     expect(() => load([{ $message: "=missing" }])).toThrow("unknown name missing");
   });
 });

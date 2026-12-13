@@ -1,0 +1,57 @@
+{
+  "initiative": "=ownEvaluation.d20Tests.initiative == null ? null : testRoll(ownEvaluation.d20Tests.initiative, 'Initiative')",
+  "quickActions": [
+    {
+      "$let": {
+        "test": "=ownEvaluation.d20Tests.initiative"
+      },
+      "$when": "=test != null",
+      "id": "initiative",
+      "label": "=`Initiative ${signed(test.modifier)} · click to roll`",
+      "disabled": false,
+      "action": ["rollCheck", "=testRoll(test, 'Initiative')", true]
+    },
+    {
+      "$let": {
+        "advancement": "=readForm('advancement', {character})"
+      },
+      "id": "level-up",
+      "label": "Level up",
+      "title": "=advancement.reason",
+      "disabled": "=!advancement.eligible",
+      "action": ["openAdvance"]
+    }
+  ],
+  "summary": {
+    "type": "facts",
+    "layout": "vitals",
+    "values": [
+      {
+        "label": "Hit Points",
+        "presentationClass": "hp-card",
+        "value": "=`${character.state.currentHitPoints} / ${maximumHitPoints}`",
+        "action": ["inspect", "hitPoints.maximum"]
+      },
+      {
+        "$each": "=[{id: 'armorClass', label: 'Armor class'}, {id: 'speed.walking', label: 'Speed'}, {id: 'speed.climb', label: 'Climb speed'}, {id: 'speed.swim', label: 'Swim speed'}, {id: 'speed.fly', label: 'Fly speed'}, {id: 'proficiencyBonus', label: 'Proficiency bonus'}]",
+        "$let": {
+          "found": "=numberValue(item.id)"
+        },
+        "$when": "=found != null",
+        "label": "=item.label",
+        "value": "=item.id.startsWith('speed.') ? `${found} ft.` : `${found}`",
+        "action": ["inspect", "=item.id"]
+      }
+    ]
+  },
+  "inputs": {
+    "state": "=character.state",
+    "build": {
+      "summary": "=character.build.levels.map(level => level.classId).unique().map(id => `${shortName(id)} ${character.build.levels.filter(level => level.classId == id).length}`).join(' / ')",
+      "origin": "=[character.build.speciesId, character.build.backgroundId].filter(id => id != null && id != '').map(id => label(id))",
+      "maximumHP": "=maximumHitPoints",
+      "armorClass": "=fact('armorClass')",
+      "speed": "=fact('speed.walking')"
+    }
+  }
+}

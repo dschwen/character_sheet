@@ -1,0 +1,364 @@
+[
+  {
+    "id": "overview",
+    "label": "Overview",
+    "columns": "three",
+    "panels": [
+      {
+        "id": "abilities",
+        "title": "Ability scores",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "abilities"
+          }
+        ]
+      },
+      {
+        "id": "saves",
+        "title": "Saving throws",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "saves"
+          }
+        ]
+      },
+      {
+        "id": "skills",
+        "title": "Skills & tools",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "skills"
+          }
+        ]
+      },
+      {
+        "id": "vitals",
+        "title": "At a glance",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "vitals"
+          }
+        ]
+      },
+      {
+        "id": "movement",
+        "title": "Movement capabilities",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "movement"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "play",
+    "label": "Play",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "health",
+        "title": "Hit Points",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "health"
+          }
+        ]
+      },
+      {
+        "id": "conditions",
+        "title": "Conditions",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "conditions"
+          }
+        ]
+      },
+      {
+        "id": "effects",
+        "title": "Status effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "effects"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "title": "Rest & recovery",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "recovery"
+          }
+        ]
+      },
+      {
+        "id": "resources",
+        "title": "Class resources",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "resources"
+          }
+        ]
+      },
+      {
+        "id": "actions",
+        "title": "Class actions",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "actions",
+            "presentation": {
+              "listClass": "play-action-list"
+            }
+          }
+        ]
+      },
+      {
+        "id": "items",
+        "title": "Magic items",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "items",
+            "presentation": {
+              "listClass": "magic-item-list",
+              "rowClass": "effect-action-setup"
+            }
+          }
+        ]
+      },
+      {
+        "id": "itemEffects",
+        "title": "Magic item effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "itemEffects"
+          }
+        ]
+      },
+      {
+        "id": "castFeedback",
+        "title": "Casting result",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "castFeedback",
+            "presentation": {
+              "listClass": "cast-feedback"
+            }
+          }
+        ]
+      },
+      {
+        "id": "casting",
+        "title": "Cast a spell",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "casting",
+            "presentation": {
+              "listClass": "play-spell-list"
+            }
+          }
+        ]
+      },
+      {
+        "id": "companions",
+        "title": "Familiar",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "companions"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "combat",
+    "label": "Combat",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "defenses",
+        "title": "Character vitals",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "defenses"
+          }
+        ]
+      },
+      {
+        "id": "attacks",
+        "title": "Attacks",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "attacks",
+            "presentation": {
+              "listClass": "attack-list"
+            }
+          }
+        ]
+      },
+      {
+        "id": "attackFeedback",
+        "title": "Attack result",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "attackFeedback"
+          }
+        ]
+      },
+      {
+        "id": "extraDamage",
+        "title": "Extra damage",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "extraDamage"
+          }
+        ]
+      },
+      {
+        "id": "grapple",
+        "title": "Declared combat benefits",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "grapple"
+          }
+        ]
+      },
+      {
+        "id": "inventory",
+        "title": "Inventory",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "inventory",
+            "presentation": {
+              "rowClass": "inventory-row"
+            }
+          }
+        ]
+      },
+      {
+        "id": "currency",
+        "title": "Coin purse",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "currency"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spells",
+    "label": "Spells",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "slots",
+        "title": "Spell slots",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "slots"
+          }
+        ]
+      },
+      {
+        "id": "preparation",
+        "title": "Spell preparation",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "preparation"
+          }
+        ]
+      },
+      {
+        "id": "spellList",
+        "title": "Spell list",
+        "wide": true,
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "spellList",
+            "presentation": {
+              "listClass": "spell-list"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "features",
+    "label": "Features",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "traits",
+        "title": "Features & traits",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "traits"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diagnostics",
+    "label": "Diagnostics",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "diagnostics",
+        "title": "Diagnostics",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "diagnostics"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "label": "Settings",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "settings",
+        "title": "Character settings",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "settings"
+          }
+        ]
+      }
+    ]
+  }
+]

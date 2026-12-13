@@ -8,6 +8,7 @@ import {
   type GuidedForms,
 } from "../../../../packages/system-workflows/guided-form.mjs";
 import { bindCreation, type CreationSession } from "./creation-session";
+import { entityLookup } from "./entity-lookup";
 import { guidedFormModel } from "./guided-form-model";
 
 /** Choices that a form starts from, such as the character it edits. */
@@ -19,18 +20,7 @@ const loaded = new WeakMap<LoadedRulesPackage, GuidedForms>();
 export function packageForms(rulesPackage: LoadedRulesPackage): GuidedForms {
   const known = loaded.get(rulesPackage);
   if (known) return known;
-  const byId = new Map<unknown, LoadedRulesPackage["entities"][number]>();
-  const byKind = new Map<unknown, LoadedRulesPackage["entities"][number][]>();
-  for (const entity of rulesPackage.entities) {
-    byId.set(entity.id, entity);
-    byKind.set(entity.kind, [...(byKind.get(entity.kind) ?? []), entity]);
-  }
-  const forms = loadGuidedForms(dnd, {
-    functions: {
-      entity: (id: unknown) => byId.get(id),
-      kind: (kind: unknown) => byKind.get(kind) ?? [],
-    },
-  });
+  const forms = loadGuidedForms(dnd, { functions: entityLookup(rulesPackage) });
   loaded.set(rulesPackage, forms);
   return forms;
 }

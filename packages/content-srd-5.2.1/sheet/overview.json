@@ -1,0 +1,184 @@
+{
+  "definitions": {
+    "tests": "=evaluation.d20Tests",
+    "usesMinimums": "=controls.minimums ?? true",
+    "missingTraining": "=character.build.toolProficiencyChoices == null",
+    "abilityEntries": [
+      {
+        "$each": "=abilities",
+        "$as": "ability",
+        "$let": {
+          "id": "=`abilityCheck.${ability}`",
+          "traceId": "=`ability.${ability}.modifier`",
+          "modifier": "=fact(traceId)",
+          "check": "=tests[id]",
+          "save": "=tests[`savingThrow.${ability}`]",
+          "marker": "=save.proficiency.level == 'none' ? '' : '● '"
+        },
+        "id": "=id",
+        "label": "=ability.slice(0, 3).upper()",
+        "modifier": "=modifier",
+        "detail": "=`${fact(`ability.${ability}.score`)} score · ${marker}${signed(save.modifier ?? modifier)} save`",
+        "action": [
+          "rollCheck",
+          "={...d20Features(check, check.bonusDice), label: `${ability.title()} check`, testId: id, modifier: modifier, mode: check.rollMode ?? 'normal'}"
+        ],
+        "inspect": ["inspect", "=traceId"]
+      }
+    ],
+    "saveEntries": [
+      {
+        "$each": "=abilities",
+        "$as": "ability",
+        "$let": {
+          "save": "=tests[`savingThrow.${ability}`]"
+        },
+        "$when": "=save != null",
+        "id": "=save.id",
+        "label": "=ability.title()",
+        "marker": "=save.proficiency.level",
+        "modifier": "=save.modifier",
+        "action": ["rollCheck", "=testRoll(save, `${ability.title()} saving throw`)"],
+        "inspect": ["inspect", "=save.traceId"]
+      }
+    ],
+    "skillEntries": [
+      {
+        "$each": "=values(tests).filter(test => test.id.startsWith('skill.') || test.id.startsWith('tool.')).sortBy(test => test.id)",
+        "$as": "skill",
+        "$let": {
+          "name": "=skill.name ?? skill.id.replace('skill.', '').title()",
+          "minimum": "=skill.dieMinimum"
+        },
+        "id": "=skill.id",
+        "label": "=minimum == null ? name : `${name} · ${minimum.sourceName}: d20 minimum ${minimum.value}`",
+        "marker": "=skill.proficiency.level",
+        "detail": "=skill.ability.slice(0, 3).upper()",
+        "modifier": "=skill.modifier",
+        "action": ["rollCheck", "=testRoll(skill, name)"],
+        "inspect": ["inspect", "=skill.traceId"]
+      }
+    ],
+    "numberValue(id)": "=let found = evaluation.values[id].value ?? evaluation.facts[id]; isNumber(found) ? found : null"
+  },
+  "commands": {
+    "toggleMinimums": [
+      {
+        "$set": {
+          "minimums": "=!usesMinimums"
+        }
+      }
+    ],
+    "recordTools": [
+      {
+        "$openForm": {
+          "id": "recordTools",
+          "options": "={character, evaluation}"
+        }
+      }
+    ],
+    "openAdvance": [
+      {
+        "$openForm": {
+          "id": "advance",
+          "options": "={character, id: character.id}"
+        }
+      }
+    ]
+  },
+  "blocks": {
+    "abilities": {
+      "type": "checks",
+      "panel": {
+        "id": "abilities",
+        "title": "Ability scores",
+        "eyebrow": "Core attributes",
+        "layout": "cards",
+        "entries": "=abilityEntries"
+      }
+    },
+    "saves": {
+      "type": "checks",
+      "panel": {
+        "id": "saves",
+        "title": "Saving throws",
+        "eyebrow": "Defenses",
+        "layout": "rows",
+        "entries": "=saveEntries"
+      }
+    },
+    "skills": {
+      "type": "checks",
+      "panel": {
+        "id": "skills",
+        "title": "Skills & tools",
+        "eyebrow": "Checks & proficiencies",
+        "layout": "rows",
+        "entries": "=skillEntries",
+        "responsive": true,
+        "help": [
+          "Tool checks list each ability; use the ability called for by the DM. Tool ownership and skill/tool overlap Advantage remain manual.",
+          {
+            "$when": "=missingTraining",
+            "$value": "This older save has no recorded class/background tool choices; missing choices are not assumed."
+          }
+        ],
+        "controls": [
+          {
+            "$when": "=values(tests).some(test => test.dieMinimum != null)",
+            "id": "minimums",
+            "label": "=`Optional d20 minimums: ${usesMinimums ? 'On' : 'Off'}`",
+            "pressed": "=usesMinimums",
+            "action": ["toggleMinimums"]
+          },
+          {
+            "$when": "=missingTraining",
+            "id": "training",
+            "label": "Record missing tool choices",
+            "action": ["recordTools"]
+          }
+        ]
+      }
+    },
+    "vitals": {
+      "type": "facts",
+      "values": [
+        {
+          "label": "Proficiency bonus",
+          "value": "=signed(fact('proficiencyBonus'))"
+        },
+        {
+          "label": "Passive perception",
+          "value": "=`${fact('passive.perception')}`"
+        },
+        {
+          "label": "Temporary HP",
+          "value": "=`${character.state.temporaryHitPoints}`"
+        },
+        {
+          "label": "Resistances",
+          "value": "=evaluation.resistances.length == 0 ? 'None' : evaluation.resistances.map(type => type.title()).join(', ')"
+        }
+      ]
+    },
+    "movement": {
+      "type": "cards",
+      "cards": [
+        {
+          "$each": "=evaluation.movementCapabilities ?? []",
+          "id": "=item.id",
+          "title": "=item.sourceName",
+          "lines": "=item.available ? item.instructions : item.reasons",
+          "commands": [
+            {
+              "id": "inspect",
+              "label": "Explain",
+              "disabled": false,
+              "action": ["inspect", "=item.traceId"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

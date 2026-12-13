@@ -83,6 +83,8 @@ export interface SheetInspection {
 }
 
 export interface SheetRuntime {
+  /** What the player entered in the sheet's fields, by field ID. */
+  values: Readonly<Record<string, string | number | boolean>>;
   value: (id: string) => string | number | boolean | undefined;
   change: (id: string, value: string | number | boolean) => void;
   save: (character: StoredCharacter, feedback: string, restoreControls?: () => void) => void;

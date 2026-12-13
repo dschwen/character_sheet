@@ -217,6 +217,8 @@ export function loadProgram({ definitions, inputs, functions = {} }) {
     };
   });
   const builtin = { ...formulaFunctions, ...functions };
+  for (const input of inputs)
+    if (Object.hasOwn(builtin, input)) throw new Error(`The input ${input} hides a function.`);
   const known = new Set([...Object.keys(builtin), ...inputs]);
   for (const { name } of compiled) {
     if (known.has(name)) throw new Error(`${name} is defined twice.`);

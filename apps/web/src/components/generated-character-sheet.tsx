@@ -378,6 +378,7 @@ export function GeneratedCharacterSheet({
   }
 
   const runtime: SheetRuntime = {
+    values,
     value: (id) => values[id],
     change: (id, value) => {
       setValues((current) => ({ ...current, [id]: value }));

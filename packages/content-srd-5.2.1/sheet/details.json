@@ -1,0 +1,49 @@
+{
+  "commands": {
+    "trackComponents": [
+      {
+        "$run": "save",
+        "$with": [
+          "={...character, settings: {...character.settings, spellComponentTracking: value}}",
+          "=value ? 'Spell component tracking enabled.' : 'Spell components are handled at the table.'"
+        ]
+      }
+    ]
+  },
+  "blocks": {
+    "resources": {
+      "type": "facts",
+      "values": [
+        {
+          "$each": "=evaluation.resources",
+          "label": "=label(item.id)",
+          "value": "=`${item.current} / ${item.maximum}`",
+          "action": ["inspect", "=item.traceId"]
+        }
+      ]
+    },
+    "traits": {
+      "type": "paragraphs",
+      "lines": "=[...evaluation.actions.map(action => action.id), ...character.build.featIds, ...character.build.levels.flatMap(level => level.selectedFeatureChoices.flatMap(choice => choice.optionIds))].map(id => label(id))"
+    },
+    "diagnostics": {
+      "type": "cards",
+      "empty": "No validation issues.",
+      "cards": "=evaluation.validations.map((entry, index) => {id: `${entry.code}:${index}`, title: entry.code, detail: entry.severity.title(), lines: [localized(entry.message)]})"
+    },
+    "settings": {
+      "type": "commands",
+      "fields": [
+        {
+          "id": "tracking",
+          "label": "Track spell components",
+          "type": "checkbox",
+          "checked": "=character.settings.spellComponentTracking != false",
+          "disabled": false,
+          "action": ["trackComponents"]
+        }
+      ],
+      "commands": []
+    }
+  }
+}

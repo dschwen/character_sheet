@@ -169,7 +169,7 @@ export function sheetBinder({ sheet, effects, change, report }: Binding) {
   return {
     buttons: (source: unknown) => buttonSchema.array().parse(source).map(button),
     /** Checks a panel's data and connects its controls to the package's commands. */
-    content(source: unknown): SheetContent {
+    content: (source: unknown): SheetContent => {
       const block = contentSchema.parse(source);
       switch (block.type) {
         case "commands":
