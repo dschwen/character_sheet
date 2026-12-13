@@ -23,7 +23,6 @@
       "Venomous Snake"
     ],
     "familiarStatBlock(form)": "=entries(familiarStatBlocks).find(entry => entry.key.lower() == form.trim().lower()).value",
-
     "cast": "=current.spells.find(spell => spell.id == request.spellId)",
     "castOptions": "=cast.castingOptions ?? []",
     "castOption": "=request.castingSourceId != null ? castOptions.find(option => option.sourceId == request.castingSourceId) : request.useFreeCast ? castOptions.find(option => option.freeCastResourceId != null || option.freeCastAtWill == true) : castOptions[0]",
@@ -37,7 +36,18 @@
     "protectedMaximum": "=protection == null ? 0 : castLevel + protection.additionalTargets",
     "protects": "=request.protectedCreatureCount > 0",
     "casterHealing": "=request.restoresHitPointsToOther && (cast.healing ?? []).length > 0 && castManner == 'slot' ? (current.spellHealingEffects ?? []).filter(effect => effect.target == 'caster-after-healing-other').map(effect => {...effect, amount: effect.base + effect.perSlotLevel * request.slotLevel}) : []",
-    "castGuidance": "=[...(request.useFreeCast ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]"
+    "castGuidance": "=[...(request.useFreeCast ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]",
+    "needsOwnMaterial(text)": "=text.lower().replace(',', ' ').replace('.', ' ').replace(';', ' ').replace(')', ' ').split(' ').some(word => word in ['cp', 'sp', 'ep', 'gp', 'pp', 'consume', 'consumes', 'consumed', 'consuming', 'consumption'])",
+    "spellMaterial(spell, inventory, sourceId)": {
+      "$let": {
+        "material": "=findEntity(spell.id).body.components.materialText",
+        "needsOwn": "=needsOwnMaterial(material)",
+        "sourceIds": "=sourceId == null ? (spell.castingOptions ?? []).map(option => option.sourceId) : [sourceId]",
+        "focusSourceIds": "=sourceIds.map(id => findEntity(id).body.freeSpellCasting.classId ?? id)",
+        "substitutes": "=inventory.filter(item => let entry = findEntity(item.entityId); item.equipped && isImplement(entry) && (entry.body.spellcastingFocusFor == null || entry.body.spellcastingFocusFor.some(id => id in focusSourceIds)))"
+      },
+      "$value": "=material == null ? null : {material, requiresSpecifiedComponent: needsOwn, equippedSubstitutes: needsOwn ? [] : substitutes.map(item => item.name).unique()}"
+    }
   },
   "transitions": {
     "cast": {
@@ -45,21 +55,56 @@
       "request": {
         "type": "record",
         "fields": {
-          "spellId": { "type": "text" },
-          "slotLevel": { "type": "integer", "min": 1, "max": 9, "optional": true },
-          "asRitual": { "type": "boolean", "default": false },
-          "castingSourceId": { "type": "text", "optional": true },
-          "useFreeCast": { "type": "boolean", "default": false },
-          "useTrackedComponent": { "type": "boolean", "default": false },
-          "restoresHitPointsToOther": { "type": "boolean", "default": false },
-          "protectedCreatureCount": { "type": "integer", "min": 0, "default": 0 },
+          "spellId": {
+            "type": "text"
+          },
+          "slotLevel": {
+            "type": "integer",
+            "min": 1,
+            "max": 9,
+            "optional": true
+          },
+          "asRitual": {
+            "type": "boolean",
+            "default": false
+          },
+          "castingSourceId": {
+            "type": "text",
+            "optional": true
+          },
+          "useFreeCast": {
+            "type": "boolean",
+            "default": false
+          },
+          "useTrackedComponent": {
+            "type": "boolean",
+            "default": false
+          },
+          "restoresHitPointsToOther": {
+            "type": "boolean",
+            "default": false
+          },
+          "protectedCreatureCount": {
+            "type": "integer",
+            "min": 0,
+            "default": 0
+          },
           "familiar": {
             "type": "record",
             "optional": true,
             "fields": {
-              "form": { "type": "text", "max": 80 },
-              "creatureType": { "type": "choice", "options": ["celestial", "fey", "fiend"] },
-              "maximumHitPoints": { "type": "integer", "min": 1 }
+              "form": {
+                "type": "text",
+                "max": 80
+              },
+              "creatureType": {
+                "type": "choice",
+                "options": ["celestial", "fey", "fiend"]
+              },
+              "maximumHitPoints": {
+                "type": "integer",
+                "min": 1
+              }
             }
           }
         }
@@ -115,7 +160,9 @@
         },
         {
           "$when": "=castManner == 'free'",
-          "$let": { "resourceId": "=castOption.freeCastResourceId" },
+          "$let": {
+            "resourceId": "=castOption.freeCastResourceId"
+          },
           "$value": [
             {
               "$when": "=cast.level == 0",
@@ -169,7 +216,9 @@
         },
         {
           "$when": "=castManner == 'slot'",
-          "$let": { "tooLow": "=(request.slotLevel ?? 0) < cast.level" },
+          "$let": {
+            "tooLow": "=(request.slotLevel ?? 0) < cast.level"
+          },
           "$value": [
             {
               "$when": "=!cast.prepared",
@@ -233,7 +282,9 @@
         },
         {
           "$when": "=castManner == 'slot'",
-          "$let": { "before": "=character.state.expendedSpellSlots[request.slotLevel] ?? 0" },
+          "$let": {
+            "before": "=character.state.expendedSpellSlots[request.slotLevel] ?? 0"
+          },
           "path": ["state", "expendedSpellSlots", "=`${request.slotLevel}`"],
           "before": "=before",
           "value": "=before + 1",

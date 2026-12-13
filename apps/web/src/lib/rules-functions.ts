@@ -67,7 +67,7 @@ export function rulesFunctions(rulesPackage: LoadedRulesPackage) {
     adjustInventoryQuantity,
     applyDamage,
     applyHealing,
-    attunementLimit,
+    attunementLimit: attunementLimit(),
     clearConcentrationAndEffects,
     commitCharacterState,
     deathSaveStatus,

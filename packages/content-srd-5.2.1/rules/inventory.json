@@ -1,0 +1,72 @@
+{
+  "definitions": {
+    "attunementLimit": 3,
+    "coinValues": { "pp": 1000, "gp": 100, "ep": 50, "sp": 10, "cp": 1 },
+
+    "isImplement(entry)": "=entry.id == 'srd521.equipment.gear.component-pouch' || (entry.body.spellcastingFocusFor ?? []).length > 0",
+    "isWearable(entry)": "=entry.kind in ['equipment-weapon', 'equipment-armor', 'equipment-shield'] || isImplement(entry) || entry.kind == 'magic-item' && entry.body.healingPotion == null && entry.body.statusPotionId == null",
+    "catalogItem(entry)": {
+      "$let": { "magic": "=entry.kind == 'magic-item'", "cost": "=entry.body.cost" },
+      "id": "=entry.id",
+      "name": "=entry.name.en ?? entry.id",
+      "kind": "=entry.kind",
+      "equippable": "=isWearable(entry)",
+      "requiresAttunement": "=magic ? entry.body.requiresAttunement == true : null",
+      "wearSlot": "=magic ? entry.body.wearSlot : null",
+      "description": "=magic ? entry.body.description : null",
+      "rarity": "=magic ? entry.body.rarity : null",
+      "purchaseQuantity": "=entry.body.purchaseQuantity ?? 1",
+      "cost": "=isInteger(cost.amount) && coinValues[cost.denomination] != null ? {amount: cost.amount, denomination: cost.denomination} : null"
+    },
+    "catalog": "=entities.filter(entry => entry.kind.startsWith('equipment-') || entry.kind == 'magic-item' || isImplement(entry)).map(entry => catalogItem(entry)).sortBy(item => item.name)",
+    "priceLabel(item)": "=item.cost == null ? 'Price varies' : `${item.cost.amount} ${item.cost.denomination.upper()}${item.purchaseQuantity == 1 ? '' : ` for ${item.purchaseQuantity}`}`",
+
+    "copperIn(currency)": "=entries(coinValues).map(coin => currency[coin.key] * coin.value).sum()",
+    "coinsFor(copper)": "=['pp', 'gp', 'sp', 'cp'].reduce((change, coin) => {left: change.left % coinValues[coin], coins: {...change.coins, [coin]: floor(change.left / coinValues[coin])}}, {left: max(0, floor(copper)), coins: {cp: 0, sp: 0, ep: 0, gp: 0, pp: 0}}).coins",
+
+    "newItemIds(inventory, entityId, count)": "=let stem = entityId.split('.').slice(-1)[0]; let taken = inventory.map(item => item.id); range(1, taken.length + count).map(number => `${stem}-${number}`).filter(id => !(id in taken)).slice(0, count)",
+    "inventoryWith(inventory, item, lots)": "=let quantity = item.purchaseQuantity * lots; item.equippable ? [...inventory, ...newItemIds(inventory, item.id, lots).map(id => {id, entityId: item.id, quantity: 1})] : inventory.some(entry => entry.entityId == item.id) ? (let first = inventory.findIndex(entry => entry.entityId == item.id); inventory.map((entry, index) => index == first ? {...entry, quantity: entry.quantity + quantity} : entry)) : [...inventory, {id: newItemIds(inventory, item.id, 1)[0], entityId: item.id, quantity}]",
+    "refused(reason)": "={applicable: false, issues: [reason]}",
+    "accepted(loadout)": "={applicable: true, issues: [], loadout}",
+    "isCount(value)": "=isInteger(value) && value > 0 && value <= 500",
+
+    "addItem(loadout, item, lots)": "=isCount(lots) ? accepted({...loadout, inventory: inventoryWith(loadout.inventory, item, lots)}) : refused('Item quantity must be a whole number from 1 to 500.')",
+    "buyItem(loadout, item, lots)": {
+      "$let": {
+        "price": "=item.cost.amount * coinValues[item.cost.denomination] * lots",
+        "held": "=copperIn(loadout.currency)"
+      },
+      "$value": "=item.cost == null ? refused(`${item.name} doesn't have a fixed purchase price.`) : !isCount(lots) ? refused('Purchase quantity must be a whole number from 1 to 500.') : held < price ? refused(`Not enough currency to buy ${item.name}.`) : accepted({...loadout, inventory: inventoryWith(loadout.inventory, item, lots), currency: coinsFor(held - price)})"
+    },
+    "removeItem(loadout, id)": "=loadout.inventory.some(item => item.id == id) ? accepted(withoutItems(loadout, [id])) : refused('The inventory item no longer exists.')",
+    "changeQuantity(loadout, id, change)": "=let item = loadout.inventory.find(entry => entry.id == id); !isInteger(change) || change == 0 ? refused('Quantity change must be a non-zero whole number.') : item == null || item.quantity + change <= 0 ? removeItem(loadout, id) : accepted({...loadout, inventory: loadout.inventory.map(entry => entry.id == id ? {...entry, quantity: entry.quantity + change} : entry)})",
+
+    "endPowers(inventory, ids)": "=inventory.map(item => item.id in ids && item.timedPowerState.active == true ? {...item, timedPowerState: {...item.timedPowerState, active: false}} : item)",
+    "toggleEquipped(loadout, id, catalog)": {
+      "$let": {
+        "itemOf": "=equippedId => let entityId = loadout.inventory.find(entry => entry.id == equippedId).entityId; catalog.find(entry => entry.id == entityId)",
+        "item": "=itemOf(id)",
+        "worn": "=id in loadout.equippedItemIds",
+        "oneOfKind": "=item.kind in ['equipment-armor', 'equipment-shield']",
+        "displaced": "=worn ? [] : loadout.equippedItemIds.filter(other => oneOfKind ? itemOf(other).kind == item.kind : item.wearSlot != null && itemOf(other).wearSlot == item.wearSlot)",
+        "kept": "=loadout.equippedItemIds.without([id, ...displaced])"
+      },
+      "$value": "=item == null ? refused('The inventory item is unavailable.') : !item.equippable ? refused(`${item.name} can't be equipped.`) : accepted({...loadout, equippedItemIds: worn ? kept : [...kept, id], inventory: endPowers(loadout.inventory, [id, ...displaced])})"
+    },
+
+    "attunementProblem(item, id, name, attuned)": "=item == null ? `Attuned item ${id} is missing from inventory.` : name == null ? `Item ${id} does not require attunement.` : attuned.some(other => other.entityId == item.entityId) ? `You can attune to only one copy of ${name}.` : attuned.length >= attunementLimit ? `You can attune to at most ${attunementLimit} items.` : null",
+    "attunement(loadout, names)": "=loadout.attunedItemIds.unique().reduce((result, id) => let item = loadout.inventory.find(entry => entry.id == id); let reason = attunementProblem(item, id, names[item.entityId], result.attuned); reason == null ? {...result, attuned: [...result.attuned, item]} : {...result, rejected: [...result.rejected, {id, reason}]}, {attuned: [], rejected: []})",
+    "toggleAttuned(loadout, id, catalog)": {
+      "$let": {
+        "names": "=object(catalog.filter(item => item.requiresAttunement == true).map(item => [item.id, item.name]))",
+        "was": "=id in loadout.attunedItemIds",
+        "next": "={...loadout, attunedItemIds: was ? loadout.attunedItemIds.without([id]) : [...loadout.attunedItemIds, id]}",
+        "after": "=attunement(next, names)",
+        "reason": "=was ? null : after.rejected.find(entry => entry.id == id).reason",
+        "idsBefore": "=attunement(loadout, names).attuned.map(item => item.id)",
+        "idsAfter": "=after.attuned.map(item => item.id)"
+      },
+      "$value": "=reason != null ? refused(reason) : accepted({...next, inventory: endPowers(next.inventory, [id, ...idsBefore.without(idsAfter), ...idsAfter.without(idsBefore)])})"
+    }
+  }
+}

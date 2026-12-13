@@ -1255,14 +1255,14 @@ function resolveMagicEquipment(
       return [];
     return [{ item, entity, body: magicEquipmentBodySchema.parse(entity.body) }];
   });
-  const attunableItems = new Map(
+  const attunableItems = Object.fromEntries(
     items
       .filter(({ body }) => body.requiresAttunement)
       .map(({ entity }) => [entity.id, entity.name.en ?? entity.id]),
   );
   const attunement = resolveAttunement(character.loadout, attunableItems);
-  for (const message of attunement.rejected.values())
-    addValidation(state, "INVALID_ATTUNEMENT", message, ["loadout.attunedItemIds"]);
+  for (const { reason } of attunement.rejected)
+    addValidation(state, "INVALID_ATTUNEMENT", reason, ["loadout.attunedItemIds"]);
 
   const equippedIds = new Set(character.loadout.equippedItemIds);
   const occupiedSlots = new Set<string>();
@@ -1291,7 +1291,7 @@ function resolveMagicEquipment(
       continue;
     }
     const equipped = equippedIds.has(item.id);
-    const attuned = attunement.itemIds.has(item.id);
+    const attuned = attunement.attuned.some(({ id }) => id === item.id);
     const slotOccupied =
       equipped && body.wearSlot !== undefined && occupiedSlots.has(body.wearSlot);
     if (slotOccupied) {

@@ -16,7 +16,7 @@ export { resolveSavingThrowDamage } from "./saving-throw-damage.js";
 export * from "./reaction-attacks.js";
 export * from "./prepared-spell-lists.js";
 
-export { isSpellcastingImplement, resolveMaterialComponent } from "./spell-focus.js";
+export { resolveMaterialComponent } from "./spell-focus.js";
 export * from "./play-state.js";
 export * from "./inventory-management.js";
 export * from "./spell-preparation.js";

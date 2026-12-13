@@ -103,7 +103,8 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Actions and features | Done |
 | Spellcasting and concentration | Done |
 | Using magic items and potions | Done |
-| Inventory, attunement, spell preparation and attack options | Next |
+| Inventory, attunement and material components | Done |
+| Spell preparation and healing, attack options, reactions and grappling | Next |
 | Character evaluation | Open |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
