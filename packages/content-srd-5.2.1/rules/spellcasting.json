@@ -1,0 +1,621 @@
+{
+  "definitions": {
+    "caster": "=classIds.map(id => findEntity(id)).find(entry => entry.kind == 'class' && entry.body.spellcastingAbility != null)",
+    "casterLevel": "=classLevels(caster.id)",
+    "casterRow": "=(caster.body.progression ?? []).find(row => row.level == casterLevel)",
+    "casterSubclass": "=let entry = findEntity(character.build.subclassId); entry.kind == 'subclass' ? entry : null",
+    "casterSlug": "=slugOf(caster.id)",
+    "casterLists": "=preparedLists(caster, casterLevel, entities)",
+    "spellListOf(class)": "=class.kind == 'class' ? class.body.spellList ?? [] : []",
+    "highestSpellLevel(class, level)": "=max(0, ...keys(class.body.progression.find(row => row.level == level).spellSlots).map(slot => number(slot)))",
+    "spellsGainedBy(spells, level)": "=entries(spells).filter(entry => number(entry.key) <= level).flatMap(entry => entry.value)",
+    "chosenFor(choiceId)": "=featureSelections.filter(selection => selection.choiceId == choiceId).flatMap(selection => selection.optionIds)",
+    "spellSelections": [
+      {
+        "$each": "=caster == null ? [] : ownedChoices.filter(found => found.choice.spellSelection.castingClassId == caster.id)",
+        "$as": "found",
+        "$let": {
+          "rule": "=found.choice.spellSelection",
+          "parent": "=found.choice.requiredOption",
+          "picks": "=picksOf(found)",
+          "required": "=hasOwner(found) && casterLevel >= found.choice.level && rule.sourceFeatureId in ownedFeatures && (parent == null || chosenFor(parent.choiceId).length == 1 && chosenFor(parent.choiceId)[0] == parent.optionId)",
+          "isValid": "=pick => required && pick.classId == caster.id && pick.level >= found.choice.level && pick.id in found.choice.options && findEntity(pick.id).body.level <= highestSpellLevel(caster, pick.level)"
+        },
+        "choice": "=found.choice",
+        "rule": "=rule",
+        "required": "=required",
+        "ids": "=picks.map(pick => pick.id)",
+        "valid": "=picks.filter(pick => isValid(pick)).map(pick => pick.id)",
+        "invalid": "=picks.filter(pick => !isValid(pick)).map(pick => pick.id)"
+      }
+    ],
+    "spellbookAdditions": "=spellSelections.filter(found => found.rule.spellbookAddition == true).flatMap(found => found.valid)",
+    "casterSpellIds": "=[...[caster, casterSubclass].flatMap(owner => spellsGainedBy(owner.body.alwaysPreparedSpells, casterLevel)), ...entries(casterSubclass.body.alwaysPreparedSpellChoices).filter(option => option.key in selectedOptionIds).flatMap(option => spellsGainedBy(option.value, casterLevel))]",
+    "alwaysPrepared(sheet)": {
+      "$let": {
+        "selected": "=spellSelections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid)",
+        "fromFeatures": "=sheet.validations.some(issue => issue.severity == 'error') ? [] : grantedFeatures.filter(entry => entry.body.freeSpellCasting.classId == caster.id).flatMap(entry => spellsGainedBy(entry.body.alwaysPreparedSpells, casterLevel))"
+      },
+      "$value": "=[...selected, ...fromFeatures, ...casterSpellIds].unique()"
+    },
+    "casterSlots": [
+      {
+        "$each": "=entries(casterRow.spellSlots).map(slot => {level: slot.key, maximum: slot.value})",
+        "$as": "slot",
+        "$let": {
+          "expended": "=character.state.expendedSpellSlots[slot.level] ?? 0"
+        },
+        "level": "=number(slot.level)",
+        "maximum": "=slot.maximum",
+        "expended": "=expended",
+        "current": "=max(0, slot.maximum - expended)",
+        "traceId": "=`spellcasting.${casterSlug}.slots.${slot.level}`"
+      }
+    ],
+    "spellPicks(ids, path)": "=ids.map((id, index) => {id, path: `${path}.${index}`, spell: findEntity(id)})",
+    "extraCantripOptionIds": [
+      "srd521.option.cleric.divine-order.thaumaturge",
+      "srd521.option.druid.primal-order.magician"
+    ],
+    "cantripsToLearn": "=casterRow.cantrips + extraCantripOptionIds.filter(id => id in selectedOptionIds).length",
+    "spellbookMinimum": "=let book = caster.body; preparationMode != 'spellbook' || book.spellbookStartingSpells == null ? null : book.spellbookStartingSpells + book.spellbookSpellsPerLevel * (casterLevel - 1) + spellSelections.filter(found => found.required && found.rule.spellbookAddition == true).map(found => found.choice.minimum).sum()",
+    "castingValues(sheet, name, ability, entry)": {
+      "$let": {
+        "modifier": "=modifierOf(sheet, ability)",
+        "bonus": "=factOf(sheet, 'proficiencyBonus')"
+      },
+      "$value": [
+        {
+          "derive": "=`spellcasting.${name}.attackBonus`",
+          "result": "=modifier + bonus",
+          "nodes": [
+            {
+              "id": "sum",
+              "operation": "add-ability-and-proficiency",
+              "inputs": "=[modifier, bonus]"
+            }
+          ],
+          "sources": "=referencesOf(entry)"
+        },
+        {
+          "derive": "=`spellcasting.${name}.saveDifficultyClass`",
+          "result": "=8 + modifier + bonus",
+          "nodes": [
+            {
+              "id": "sum",
+              "operation": "add-spell-save-base-ability-and-proficiency",
+              "inputs": "=[8, modifier, bonus]"
+            }
+          ],
+          "sources": "=referencesOf(entry)"
+        }
+      ]
+    },
+    "castingOption(sheet, name, sourceId, ability)": "=let bonus = modifierOf(sheet, ability) + factOf(sheet, 'proficiencyBonus'); {sourceId, ability, attackBonus: bonus, saveDifficultyClass: 8 + bonus, attackTraceId: `spellcasting.${name}.attackBonus`, saveTraceId: `spellcasting.${name}.saveDifficultyClass`}",
+    "usesLeft(pool)": "=max(0, pool.maximum - (character.state.expendedResources[pool.id] ?? 0))",
+    "freeCast(pool)": "={freeCastResourceId: pool.id, freeCastAvailable: usesLeft(pool) > 0}",
+    "poolEntries(pool)": {
+      "$let": {
+        "expended": "=character.state.expendedResources[pool.id] ?? 0"
+      },
+      "$value": [
+        {
+          "$when": "=expended > pool.maximum",
+          "issue": {
+            "code": "RESOURCE_EXPENDED_ABOVE_MAXIMUM",
+            "message": "=`Expended ${pool.id} uses exceed its maximum.`",
+            "paths": "=[`state.expendedResources.${pool.id}`]"
+          }
+        },
+        {
+          "derive": "=`${pool.id}.maximum`",
+          "result": "=pool.maximum",
+          "nodes": "=[pool.node]",
+          "sources": "=referencesOf(pool.entry)"
+        },
+        {
+          "derive": "=`${pool.id}.current`",
+          "result": "=usesLeft(pool)",
+          "nodes": [
+            {
+              "id": "subtract",
+              "operation": "subtract-expended",
+              "inputs": "=[pool.maximum, expended]"
+            }
+          ],
+          "sources": "=referencesOf(pool.entry)",
+          "append": {
+            "resources": "=[{id: pool.id, maximum: pool.maximum, expended, current: usesLeft(pool), recharge: pool.recharge, traceId: `${pool.id}.current`}]"
+          }
+        }
+      ]
+    },
+    "cantripDice": "=let level = character.build.levels.length; level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1",
+    "spellSummary(entry)": "=let body = entry.body; {id: entry.id, effectsRequireReview: body.automationLevel == 'display-only' ? true : null, name: nameOf(entry), level: body.level, school: body.school, ritual: body.ritual, concentration: body.concentration, castingTime: body.castingTime, range: body.range, duration: body.duration, attackType: body.attackType ?? null, savingThrows: body.savingThrows, damage: body.damage.map(damage => {...damage, diceCount: damage.diceCount * (body.level == 0 ? cantripDice : 1)}), hasHigherLevelEffect: body.hasHigherLevelEffect, healing: body.healing ?? [], appliedStatuses: body.appliedStatuses ?? [], sources: referencesOf(entry)}",
+    "sortSpells(spells)": "=spells.sortBy(spell => spell.level, spell => spell.name)",
+    "withSpell(spells, added)": "=let known = spells.find(spell => spell.id == added.id); known == null ? [...spells, {...spellSummary(findEntity(added.id)), prepared: added.prepared, castingOptions: [added.option]}] : spells.map(spell => spell.id != added.id ? spell : {...spell, prepared: spell.prepared || added.prepared, castingOptions: spell.castingOptions.some(option => option.sourceId == added.option.sourceId) ? spell.castingOptions : [...spell.castingOptions, added.option]})",
+    "withSpells(sheet, added)": "=sortSpells(added.reduce((spells, spell) => withSpell(spells, spell), sheet.spells))",
+    "recordedChoices(id)": "=character.build.choices.filter(choice => choice.choiceId == id)",
+    "choicesFor(id)": "=recordedChoices(id)[0].optionIds ?? []",
+    "isRepeated(ids)": "=ids.unique().length != ids.length",
+    "isSpell(id, matches)": "=let spell = findEntity(id); spell.kind == 'spell' && matches(spell.body)",
+    "choiceIssue(code, message)": {
+      "code": "=code",
+      "message": "=message",
+      "paths": ["build.choices"]
+    },
+    "invalidAmong(ids, matches)": "=ids.filter(id => !isSpell(id, body => matches(id, body)))",
+    "initiateCasting(feat)": {
+      "$let": {
+        "class": "=findEntity(feat.body.spellListClassId)",
+        "abilities": "=choicesFor(`${feat.id}.choice.spellcasting-ability`)",
+        "ability": "=feat.body.spellcastingAbilityChoice.find(ability => abilities.length == 1 && abilities[0] == `srd521.ability.${ability}`)",
+        "picks": [
+          {
+            "ids": "=choicesFor(`${feat.id}.choice.cantrips`)",
+            "level": 0,
+            "limit": "=feat.body.cantripChoice",
+            "label": "cantrips"
+          },
+          {
+            "ids": "=choicesFor(`${feat.id}.choice.level-one-spell`)",
+            "level": 1,
+            "limit": "=feat.body.levelOneSpellChoice",
+            "label": "level 1 spells"
+          }
+        ],
+        "fits": "=level => (id, body) => id in spellListOf(class) && body.level == level"
+      },
+      "entry": "=feat",
+      "ability": "=ability",
+      "pool": "={id: `${feat.id}.free-cast`, recharge: feat.body.freeCastRecharge}",
+      "choiceIds": "=['spellcasting-ability', 'cantrips', 'level-one-spell'].map(name => `${feat.id}.choice.${name}`)",
+      "spells": "=picks.flatMap(pick => pick.ids.without(invalidAmong(pick.ids, fits(pick.level))).map(id => {id, prepared: pick.level > 0, free: pick.level > 0}))",
+      "issues": [
+        {
+          "$when": "=ability == null",
+          "$value": "=choiceIssue('MAGIC_INITIATE_ABILITY_CHOICE_INVALID', `${nameOf(feat)} requires one allowed spellcasting ability.`)"
+        },
+        {
+          "$each": "=ability == null ? [] : picks",
+          "$as": "pick",
+          "$value": [
+            {
+              "$when": "=pick.ids.length < pick.limit.minimum || pick.ids.length > pick.limit.maximum || isRepeated(pick.ids)",
+              "$value": "=choiceIssue('MAGIC_INITIATE_SPELL_COUNT_INVALID', `${nameOf(feat)} requires ${pick.limit.minimum}–${pick.limit.maximum} ${pick.label}.`)"
+            },
+            {
+              "$each": "=invalidAmong(pick.ids, fits(pick.level))",
+              "$as": "id",
+              "$value": "=choiceIssue('MAGIC_INITIATE_SPELL_INVALID', `${id} is not a level ${pick.level} spell on the ${nameOf(class)} spell list.`)"
+            }
+          ]
+        }
+      ]
+    },
+    "ritualCasting(feat)": {
+      "$let": {
+        "rule": "=feat.body.ritualCaster",
+        "allowed": "=feat.body.abilityScoreIncreaseAbilities",
+        "taken": "=character.build.levels.flatMap(level => (level.featSelections ?? []).filter(selection => selection.featId == feat.id).map(selection => {level: level.characterLevel, raised: entries(selection.abilityScoreIncreases).filter(entry => entry.value > 0)}))",
+        "raised": "=taken.flatMap(entry => entry.raised)",
+        "ability": "=taken.length == 1 && raised.length == 1 && raised[0].value == 1 ? allowed.find(ability => ability == raised[0].key) : null",
+        "ids": "=choicesFor(`${feat.id}.choice.ritual-spells`)",
+        "minimum": "=proficiencyBonusAt(taken[0].level)",
+        "maximum": "=proficiencyBonusAt(character.build.levels.length)",
+        "invalid": "=invalidAmong(ids, (id, body) => body.level == rule.maximumSpellLevel && body.ritual)"
+      },
+      "entry": "=feat",
+      "ability": "=ability",
+      "pool": "={id: `${feat.id}.free-cast`, recharge: rule.quickRitualRecharge}",
+      "choiceIds": "=[`${feat.id}.choice.ritual-spells`]",
+      "spells": "=ids.without(invalid).map(id => {id, prepared: true, free: true})",
+      "issues": [
+        {
+          "$when": "=ability == null",
+          "$value": {
+            "code": "RITUAL_CASTER_CASTING_ABILITY_TIE_INVALID",
+            "message": "=`${nameOf(feat)} must be taken with exactly one +1 increase to ${allowed.join(', ')}; the increased ability sets its spellcasting ability.`",
+            "paths": ["build.levels"]
+          }
+        },
+        {
+          "$when": "=ability != null && (ids.length < minimum || ids.length > maximum || isRepeated(ids))",
+          "$value": "=choiceIssue('RITUAL_CASTER_SPELL_COUNT_INVALID', `${nameOf(feat)} grants ${minimum}–${maximum} level 1 spells with the Ritual tag (Proficiency Bonus ${maximum}; feat acquired at level ${taken[0].level}).`)"
+        },
+        {
+          "$each": "=ability == null ? [] : invalid",
+          "$as": "id",
+          "$value": "=choiceIssue('RITUAL_CASTER_SPELL_INVALID', `${id} is not a level ${rule.maximumSpellLevel} spell with the ${rule.requiredSpellTag} tag.`)"
+        }
+      ]
+    },
+    "ritualBookCasting(feat)": {
+      "$let": {
+        "rule": "=feat.body.ritualCaster",
+        "classes": "=choicesFor(`${feat.id}.choice.spell-list-class`)",
+        "class": "=classes.length == 1 && classes[0] in rule.classListOptions ? findEntity(classes[0]) : null",
+        "ability": "=class.body.spellcastingAbility",
+        "first": "=choicesFor(`${feat.id}.choice.ritual-spells`)",
+        "added": "=choicesFor(`${feat.id}.choice.ritual-book-research`)",
+        "picks": [
+          {
+            "ids": "=first",
+            "level": "=rule.maximumInitialSpellLevel"
+          },
+          {
+            "ids": "=added",
+            "level": "=ceil(character.build.levels.length / 2)"
+          }
+        ],
+        "fits": "=level => (id, body) => id in spellListOf(class) && body.ritual && body.level <= level"
+      },
+      "entry": "=feat",
+      "ability": "=ability",
+      "choiceIds": "=['spell-list-class', 'ritual-spells', 'ritual-book-research'].map(name => `${feat.id}.choice.${name}`)",
+      "spells": "=picks.flatMap(pick => pick.ids.without(invalidAmong(pick.ids, fits(pick.level)))).map(id => {id, prepared: false, free: false})",
+      "issues": [
+        {
+          "$when": "=ability == null",
+          "$value": "=choiceIssue('RITUAL_CASTER_CLASS_CHOICE_INVALID', `${nameOf(feat)} must choose exactly one of its allowed class spell lists.`)"
+        },
+        {
+          "$when": "=ability != null && (first.length != rule.initialSpellCount || isRepeated(first))",
+          "$value": "=choiceIssue('RITUAL_CASTER_INITIAL_COUNT_INVALID', `${nameOf(feat)}'s ritual book must start with exactly ${rule.initialSpellCount} distinct spells of level ${rule.maximumInitialSpellLevel} or lower.`)"
+        },
+        {
+          "$when": "=ability != null && (isRepeated(added) || added.some(id => id in first))",
+          "$value": "=choiceIssue('RITUAL_CASTER_RESEARCH_DUPLICATE', `${nameOf(feat)}'s researched spells must be distinct and not already in its initial ritual book.`)"
+        },
+        {
+          "$each": "=ability == null ? [] : picks.flatMap(pick => invalidAmong(pick.ids, fits(pick.level)).map(id => {id, level: pick.level}))",
+          "$as": "pick",
+          "$value": "=choiceIssue('RITUAL_CASTER_SPELL_INVALID', `${pick.id} is not a level ${pick.level} or lower spell with the ${rule.requiredSpellTag} tag on the ${nameOf(class)} spell list.`)"
+        }
+      ]
+    },
+    "featCastings": "=[...chosenFeats.filter(feat => feat.body.spellListClassId != null).map(feat => initiateCasting(feat)), ...chosenFeats.filter(feat => feat.body.ritualCaster != null).map(feat => feat.body.ritualCaster.spellListSource == 'chosen-class-list' ? ritualBookCasting(feat) : ritualCasting(feat))].map(casting => {...casting, pool: casting.pool == null ? null : {id: casting.pool.id, entry: casting.entry, maximum: 1, recharge: [{event: casting.pool.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [casting.entry.id]}}})",
+    "affinityOption": "=findEntity(chosenFor('srd521.choice.sorcerer.draconic.elemental-affinity')[0])"
+  },
+  "steps": {
+    "spellcasting": [
+      {
+        "$each": "=spellSelections",
+        "$as": "found",
+        "$let": {
+          "choice": "=found.choice"
+        },
+        "$value": [
+          {
+            "$when": "=!found.required && found.ids.length > 0 || found.required && (found.ids.length < choice.minimum || found.ids.length > choice.maximum) || isRepeated(found.ids)",
+            "issue": {
+              "code": "FEATURE_SPELL_CHOICE_COUNT",
+              "message": "=`${choice.id} requires ${found.required ? `${choice.minimum}–${choice.maximum}` : 'zero'} distinct spell choices.`",
+              "paths": ["build.levels"]
+            }
+          },
+          {
+            "$each": "=found.invalid",
+            "$as": "id",
+            "issue": {
+              "code": "FEATURE_SPELL_CHOICE_INVALID",
+              "message": "=`${id} is not an eligible spell for ${choice.id} at its selection level.`",
+              "paths": ["build.levels"]
+            }
+          },
+          {
+            "$when": "=found.required",
+            "explain": "=choice.id",
+            "result": "=found.valid",
+            "nodes": [
+              {
+                "id": "grant",
+                "operation": "=found.rule.alwaysPrepared ? 'grant-always-prepared-feature-spells' : 'grant-feature-spellbook-spells'",
+                "inputs": "=[casterLevel, ...found.valid]"
+              }
+            ],
+            "sources": "=referencesOf(findEntity(found.rule.sourceFeatureId))"
+          }
+        ]
+      },
+      {
+        "$each": "=spellbookAdditions.filter((id, index) => id in spellbookAdditions.slice(0, index) || !(id in character.build.learnedSpellIds))",
+        "$as": "id",
+        "issue": {
+          "code": "FEATURE_SPELLBOOK_SELECTION_INVALID",
+          "message": "Feature spellbook additions must be distinct and present in the spellbook.",
+          "paths": ["build.learnedSpellIds", "build.levels"]
+        }
+      },
+      {
+        "$when": "=casterRow != null",
+        "$value": "=castingValues(partial, casterSlug, caster.body.spellcastingAbility, caster)"
+      },
+      {
+        "$each": "=casterSlots",
+        "$as": "slot",
+        "$value": [
+          {
+            "derive": "=`${slot.traceId}.maximum`",
+            "result": "=slot.maximum",
+            "nodes": [
+              {
+                "id": "progression",
+                "operation": "lookup-class-progression",
+                "inputs": "=[casterLevel, slot.level]"
+              }
+            ],
+            "sources": "=referencesOf(caster)"
+          },
+          {
+            "explain": "=slot.traceId",
+            "result": "=slot.current",
+            "nodes": [
+              {
+                "id": "subtract-expended",
+                "operation": "subtract-expended-spell-slots",
+                "inputs": "=[slot.maximum, slot.expended]"
+              }
+            ],
+            "sources": "=referencesOf(caster)",
+            "facts": "={[`${slot.traceId}.current`]: slot.current}",
+            "values": "={[`${slot.traceId}.current`]: {value: slot.current, traceId: slot.traceId}}"
+          },
+          {
+            "$when": "=slot.expended > slot.maximum",
+            "issue": {
+              "code": "SPELL_SLOTS_EXPENDED_ABOVE_MAXIMUM",
+              "message": "=`Expended level ${slot.level} spell slots exceed the maximum of ${slot.maximum}.`",
+              "paths": "=[`state.expendedSpellSlots.${slot.level}`]"
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=casterRow == null ? [] : keys(character.state.expendedSpellSlots).without(keys(casterRow.spellSlots))",
+        "$as": "level",
+        "issue": {
+          "code": "SPELL_SLOT_LEVEL_UNAVAILABLE",
+          "message": "=`${nameOf(caster)} level ${casterLevel} has no level ${level} spell slots.`",
+          "paths": "=[`state.expendedSpellSlots.${level}`]"
+        }
+      },
+      {
+        "$let": {
+          "growth": "=casterLists.expansion",
+          "limit": "=casterLists.maximumExpandedSelections",
+          "count": "=character.loadout.preparedSpellIds.unique().filter(id => id in casterLists.preparedSpellIds && !(id in spellListOf(caster))).length"
+        },
+        "$when": "=casterRow != null",
+        "$value": [
+          {
+            "$when": "=count > limit",
+            "issue": {
+              "code": "EXPANDED_PREPARED_SPELL_LIMIT",
+              "message": "=`Choose no more than ${limit} off-list preparations acquired through new selections and level-up replacements.`",
+              "paths": ["loadout.preparedSpellIds"]
+            }
+          },
+          {
+            "$when": "=growth != null",
+            "$let": {
+              "id": "=`spellcasting.${casterSlug}.expandedPreparations`"
+            },
+            "explain": "=id",
+            "result": "=limit",
+            "values": "={[id]: {value: limit, traceId: id}}",
+            "nodes": [
+              {
+                "id": "limit",
+                "operation": "prepared-list-growth-plus-level-up-replacements",
+                "inputs": "=[growth.preparedNow, growth.preparedBeforeExpansion, growth.levelsWithExpansion, growth.replacementsPerLevel]",
+                "label": "=`Preparation growth plus level-up replacements; ${count} off-list preparations currently selected.`"
+              }
+            ],
+            "sources": "=[...referencesOf(caster), ...referencesOf(findEntity(growth.sourceFeatureId))]"
+          }
+        ]
+      },
+      {
+        "$when": "=casterRow != null",
+        "$let": {
+          "name": "=nameOf(caster)",
+          "always": "=alwaysPrepared(partial)",
+          "learned": "=spellPicks(character.build.learnedSpellIds, 'build.learnedSpellIds')",
+          "prepared": "=spellPicks(character.loadout.preparedSpellIds, 'loadout.preparedSpellIds')",
+          "learnedIds": "=character.build.learnedSpellIds.unique()",
+          "preparedIds": "=character.loadout.preparedSpellIds.unique()",
+          "listed": "=[...learned.map(pick => {...pick, list: spellListOf(caster)}), ...prepared.map(pick => {...pick, list: casterLists.preparedSpellIds})].filter(pick => pick.spell.kind == 'spell')",
+          "count": "=isCounted => learned.filter(pick => pick.spell.kind == 'spell' && isCounted(pick.spell.body.level)).length",
+          "shown": "=(preparationMode == 'spellbook' ? learnedIds : [...learnedIds, ...preparedIds, ...always].unique()).map(id => {id, spell: findEntity(id)})",
+          "option": "=castingOption(partial, casterSlug, caster.id, caster.body.spellcastingAbility)"
+        },
+        "$value": [
+          {
+            "$when": "=isRepeated(character.build.learnedSpellIds)",
+            "issue": {
+              "code": "DUPLICATE_LEARNED_SPELL",
+              "message": "The spellbook cannot contain duplicate spell selections.",
+              "paths": ["build.learnedSpellIds"]
+            }
+          },
+          {
+            "$when": "=isRepeated(character.loadout.preparedSpellIds)",
+            "issue": {
+              "code": "DUPLICATE_PREPARED_SPELL",
+              "message": "Prepared spell selections must be unique.",
+              "paths": ["loadout.preparedSpellIds"]
+            }
+          },
+          {
+            "$each": "=learned.filter(pick => pick.spell.kind != 'spell')",
+            "$as": "pick",
+            "issue": {
+              "code": "LEARNED_SPELL_ENTITY_MISSING",
+              "message": "=`Learned spell ${pick.id} is not loaded.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=prepared.filter(pick => pick.spell.kind != 'spell')",
+            "$as": "pick",
+            "issue": {
+              "code": "PREPARED_SPELL_ENTITY_MISSING",
+              "message": "=`Prepared spell ${pick.id} is not loaded.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=listed.filter(pick => !(pick.id in pick.list))",
+            "$as": "pick",
+            "issue": {
+              "code": "SPELL_NOT_ON_CLASS_LIST",
+              "message": "=`${pick.id} is not on the ${name} spell list.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=listed.filter(pick => pick.spell.body.level > highestPreparedLevel)",
+            "$as": "pick",
+            "issue": {
+              "code": "SPELL_LEVEL_UNAVAILABLE",
+              "message": "=`${pick.id} requires level ${pick.spell.body.level} spell slots.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=preparationMode == 'spellbook' ? [] : learned.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level > 0)",
+            "$as": "pick",
+            "issue": {
+              "code": "LEVELED_SPELL_RECORDED_AS_LEARNED",
+              "message": "=`${name} records level 1+ spells as prepared rather than learned.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=preparationMode == 'spellbook' ? prepared.filter(pick => !(pick.id in learnedIds)) : []",
+            "$as": "pick",
+            "issue": {
+              "code": "PREPARED_SPELL_NOT_IN_SPELLBOOK",
+              "message": "=`${pick.id} is prepared but not recorded in the spellbook.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level == 0)",
+            "$as": "pick",
+            "issue": {
+              "code": "CANTRIP_CANNOT_BE_PREPARED",
+              "message": "=`${pick.id} is a cantrip and does not use a prepared-spell selection.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.id in always)",
+            "$as": "pick",
+            "issue": {
+              "code": "ALWAYS_PREPARED_SPELL_SELECTED",
+              "message": "=`${pick.id} is always prepared and does not use a prepared-spell selection.`",
+              "paths": "=[pick.path]"
+            }
+          },
+          {
+            "$when": "=preparedIds.length != casterRow.preparedSpells",
+            "issue": {
+              "code": "PREPARED_SPELL_COUNT",
+              "message": "=`${name} level ${casterLevel} requires ${casterRow.preparedSpells} prepared spells.`",
+              "paths": ["loadout.preparedSpellIds"]
+            }
+          },
+          {
+            "$when": "=count(level => level == 0) != cantripsToLearn",
+            "issue": {
+              "code": "CANTRIP_COUNT",
+              "message": "=`${name} level ${casterLevel} knows ${cantripsToLearn} cantrips.`",
+              "paths": ["build.learnedSpellIds"]
+            }
+          },
+          {
+            "$when": "=spellbookMinimum != null && count(level => level > 0) < spellbookMinimum",
+            "issue": {
+              "code": "SPELLBOOK_BELOW_MINIMUM",
+              "message": "=`${name} level ${casterLevel} has at least ${spellbookMinimum} level 1+ spells in the spellbook.`",
+              "paths": ["build.learnedSpellIds"]
+            }
+          },
+          {
+            "$when": "=caster.body.spellcastingModel == 'pact-magic'",
+            "facts": "={[`spellcasting.${casterSlug}.pactSlots.maximum`]: casterRow.pactSlots, [`spellcasting.${casterSlug}.pactSlotLevel`]: casterRow.pactSlotLevel}"
+          },
+          {
+            "set": {
+              "spells": "=sortSpells([...partial.spells, ...shown.filter(pick => pick.spell.kind == 'spell').map(pick => {...spellSummary(pick.spell), prepared: pick.id in preparedIds || pick.id in always, castingOptions: [option]})])",
+              "spellcasting": "={classId: caster.id, model: caster.body.spellcastingModel ?? 'standard', slotRecharge: caster.body.slotRecharge ?? 'long-rest', ability: option.ability, abilityModifier: modifierOf(partial, option.ability), attackBonus: option.attackBonus, saveDifficultyClass: option.saveDifficultyClass, cantripsKnown: cantripsToLearn + spellSelections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid).unique().filter(id => !(id in learnedIds) && findEntity(id).body.level == 0).length, preparedSpellLimit: casterRow.preparedSpells, alwaysPreparedSpells: always.length, spellbookMinimum, slots: casterSlots, attackTraceId: option.attackTraceId, saveTraceId: option.saveTraceId}"
+            }
+          }
+        ]
+      }
+    ],
+    "elementalAffinity": [
+      {
+        "$let": {
+          "type": "=affinityOption.body.damageType",
+          "bonus": "=modifierOf(partial, 'charisma')",
+          "id": "sorcerer.elementalAffinity.spellDamageBonus"
+        },
+        "$when": "=type != null && 'srd521.subclass-feature.sorcerer.draconic.elemental-affinity' in grantedIds",
+        "derive": "=id",
+        "result": "=bonus",
+        "nodes": [
+          {
+            "id": "choice",
+            "operation": "apply-elemental-affinity",
+            "inputs": "=[affinityOption.id, type, bonus]"
+          }
+        ],
+        "sources": "=referencesOf(affinityOption)",
+        "append": {
+          "resistances": "=[type]"
+        },
+        "set": {
+          "spells": "=partial.spells.map(spell => {...spell, damage: spell.damage.map(damage => damage.type != type ? damage : {...damage, bonus, bonusAppliesToOneRoll: true, bonusTraceId: id})})"
+        }
+      }
+    ],
+    "featSpellcasting": [
+      {
+        "$each": "=featCastings",
+        "$as": "casting",
+        "$value": [
+          {
+            "$each": "=casting.choiceIds.filter(id => recordedChoices(id).length > 1)",
+            "$as": "id",
+            "issue": {
+              "code": "DUPLICATE_FEAT_SPELL_CHOICE",
+              "message": "=`${id} must be recorded only once.`",
+              "paths": ["build.choices"]
+            }
+          },
+          {
+            "$each": "=casting.issues.flatMap(found => found)",
+            "$as": "found",
+            "issue": "=found"
+          },
+          {
+            "$when": "=casting.ability != null",
+            "$value": "=[...castingValues(partial, casting.entry.id, casting.ability, casting.entry), ...(casting.pool == null ? [] : poolEntries(casting.pool))]"
+          }
+        ]
+      },
+      {
+        "$let": {
+          "added": "=featCastings.filter(casting => casting.ability != null).flatMap(casting => let id = casting.entry.id; let option = castingOption(partial, id, id, casting.ability); casting.spells.map(spell => {...spell, option: spell.free ? {...option, ...freeCast(casting.pool)} : option}))"
+        },
+        "$when": "=added.length > 0",
+        "set": {
+          "spells": "=withSpells(partial, added)"
+        }
+      }
+    ]
+  }
+}

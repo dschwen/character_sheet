@@ -108,8 +108,8 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
         "SPELL_SLOTS_EXPENDED_ABOVE_MAXIMUM",
         "PREPARED_SPELL_NOT_IN_SPELLBOOK",
         "CANTRIP_CANNOT_BE_PREPARED",
-        "WIZARD_PREPARED_SPELL_COUNT",
-        "WIZARD_SPELLBOOK_BELOW_MINIMUM",
+        "PREPARED_SPELL_COUNT",
+        "SPELLBOOK_BELOW_MINIMUM",
         "CONCENTRATION_SPELL_INVALID",
       ]),
     );

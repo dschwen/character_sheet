@@ -8,7 +8,7 @@ Expertise and skill counts do not grow; the Ability Score Improvement arrives at
 
 The sixth level is derived, not declared. Every spell-level bound comes from the progression row's
 slot keys: at level 10 the maximum castable and preparable spell level is 5, and a sixth-level spell
-is rejected by builder draft validation and by core (`BARD_SPELL_LEVEL_UNAVAILABLE`). At 11 the row
+is rejected by builder draft validation and by core (`SPELL_LEVEL_UNAVAILABLE`). At 11 the row
 adds a sixth-level slot, so the same shared derivation opens sixth-level Bard spells and, through
 Magical Secrets, sixth-level spells from the Cleric, Druid, and Wizard lists. The single sixth-level
 slot is spent atomically through the shared expended-slot state and refilled only by a Long Rest.

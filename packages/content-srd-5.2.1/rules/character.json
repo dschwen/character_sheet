@@ -16,7 +16,8 @@
     "grantedIds": "=[...featuresOf(object(classIds.map(id => [id, classLevels(id)]))), character.build.speciesId, character.build.backgroundId, ...character.build.featIds, ...chosenOptionIds.filter(id => findEntity(id).kind != 'feat' || id in character.build.featIds)].filter(id => id != null).unique()",
     "grantedFeatures": "=grantedIds.map(id => findEntity(id)).filter(entry => entry != null)",
     "factOf(sheet, id)": "=let value = sheet.facts[id]; isNumber(value) ? value : fail(`${id} must evaluate to a finite number`)",
-    "modifierOf(sheet, ability)": "=factOf(sheet, `ability.${ability}.modifier`)"
+    "modifierOf(sheet, ability)": "=factOf(sheet, `ability.${ability}.modifier`)",
+    "proficiencyBonusAt(level)": "=2 + floor((level - 1) / 4)"
   },
   "steps": {
     "packagePins": [
@@ -55,17 +56,25 @@
       {
         "$each": "=abilityIds",
         "$as": "ability",
-        "$let": { "score": "=factOf(partial, `ability.${ability}.score`)" },
+        "$let": {
+          "score": "=factOf(partial, `ability.${ability}.score`)"
+        },
         "derive": "=`ability.${ability}.modifier`",
         "result": "=floor((score - 10) / 2)",
         "nodes": [
-          { "id": "half", "operation": "halve-score-above-10-rounded-down", "inputs": "=[score]" }
+          {
+            "id": "half",
+            "operation": "halve-score-above-10-rounded-down",
+            "inputs": "=[score]"
+          }
         ]
       },
       {
-        "$let": { "level": "=character.build.levels.length" },
+        "$let": {
+          "level": "=character.build.levels.length"
+        },
         "derive": "proficiencyBonus",
-        "result": "=2 + floor((level - 1) / 4)",
+        "result": "=proficiencyBonusAt(level)",
         "nodes": [
           {
             "id": "level",
@@ -75,7 +84,9 @@
         ]
       },
       {
-        "$let": { "ability": "=startingClass.body.featureSaveAbility" },
+        "$let": {
+          "ability": "=startingClass.body.featureSaveAbility"
+        },
         "$when": "=ability != null",
         "derive": "=`classFeature.${slugOf(startingClass.id)}.saveDifficultyClass`",
         "result": "=8 + modifierOf(partial, ability) + partial.facts.proficiencyBonus",

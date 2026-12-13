@@ -86,7 +86,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     character.loadout.preparedSpellIds[0] = extras[3];
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
-        ({ code }) => code === "BARD_SPELL_LEVEL_UNAVAILABLE",
+        ({ code }) => code === "SPELL_LEVEL_UNAVAILABLE",
       ),
     ).toBe(true);
   });

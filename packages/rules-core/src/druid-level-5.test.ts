@@ -103,8 +103,8 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
       expect.arrayContaining([
         "CLASS_OPTION_COUNT",
         "FEATURE_OPTION_CHOICE_INVALID",
-        "DRUID_LEVELED_SPELL_RECORDED_AS_LEARNED",
-        "DRUID_PREPARED_SPELL_COUNT",
+        "LEVELED_SPELL_RECORDED_AS_LEARNED",
+        "PREPARED_SPELL_COUNT",
       ]),
     );
   });

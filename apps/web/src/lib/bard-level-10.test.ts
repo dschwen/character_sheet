@@ -82,7 +82,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     character.loadout.preparedSpellIds[0] = extras[0];
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
-        ({ code }) => code === "SPELL_NOT_ON_BARD_LIST",
+        ({ code }) => code === "SPELL_NOT_ON_CLASS_LIST",
       ),
     ).toBe(true);
   });
@@ -164,7 +164,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     character.build.learnedSpellIds[0] = "srd521.spell.fire-bolt";
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
-        ({ code }) => code === "SPELL_NOT_ON_BARD_LIST",
+        ({ code }) => code === "SPELL_NOT_ON_CLASS_LIST",
       ),
     ).toBe(true);
   });
