@@ -139,9 +139,15 @@ const resolutionSchema = z
  * attack. Its `checks` are templates `{message}`, or lists of them. The first one found refuses the
  * request.
  *
- * The `steps` build the sheet of a character from nothing. Each is a list of templates that add to
- * the sheet, as `evaluation-steps.mjs` describes. Each template sees the sheet so far as `partial`.
+ * The `steps` build the sheet of a character. Each is a list of templates that add to the sheet, as
+ * `evaluation-steps.mjs` describes. Each template sees the sheet so far as `partial`. One part has
+ * the `evaluation`: the parts of the sheet at the `start`, the order of the `steps` and the
+ * `result`, which sees the finished sheet as `partial`.
  */
+const evaluationSchema = z
+  .object({ start: z.record(z.unknown()), steps: name.array().min(1), result: z.unknown() })
+  .strict();
+
 const programSchema = z.object({
   parts: z
     .object({
@@ -149,6 +155,7 @@ const programSchema = z.object({
       transitions: z.record(name, transitionSchema).default({}),
       resolutions: z.record(name, resolutionSchema).default({}),
       steps: z.record(name, z.unknown().array()).default({}),
+      evaluation: evaluationSchema.optional(),
     })
     .strict()
     .array(),
@@ -292,24 +299,29 @@ export function loadTransitions(data, { inputs, lasting, document, functions = {
     ]),
   );
 
-  /**
-   * Builds a sheet step by step. `run` adds a step to it, and `read` reads a definition.
-   * @param {Values} values @param {import("./evaluation-steps.mjs").Sheet} sheet
-   */
-  function evaluation(values, sheet) {
+  const evaluations = parts.flatMap((part) => part.evaluation ?? []);
+  if (evaluations.length > 1) throw new Error("The package has more than one evaluation.");
+  const [evaluation] = evaluations;
+  const order = evaluation?.steps ?? [];
+  for (const id of order)
+    if (!Object.hasOwn(steps, id)) throw new Error(`The package has no step ${id}.`);
+  for (const id of Object.keys(steps))
+    if (order.filter((other) => other === id).length !== 1)
+      throw new Error(`The evaluation must run step ${id} once.`);
+  const orderedSteps = order.flatMap((id) => steps[id] ?? []);
+  const finish = program.template(evaluation?.result, "evaluation result", ["partial"]);
+
+  /** Builds the sheet of a character. @param {Values} values */
+  function evaluate(values) {
+    if (!evaluation) throw new Error("The package has no evaluation.");
     const scope = program.bind(values);
-    /** @param {string} id */
-    function run(id) {
-      const step = Object.hasOwn(steps, id) ? steps[id] : undefined;
-      if (!step) throw new Error(`The package has no step ${id}.`);
-      for (const template of step) {
-        const entries = /** @type {unknown[]} */ (template(scope, { partial: sheet }));
-        for (const entry of entries.flat(Infinity)) applyEntry(sheet, entry);
-      }
+    /** @type {import("./evaluation-steps.mjs").Sheet} */
+    const sheet = { facts: {}, values: {}, traces: {}, validations: [], ...evaluation.start };
+    for (const template of orderedSteps) {
+      const entries = /** @type {unknown[]} */ (template(scope, { partial: sheet }));
+      for (const entry of entries.flat(Infinity)) applyEntry(sheet, entry);
     }
-    /** @param {string} definition @param {readonly unknown[]} [args] */
-    const read = (definition, args) => program.read(scope, definition, args);
-    return { run, read };
+    return finish(scope, { partial: sheet });
   }
 
   /** Answers a request, or throws the reason to refuse it.
@@ -400,5 +412,5 @@ export function loadTransitions(data, { inputs, lasting, document, functions = {
   function read(definition, args, values = {}) {
     return program.read(program.bind(values), definition, args);
   }
-  return { propose, resolve, evaluation, read };
+  return { propose, resolve, evaluate, read };
 }

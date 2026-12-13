@@ -111,8 +111,8 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Character evaluation 3: equipment, Armor Class, attacks and rule records | Done |
 | Character evaluation 4: D20 tests and Hit Points | Done |
 | Character evaluation 5: spellcasting | Done |
-| Character evaluation 6: species traits | Next |
-| Casting Bless in a campaign, and its timer | Open |
+| Character evaluation 6: species traits, and the order of the steps | Done |
+| Casting Bless in a campaign, and its timer | Next |
 
 The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
 and how to check stage 5 against the current engine.

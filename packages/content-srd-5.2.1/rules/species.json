@@ -1,0 +1,239 @@
+{
+  "definitions": {
+    "speciesChoices": "=(species.body.choices ?? []).map(choice => {choice, ids: choicesFor(choice.id), option: choicesFor(choice.id).map(id => choice.options.find(option => option.id == id)).filter(option => option != null).slice(-1)[0]})",
+    "speciesOptions": "=speciesChoices.map(found => found.option).filter(option => option != null)",
+    "speciesOption(choiceId)": "=speciesChoices.find(found => found.choice.id == choiceId).option",
+    "chosenSpeciesSpeed": "=speciesOptions.map(option => option.walkingSpeed).find(speed => speed != null)",
+    "isOptionChosen(needed)": "=needed == null || speciesOption(needed.choiceId).id == needed.optionId",
+    "isReached(entry)": "=(entry.minimumLevel ?? 1) <= character.build.levels.length",
+    "miscounted(choice)": "=let ids = choicesFor(choice.id); recordedChoices(choice.id).length != 1 || ids.length < choice.minimum || ids.length > choice.maximum || isRepeated(ids)",
+    "countMessage(choice)": "=`${nameOf(species)} requires ${choice.minimum} selection for ${choice.prompt}.`",
+    "speciesSpellChoices": [
+      {
+        "$each": "=species.body.spellChoices ?? []",
+        "$as": "choice",
+        "$let": {
+          "fits": "=(id, body) => id in spellListOf(findEntity(choice.spellListClassId)) && body.level == choice.spellLevel"
+        },
+        "choice": "=choice",
+        "active": "=isOptionChosen(choice.requiredWhen)",
+        "ids": "=choicesFor(choice.id)",
+        "invalid": "=invalidAmong(choicesFor(choice.id), fits)"
+      }
+    ],
+    "speciesCantripIds": "=speciesSpellChoices.filter(found => found.active).flatMap(found => found.ids.without(found.invalid))",
+    "speciesSpellGrants": "=speciesOptions.flatMap(option => option.spellGrants ?? []).filter(grant => isReached(grant))",
+    "speciesSpellAbility": "=speciesOption(species.body.spellcastingAbilityChoiceId).ability",
+    "poolSize(sheet, maximum)": "=maximum == 'proficiency-bonus' ? factOf(sheet, 'proficiencyBonus') : maximum ?? 1",
+    "grantPool(sheet, grant)": "={id: grant.freeCastResourceId, entry: species, maximum: poolSize(sheet, grant.freeCastMaximum), recharge: [{event: 'long-rest', amount: 'all'}], node: {id: 'species-spell', operation: 'grant-free-species-spell-cast', inputs: [species.id, grant.spellId]}}",
+    "traitPool(sheet, resource)": "={id: resource.id, entry: species, maximum: poolSize(sheet, resource.maximum), recharge: resource.recharge, node: {id: 'species', operation: resource.maximum == 'proficiency-bonus' ? 'use-proficiency-bonus' : 'grant-species-resource', inputs: [resource.maximum]}}",
+    "traitEffect(action)": "=let time = action.duration == null ? '' : ` for ${action.duration}`; action.sense != null ? `${action.sense}${action.range == null ? '' : ` ${action.range} feet`}${time}` : action.effect == null ? null : `${action.effect}${time}`",
+    "traitDamage(damage)": "=let dice = damage.diceCount ?? valueAtLevel(damage.diceCountByLevel, character.build.levels.length); let type = damage.type ?? speciesOption(damage.typeFromChoiceId).damageType; dice == null || type == null ? null : {diceCount: dice, diceSize: damage.diceSize, type}",
+    "traitRoll(sheet, roll)": "=roll == null ? null : {diceCount: roll.diceCount, diceSize: roll.diceSize, label: roll.label, modifier: roll.bonusAbility == null ? 0 : modifierOf(sheet, roll.bonusAbility)}",
+    "traitSave(sheet, action)": "=let save = action.savingThrow; save == null ? null : {ability: save.ability, difficultyClass: 8 + modifierOf(sheet, save.difficultyClassAbility) + factOf(sheet, 'proficiencyBonus'), traceId: `${action.id}.saveDifficultyClass`}",
+    "traitParameters(sheet, action)": "={resourceId: action.resourceId, spends: action.spends, effect: traitEffect(action), requirement: action.requirement, minimumCurrentHitPoints: action.minimumCurrentHitPoints, areaOptions: action.areaOptions, halfDamageOnSave: action.halfDamageOnSave, damage: traitDamage(action.damage), roll: traitRoll(sheet, action.roll), temporaryHitPoints: action.temporaryHitPointsFact == null ? null : factOf(sheet, action.temporaryHitPointsFact), savingThrow: traitSave(sheet, action)}"
+  },
+  "steps": {
+    "speciesTraits": [
+      {
+        "$let": {
+          "lineage": "=speciesOptions.map(option => option.darkvisionRange).find(range => range != null)",
+          "range": "=lineage ?? species.body.darkvisionRange"
+        },
+        "$when": "=range != null",
+        "derive": "sense.darkvision.range",
+        "result": "=range",
+        "nodes": [
+          {
+            "id": "species",
+            "operation": "=lineage == null ? 'grant-sense-range' : 'grant-lineage-sense-range'",
+            "inputs": "=[species.id]",
+            "label": "=nameOf(species)"
+          }
+        ],
+        "sources": "=referencesOf(species)"
+      },
+      {
+        "append": {
+          "resistances": "=[...(species.body.damageResistances ?? []), speciesOption(species.body.resistanceFromChoiceId).damageType].filter(type => type != null)"
+        }
+      },
+      {
+        "$let": {
+          "bonus": "=species.body.carryingCapacitySizeCategoryBonus ?? 0"
+        },
+        "$when": "=bonus > 0",
+        "derive": "species.carryingCapacitySizeCategoryBonus",
+        "result": "=bonus",
+        "nodes": [
+          {
+            "id": "species",
+            "operation": "increase-carrying-capacity-size-category",
+            "inputs": "=[species.id]"
+          }
+        ],
+        "sources": "=referencesOf(species)"
+      },
+      {
+        "$each": "=entries(species.body.factGrants)",
+        "$as": "grant",
+        "explain": "=grant.key",
+        "result": "=grant.value",
+        "nodes": [
+          {
+            "id": "species",
+            "operation": "grant-species-fact",
+            "inputs": "=[species.id]"
+          }
+        ],
+        "sources": "=referencesOf(species)",
+        "facts": "={[grant.key]: grant.value}"
+      },
+      {
+        "$each": "=speciesChoices",
+        "$as": "found",
+        "$value": [
+          {
+            "$when": "=miscounted(found.choice)",
+            "issue": {
+              "code": "SPECIES_CHOICE_COUNT_INVALID",
+              "message": "=countMessage(found.choice)",
+              "paths": ["build.choices"]
+            }
+          },
+          {
+            "$each": "=found.ids.without(found.choice.options.map(option => option.id))",
+            "$as": "id",
+            "issue": {
+              "code": "SPECIES_CHOICE_OPTION_INVALID",
+              "message": "=`${id} is not available for ${found.choice.prompt}.`",
+              "paths": ["build.choices"]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=speciesSpellChoices",
+        "$as": "found",
+        "$let": {
+          "choice": "=found.choice"
+        },
+        "$value": [
+          {
+            "$when": "=!found.active && recordedChoices(choice.id).length > 0",
+            "issue": {
+              "code": "INACTIVE_SPECIES_SPELL_CHOICE",
+              "message": "=`${choice.prompt} is not available for the selected species option.`",
+              "paths": ["build.choices"]
+            }
+          },
+          {
+            "$when": "=found.active && miscounted(choice)",
+            "issue": {
+              "code": "SPECIES_SPELL_CHOICE_COUNT_INVALID",
+              "message": "=countMessage(choice)",
+              "paths": ["build.choices"]
+            }
+          },
+          {
+            "$each": "=found.active ? found.invalid : []",
+            "$as": "id",
+            "issue": {
+              "code": "SPECIES_SPELL_CHOICE_INVALID",
+              "message": "=`${id} is not an available level ${choice.spellLevel} spell for ${choice.prompt}.`",
+              "paths": ["build.choices"]
+            }
+          }
+        ]
+      }
+    ],
+    "speciesSpellcasting": [
+      {
+        "$let": {
+          "ability": "=speciesSpellAbility",
+          "option": "=castingOption(partial, species.id, species.id, ability)",
+          "chosen": "=speciesCantripIds.map(id => {id, prepared: false, option})",
+          "granted": "=speciesSpellGrants.map(grant => {id: grant.spellId, prepared: grant.freeCastResourceId != null, option: grant.freeCastResourceId == null ? option : {...option, ...freeCast(grantPool(partial, grant))}})"
+        },
+        "$when": "=speciesSpellGrants.length > 0 || speciesCantripIds.length > 0",
+        "$value": [
+          {
+            "$when": "=ability == null",
+            "issue": {
+              "code": "SPECIES_SPELLCASTING_ABILITY_INVALID",
+              "message": "=`${nameOf(species)} requires a spellcasting ability choice.`",
+              "paths": ["build.choices"]
+            }
+          },
+          {
+            "$when": "=ability != null",
+            "$value": "=[...castingValues(partial, species.id, ability, species), ...speciesSpellGrants.filter(grant => grant.freeCastResourceId != null).flatMap(grant => poolEntries(grantPool(partial, grant)))]"
+          },
+          {
+            "$when": "=ability != null",
+            "set": {
+              "spells": "=withSpells(partial, [...chosen, ...granted])"
+            }
+          }
+        ]
+      }
+    ],
+    "speciesActions": [
+      "=(species.body.resources ?? []).filter(resource => isReached(resource)).flatMap(resource => poolEntries(traitPool(partial, resource)))",
+      {
+        "$each": "=(species.body.actions ?? []).filter(action => isReached(action) && isOptionChosen(action.requiredWhen))",
+        "$as": "action",
+        "$let": {
+          "left": "=partial.resources.find(resource => resource.id == action.resourceId).current ?? 0",
+          "spends": "=action.spends ?? 0",
+          "needed": "=action.requiredCurrentHitPoints",
+          "parameters": "=traitParameters(partial, action)",
+          "save": "=action.savingThrow",
+          "bonus": "=factOf(partial, 'proficiencyBonus')",
+          "reasons": [
+            {
+              "$when": "=action.resourceId != null && left < spends",
+              "$value": "=`${action.resourceId} has no uses remaining.`"
+            },
+            {
+              "$when": "=needed != null && character.state.currentHitPoints != needed",
+              "$value": "=`Current Hit Points must be ${needed}.`"
+            }
+          ],
+          "traceId": "=`${action.id}.available`"
+        },
+        "$value": [
+          {
+            "$when": "=save != null",
+            "derive": "=`${action.id}.saveDifficultyClass`",
+            "result": "=parameters.savingThrow.difficultyClass",
+            "nodes": [
+              {
+                "id": "sum",
+                "operation": "add-save-base-ability-and-proficiency",
+                "inputs": "=[8, modifierOf(partial, save.difficultyClassAbility), bonus]"
+              }
+            ],
+            "sources": "=referencesOf(species)"
+          },
+          {
+            "explain": "=traceId",
+            "result": "=reasons.length == 0",
+            "nodes": [
+              {
+                "id": "=action.resourceId == null ? 'grant' : 'resource'",
+                "operation": "=action.resourceId == null ? 'grant-species-action' : 'resource-availability'",
+                "inputs": "=[...(action.resourceId == null ? [species.id] : [left, spends]), ...(needed == null ? [] : [character.state.currentHitPoints, needed])]"
+              }
+            ],
+            "sources": "=referencesOf(species)",
+            "facts": "={[traceId]: reasons.length == 0}",
+            "append": {
+              "actions": "=[{id: action.id, available: reasons.length == 0, reasons, actionEconomy: action.actionEconomy, parameters, traceId}]"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

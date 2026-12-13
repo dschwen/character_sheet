@@ -1,6 +1,6 @@
 import type { CharacterDocument } from "@dnd/character-model";
 import type { EvaluateCharacterInput } from "@dnd/rules-api";
-import { evaluateCharacter } from "./character-evaluator.js";
+import { evaluateCharacter } from "./package-rules.js";
 import { endActiveEffects } from "./play-state.js";
 import { proposeSpellCast } from "./spell-transition.js";
 

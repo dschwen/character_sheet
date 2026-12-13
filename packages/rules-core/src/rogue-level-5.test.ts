@@ -7,7 +7,7 @@ import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
 import { proposeAction } from "./action-transition.js";
-import { evaluateCharacter } from "./character-evaluator.js";
+import { evaluateCharacter } from "./package-rules.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);

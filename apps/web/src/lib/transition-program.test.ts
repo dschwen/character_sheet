@@ -260,65 +260,76 @@ describe("evaluation steps", () => {
             issue: { code: "TOO_LARGE", message: "Too large.", paths: ["length"] },
           },
         ],
-        lost: [{ append: { gone: [1] } }],
+      },
+      evaluation: {
+        start: { hulls: ["first"] },
+        steps: ["size", "refit"],
+        result: "={...partial, size: double(partial.facts.size)}",
       },
     },
   ];
-  const start = (ship: object) => {
-    const sheet = {
-      facts: {} as Record<string, unknown>,
-      values: {},
-      traces: {} as Record<
-        string,
-        { id: string; result: unknown; nodes: unknown[]; sourceReferences: unknown[] }
-      >,
-      validations: [] as unknown[],
-      hulls: ["first"],
-    };
-    const { evaluation } = loadTransitions(
-      { parts },
+  interface Hull {
+    name: string;
+  }
+  const load = (program: unknown[] = parts) =>
+    loadTransitions(
+      { parts: program },
       { inputs: ["ship", "hulls"], lasting: ["hulls"], document: "ship", functions: {} },
     );
-    return { sheet, evaluation, ...evaluation({ ship, hulls: [{ name: "oak" }] }, sheet) };
-  };
+  const ship = { length: 3, notes: ["fast"] };
+  const hulls: Hull[] = [{ name: "oak" }];
 
   it("builds a sheet in which later steps see earlier results", () => {
-    const { sheet, run, read } = start({ length: 3, notes: ["fast"] });
-    run("size");
-    expect(sheet.facts).toEqual({ size: 6, fast: true });
-    run("refit");
-    expect(sheet).toMatchObject({
-      facts: { size: 7 },
+    const { evaluate } = load();
+    const expected = {
+      facts: { size: 7, fast: true },
       values: { size: { value: 7, traceId: "size" } },
+      traces: {
+        size: {
+          id: "size",
+          result: 7,
+          nodes: [
+            { id: "size.length", operation: "double", inputs: [3, null], output: 6 },
+            { id: "size.refit", operation: "add", inputs: [6, 1], output: 7 },
+          ],
+          sourceReferences: ["design", "yard"],
+        },
+      },
       hulls: ["first", "oak"],
       title: "Size 6",
+      size: 14,
       validations: [
-        { id: "too_large-1", code: "TOO_LARGE", severity: "error", message: { en: "Too large." } },
+        {
+          id: "too_large-1",
+          code: "TOO_LARGE",
+          severity: "error",
+          message: { en: "Too large." },
+          paths: ["length"],
+        },
       ],
-    });
-    expect(sheet.traces.size).toEqual({
-      id: "size",
-      result: 7,
-      nodes: [
-        { id: "size.length", operation: "double", inputs: [3, null], output: 6 },
-        { id: "size.refit", operation: "add", inputs: [6, 1], output: 7 },
-      ],
-      sourceReferences: ["design", "yard"],
-    });
-    expect(read("double", [4])).toBe(8);
+    };
+    expect(evaluate({ ship, hulls })).toEqual(expected);
+    // The next sheet starts anew.
+    expect(evaluate({ ship, hulls })).toEqual(expected);
   });
 
   it("drops values kept from a lasting input when it changes", () => {
-    const { evaluation, sheet, read } = start({});
-    expect(read("hullNames")).toEqual(["oak"]);
-    expect(evaluation({ ship: {}, hulls: [{ name: "pine" }] }, sheet).read("hullNames")).toEqual([
-      "pine",
-    ]);
+    const { evaluate } = load();
+    expect(evaluate({ ship, hulls })).toMatchObject({ hulls: ["first", "oak"] });
+    expect(evaluate({ ship, hulls: [{ name: "pine" }] })).toMatchObject({
+      hulls: ["first", "pine"],
+    });
   });
 
-  it("refuses to add to a list the sheet does not have", () => {
-    expect(() => {
-      start({}).run("lost");
-    }).toThrow("The sheet has no list gone.");
+  it("refuses an evaluation that does not fit its steps", () => {
+    const evaluationOf = (steps: string[]) => ({ evaluation: { start: {}, steps, result: 1 } });
+    const lost = { steps: { lost: [{ append: { gone: [1] } }] } };
+    expect(() => load([{ ...lost, ...evaluationOf(["lost"]) }]).evaluate({})).toThrow(
+      "The sheet has no list gone.",
+    );
+    expect(() => load([lost])).toThrow("The evaluation must run step lost once.");
+    expect(() => load([evaluationOf(["size"])])).toThrow("The package has no step size.");
+    expect(() => load([...parts, evaluationOf(["size"])])).toThrow("more than one evaluation");
+    expect(() => load([{}]).evaluate({})).toThrow("The package has no evaluation.");
   });
 });

@@ -31,8 +31,7 @@
     "validFeatureOptions(build)": "=featureOptionChoices.filter(option => hasValidOptions(build, option)).flatMap(option => optionRecords(build, option.classId, option.choice.id)).flatMap(record => record.optionIds).unique()",
     "expertiseCounts(choice, level, granted)": {
       "$let": {
-        "step": "=entries(choice.countByLevel).filter(entry => number(entry.key) <= level).sortBy(entry => -number(entry.key))[0]",
-        "initial": "={sourceId: choice.sourceId, level: choice.minimumLevel, count: choice.countByLevel == null ? 1 : step.value ?? 0}",
+        "initial": "={sourceId: choice.sourceId, level: choice.minimumLevel, count: choice.countByLevel == null ? 1 : valueAtLevel(choice.countByLevel, level) ?? 0}",
         "grants": "=choice.grants ?? [initial]"
       },
       "$value": "=grants.map(grant => grant.sourceId).unique().map(sourceId => {sourceId, count: grants.filter(grant => grant.sourceId == sourceId && grant.level <= level && sourceId in granted).map(grant => grant.count).sum()})"

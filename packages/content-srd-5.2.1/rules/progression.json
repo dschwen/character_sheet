@@ -5,12 +5,13 @@
     "ownedChoices": "=entities.filter(owner => owner.kind in ['class', 'subclass']).flatMap(owner => values(owner.body).filter(choice => choice.id != null && isList(choice.options)).map(choice => {owner, choice, classId: owner.kind == 'class' ? owner.id : owner.body.parentClassId}))",
     "hasOwner(found)": "=classLevels(found.classId) > 0 && (found.owner.kind == 'class' || found.owner.id == character.build.subclassId)",
     "picksOf(found)": "=optionRecords(character.build, found.classId, found.choice.id).flatMap(record => record.optionIds.map(id => {id, classId: record.classId, level: record.level}))",
-
     "featChoices": [
       {
         "$each": "=ownedChoices.filter(found => found.choice.featSelection != null)",
         "$as": "found",
-        "$let": { "selection": "=found.choice.featSelection" },
+        "$let": {
+          "selection": "=found.choice.featSelection"
+        },
         "$spread": "=found",
         "group": "=selection.exclusiveGroup",
         "required": "=hasOwner(found) && classLevels(found.classId) >= found.choice.level && selection.sourceFeatureId in ownedFeatures",
@@ -22,25 +23,21 @@
     "takenBefore(index, position)": "=let found = featChoices[index]; [...featChoices.slice(0, index).filter(other => other.group == found.group).flatMap(other => other.picks), ...found.picks.slice(0, position)].map(pick => pick.id)",
     "managedFeats": "=featChoices.filter(found => hasOwner(found)).flatMap(found => found.choice.options).filter(id => isFeat(id))",
     "selectedFeats": "=[...featChoices.flatMap(found => found.picks).map(pick => pick.id), ...recordedFeats.map(selection => selection.featId)]",
-
     "optionChoices": "=ownedChoices.filter(found => found.choice.featSelection == null && found.choice.optionSelection == null && found.choice.options.length > 0 && found.choice.options.every(id => findEntity(id).kind == 'class-option'))",
     "optionCounts(found)": {
       "$let": {
         "level": "=classLevels(found.classId)",
         "choice": "=found.choice",
-        "step": "=entries(choice.countByLevel).filter(entry => number(entry.key) <= level).sortBy(entry => -number(entry.key))[0].value"
+        "step": "=valueAtLevel(choice.countByLevel, level)"
       },
       "$value": "=!hasOwner(found) || level < choice.level ? {minimum: 0, maximum: 0} : {minimum: step ?? choice.minimum, maximum: step ?? choice.maximum}"
     },
-
     "subclassLevels": "=object(entities.filter(entry => entry.kind == 'subclass').map(entry => entry.body.parentClassId).unique().map(id => [id, min(...entities.filter(entry => entry.kind == 'subclass' && entry.body.parentClassId == id).flatMap(entry => entry.body.progression).map(row => row.level))]))",
-
     "advancementFeat": "Ability Score Improvement",
     "advancementsIn(rows)": "=rows.flatMap(row => row.features).filter(feature => feature.name == advancementFeat).length",
     "advancementRows(classId)": "=let class = findEntity(classId); class.kind == 'class' ? class.body.progression : []",
     "advancementFeats": "=[...character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.category == 'general'), ...recordedFeats.map(selection => selection.featId).filter(id => isFeat(id) && findEntity(id).body.category in ['origin', 'fighting-style'])]",
     "advancements": "=classIds.map(id => advancementsIn(advancementRows(id).filter(row => row.level <= classLevels(id)))).sum()",
-
     "recordedBefore(index, position)": "=[...character.build.levels.slice(0, index).flatMap(level => level.featSelections ?? []), ...character.build.levels[index].featSelections.slice(0, position)]",
     "scoreBefore(ability, earlier)": "=character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + earlier.map(selection => selection.abilityScoreIncreases[ability] ?? 0).sum()",
     "validProficiencies(selection, choice)": {
@@ -52,7 +49,6 @@
       },
       "$value": "=count >= (choice.minimum ?? 0) && count <= (choice.maximum ?? 0) && (skills.length == 0 || 'skill' in categories) && (tools.length == 0 || 'tool' in categories) && skills.unique().length == skills.length && skills.every(id => character.build.proficiencyChoices.skills.some(entry => entry.skillId == id && entry.sourceId == selection.featId))"
     },
-
     "increasingFeats": "=character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.abilityScoreIncreasePatterns != null)",
     "sharesOf(featId)": {
       "$let": {
@@ -78,7 +74,9 @@
       {
         "$each": "=character.build.featIds",
         "$as": "id",
-        "$let": { "needed": "=findEntity(id).body.requiresAnyFeatureIds ?? []" },
+        "$let": {
+          "needed": "=findEntity(id).body.requiresAnyFeatureIds ?? []"
+        },
         "$when": "=needed.length > 0 && !needed.some(feature => feature in ownedFeatures)",
         "issue": {
           "code": "FEAT_FEATURE_PREREQUISITE",
@@ -117,7 +115,11 @@
             "explain": "=choice.id",
             "result": "=ids",
             "nodes": [
-              { "id": "grant", "operation": "grant-selected-feature-feats", "inputs": "=ids" }
+              {
+                "id": "grant",
+                "operation": "grant-selected-feature-feats",
+                "inputs": "=ids"
+              }
             ],
             "sources": "=referencesOf(findEntity(choice.featSelection.sourceFeatureId) ?? found.owner)"
           }
@@ -248,7 +250,9 @@
       {
         "$each": "=character.build.featIds.filter(id => isFeat(id))",
         "$as": "id",
-        "$let": { "needed": "=findEntity(id).body.prerequisite.minimumCharacterLevel ?? 0" },
+        "$let": {
+          "needed": "=findEntity(id).body.prerequisite.minimumCharacterLevel ?? 0"
+        },
         "$when": "=character.build.levels.length < needed",
         "issue": {
           "code": "FEAT_LEVEL_PREREQUISITE",

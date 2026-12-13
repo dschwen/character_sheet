@@ -7,6 +7,7 @@ import character from "./character.json" with { type: "json" };
 import choices from "./choices.json" with { type: "json" };
 import effects from "./effects.json" with { type: "json" };
 import equipment from "./equipment.json" with { type: "json" };
+import evaluation from "./evaluation.json" with { type: "json" };
 import features from "./features.json" with { type: "json" };
 import grappling from "./grappling.json" with { type: "json" };
 import inventory from "./inventory.json" with { type: "json" };
@@ -19,6 +20,7 @@ import progression from "./progression.json" with { type: "json" };
 import records from "./records.json" with { type: "json" };
 import rest from "./rest.json" with { type: "json" };
 import rolls from "./rolls.json" with { type: "json" };
+import species from "./species.json" with { type: "json" };
 import spellcasting from "./spellcasting.json" with { type: "json" };
 import spells from "./spells.json" with { type: "json" };
 import weapons from "./weapons.json" with { type: "json" };
@@ -33,6 +35,7 @@ export default {
     choices,
     effects,
     equipment,
+    evaluation,
     features,
     grappling,
     inventory,
@@ -45,6 +48,7 @@ export default {
     records,
     rest,
     rolls,
+    species,
     spellcasting,
     spells,
     weapons,

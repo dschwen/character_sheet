@@ -1,7 +1,7 @@
 {
   "definitions": {
     "entities": "=packages.flatMap(pack => pack.entities)",
-    "entityIndex": "=object(entities.map(entry => [entry.id, entry]))",
+    "entityIndex": "=entities.map(entry => entry.id).unique().length == entities.length ? object(entities.map(entry => [entry.id, entry])) : fail('Two entities of the content packages have the same ID.')",
     "findEntity(id)": "=entityIndex[id]",
     "nameOf(entry)": "=entry.name.en ?? entry.id",
     "slugOf(id)": "=id.split('.').slice(-1)[0]",
@@ -32,6 +32,7 @@
     "classLevels(id)": "=character.build.levels.filter(level => level.classId == id).length",
     "current": "=rules.evaluate({character, packages, context})",
     "resourceOf(id)": "=current.resources.find(resource => resource.id == id)",
-    "currentMaximumHitPoints": "=current.values['hitPoints.maximum'].value"
+    "currentMaximumHitPoints": "=current.values['hitPoints.maximum'].value",
+    "valueAtLevel(table, level)": "=entries(table).filter(entry => number(entry.key) <= level).sortBy(entry => -number(entry.key))[0].value"
   }
 }

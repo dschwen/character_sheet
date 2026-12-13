@@ -7,7 +7,7 @@ import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
 import { proposeAction } from "./action-transition.js";
-import { evaluateCharacter } from "./character-evaluator.js";
+import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
 

@@ -11,13 +11,14 @@
         "unrecorded": "=recordedFeats.reduce((ids, selection) => without(ids, selection.featId), character.build.featIds)"
       },
       "$value": "=without(unrecorded.filter(id => let feat = findEntity(id); feat.kind == 'feat' && feat.body.category == 'origin'), background.body.featId)"
-    },
-    "chosenSpeciesSpeed": "=(species.body.choices ?? []).flatMap(choice => let picked = character.build.choices.find(selection => selection.choiceId == choice.id).optionIds ?? []; choice.options.filter(option => option.id in picked)).map(option => option.walkingSpeed).find(speed => speed != null)"
+    }
   },
   "steps": {
     "origins": [
       {
-        "$let": { "id": "=character.build.backgroundId" },
+        "$let": {
+          "id": "=character.build.backgroundId"
+        },
         "$when": "=id != null && background == null",
         "issue": {
           "code": "BACKGROUND_ENTITY_MISSING",
@@ -26,7 +27,9 @@
         }
       },
       {
-        "$let": { "id": "=character.build.speciesId" },
+        "$let": {
+          "id": "=character.build.speciesId"
+        },
         "$when": "=id != null && species == null",
         "issue": {
           "code": "SPECIES_ENTITY_MISSING",
@@ -117,7 +120,9 @@
             }
           },
           {
-            "facts": { "species.longRestGrantsHeroicInspiration": "=resourceful" },
+            "facts": {
+              "species.longRestGrantsHeroicInspiration": "=resourceful"
+            },
             "explain": "species.longRestGrantsHeroicInspiration",
             "result": "=resourceful",
             "nodes": [
@@ -147,7 +152,9 @@
       {
         "$each": "=character.build.featIds.map((id, index) => {id, index, feat: findEntity(id)})",
         "$as": "found",
-        "$let": { "missing": "=found.feat.kind != 'feat'" },
+        "$let": {
+          "missing": "=found.feat.kind != 'feat'"
+        },
         "$when": "=missing || character.build.featIds.indexOf(found.id) != found.index && found.feat.body.repeatable != true",
         "issue": {
           "code": "=missing ? 'FEAT_ENTITY_MISSING' : 'FEAT_NOT_REPEATABLE'",
