@@ -243,7 +243,7 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
     });
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
-      expect.arrayContaining(["PALADIN_SUBCLASS_REQUIRED", "PALADIN_PREPARED_SPELL_COUNT"]),
+      expect.arrayContaining(["SUBCLASS_REQUIRED", "PALADIN_PREPARED_SPELL_COUNT"]),
     );
   });
 

@@ -1,0 +1,160 @@
+{
+  "definitions": {
+    "background": "=let entry = findEntity(character.build.backgroundId); entry.kind == 'background' ? entry : null",
+    "species": "=let entry = findEntity(character.build.speciesId); entry.kind == 'species' ? entry : null",
+    "backgroundIncreases": "=entries(character.build.backgroundAbilityScoreIncreases)",
+    "amountsOf(list)": "=list.sortBy(amount => -amount).join(',')",
+    "recordedFeats": "=character.build.levels.flatMap(level => level.featSelections ?? [])",
+    "freeOriginFeats": {
+      "$let": {
+        "without": "=(ids, id) => let position = ids.indexOf(id); ids.filter((other, index) => index != position)",
+        "unrecorded": "=recordedFeats.reduce((ids, selection) => without(ids, selection.featId), character.build.featIds)"
+      },
+      "$value": "=without(unrecorded.filter(id => let feat = findEntity(id); feat.kind == 'feat' && feat.body.category == 'origin'), background.body.featId)"
+    },
+    "chosenSpeciesSpeed": "=(species.body.choices ?? []).flatMap(choice => let picked = character.build.choices.find(selection => selection.choiceId == choice.id).optionIds ?? []; choice.options.filter(option => option.id in picked)).map(option => option.walkingSpeed).find(speed => speed != null)"
+  },
+  "steps": {
+    "origins": [
+      {
+        "$let": { "id": "=character.build.backgroundId" },
+        "$when": "=id != null && background == null",
+        "issue": {
+          "code": "BACKGROUND_ENTITY_MISSING",
+          "message": "=`Background entity ${id} is not loaded.`",
+          "paths": ["build.backgroundId"]
+        }
+      },
+      {
+        "$let": { "id": "=character.build.speciesId" },
+        "$when": "=id != null && species == null",
+        "issue": {
+          "code": "SPECIES_ENTITY_MISSING",
+          "message": "=`Species entity ${id} is not loaded.`",
+          "paths": ["build.speciesId"]
+        }
+      },
+      {
+        "$when": "=background == null && backgroundIncreases.length > 0",
+        "issue": {
+          "code": "BACKGROUND_ABILITY_INCREASE_WITHOUT_BACKGROUND",
+          "message": "Background ability increases require a loaded background.",
+          "paths": ["build.backgroundAbilityScoreIncreases"]
+        }
+      },
+      {
+        "$when": "=background != null",
+        "$value": [
+          {
+            "$each": "=backgroundIncreases.map(increase => increase.key).without(background.body.abilityScoreOptions)",
+            "$as": "ability",
+            "issue": {
+              "code": "BACKGROUND_ABILITY_INCREASE_NOT_ALLOWED",
+              "message": "=`${ability} cannot be increased by ${background.id}.`",
+              "paths": "=[`build.backgroundAbilityScoreIncreases.${ability}`]"
+            }
+          },
+          {
+            "$let": {
+              "patterns": "=background.body.abilityScoreIncreasePatterns",
+              "selected": "=amountsOf(backgroundIncreases.map(increase => increase.value))"
+            },
+            "$when": "=!patterns.some(pattern => amountsOf(pattern) == selected)",
+            "issue": {
+              "code": "BACKGROUND_ABILITY_INCREASE_PATTERN",
+              "message": "=`${background.id} requires ability increases of ${patterns.map(pattern => pattern.map(amount => `+${amount}`).join('/')).join(' or ')}.`",
+              "paths": ["build.backgroundAbilityScoreIncreases"]
+            }
+          },
+          {
+            "$when": "=!(background.body.featId in character.build.featIds)",
+            "issue": {
+              "code": "BACKGROUND_FEAT_MISSING",
+              "message": "=`${background.id} grants ${background.body.featId}.`",
+              "paths": ["build.featIds"]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=backgroundIncreases.filter(increase => character.build.abilityScores[increase.key] + increase.value > 20)",
+        "$as": "increase",
+        "issue": {
+          "code": "BACKGROUND_ABILITY_SCORE_ABOVE_MAXIMUM",
+          "message": "=`The ${increase.key} background increase would raise the score above 20.`",
+          "paths": "=[`build.backgroundAbilityScoreIncreases.${increase.key}`]"
+        }
+      },
+      {
+        "$let": {
+          "body": "=species.body",
+          "choice": "=body.originFeatChoice",
+          "size": "=character.build.speciesSize",
+          "resourceful": "=body.longRestGrantsHeroicInspiration ?? false"
+        },
+        "$when": "=species != null",
+        "$value": [
+          {
+            "$when": "=!(size in body.sizeOptions)",
+            "issue": {
+              "code": "SPECIES_SIZE_INVALID",
+              "message": "=`${species.id} requires one of: ${body.sizeOptions.join(', ')}.`",
+              "paths": ["build.speciesSize"]
+            }
+          },
+          {
+            "$when": "=choice != null && (freeOriginFeats.length < choice.minimum || freeOriginFeats.length > choice.maximum)",
+            "issue": {
+              "code": "SPECIES_ORIGIN_FEAT_COUNT",
+              "message": "=`${species.id} requires ${choice.minimum} additional Origin feat.`",
+              "paths": ["build.featIds"]
+            }
+          },
+          {
+            "facts": {
+              "species.creatureType": "=body.creatureType",
+              "species.size": "=size"
+            }
+          },
+          {
+            "facts": { "species.longRestGrantsHeroicInspiration": "=resourceful" },
+            "explain": "species.longRestGrantsHeroicInspiration",
+            "result": "=resourceful",
+            "nodes": [
+              {
+                "id": "grant",
+                "operation": "grant-species-trait",
+                "inputs": "=[species.id]",
+                "label": "Resourceful"
+              }
+            ],
+            "sources": "=referencesOf(species)"
+          },
+          {
+            "derive": "speed.walking.base",
+            "result": "=chosenSpeciesSpeed ?? body.walkingSpeed",
+            "nodes": [
+              {
+                "id": "species",
+                "operation": "grant-species-walking-speed",
+                "inputs": "=[species.id, chosenSpeciesSpeed]"
+              }
+            ],
+            "sources": "=referencesOf(species)"
+          }
+        ]
+      },
+      {
+        "$each": "=character.build.featIds.map((id, index) => {id, index, feat: findEntity(id)})",
+        "$as": "found",
+        "$let": { "missing": "=found.feat.kind != 'feat'" },
+        "$when": "=missing || character.build.featIds.indexOf(found.id) != found.index && found.feat.body.repeatable != true",
+        "issue": {
+          "code": "=missing ? 'FEAT_ENTITY_MISSING' : 'FEAT_NOT_REPEATABLE'",
+          "message": "=missing ? `Feat entity ${found.id} is not loaded.` : `${found.id} can be selected only once.`",
+          "paths": "=[`build.featIds.${found.index}`]"
+        }
+      }
+    ]
+  }
+}

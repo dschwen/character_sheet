@@ -111,7 +111,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
-      expect.arrayContaining(["SORCERER_SUBCLASS_REQUIRED", "SORCERER_METAMAGIC_CHOICE_COUNT"]),
+      expect.arrayContaining(["SUBCLASS_REQUIRED", "CLASS_OPTION_COUNT"]),
     );
   });
 
@@ -130,9 +130,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
-    expect(evaluation.validations.map((message) => message.code)).toContain(
-      "SORCERER_METAMAGIC_CHOICE_COUNT",
-    );
+    expect(evaluation.validations.map((message) => message.code)).toContain("CLASS_OPTION_COUNT");
 
     metamagicChoice.optionIds = [
       "srd521.option.sorcerer.metamagic.quickened",
@@ -143,7 +141,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
       packages: [loadRulesPackage()],
     });
     expect(unknownEvaluation.validations.map((message) => message.code)).toContain(
-      "SORCERER_METAMAGIC_OPTION_INVALID",
+      "CLASS_OPTION_INVALID",
     );
   });
 
@@ -169,9 +167,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
-    expect(evaluation.validations.map((message) => message.code)).toContain(
-      "SORCERER_METAMAGIC_LEVEL_REQUIRED",
-    );
+    expect(evaluation.validations.map((message) => message.code)).toContain("CLASS_OPTION_COUNT");
   });
 
   it("spends Sorcery Points for selected Metamagic", () => {
@@ -254,17 +250,13 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
     character.loadout.preparedSpellIds.push("srd521.spell.counterspell");
 
     const missing = evaluateCharacter({ character, packages: [loadRulesPackage()] });
-    expect(missing.validations.map((message) => message.code)).toContain(
-      "SORCERER_ELEMENTAL_AFFINITY_CHOICE_COUNT",
-    );
+    expect(missing.validations.map((message) => message.code)).toContain("CLASS_OPTION_COUNT");
 
     character.build.levels[5]?.selectedFeatureChoices.push({
       choiceId: "srd521.choice.sorcerer.draconic.elemental-affinity",
       optionIds: ["srd521.option.sorcerer.draconic.elemental-affinity.force"],
     });
     const invalid = evaluateCharacter({ character, packages: [loadRulesPackage()] });
-    expect(invalid.validations.map((message) => message.code)).toContain(
-      "SORCERER_ELEMENTAL_AFFINITY_OPTION_INVALID",
-    );
+    expect(invalid.validations.map((message) => message.code)).toContain("CLASS_OPTION_INVALID");
   });
 });

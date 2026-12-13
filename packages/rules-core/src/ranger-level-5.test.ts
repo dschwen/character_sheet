@@ -133,10 +133,10 @@ describe("evaluateCharacter Ranger level-5 vertical slice", () => {
     });
 
     expect(subclassEvaluation.validations.map((message) => message.code)).toContain(
-      "RANGER_SUBCLASS_REQUIRED",
+      "SUBCLASS_REQUIRED",
     );
     expect(choiceEvaluation.validations.map((message) => message.code)).toEqual(
-      expect.arrayContaining(["RANGER_HUNTERS_PREY_CHOICE_COUNT", "EXPERTISE_CHOICE_COUNT"]),
+      expect.arrayContaining(["FEATURE_OPTION_CHOICE_INVALID", "EXPERTISE_CHOICE_COUNT"]),
     );
   });
 

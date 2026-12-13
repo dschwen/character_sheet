@@ -230,7 +230,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
       expect.arrayContaining([
-        "CLERIC_DIVINE_ORDER_CHOICE_COUNT",
+        "CLASS_OPTION_COUNT",
         "CLERIC_LEVELED_SPELL_RECORDED_AS_LEARNED",
         "CLERIC_PREPARED_SPELL_COUNT",
       ]),

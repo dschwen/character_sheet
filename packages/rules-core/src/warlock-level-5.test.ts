@@ -99,10 +99,7 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
-      expect.arrayContaining([
-        "WARLOCK_SUBCLASS_REQUIRED",
-        "WARLOCK_ELDRITCH_INVOCATION_CHOICE_COUNT",
-      ]),
+      expect.arrayContaining(["SUBCLASS_REQUIRED", "CLASS_OPTION_COUNT"]),
     );
   });
 
@@ -119,7 +116,7 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
       packages: [loadRulesPackage()],
     });
     expect(earlyEvaluation.validations.map((message) => message.code)).toContain(
-      "WARLOCK_ELDRITCH_INVOCATION_LEVEL_REQUIRED",
+      "CLASS_OPTION_LEVEL_REQUIRED",
     );
 
     const dependencyCharacter = loadCharacter();
@@ -137,7 +134,7 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
       packages: [loadRulesPackage()],
     });
     expect(dependencyEvaluation.validations.map((message) => message.code)).toContain(
-      "WARLOCK_ELDRITCH_INVOCATION_PREREQUISITE_MISSING",
+      "CLASS_OPTION_PREREQUISITE_MISSING",
     );
   });
 

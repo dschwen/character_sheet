@@ -101,8 +101,8 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
       expect.arrayContaining([
-        "DRUID_PRIMAL_ORDER_CHOICE_COUNT",
-        "DRUID_CIRCLE_LAND_CHOICE_COUNT",
+        "CLASS_OPTION_COUNT",
+        "FEATURE_OPTION_CHOICE_INVALID",
         "DRUID_LEVELED_SPELL_RECORDED_AS_LEARNED",
         "DRUID_PREPARED_SPELL_COUNT",
       ]),

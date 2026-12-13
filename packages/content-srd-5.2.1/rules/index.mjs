@@ -11,8 +11,10 @@ import grappling from "./grappling.json" with { type: "json" };
 import inventory from "./inventory.json" with { type: "json" };
 import items from "./items.json" with { type: "json" };
 import movement from "./movement.json" with { type: "json" };
+import origins from "./origins.json" with { type: "json" };
 import playState from "./play-state.json" with { type: "json" };
 import preparation from "./preparation.json" with { type: "json" };
+import progression from "./progression.json" with { type: "json" };
 import rest from "./rest.json" with { type: "json" };
 import spells from "./spells.json" with { type: "json" };
 
@@ -30,8 +32,10 @@ export default {
     inventory,
     items,
     movement,
+    origins,
     playState,
     preparation,
+    progression,
     rest,
     spells,
   ],

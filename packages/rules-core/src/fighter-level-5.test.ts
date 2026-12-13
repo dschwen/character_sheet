@@ -236,15 +236,15 @@ describe("evaluateCharacter Fighter level-5 vertical slice", () => {
 
     expect(prematureEvaluation.validations.map((message) => message.code)).toEqual(
       expect.arrayContaining([
-        "FIGHTER_SUBCLASS_LEVEL_REQUIRED",
-        "FIGHTER_GENERAL_FEAT_CHOICE_COUNT",
+        "SUBCLASS_LEVEL_REQUIRED",
+        "GENERAL_FEAT_CHOICE_COUNT",
         "FEAT_LEVEL_PREREQUISITE",
         "FEAT_ABILITY_INCREASE_PATTERN",
         "WEAPON_MASTERY_SELECTION_LIMIT",
       ]),
     );
     expect(missingSubclassEvaluation.validations.map((message) => message.code)).toContain(
-      "FIGHTER_SUBCLASS_REQUIRED",
+      "SUBCLASS_REQUIRED",
     );
   });
 

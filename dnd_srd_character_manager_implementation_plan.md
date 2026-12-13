@@ -107,8 +107,8 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Spell preparation and healing, attack options, reactions and grappling | Done |
 | Feature, Expertise and tool choices | Done |
 | Character evaluation 1: abilities, status effects, conditions, movement, auras and feature benefits | Done |
-| Character evaluation 2: origins and progression checks | Next |
-| Character evaluation 3: equipment, Armor Class, attacks and rule records | Open |
+| Character evaluation 2: origins and progression checks | Done |
+| Character evaluation 3: equipment, Armor Class, attacks and rule records | Next |
 | Character evaluation 4: D20 tests and Hit Points | Open |
 | Character evaluation 5: spellcasting | Open |
 | Character evaluation 6: species traits | Open |

@@ -1,0 +1,388 @@
+{
+  "definitions": {
+    "levelsOf(levels)": "=object(levels.map(level => level.classId).unique().map(id => [id, levels.filter(level => level.classId == id).length]))",
+    "ownedFeatures": "=featuresOf(levelsOf(character.build.levels))",
+    "ownedChoices": "=entities.filter(owner => owner.kind in ['class', 'subclass']).flatMap(owner => values(owner.body).filter(choice => choice.id != null && isList(choice.options)).map(choice => {owner, choice, classId: owner.kind == 'class' ? owner.id : owner.body.parentClassId}))",
+    "hasOwner(found)": "=classLevels(found.classId) > 0 && (found.owner.kind == 'class' || found.owner.id == character.build.subclassId)",
+    "picksOf(found)": "=optionRecords(character.build, found.classId, found.choice.id).flatMap(record => record.optionIds.map(id => {id, classId: record.classId, level: record.level}))",
+
+    "featChoices": [
+      {
+        "$each": "=ownedChoices.filter(found => found.choice.featSelection != null)",
+        "$as": "found",
+        "$let": { "selection": "=found.choice.featSelection" },
+        "$spread": "=found",
+        "group": "=selection.exclusiveGroup",
+        "required": "=hasOwner(found) && classLevels(found.classId) >= found.choice.level && selection.sourceFeatureId in ownedFeatures",
+        "picks": "=picksOf(found)"
+      }
+    ],
+    "isFeat(id)": "=findEntity(id).kind == 'feat'",
+    "isFeatOption(found, id)": "=let entry = findEntity(id); id in found.choice.options && (entry.kind == 'feat' ? id in character.build.featIds : found.choice.featSelection.allowAlternativeOptions == true && entry.kind == 'class-option' && entry.body.choiceId == found.choice.id)",
+    "takenBefore(index, position)": "=let found = featChoices[index]; [...featChoices.slice(0, index).filter(other => other.group == found.group).flatMap(other => other.picks), ...found.picks.slice(0, position)].map(pick => pick.id)",
+    "managedFeats": "=featChoices.filter(found => hasOwner(found)).flatMap(found => found.choice.options).filter(id => isFeat(id))",
+    "selectedFeats": "=[...featChoices.flatMap(found => found.picks).map(pick => pick.id), ...recordedFeats.map(selection => selection.featId)]",
+
+    "optionChoices": "=ownedChoices.filter(found => found.choice.featSelection == null && found.choice.optionSelection == null && found.choice.options.length > 0 && found.choice.options.every(id => findEntity(id).kind == 'class-option'))",
+    "optionCounts(found)": {
+      "$let": {
+        "level": "=classLevels(found.classId)",
+        "choice": "=found.choice",
+        "step": "=entries(choice.countByLevel).filter(entry => number(entry.key) <= level).sortBy(entry => -number(entry.key))[0].value"
+      },
+      "$value": "=!hasOwner(found) || level < choice.level ? {minimum: 0, maximum: 0} : {minimum: step ?? choice.minimum, maximum: step ?? choice.maximum}"
+    },
+
+    "subclassLevels": "=object(entities.filter(entry => entry.kind == 'subclass').map(entry => entry.body.parentClassId).unique().map(id => [id, min(...entities.filter(entry => entry.kind == 'subclass' && entry.body.parentClassId == id).flatMap(entry => entry.body.progression).map(row => row.level))]))",
+
+    "advancementFeat": "Ability Score Improvement",
+    "advancementsIn(rows)": "=rows.flatMap(row => row.features).filter(feature => feature.name == advancementFeat).length",
+    "advancementRows(classId)": "=let class = findEntity(classId); class.kind == 'class' ? class.body.progression : []",
+    "advancementFeats": "=[...character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.category == 'general'), ...recordedFeats.map(selection => selection.featId).filter(id => isFeat(id) && findEntity(id).body.category in ['origin', 'fighting-style'])]",
+    "advancements": "=classIds.map(id => advancementsIn(advancementRows(id).filter(row => row.level <= classLevels(id)))).sum()",
+
+    "recordedBefore(index, position)": "=[...character.build.levels.slice(0, index).flatMap(level => level.featSelections ?? []), ...character.build.levels[index].featSelections.slice(0, position)]",
+    "scoreBefore(ability, earlier)": "=character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + earlier.map(selection => selection.abilityScoreIncreases[ability] ?? 0).sum()",
+    "validProficiencies(selection, choice)": {
+      "$let": {
+        "skills": "=selection.skillIds ?? []",
+        "tools": "=selection.toolIds ?? []",
+        "count": "=skills.length + tools.length",
+        "categories": "=choice.categories ?? []"
+      },
+      "$value": "=count >= (choice.minimum ?? 0) && count <= (choice.maximum ?? 0) && (skills.length == 0 || 'skill' in categories) && (tools.length == 0 || 'tool' in categories) && skills.unique().length == skills.length && skills.every(id => character.build.proficiencyChoices.skills.some(entry => entry.skillId == id && entry.sourceId == selection.featId))"
+    },
+
+    "increasingFeats": "=character.build.featIds.filter(id => isFeat(id) && findEntity(id).body.abilityScoreIncreasePatterns != null)",
+    "sharesOf(featId)": {
+      "$let": {
+        "body": "=findEntity(featId).body",
+        "patterns": "=body.abilityScoreIncreasePatterns",
+        "allowed": "=body.abilityScoreIncreaseAbilities ?? abilityIds"
+      },
+      "$value": "=(patterns.length == 0 ? [[]] : patterns).flatMap(pattern => pattern.reduce((shares, amount) => shares.flatMap(share => allowed.without(keys(share)).map(ability => {...share, [ability]: amount})), [{}]))"
+    },
+    "sharesOfAcquisition(index)": {
+      "$let": {
+        "featId": "=increasingFeats[index]",
+        "earlier": "=increasingFeats.slice(0, index).filter(id => id == featId).length",
+        "recorded": "=recordedFeats.filter(selection => selection.featId == featId)[earlier].abilityScoreIncreases"
+      },
+      "$value": "=recorded == null ? sharesOf(featId) : sharesOf(featId).filter(share => abilityIds.every(ability => (share[ability] ?? 0) == (recorded[ability] ?? 0)))"
+    },
+    "spendShare(left, share)": "=left.split(',').map((amount, index) => number(amount) - (share[abilityIds[index]] ?? 0))",
+    "matchesIncreases": "=let start = abilityIds.map(ability => character.build.featAbilityScoreIncreases[ability] ?? 0).join(','); let rest = increasingFeats.reduce((found, id, index) => found.flatMap(left => sharesOfAcquisition(index).map(share => spendShare(left, share))).filter(amounts => amounts.every(amount => amount >= 0)).map(amounts => amounts.join(',')).unique(), [start]); abilityIds.map(ability => 0).join(',') in rest"
+  },
+  "steps": {
+    "progression": [
+      {
+        "$each": "=character.build.featIds",
+        "$as": "id",
+        "$let": { "needed": "=findEntity(id).body.requiresAnyFeatureIds ?? []" },
+        "$when": "=needed.length > 0 && !needed.some(feature => feature in ownedFeatures)",
+        "issue": {
+          "code": "FEAT_FEATURE_PREREQUISITE",
+          "message": "=`${id} requires one of its granting features.`",
+          "paths": ["build.featIds"]
+        }
+      },
+      {
+        "$each": "=featChoices.map((found, index) => {...found, index})",
+        "$as": "found",
+        "$let": {
+          "choice": "=found.choice",
+          "ids": "=found.picks.map(pick => pick.id)"
+        },
+        "$value": [
+          {
+            "$when": "=!found.required && ids.length > 0 || found.required && (ids.length < choice.minimum || ids.length > choice.maximum) || ids.unique().length != ids.length",
+            "issue": {
+              "code": "FEATURE_FEAT_CHOICE_COUNT",
+              "message": "=`${choice.id} requires ${found.required ? choice.minimum : 'zero'} distinct feat choices.`",
+              "paths": ["build.levels"]
+            }
+          },
+          {
+            "$each": "=found.picks.map((pick, position) => {...pick, position})",
+            "$as": "pick",
+            "$when": "=!found.required || pick.classId != found.classId || pick.level < choice.level || !isFeatOption(found, pick.id) || pick.id in takenBefore(found.index, pick.position)",
+            "issue": {
+              "code": "FEATURE_FEAT_CHOICE_INVALID",
+              "message": "Feature feat choices must be eligible, distinct, and recorded in the character's feats.",
+              "paths": ["build.levels", "build.featIds"]
+            }
+          },
+          {
+            "$when": "=found.required",
+            "explain": "=choice.id",
+            "result": "=ids",
+            "nodes": [
+              { "id": "grant", "operation": "grant-selected-feature-feats", "inputs": "=ids" }
+            ],
+            "sources": "=referencesOf(findEntity(choice.featSelection.sourceFeatureId) ?? found.owner)"
+          }
+        ]
+      },
+      {
+        "$when": "=character.build.featIds.some(id => id in managedFeats && !(id in selectedFeats))",
+        "issue": {
+          "code": "FEATURE_FEAT_NOT_SELECTED",
+          "message": "Remove feature-granted feats that are not selected in their granting choices.",
+          "paths": ["build.featIds", "build.levels"]
+        }
+      },
+      {
+        "$each": "=ownedChoices.filter(found => found.choice.spellSelection != null && classLevels(found.choice.spellSelection.castingClassId) == 0 && picksOf(found).length > 0)",
+        "$as": "found",
+        "issue": {
+          "code": "FEATURE_SPELL_CHOICE_INVALID",
+          "message": "This spell choice requires its granting class and feature.",
+          "paths": ["build.levels"]
+        }
+      },
+      {
+        "$each": "=classIds.filter(id => subclassLevels[id] != null)",
+        "$as": "id",
+        "$let": {
+          "name": "=nameOf(findEntity(id))",
+          "level": "=subclassLevels[id]",
+          "reached": "=classLevels(id) >= level",
+          "subclassId": "=character.build.subclassId"
+        },
+        "$value": [
+          {
+            "$when": "=reached && subclassId == null",
+            "issue": {
+              "code": "SUBCLASS_REQUIRED",
+              "message": "=`A ${name} of level ${level} or higher must select a ${name} subclass.`",
+              "paths": ["build.subclassId"]
+            }
+          },
+          {
+            "$when": "=!reached && findEntity(subclassId).body.parentClassId == id",
+            "issue": {
+              "code": "SUBCLASS_LEVEL_REQUIRED",
+              "message": "=`A ${name} subclass requires ${name} level ${level}.`",
+              "paths": ["build.subclassId"]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=optionChoices",
+        "$as": "found",
+        "$let": {
+          "counts": "=optionCounts(found)",
+          "picks": "=picksOf(found)",
+          "ids": "=picks.map(pick => pick.id)"
+        },
+        "$value": [
+          {
+            "$when": "=ids.length < counts.minimum || ids.length > counts.maximum || ids.unique().length != ids.length",
+            "issue": {
+              "code": "CLASS_OPTION_COUNT",
+              "message": "=`${found.choice.id} requires ${counts.minimum == counts.maximum ? counts.minimum : `${counts.minimum}–${counts.maximum}`} distinct options at ${nameOf(findEntity(found.classId))} level ${classLevels(found.classId)}.`",
+              "paths": ["build.levels"]
+            }
+          },
+          {
+            "$each": "=picks",
+            "$as": "pick",
+            "$let": {
+              "option": "=pick.id in found.choice.options ? findEntity(pick.id).body : null",
+              "needed": "=option.minimumWarlockLevel ?? 0",
+              "missing": "=(option.prerequisiteInvocationIds ?? []).filter(id => !picks.some(other => other.id == id && other.level <= pick.level))"
+            },
+            "$value": [
+              {
+                "$when": "=option == null",
+                "issue": {
+                  "code": "CLASS_OPTION_INVALID",
+                  "message": "=`${pick.id} is not an option of ${found.choice.id}.`",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=pick.level < needed",
+                "issue": {
+                  "code": "CLASS_OPTION_LEVEL_REQUIRED",
+                  "message": "=`${pick.id} requires ${nameOf(findEntity(found.classId))} level ${needed}.`",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=missing.length > 0",
+                "issue": {
+                  "code": "CLASS_OPTION_PREREQUISITE_MISSING",
+                  "message": "=`${pick.id} requires ${missing.join(', ')}.`",
+                  "paths": ["build.levels"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$let": {
+          "id": "=character.build.subclassId",
+          "subclass": "=findEntity(id)",
+          "missing": "=subclass.kind != 'subclass'"
+        },
+        "$when": "=id != null && (missing || classLevels(subclass.body.parentClassId) == 0)",
+        "issue": {
+          "code": "=missing ? 'SUBCLASS_ENTITY_MISSING' : 'SUBCLASS_CLASS_MISMATCH'",
+          "message": "=missing ? `Subclass entity ${id} is not loaded.` : `${id} does not match any of the character's classes.`",
+          "paths": ["build.subclassId"]
+        }
+      }
+    ],
+    "advancementFeats": [
+      {
+        "$when": "=advancementFeats.length != advancements",
+        "issue": {
+          "code": "GENERAL_FEAT_CHOICE_COUNT",
+          "message": "=`This class progression grants ${advancements} advancement feat choice(s).`",
+          "paths": ["build.featIds"]
+        }
+      },
+      {
+        "$each": "=character.build.featIds.filter(id => isFeat(id))",
+        "$as": "id",
+        "$let": { "needed": "=findEntity(id).body.prerequisite.minimumCharacterLevel ?? 0" },
+        "$when": "=character.build.levels.length < needed",
+        "issue": {
+          "code": "FEAT_LEVEL_PREREQUISITE",
+          "message": "=`${id} requires character level ${needed}.`",
+          "paths": ["build.featIds"]
+        }
+      },
+      {
+        "$each": "=character.build.levels.map((level, index) => {level, index}).filter(found => found.level.featSelections != null)",
+        "$as": "found",
+        "$let": {
+          "level": "=found.level",
+          "reached": "=character.build.levels.slice(0, found.index + 1)",
+          "classLevel": "=reached.filter(other => other.classId == level.classId).length"
+        },
+        "$value": [
+          {
+            "$when": "=level.featSelections.length != advancementsIn(advancementRows(level.classId).filter(row => row.level == classLevel))",
+            "issue": {
+              "code": "FEAT_ACQUISITION_LEVEL",
+              "message": "Recorded feat choices must match the granting class level.",
+              "paths": ["build.levels"]
+            }
+          },
+          {
+            "$each": "=level.featSelections.map((selection, position) => {selection, position})",
+            "$as": "taken",
+            "$let": {
+              "selection": "=taken.selection",
+              "body": "=isFeat(selection.featId) ? findEntity(selection.featId).body : null",
+              "minimums": "=body.prerequisite.anyAbilityScoreMinimums",
+              "features": "=body.requiresAnyFeatureIds ?? []"
+            },
+            "$value": [
+              {
+                "$when": "=minimums != null && !minimums.some(minimum => scoreBefore(minimum.ability, recordedBefore(found.index, taken.position)) >= minimum.minimum)",
+                "issue": {
+                  "code": "FEAT_ABILITY_PREREQUISITE",
+                  "message": "Feat ability prerequisites must be met before its own increase, using recorded earlier acquisitions.",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=body == null || (body.prerequisite.minimumCharacterLevel ?? 0) > level.characterLevel",
+                "issue": {
+                  "code": "FEAT_ACQUISITION_PREREQUISITE",
+                  "message": "Recorded feat is unavailable at its acquisition level.",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=features.length > 0 && !features.some(id => id in featuresOf(levelsOf(reached)))",
+                "issue": {
+                  "code": "FEAT_ACQUISITION_FEATURE_PREREQUISITE",
+                  "message": "Feat feature prerequisites must already be granted at acquisition.",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=!validProficiencies(selection, body.proficiencyChoice)",
+                "issue": {
+                  "code": "FEAT_ACQUISITION_SKILL_CHOICES",
+                  "message": "Record the distinct proficiencies granted by each feat acquisition.",
+                  "paths": ["build.levels", "build.proficiencyChoices.skills"]
+                }
+              },
+              {
+                "$when": "=body.abilityScoreIncreasePatterns == null && keys(selection.abilityScoreIncreases).length > 0",
+                "issue": {
+                  "code": "FEAT_ACQUISITION_ABILITY_PATTERN",
+                  "message": "Recorded feat does not grant ability score increases.",
+                  "paths": ["build.levels"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$each": "=advancementFeats.filter(id => findEntity(id).body.prerequisite.anyAbilityScoreMinimums != null && !recordedFeats.some(selection => selection.featId == id))",
+        "$as": "id",
+        "issue": {
+          "code": "FEAT_ACQUISITION_HISTORY_REQUIRED",
+          "message": "Ability-prerequisite feats require a recorded acquisition so qualification can be checked before their own increase.",
+          "paths": ["build.levels"]
+        }
+      },
+      {
+        "$each": "=recordedFeats.map(selection => selection.featId).unique()",
+        "$as": "id",
+        "$let": {
+          "timesIn": "=ids => ids.filter(other => other == id).length"
+        },
+        "$when": "=timesIn(recordedFeats.map(selection => selection.featId)) > timesIn(character.build.featIds) - timesIn([background.body.featId]) - timesIn(chosenOptionIds)",
+        "issue": {
+          "code": "FEAT_ACQUISITION_COUNT",
+          "message": "Recorded feat choices must be present in the selected feat list.",
+          "paths": ["build.levels", "build.featIds"]
+        }
+      },
+      {
+        "$let": {
+          "increases": "=entries(character.build.featAbilityScoreIncreases)",
+          "first": "=increasingFeats[0]",
+          "maximum": "=findEntity(first).body.maximumAbilityScore"
+        },
+        "$value": [
+          {
+            "$when": "=first == null && increases.length > 0",
+            "issue": {
+              "code": "FEAT_ABILITY_INCREASE_WITHOUT_FEAT",
+              "message": "Feat ability increases require a selected feat that grants them.",
+              "paths": ["build.featAbilityScoreIncreases"]
+            }
+          },
+          {
+            "$when": "=first != null && !matchesIncreases",
+            "issue": {
+              "code": "FEAT_ABILITY_INCREASE_PATTERN",
+              "message": "Feat ability increases must match every selected feat's allowed pattern.",
+              "paths": ["build.featAbilityScoreIncreases"]
+            }
+          },
+          {
+            "$each": "=maximum == null ? [] : increases.filter(increase => scoreBefore(increase.key, []) + increase.value > maximum)",
+            "$as": "increase",
+            "issue": {
+              "code": "FEAT_ABILITY_SCORE_ABOVE_MAXIMUM",
+              "message": "=`${increase.key} cannot exceed ${maximum} from ${first}.`",
+              "paths": "=[`build.featAbilityScoreIncreases.${increase.key}`]"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -321,7 +321,7 @@ describe("Contact Patron and resource-free invocation casting", () => {
     selection.optionIds[0] = visions;
     expect(
       evaluateCharacter(input).validations.some(
-        ({ code }) => code === "WARLOCK_ELDRITCH_INVOCATION_LEVEL_REQUIRED",
+        ({ code }) => code === "CLASS_OPTION_LEVEL_REQUIRED",
       ),
     ).toBe(true);
     expect(

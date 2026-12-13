@@ -131,7 +131,7 @@ describe("evaluateCharacter Rogue level-5 and level-6 vertical slice", () => {
     });
 
     expect(evaluation.validations.map((message) => message.code)).toEqual(
-      expect.arrayContaining(["ROGUE_SUBCLASS_REQUIRED", "EXPERTISE_CHOICE_COUNT"]),
+      expect.arrayContaining(["SUBCLASS_REQUIRED", "EXPERTISE_CHOICE_COUNT"]),
     );
   });
 

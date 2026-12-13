@@ -236,9 +236,7 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
       packages: [loadRulesPackage()],
     });
 
-    expect(evaluation.validations.map((message) => message.code)).toContain(
-      "MONK_SUBCLASS_REQUIRED",
-    );
+    expect(evaluation.validations.map((message) => message.code)).toContain("SUBCLASS_REQUIRED");
   });
 
   it("spends Focus atomically for Flurry of Blows and Stunning Strike", () => {
