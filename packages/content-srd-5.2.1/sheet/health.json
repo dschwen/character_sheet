@@ -5,6 +5,7 @@
     "temporaryAmount": "=controls.temporary ?? character.state.temporaryHitPoints",
     "lifeStatus": "=rules.deathSaveStatus(character.state)",
     "isDying": "=lifeStatus == 'dying'",
+    "deathSaveRoll": "=testRoll(evaluation.d20Tests['savingThrow.death'], 'Death saving throw')",
     "turnConfirmed": "=controls['death-turn'] ?? false",
     "resolvesSave": "=controls['resolve-save'] ?? false",
     "incomingAbility": "=controls['incoming-ability'] in abilities ? controls['incoming-ability'] : 'dexterity'",
@@ -118,12 +119,7 @@
     "rollDeathSave": [
       {
         "$rollCheck": {
-          "request": {
-            "label": "Death saving throw",
-            "testId": "deathSavingThrow",
-            "modifier": 0,
-            "mode": "normal"
-          }
+          "request": "=deathSaveRoll"
         },
         "$as": "roll"
       },

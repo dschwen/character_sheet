@@ -17,7 +17,7 @@ import {
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { heroicInspirationGrant, heroicInspirationTrigger } from "./heroic-inspiration";
-import { actionDiceRequest } from "./action-roll";
+import { actionDiceRequest } from "../test/dnd-sheet";
 
 const actionId = "action.heroic-warrior";
 const featureId = "srd521.subclass-feature.fighter.champion.heroic-warrior";
@@ -127,7 +127,7 @@ describe("Fighter level 10 and declared Heroic Inspiration grants", () => {
     expect(proposal.guidance?.join(" ")).toContain("Wait for another eligible turn start");
     const action = evaluation.actions.find(({ id }) => id === actionId);
     if (action === undefined) throw new Error("Missing Heroic Warrior");
-    expect(actionDiceRequest(action, evaluation, "Heroic Warrior")).toBeUndefined();
+    expect(actionDiceRequest(action, evaluation)).toBeUndefined();
     expect(character).toEqual(before);
   });
 

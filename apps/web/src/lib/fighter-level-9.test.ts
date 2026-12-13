@@ -12,10 +12,9 @@ import {
   levelUpEligibility,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { failedSaveRerollRequest } from "./failed-save-reroll";
+import { failedSaveRerollRequest, selectedAttackMastery } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
 import { abilities } from "./presentation";
-import { selectedAttackMastery } from "./weapon-mastery";
 
 const actionId = "action.indomitable";
 const resourceId = "srd521.resource.fighter.indomitable";

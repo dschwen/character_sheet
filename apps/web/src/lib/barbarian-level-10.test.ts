@@ -11,7 +11,7 @@ import {
   levelUpCharacter,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { weaponDamageRollRequest } from "./weapon-damage-roll";
+import { weaponDamageRollRequest } from "../test/dnd-sheet";
 
 const options = { id: "barbarian-ten", now: new Date("2026-10-12T18:00:00Z") };
 function setup(level = 10, classId: typeof barbarianId | typeof fighterId = barbarianId) {

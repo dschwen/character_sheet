@@ -19,7 +19,7 @@ import {
   monkId,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { actionDiceRequest } from "./action-roll";
+import { actionDiceRequest } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
 
 const options = { id: "monk-nine", now: new Date("2026-10-11T21:00:00Z") };
@@ -228,7 +228,7 @@ describe("Monk level 9 and shared movement capabilities", () => {
     character.state.currentHitPoints = 1;
     const action = evaluation.actions.find(({ id }) => id === "action.wholeness-of-body");
     if (!action) throw new Error("Missing Wholeness action");
-    expect(actionDiceRequest(action, evaluation, "Wholeness of Body")).toMatchObject({
+    expect(actionDiceRequest(action, evaluation)).toMatchObject({
       diceCount: 1,
       diceSize: 8,
       modifier: evaluation.facts["ability.wisdom.modifier"],

@@ -11,7 +11,7 @@ import {
   levelUpEligibility,
   rogueId,
 } from "../test/dnd-forms";
-import { actionDiceRequest, actionMovementMessage } from "./action-roll";
+import { actionDiceRequest, actionMovementMessage } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
 
 const options = { id: "barbarian-seven", now: new Date("2026-10-10T12:00:00Z") };
@@ -103,7 +103,7 @@ describe("Barbarian level 7 and action movement enhancements", () => {
     if (action === undefined) throw new Error("Missing Enter Rage");
     expect(actionMovementMessage(action)).toContain(`up to ${String(feet)} ft.`);
     expect(actionMovementMessage(action)).toContain("Normal Opportunity Attack rules apply");
-    expect(actionDiceRequest(action, result, "Enter Rage")).toBeUndefined();
+    expect(actionDiceRequest(action, result)).toBeUndefined();
   });
 
   it("enters Rage and ends Mindless Rage conditions atomically without auto-moving", () => {

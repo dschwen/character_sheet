@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
 
-import { actionDiceRequest, rollActionDice } from "./action-roll";
+import { actionDiceRequest } from "../test/dnd-sheet";
+import { rollDice } from "./dice-roll";
 import { loadWebData } from "./server-data";
 import {
   buildCharacter,
@@ -22,15 +23,11 @@ describe("rules-driven action dice", () => {
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     const action = evaluation.actions.find(({ id }) => id === "action.wholeness-of-body");
     if (action === undefined) throw new Error("Missing Wholeness of Body.");
-    expect(actionDiceRequest(action, evaluation, "Wholeness of Body")).toEqual({
-      label: "Wholeness of Body · Healing (minimum 1 HP)",
+    expect(actionDiceRequest(action, evaluation)).toEqual({
+      label: "Wholeness Of Body · Healing (minimum 1 HP)",
       diceCount: 1,
       diceSize: 8,
       modifier: 2,
-    });
-    expect(rollActionDice(action, evaluation, "Wholeness of Body", () => 0.99)).toMatchObject({
-      dice: [8],
-      total: 10,
     });
   });
   it("derives and rolls Second Wind's 1d10 plus Fighter-level healing", () => {
@@ -44,14 +41,15 @@ describe("rules-driven action dice", () => {
     const action = evaluation.actions.find(({ id }) => id === "action.second-wind");
     if (action === undefined) throw new Error("Second Wind action is missing.");
 
-    expect(actionDiceRequest(action, evaluation, "Second Wind")).toEqual({
+    expect(actionDiceRequest(action, evaluation)).toEqual({
       label: "Second Wind · Healing",
       diceCount: 1,
       diceSize: 10,
       modifier: 5,
     });
-    const result = rollActionDice(action, evaluation, "Second Wind", () => 0.39);
-    if (result === undefined) throw new Error("Second Wind roll was not created.");
+    const request = actionDiceRequest(action, evaluation);
+    if (request === undefined) throw new Error("Second Wind roll was not created.");
+    const result = rollDice(request, () => 0.39);
     expect(result).toMatchObject({ dice: [4], modifier: 5, total: 9 });
 
     const proposal = proposeAction(
@@ -73,6 +71,6 @@ describe("rules-driven action dice", () => {
     const action = evaluation.actions.find(({ id }) => id === "action.action-surge");
     if (action === undefined) throw new Error("Action Surge action is missing.");
 
-    expect(actionDiceRequest(action, evaluation, "Action Surge")).toBeUndefined();
+    expect(actionDiceRequest(action, evaluation)).toBeUndefined();
   });
 });

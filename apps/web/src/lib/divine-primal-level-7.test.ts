@@ -17,7 +17,7 @@ import {
   damageRiderRollRequest,
   spellDamageRollRequest,
   type DamageRiderContext,
-} from "./feature-damage-roll";
+} from "../test/dnd-sheet";
 import { resolveDicePoolRoll } from "./dice-roll";
 
 const options = { id: "divine-primal-seven", now: new Date("2026-10-10T12:00:00Z") };

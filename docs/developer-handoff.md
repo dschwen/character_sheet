@@ -107,6 +107,7 @@ Tests are engineering evidence, not proof of every source rule or human review a
 | `packages/rules-api/src/index.ts`           | Public evaluation and transition contracts.                                                                |
 | `packages/rules-core/src/`                  | Framework-independent evaluation, validation and atomic action/spell/rest proposals.                       |
 | `packages/content-srd-5.2.1/creation/`      | D&D creation, level-up and tool choice forms: catalogs, refill order, checks and saved document as data.   |
+| `packages/content-srd-5.2.1/sheet/`         | D&D character sheet: panels, rolls, choices and button steps as data.                                      |
 | `packages/system-workflows/guided-form.mjs` | Runs the forms that a package describes; `formula.mjs` and `program.mjs` read their formulas.              |
 | `apps/web/src/lib/spell-preparation.ts`     | Ordinary versus always-prepared accounting and preparation edits.                                          |
 | `apps/web/src/components/`                  | Metadata-driven controls; builder, advancement and sheet orchestration.                                    |

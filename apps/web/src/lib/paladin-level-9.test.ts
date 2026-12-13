@@ -19,7 +19,7 @@ import {
   paladinId,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { actionInstructions, actionTargeting, actionTargetingRequest } from "./action-targeting";
+import { actionInstructions, actionTargeting, actionTargetingRequest } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
 
 const options = { id: "paladin-nine", now: new Date("2026-10-11T20:00:00Z") };

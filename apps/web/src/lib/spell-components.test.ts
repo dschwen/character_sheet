@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { InventoryItemSummary } from "@dnd/rules-api";
-import { loadWebData } from "./server-data";
-import { materialComponentMessage } from "./spell-components";
+import { materialComponentMessage } from "../test/dnd-sheet";
 
-const { rulesPackage } = loadWebData();
-const spell = { id: "srd521.spell.hex" };
+const spell = "srd521.spell.hex";
 const arcaneFocus: InventoryItemSummary = {
   id: "arcane-focus",
   entityId: "srd521.equipment.gear.arcane-focus",
@@ -23,7 +21,7 @@ const holySymbol: InventoryItemSummary = {
 describe("spellcasting focus guidance", () => {
   it("uses the selected source to find an eligible focus", () => {
     const material = (source: string) =>
-      materialComponentMessage(spell, [arcaneFocus, holySymbol], rulesPackage, source);
+      materialComponentMessage(spell, [arcaneFocus, holySymbol], source);
 
     expect(material("srd521.class.warlock")).toContain("Equipped substitute: Arcane Focus.");
     expect(material("srd521.class.cleric")).toContain("Equipped substitute: Holy Symbol.");
@@ -35,12 +33,7 @@ describe("spellcasting focus guidance", () => {
 
   it("always requires the actual consumed component", () => {
     expect(
-      materialComponentMessage(
-        { id: "srd521.spell.find-familiar" },
-        [arcaneFocus],
-        rulesPackage,
-        "srd521.class.wizard",
-      ),
+      materialComponentMessage("srd521.spell.find-familiar", [arcaneFocus], "srd521.class.wizard"),
     ).toContain("Provide the specified component.");
   });
 });

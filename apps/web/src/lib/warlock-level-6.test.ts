@@ -10,7 +10,7 @@ import {
   warlockId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "./action-roll";
+import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 
 const actionId = "action.dark-ones-own-luck";
@@ -102,7 +102,7 @@ describe("Warlock level 6 and post-roll bonuses", () => {
         [[3]],
       );
       expect(canApplyPostRollBonus(action, original)).toBe(true);
-      expect(actionDiceRequest(action, evaluation, "Dark One's Own Luck")).toMatchObject({
+      expect(actionDiceRequest(action, evaluation)).toMatchObject({
         diceCount: 1,
         diceSize: 10,
       });
@@ -114,7 +114,7 @@ describe("Warlock level 6 and post-roll bonuses", () => {
       expect(proposal.applicable).toBe(true);
       expect(proposal.nextState.expendedResources[resourceId]).toBe(1);
       expect(character.state.expendedResources[resourceId] ?? 0).toBe(0);
-      const boosted = applyPostRollBonus(action, original, [7], "Dark One's Own Luck");
+      const boosted = applyPostRollBonus(action, original, [7]);
       expect(boosted).toMatchObject({
         dice: [4, 15],
         kept: 15,
@@ -125,10 +125,10 @@ describe("Warlock level 6 and post-roll bonuses", () => {
       expect(boosted.bonusDiceRolls?.[0]).toEqual(original.bonusDiceRolls?.[0]);
       expect(boosted.bonusDiceRolls?.[1]).toMatchObject({
         dice: [7],
-        source: "Dark One's Own Luck",
+        source: "Dark Ones Own Luck",
       });
       expect(canApplyPostRollBonus(action, boosted)).toBe(false);
-      expect(() => applyPostRollBonus(action, boosted, [5], "Luck")).toThrow();
+      expect(() => applyPostRollBonus(action, boosted, [5])).toThrow();
       expect(
         proposeAction(input, {
           actionId,

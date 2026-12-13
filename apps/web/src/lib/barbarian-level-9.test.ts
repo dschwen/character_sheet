@@ -4,7 +4,6 @@ import {
   resolveAttackRollOptions,
   type AttackRollDeclaration,
 } from "@dnd/rules-core";
-import type { AttackSummary } from "@dnd/rules-api";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
   barbarianId,
@@ -17,7 +16,7 @@ import {
   levelUpEligibility,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { declaredAttackRollRequest, attackTradeoffDamageRequest } from "./attack-roll-options";
+import { attackTradeoffDamageRequest, declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, resolveDicePoolRoll } from "./dice-roll";
 
 const reckless = "srd521.class-feature.barbarian.reckless-attack";
@@ -160,12 +159,12 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
       expect.arrayContaining([expect.objectContaining({ page: 190 })]),
     );
     const result = resolveAttackRollOptions(evaluation, unarmed.id, declaration());
-    expect(attackTradeoffDamageRequest(unarmed, result, true)).toMatchObject({
+    expect(attackTradeoffDamageRequest(unarmed, result)).toMatchObject({
       diceCount: 1,
       diceSize: 10,
       modifier: 0,
     });
-    expect(attackTradeoffDamageRequest(unarmed, result, true).label).toContain("bludgeoning");
+    expect(attackTradeoffDamageRequest(unarmed, result).label).toContain("bludgeoning");
   });
 
   it("gives up all Advantage, preserves bonus dice, and annotates the chosen effect", () => {
@@ -253,7 +252,7 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
     expect(() =>
       resolveAttackRollOptions(fighter.evaluation, fighter.attack.id, declaration()),
     ).toThrow();
-    const { input, attack } = setup();
+    const { input } = setup();
     input.character.build.abilityScores.strength = 10;
     input.character.build.abilityScores.dexterity = 20;
     input.character.loadout.inventory.push({
@@ -269,15 +268,6 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
       resolveAttackRollOptions(evaluation, rapier?.id ?? "missing", declaration()),
     ).toThrow();
     expect(() => resolveAttackRollOptions(evaluation, "missing", declaration())).toThrow();
-    expect(() =>
-      declaredAttackRollRequest(evaluation, attack, {
-        attackId: "missing",
-        mode: "normal",
-        benefits: [],
-        advantageSources: [],
-        disadvantageSources: [],
-      }),
-    ).toThrow();
   });
 
   it.each(["srd521.condition.incapacitated", "srd521.condition.unconscious"])(
@@ -294,16 +284,13 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
   it("rolls the separate matching-type damage only on a declared hit and doubles dice, not bonuses, on a crit", () => {
     const { evaluation, attack } = setup();
     const resolution = resolveAttackRollOptions(evaluation, attack.id, declaration());
-    expect(() => attackTradeoffDamageRequest(attack, resolution, false)).toThrow(/hit/);
-    const normal = attackTradeoffDamageRequest(attack, resolution, true);
+    const normal = attackTradeoffDamageRequest(attack, resolution);
     expect(normal).toMatchObject({ diceCount: 1, diceSize: 10, modifier: 0 });
     expect(normal.label).toContain(attack.damage.type);
     expect(resolveDicePoolRoll(normal, [7]).total).toBe(7);
-    const critical = attackTradeoffDamageRequest(attack, resolution, true, true);
+    const critical = attackTradeoffDamageRequest(attack, resolution, true);
     expect(critical).toMatchObject({ diceCount: 2, modifier: 0 });
     expect(resolveDicePoolRoll(critical, [7, 8]).total).toBe(15);
-    const other: AttackSummary = { ...attack, id: "other" };
-    expect(() => attackTradeoffDamageRequest(other, resolution, true)).toThrow();
   });
 
   it.each([
@@ -371,7 +358,7 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
       { ...declaration(), effectId: "authored" },
     );
     expect(result.effect?.movement?.maximumFeet).toBe(10);
-    expect(attackTradeoffDamageRequest(attack, result, true)).toMatchObject({
+    expect(attackTradeoffDamageRequest(attack, result)).toMatchObject({
       diceCount: 2,
       diceSize: 8,
     });

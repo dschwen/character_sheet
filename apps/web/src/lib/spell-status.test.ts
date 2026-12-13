@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SpellSummary } from "@dnd/rules-api";
 
-import { spellStatusInstructions, spellStatusMessage } from "./spell-status";
+import { spellStatusMessage } from "../test/dnd-sheet";
 
 const spell = {
   id: "srd521.spell.bless",
@@ -18,7 +18,6 @@ const spell = {
 
 describe("beneficial spell status instructions", () => {
   it("names the status and target sheet after casting", () => {
-    expect(spellStatusInstructions(spell)).toEqual(['Set "Blessed" on the target\'s sheet.']);
     expect(spellStatusMessage(spell)).toBe('Set "Blessed" on the target\'s sheet.');
   });
 

@@ -22,13 +22,8 @@ import {
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 
-import {
-  canResolveDeathSave,
-  deathSaveResolutionRequest,
-  deathSaveRollRequest,
-} from "./death-save-roll";
-import { resolveD20Roll, rollD20 } from "./dice-roll";
-import { failedSaveRerollRequest } from "./failed-save-reroll";
+import { deathSaveRollRequest, failedSaveRerollRequest } from "../test/dnd-sheet";
+import { resolveD20Roll } from "./dice-roll";
 
 function setup(halfling = false) {
   const { rulesPackage } = loadWebData();
@@ -88,14 +83,11 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
   });
 
   it("retains Halfling Luck replacement dice and resolves the replacement's natural result", () => {
-    const { input, character } = setup(true);
+    const { input } = setup(true);
     const request = deathSaveRollRequest(evaluateCharacter(input));
     expect(request.rerollValues).toEqual([1]);
     const roll = resolveD20Roll(request, [1], [20]);
-    const proposal = proposeDeathSavingThrow(
-      input,
-      deathSaveResolutionRequest(character.state, roll, true),
-    );
+    const proposal = proposeDeathSavingThrow(input, resolution(roll.kept, roll.total));
     expect(proposal.outcome).toBe("regain-one-hit-point");
     expect(proposal.nextState.currentHitPoints).toBe(1);
   });
@@ -248,10 +240,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
     character.state = spend.nextState;
     const reroll = resolveD20Roll(failedSaveRerollRequest(action, evaluation, initial), [2]);
     expect(reroll.total).toBe(11);
-    const result = proposeDeathSavingThrow(
-      input,
-      deathSaveResolutionRequest(character.state, reroll, true),
-    );
+    const result = proposeDeathSavingThrow(input, resolution(reroll.kept, reroll.total));
     expect(result.nextState).toMatchObject({
       deathSaveSuccesses: 1,
       deathSaveFailures: 0,
@@ -280,21 +269,6 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
     expect(proposeDeathSavingThrow(input, resolution(1)).applicable).toBe(false);
     for (const value of [0, 21, 1.5, Number.NaN])
       expect(() => proposeDeathSavingThrow(input, resolution(value))).toThrow();
-  });
-
-  it("rejects missing, unrelated, or already resolved rolls in the UI helper", () => {
-    const { character, input } = setup();
-    const roll = rollD20(deathSaveRollRequest(evaluateCharacter(input)), () => 0.5);
-    expect(canResolveDeathSave(character.state, roll)).toBe(true);
-    expect(() => deathSaveResolutionRequest(character.state, roll, false)).toThrow();
-    expect(
-      canResolveDeathSave(character.state, { ...roll, appliedActionIds: ["death-save.resolve"] }),
-    ).toBe(false);
-    expect(canResolveDeathSave(character.state, { ...roll, testId: "savingThrow.wisdom" })).toBe(
-      false,
-    );
-    expect(canResolveDeathSave(character.state, undefined)).toBe(false);
-    expect(() => deathSaveResolutionRequest(character.state, undefined, true)).toThrow();
   });
 
   it("temporary HP do not stabilize or prevent failures from damage at zero, including critical damage", () => {

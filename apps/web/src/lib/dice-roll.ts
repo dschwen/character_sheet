@@ -1,20 +1,4 @@
-import type { D20BonusDice, D20TestSummary, RollMode } from "@dnd/rules-api";
-
-export function d20RerollRequest(
-  test: D20TestSummary | undefined,
-  bonusDice = test?.bonusDice ?? [],
-): Pick<D20RollRequest, "rerollValues" | "rerollSource" | "bonusDice" | "dieMinimum"> {
-  return {
-    ...(test === undefined || test.rerollValues.length === 0
-      ? {}
-      : {
-          rerollValues: test.rerollValues,
-          rerollSource: test.rerollSources.join(", ") || "Feature",
-        }),
-    ...(test?.dieMinimum === undefined ? {} : { dieMinimum: test.dieMinimum }),
-    ...(bonusDice.length === 0 ? {} : { bonusDice }),
-  };
-}
+import type { D20BonusDice, RollMode } from "@dnd/rules-api";
 
 export interface D20RollRequest {
   dieMinimum?: { value: number; sourceName: string; traceId?: string };

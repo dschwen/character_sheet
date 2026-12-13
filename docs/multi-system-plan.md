@@ -103,7 +103,7 @@ D&D and DC20 use the same [creation renderer](../apps/web/src/components/creatio
 
 The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies definitions, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/targeted-actions.json) use the same form and command runner.
 
-D&D and DC20 now open the shared sheet renderer from browser and campaign routes. Sheet layout records place common blocks for checks, commands, fields, facts, and results. The SRD binding projects evaluated rules and character state into these blocks and invokes the existing rules for state transitions. The legacy D&D React screens have been removed from the workspace. The campaign tracker and combat announcement use shared renderers. Initiative policies supply visible controls, field options, turn lists, and command parameters from the encounter definition and state. Validate play, advancement, and persistence against the shared entry points before deploying the cutover.
+D&D and DC20 now open the shared sheet renderer from browser and campaign routes. Sheet layout records place common blocks for checks, commands, fields, facts, and results. The [D&D sheet](../packages/content-srd-5.2.1/sheet/index.mjs) is package data that calls the rules engine for evaluation and state transitions. The legacy D&D React screens and the sheet modules that replaced them have been removed from the workspace. The campaign tracker and combat announcement use shared renderers. Initiative policies supply visible controls, field options, turn lists, and command parameters from the encounter definition and state. Validate play, advancement, and persistence against the shared entry points before deploying the cutover.
 
 The DC20 creation, sheet, membership and team encounter slices run in the application. The [D&D creation fixture](../packages/test-fixtures/system-workflows/dnd5e-level-one.json) and [D&D sheet fixture](../packages/test-fixtures/system-workflows/dnd5e-sheet.json) exercise their shared renderers and evaluators. A campaign can edit sheets with the matching installed bundle and download them if that bundle is unavailable. DC20 package 1 supports roster editing, package 2 adds encounters with initiative reminders, package 3 supports spending initiative benefits, and package 4 adds [delayed initiative](../packages/content-dc20-0.10/delayed-initiative.json).
 
@@ -134,7 +134,7 @@ DC20 package 10 [corrects released rules](../packages/content-dc20-0.10/correcti
 
 ### Defining a system with package data
 
-DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D is being converted: its creation, level-up and tool choice forms are data, while its sheet and rules engine are still code.
+DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. D&D is being converted: its forms and character sheet are data, while its rules engine is still code. See [what remains](#remaining-dd-conversion).
 
 Each release file changes the definition built by the releases before it. [Release changes](../packages/system-workflows/releases.mjs) merge objects, remove a value with `null`, and edit a list by entry ID, field path or position. The [system loader](../packages/system-workflows/system.mjs) checks the result and reads these parts:
 
@@ -159,6 +159,26 @@ A D&D choice can refill several others. Picking a species, for example, changes 
 Text that starts with `=` is a [formula](../packages/system-workflows/formula.mjs). Formulas can only read the values and functions passed to them. A missing value equals `null`, and reading a property of a missing value also gives `null`. [Templates](../packages/system-workflows/program.mjs) build lists and objects with `$each`, `$when`, `$let`, `$spread` and `$value`.
 
 Digests leave these files out because they only prepare a character. The pinned rules engine still checks every saved character.
+
+### Sheets whose panels depend on the rules engine
+
+The D&D sheet has many panels that react to each other, such as an attack whose damage depends on the chosen grip. The [sheet runtime](../packages/system-workflows/sheet-program.mjs) reads them from the package's [`sheet` directory](../packages/content-srd-5.2.1/sheet/index.mjs). Each file holds up to three parts:
+
+- `definitions` are named values and functions, as in forms.
+- `blocks` describe what a panel shows. A field without an `action` stores its value under its own ID.
+- `commands` are the steps a button runs. A step can roll dice, save the character, set fields, show a message or open a form. `$require` stops the command when its condition is false, and `$fail` stops it with a message.
+
+Formulas call the rules engine as `rules.name(…)`, using the [functions the host provides](../apps/web/src/lib/rules-functions.ts). The [host](../apps/web/src/lib/declared-sheet.ts) carries out each step and contains no D&D rules. Digests leave the sheet out because the pinned rules engine checks every saved character.
+
+### Remaining D&D conversion
+
+| Part                                         | State                                                                                                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creation, level-up and tool choice forms     | Package data                                                                                                                                        |
+| Character sheet, rolls and spell preparation | Package data                                                                                                                                        |
+| Rules engine                                 | Code in [`packages/rules-core`](../packages/rules-core/src/index.ts). It evaluates characters and applies actions, rests, spells, damage and items. |
+
+Convert the rules engine in slices. Compare each slice with the code it replaces on randomly played characters before deleting that code. The recorded D&D snapshots must not change, so pinned campaigns keep their results.
 
 ### Releasing a rules package
 

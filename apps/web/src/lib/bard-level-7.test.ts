@@ -11,7 +11,7 @@ import {
   levelUpEligibility,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { savingThrowRerollRequest } from "./saving-throw-reroll";
+import { savingThrowRerollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
 
 const actionId = "action.countercharm";

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { evaluateCharacter } from "@dnd/rules-core";
 
-import { classSummary, numericFactText, signed, titleCase } from "./presentation";
+import { classSummary, signed, titleCase } from "./presentation";
 import { loadWebData } from "./server-data";
 
 describe("web data boundary", () => {
@@ -42,8 +42,7 @@ describe("web data boundary", () => {
       packages: [data.rulesPackage],
     });
     expect(evaluation.facts["speed.walking"]).toBe(30);
-    expect(numericFactText(evaluation, "speed.walking")).toBe("30");
-    expect(numericFactText(evaluation, "missing.fact")).toBe("—");
+    expect(evaluation.facts["speed.walking"]).toBe(30);
     expect(evaluation.validations).toEqual([]);
   });
 });

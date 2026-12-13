@@ -12,7 +12,7 @@ import {
   updateBuilderSpecies,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { declaredAttackRollRequest } from "./attack-roll-options";
+import { declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 
 const options = { id: "exhausted-attacker", now: new Date("2026-10-11T10:00:00Z") };

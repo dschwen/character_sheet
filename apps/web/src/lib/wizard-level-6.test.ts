@@ -12,7 +12,7 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { spellProtectionInstructions } from "./spell-protection";
+import { spellProtectionInstructions } from "../test/dnd-sheet";
 
 const featureId = "srd521.subclass-feature.wizard.evoker.sculpt-spells";
 const options = { id: "sculpting-wizard", now: new Date("2026-10-10T12:00:00Z") };

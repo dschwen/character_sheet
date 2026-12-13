@@ -13,10 +13,10 @@ import {
   updateBuilderSpecies,
   warlockId,
 } from "../test/dnd-forms";
-import { d20RerollRequest, resolveD20Roll, rollD20, applyD20MinimumPreference } from "./dice-roll";
+import { resolveD20Roll, rollD20, applyD20MinimumPreference } from "./dice-roll";
 import { rollD20Fullscreen } from "./fullscreen-dice";
 import { loadWebData } from "./server-data";
-import { canApplyPostRollBonus, applyPostRollBonus } from "./action-roll";
+import { applyPostRollBonus, canApplyPostRollBonus, d20TestFeatures } from "../test/dnd-sheet";
 
 const talentId = "srd521.class-feature.rogue.reliable-talent";
 const options = { id: "rogue-seven", now: new Date("2026-10-10T12:00:00Z") };
@@ -65,7 +65,7 @@ describe("Rogue level 7, Reliable Talent, and fixed tool checks", () => {
           testId: test.id,
           modifier: test.modifier,
           mode: test.rollMode,
-          ...d20RerollRequest(test),
+          ...d20TestFeatures(test),
         },
         throwDice,
       );
@@ -155,7 +155,7 @@ describe("Rogue level 7, Reliable Talent, and fixed tool checks", () => {
     if (test === undefined) throw new Error("Missing check");
     const throwDice = vi.fn().mockResolvedValueOnce([1]).mockResolvedValueOnce([3]);
     const roll = await rollD20Fullscreen(
-      { label: "Tool", modifier: test.modifier, mode: test.rollMode, ...d20RerollRequest(test) },
+      { label: "Tool", modifier: test.modifier, mode: test.rollMode, ...d20TestFeatures(test) },
       throwDice,
     );
     expect(roll.effectiveKept).toBe(10);
@@ -253,7 +253,7 @@ describe("Rogue level 7, Reliable Talent, and fixed tool checks", () => {
         testId: test.id,
         modifier: test.modifier,
         mode: test.rollMode,
-        ...d20RerollRequest(test),
+        ...d20TestFeatures(test),
       },
       [5],
     );
@@ -270,7 +270,7 @@ describe("Rogue level 7, Reliable Talent, and fixed tool checks", () => {
     expect(proposal.nextState.expendedResources["srd521.resource.warlock.dark-ones-own-luck"]).toBe(
       1,
     );
-    const updated = applyPostRollBonus(action, roll, [4], "Luck");
+    const updated = applyPostRollBonus(action, roll, [4]);
     expect(updated.total).toBe(roll.total + 4);
     expect(updated.kept).toBe(5);
   });

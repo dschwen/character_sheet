@@ -16,7 +16,7 @@ import {
   rollDice,
 } from "./dice-roll";
 import { rollDiceFullscreen } from "./fullscreen-dice";
-import { selectedWeaponDamageMode, weaponDamageRollRequest } from "./weapon-damage-roll";
+import { selectedWeaponDamageMode, weaponDamageRollRequest } from "../test/dnd-sheet";
 
 const prefix = "srd521.feat.fighting-style.";
 const options = { id: "conditional-damage", now: new Date("2026-10-10T12:00:00Z") };

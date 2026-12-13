@@ -8,7 +8,7 @@
 
 **Prepared:** 2026-07-29
 
-**Updated:** 2026-12-12. Campaign foundation checkpoint: `eb1f991`. The November 21 rules-coverage baseline below refers to `92e5acf`.
+**Updated:** 2026-12-13. Campaign foundation checkpoint: `eb1f991`. The November 21 rules-coverage baseline below refers to `92e5acf`.
 
 ## 0. Current execution plan and handoff
 
@@ -80,6 +80,22 @@ the particular spell and its targets.
 
 The [multiplayer implementation plan](docs/multiplayer-plan.md) assigns storage, API, engine and
 browser responsibilities and defines migration, conflict and release tests for each stage.
+
+### 0.4 Data-driven systems
+
+A system contains no code of its own. Its package data describes forms, sheets and play, and shared
+engines interpret it.
+
+| Stage | Status |
+| --- | --- |
+| 1. DC20 rules, creation, sheet and encounters as data | Done |
+| 2. Campaign pins that cover the rules data and stay valid across rebuilds | Done |
+| 3. D&D creation, level-up and tool choice forms as data | Done |
+| 4. D&D character sheet, rolls and spell preparation as data | Done |
+| 5. D&D rules engine (`packages/rules-core`) as data | Open |
+
+The [multi-system plan](docs/multi-system-plan.md#remaining-dd-conversion) describes the package format
+and how to check stage 5 against the current engine.
 
 ---
 

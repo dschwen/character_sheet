@@ -14,15 +14,15 @@ import {
   rogueId,
 } from "../test/dnd-forms";
 import {
+  actionInstructions,
+  actionMovementMessage,
   eligibleDamageWeapon,
-  onHitDamageDefinition,
+  extraDamageRule,
   onHitDamageOptions,
   onHitDamageRollRequest,
   onHitRequirements,
   type OnHitDamageContext,
-} from "./on-hit-damage";
-import { actionInstructions } from "./action-targeting";
-import { actionMovementMessage } from "./action-roll";
+} from "../test/dnd-sheet";
 import { rollDiceFullscreen } from "./fullscreen-dice";
 import { rollDice } from "./dice-roll";
 import { loadWebData } from "./server-data";
@@ -52,13 +52,7 @@ function setup(level = 9) {
     confirmedRequirements: onHitRequirements(action),
   };
   const request = (patch: Partial<OnHitDamageContext> = {}) =>
-    onHitDamageRollRequest(
-      action,
-      evaluation.actions,
-      evaluation.attacks,
-      { ...context, ...patch },
-      "Sneak Attack",
-    );
+    onHitDamageRollRequest(action, evaluation, { ...context, ...patch });
   return { rulesPackage, catalog, character, evaluation, action, weapon, context, request };
 }
 
@@ -67,7 +61,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
     const { character, catalog, evaluation, action } = setup();
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(onHitDamageDefinition(action)?.diceCount).toBe(5);
+    expect(extraDamageRule(action)?.diceCount).toBe(5);
     expect(
       Object.values(evaluation.d20Tests).filter(
         ({ id, proficiency }) => id.startsWith("skill.") && proficiency.level === "expertise",
@@ -122,7 +116,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
     "gates Stealth Attack at 9 and preserves damage scaling at level %i",
     (level) => {
       const { action, evaluation } = setup(level);
-      expect(onHitDamageDefinition(action)?.diceCount).toBe(Math.ceil(level / 2));
+      expect(extraDamageRule(action)?.diceCount).toBe(Math.ceil(level / 2));
       expect(
         onHitDamageOptions(action, evaluation.actions).some(({ id }) => id === stealthId),
       ).toBe(level === 9);
@@ -139,21 +133,21 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
         optionIds: [effect.id],
         confirmedRequirements: [...onHitRequirements(action), ...onHitRequirements(effect)],
       };
-      expect(request(patch).request).toMatchObject({ diceCount: 4, diceSize: 6, modifier: 0 });
-      expect(request({ ...patch, critical: true }).request.diceCount).toBe(8);
-      expect(request({ ...patch, critical: true }).request.label).toContain("1d6 forgone");
+      expect(request(patch)).toMatchObject({ diceCount: 4, diceSize: 6, modifier: 0 });
+      expect(request({ ...patch, critical: true }).diceCount).toBe(8);
+      expect(request({ ...patch, critical: true }).label).toContain("1d6 forgone");
       expect(context.unusedThisTurn).toBe(true);
     },
   );
 
   it("rolls full 5d6/critical 10d6 separately from weapon damage", async () => {
     const { request, weapon } = setup();
-    expect(request().request).toMatchObject({ diceCount: 5, diceSize: 6, modifier: 0 });
-    expect(request().request.label).toContain(weapon.damage.type);
-    expect(request({ critical: true }).request.diceCount).toBe(10);
-    expect(rollDice(request().request, () => 0).total).toBe(5);
+    expect(request()).toMatchObject({ diceCount: 5, diceSize: 6, modifier: 0 });
+    expect(request().label).toContain(weapon.damage.type);
+    expect(request({ critical: true }).diceCount).toBe(10);
+    expect(rollDice(request(), () => 0).total).toBe(5);
     const calls: unknown[] = [];
-    const result = await rollDiceFullscreen(request({ critical: true }).request, (dice) => {
+    const result = await rollDiceFullscreen(request({ critical: true }), (dice) => {
       calls.push(dice);
       return Promise.resolve(Array.from({ length: 10 }, () => 6));
     });
@@ -188,7 +182,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
             ...onHitRequirements(effect).filter((value) => value !== requirement),
           ],
         }),
-      ).toThrow("Confirm eligibility");
+      ).toThrow("does not allow");
     }
     const instructions = actionInstructions(effect).join(" ");
     expect(instructions).toContain("spell or another source alone is not enough");
@@ -254,15 +248,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
     const action = evaluation.actions.find(({ id }) => id === "action.sneak-attack");
     if (action === undefined) throw new Error("Missing action");
     expect(action.available).toBe(false);
-    expect(() =>
-      onHitDamageRollRequest(
-        action,
-        evaluation.actions,
-        evaluation.attacks,
-        context,
-        "Sneak Attack",
-      ),
-    ).toThrow("not available");
+    expect(() => onHitDamageRollRequest(action, evaluation, context)).toThrow("does not allow");
     const lower = setup(8);
     expect(() =>
       lower.request({
@@ -273,7 +259,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
           "end-turn-behind-three-quarters-or-total-cover",
         ],
       }),
-    ).toThrow("not available");
+    ).toThrow("no control");
   });
 
   it("has no class-ID switch: an authored extra damage action can be granted to another class", () => {
@@ -292,7 +278,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
     );
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     const action = evaluation.actions.find(({ id }) => id === "action.sneak-attack");
-    expect(action && onHitDamageDefinition(action)?.diceCount).toBe(2);
+    expect(action && extraDamageRule(action)?.diceCount).toBe(2);
     expect(evaluation.actions.some(({ id }) => id === stealthId)).toBe(false);
   });
 

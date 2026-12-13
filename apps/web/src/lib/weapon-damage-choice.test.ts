@@ -8,7 +8,7 @@ import {
   fighterId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { weaponDamageChoiceRequest } from "./weapon-damage-roll";
+import { weaponDamageChoiceRequest } from "../test/dnd-sheet";
 import {
   chooseDicePoolResult,
   resolveDicePoolChoices,
@@ -90,13 +90,15 @@ describe("source-driven weapon-damage pool choices", () => {
       const { weapon } = setup();
       expect(() =>
         weaponDamageChoiceRequest(weapon(), featId, { ...confirmed, ...missing }),
-      ).toThrow(/Confirm/);
+      ).toThrow(/does not allow/);
     },
   );
   it("rejects unavailable damage modes, ungranted sources, fixed damage and Unarmed Strikes", () => {
     const { weapon, evaluate } = setup();
     const attack = weapon();
-    expect(() => weaponDamageChoiceRequest(attack, "fake.feat", confirmed)).toThrow(/eligible/);
+    expect(() => weaponDamageChoiceRequest(attack, "fake.feat", confirmed)).toThrow(
+      /does not offer/,
+    );
     expect(() => weaponDamageChoiceRequest(attack, featId, confirmed, "fake.mode")).toThrow(
       /not available/,
     );
@@ -115,23 +117,23 @@ describe("source-driven weapon-damage pool choices", () => {
       properties.includes("unarmed-strike"),
     );
     if (!unarmed) throw new Error("Missing Unarmed Strike");
-    expect(() => weaponDamageChoiceRequest(unarmed, featId, confirmed)).toThrow(/eligible/);
+    expect(() => weaponDamageChoiceRequest(unarmed, featId, confirmed)).toThrow(/does not offer/);
   });
   it("doubles weapon dice, not modifiers or riders, on a declared critical hit", () => {
     const { weapon } = setup();
     const ordinary = weaponDamageChoiceRequest(weapon(), featId, confirmed);
     const critical = weaponDamageChoiceRequest(weapon(), featId, { ...confirmed, critical: true });
-    expect(ordinary.pool.diceCount).toBe(2);
-    expect(critical.pool.diceCount).toBe(4);
-    expect(critical.pool.modifier).toBe(ordinary.pool.modifier);
-    expect(critical.pool.dieMinimum).toMatchObject({
+    expect(ordinary.diceCount).toBe(2);
+    expect(critical.diceCount).toBe(4);
+    expect(critical.modifier).toBe(ordinary.modifier);
+    expect(critical.dieMinimum).toMatchObject({
       value: 3,
       sourceName: "Great Weapon Fighting",
     });
-    const results = resolveDicePoolChoices(critical.pool, 2, [1, 2, 5, 6, 2, 4, 3, 1]);
+    const results = resolveDicePoolChoices(critical, 2, [1, 2, 5, 6, 2, 4, 3, 1]);
     expect(results.map(({ total }) => total)).toEqual([
-      17 + (critical.pool.modifier ?? 0),
-      13 + (critical.pool.modifier ?? 0),
+      17 + (critical.modifier ?? 0),
+      13 + (critical.modifier ?? 0),
     ]);
   });
   it("preserves whole pools and allows choosing the lower total without changing the character", () => {

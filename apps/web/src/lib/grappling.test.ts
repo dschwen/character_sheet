@@ -19,7 +19,7 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
-import { grappledTargetRollRequest, punchAndGrabDamageRequest } from "./grappling";
+import { grappledTargetRollRequest, punchAndGrabDamageRequest } from "../test/dnd-sheet";
 import { resolveDicePoolRoll } from "./dice-roll";
 
 const featId = "srd521.feat.general.grappler";

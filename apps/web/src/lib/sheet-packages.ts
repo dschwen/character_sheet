@@ -3,7 +3,7 @@ import type { SheetView } from "../../../../packages/system-workflows/sheet-pres
 import type { SheetDefinition, SheetInputs } from "../../../../packages/system-workflows/sheet.mjs";
 import { openSystemCreation } from "./creation-packages";
 import type { SheetButton, SheetContent, SheetRuntime } from "./sheet-content";
-import { bindSrdSheet } from "./srd-sheet";
+import { bindDeclaredSheet } from "./declared-sheet";
 import type { D20RollRequest } from "./dice-roll";
 import type { CreationSession } from "./creation-session";
 import { systemContent } from "./system-content";
@@ -58,5 +58,5 @@ export function bindSheet(
 ): BoundSheet {
   return isSystemCharacter(character)
     ? bindSystemSheet(character, version)
-    : bindSrdSheet(character, rulesPackage);
+    : bindDeclaredSheet(character, rulesPackage);
 }

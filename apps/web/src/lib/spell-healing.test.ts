@@ -11,7 +11,7 @@ import {
   levelUpEligibility,
   updateBuilderBackground,
 } from "../test/dnd-forms";
-import { spellHealingRequests } from "./spell-healing";
+import { spellHealingRequests } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
 
 const options = { id: "healing-cleric", now: new Date("2026-10-09T12:00:00Z") };
