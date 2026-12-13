@@ -27,12 +27,14 @@ export interface SheetButton {
   title?: string | undefined;
   detail?: string | undefined;
   pressed?: boolean | undefined;
-  importance?: "primary" | "secondary" | "danger";
-  menu?: {
-    label: string;
-    disabled?: boolean;
-    options: readonly Pick<SheetButton, "id" | "label" | "detail" | "disabled" | "run">[];
-  };
+  importance?: "primary" | "secondary" | "danger" | undefined;
+  menu?:
+    | {
+        label: string;
+        disabled?: boolean | undefined;
+        options: readonly Pick<SheetButton, "id" | "label" | "detail" | "disabled" | "run">[];
+      }
+    | undefined;
 }
 
 export interface SheetCard {
@@ -41,36 +43,36 @@ export interface SheetCard {
   detail?: string | undefined;
   groupLabel?: string | undefined;
   status?: string | undefined;
-  lines?: readonly string[];
-  fields?: readonly FormField[];
-  primaryAction?: SheetButton;
-  commands?: readonly SheetButton[];
-  tags?: readonly string[];
-  groups?: readonly SheetCard[];
+  lines?: readonly string[] | undefined;
+  fields?: readonly FormField[] | undefined;
+  primaryAction?: SheetButton | undefined;
+  commands?: readonly SheetButton[] | undefined;
+  tags?: readonly string[] | undefined;
+  groups?: readonly SheetCard[] | undefined;
 }
 
 export type SheetContent =
   | {
       type: "commands";
-      fields?: readonly FormField[];
+      fields?: readonly FormField[] | undefined;
       commands: readonly SheetButton[];
-      help?: string;
+      help?: string | undefined;
     }
   | {
       type: "cards";
       cards: readonly SheetCard[];
-      layout?: "compact" | "columns" | "action-rows";
-      empty?: string;
+      layout?: "compact" | "columns" | "action-rows" | undefined;
+      empty?: string | undefined;
     }
   | { type: "checks"; panel: SheetCheckPanel }
   | {
       type: "facts";
-      layout?: "vitals";
+      layout?: "vitals" | undefined;
       values: readonly {
         label: string;
         value: string;
-        inspect?: () => void;
-        presentationClass?: string;
+        inspect?: (() => void) | undefined;
+        presentationClass?: string | undefined;
       }[];
     }
   | { type: "paragraphs"; lines: readonly string[] };

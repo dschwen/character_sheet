@@ -199,6 +199,9 @@ const textMethods = {
   split: (text, separator) => text.split(textOf(separator)),
   trim: (text) => text.trim(),
   lower: (text) => text.toLowerCase(),
+  upper: (text) => text.toUpperCase(),
+  slice: (text, start, end) =>
+    text.slice(numberFor(start, "slice"), end === undefined ? undefined : numberFor(end, "slice")),
   // A capital for each word of an ID such as `sleight-of-hand`.
   title: (text) =>
     text
@@ -603,5 +606,8 @@ function callMethod(target, name, args) {
     return listMethods[name]?.(target, ...args);
   if (typeof target === "string" && Object.hasOwn(textMethods, name))
     return textMethods[name]?.(target, ...args);
+  // Functions that the host groups under a name.
+  if (isObject(target) && Object.hasOwn(target, name) && typeof target[name] === "function")
+    return callable(target[name], name)(...args);
   throw new Error(`Cannot use ${name} on ${describe(target)}.`);
 }

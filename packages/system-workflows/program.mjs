@@ -18,6 +18,10 @@ import { isRecord } from "./expression.mjs";
 /** @typedef {import("./formula.mjs").Scope} Scope */
 /** @typedef {import("./formula.mjs").Run} Run */
 /** @typedef {import("./formula.mjs").Callable} Callable */
+/**
+ * Functions the host supplies. An object groups functions under a name, as in `rules.heal(amount)`.
+ * @typedef {Readonly<Record<string, unknown>>} Functions
+ */
 /** @typedef {{ run: (scope: Scope) => unknown[], names: ReadonlySet<string> }} Entries */
 /** @typedef {{ run: Run, names: ReadonlySet<string> }} Template */
 
@@ -170,13 +174,15 @@ function definedFunction(run, parameters, scope) {
   };
 }
 
-/** @param {Scope} scope @param {string} name @param {() => unknown} compute */
-function defineLazily(scope, name, compute) {
+/** Names a value that is worked out when first used.
+ * @param {Scope} scope @param {string} name @param {() => unknown} compute */
+export function defineLazily(scope, name, compute) {
   let state = 0;
   /** @type {unknown} */
   let value;
   Object.defineProperty(scope, name, {
     enumerable: true,
+    configurable: true,
     get: () => {
       if (state === 1) throw new Error(`${name} is defined by itself.`);
       if (state === 0) {
@@ -197,7 +203,7 @@ function defineLazily(scope, name, compute) {
  * Loads definitions. Those that depend on an input are worked out for each set of inputs and the
  * others once.
  * @param {{ definitions: Record<string, unknown>, inputs: readonly string[],
- *   functions?: Readonly<Record<string, Callable>> }} source
+ *   functions?: Functions }} source
  */
 export function loadProgram({ definitions, inputs, functions = {} }) {
   const compiled = Object.entries(definitions).map(([signature, source]) => {
@@ -252,16 +258,14 @@ export function loadProgram({ definitions, inputs, functions = {} }) {
     return define(scope, true);
   }
 
-  /** Compiles a template that runs against bound inputs and some named values.
+  /** Compiles a template that also sees some named values of the scope it runs in.
    * @param {unknown} source @param {string} place @param {readonly string[]} [extra] */
-  function template(source, place, extra = []) {
+  function command(source, place, extra = []) {
     const { run, names } = compileTemplate(source, place);
     check(names, place, extra);
-    return (/** @type {Scope} */ scope, /** @type {Readonly<Scope>} */ values = {}) => {
-      const inner = childScope(scope);
-      for (const name of extra) nameValue(inner, name, values[name]);
+    return (/** @type {Scope} */ scope) => {
       try {
-        return run(inner);
+        return run(scope);
       } catch (error) {
         throw new Error(`${place}: ${error instanceof Error ? error.message : String(error)}`, {
           cause: error,
@@ -269,7 +273,27 @@ export function loadProgram({ definitions, inputs, functions = {} }) {
       }
     };
   }
-  return { bind, template };
+
+  /** Compiles a template that runs against bound inputs and some named values.
+   * @param {unknown} source @param {string} place @param {readonly string[]} [extra] */
+  function template(source, place, extra = []) {
+    const run = command(source, place, extra);
+    return (/** @type {Scope} */ scope, /** @type {Readonly<Scope>} */ values = {}) => {
+      const inner = childScope(scope);
+      for (const name of extra) nameValue(inner, name, values[name]);
+      return run(inner);
+    };
+  }
+
+  /** Reads a definition, with arguments when it takes them.
+   * @param {Scope} scope @param {string} definition @param {readonly unknown[]} [args] */
+  function read(scope, definition, args) {
+    const value = scope[definition];
+    if (!args || typeof value !== "function") return value;
+    const call = /** @type {Callable} */ (value);
+    return call(...args);
+  }
+  return { bind, command, template, read };
 }
 
 /** @typedef {ReturnType<typeof loadProgram>} Program */

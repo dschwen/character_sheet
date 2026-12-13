@@ -6,23 +6,25 @@ export interface SheetCheck {
   marker?: string | undefined;
   accessibleName?: string | undefined;
   accessibleDescription?: string | undefined;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   roll: () => void;
-  inspect?: () => void;
+  inspect?: (() => void) | undefined;
 }
 
 export interface SheetCheckPanel {
   id: string;
   title: string;
-  eyebrow?: string;
+  eyebrow?: string | undefined;
   layout: "cards" | "rows";
   entries: readonly SheetCheck[];
-  responsive?: boolean;
-  help?: string[];
-  controls?: readonly {
-    id: string;
-    label: string;
-    pressed?: boolean;
-    activate: () => void;
-  }[];
+  responsive?: boolean | undefined;
+  help?: string[] | undefined;
+  controls?:
+    | readonly {
+        id: string;
+        label: string;
+        pressed?: boolean | undefined;
+        activate: () => void;
+      }[]
+    | undefined;
 }

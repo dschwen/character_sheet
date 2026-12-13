@@ -26,7 +26,10 @@ export function packageForms(rulesPackage: LoadedRulesPackage): GuidedForms {
     byKind.set(entity.kind, [...(byKind.get(entity.kind) ?? []), entity]);
   }
   const forms = loadGuidedForms(dnd, {
-    functions: { entity: (id) => byId.get(id), kind: (kind) => byKind.get(kind) ?? [] },
+    functions: {
+      entity: (id: unknown) => byId.get(id),
+      kind: (kind: unknown) => byKind.get(kind) ?? [],
+    },
   });
   loaded.set(rulesPackage, forms);
   return forms;

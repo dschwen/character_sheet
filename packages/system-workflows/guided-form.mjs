@@ -3,7 +3,6 @@ import { isRecord } from "./expression.mjs";
 import { loadProgram } from "./program.mjs";
 
 /** @typedef {import("./formula.mjs").Scope} Scope */
-/** @typedef {import("./formula.mjs").Callable} Callable */
 /** @typedef {Record<string, unknown>} Draft */
 /** @typedef {Readonly<Record<string, unknown>>} Options */
 /** @typedef {{ value?: unknown, clicked?: unknown, args?: readonly unknown[] }} ActionInput */
@@ -88,7 +87,7 @@ function asRecord(value) {
   return isRecord(value) ? value : {};
 }
 
-/** @param {unknown} data @param {{ functions: Readonly<Record<string, Callable>> }} host */
+/** @param {unknown} data @param {{ functions: import("./program.mjs").Functions }} host */
 export function loadGuidedForms(data, { functions }) {
   const source = guidedFormsSchema.parse(data);
   const program = loadProgram({ definitions: source.definitions, inputs, functions });
@@ -243,10 +242,7 @@ export function loadGuidedForms(data, { functions }) {
      * @param {string} definition @param {{ draft?: Draft, options?: Options }} [values]
      * @param {readonly unknown[]} [args] */
     read(definition, values = {}, args) {
-      const value = program.bind(values)[definition];
-      if (!args || typeof value !== "function") return value;
-      const call = /** @type {Callable} */ (value);
-      return call(...args);
+      return program.read(program.bind(values), definition, args);
     },
   };
 }
