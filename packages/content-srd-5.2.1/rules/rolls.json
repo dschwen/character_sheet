@@ -1,0 +1,469 @@
+{
+  "definitions": {
+    "skillId(name)": "=`srd521.skill.${name.trim().lower().replace(' ', '-')}`",
+    "skillIds": "=keys(skillAbilities).map(id => skillId(id))",
+    "chosenSkills": "=character.build.proficiencyChoices.skills",
+    "chosenExpertise": "=character.build.proficiencyChoices.expertise",
+    "skillGrants": "=[...chosenSkills, ...(background.body.skillProficiencies ?? []).map(id => {skillId: id, sourceId: background.id})]",
+    "skillSources": [
+      {
+        "$let": {
+          "choice": "=startingClass.body.skillProficiencyChoice",
+          "count": "=choice.countByLevel[classLevels(startingClass.id)]"
+        },
+        "$when": "=choice != null",
+        "kind": "CLASS",
+        "id": "=startingClass.id",
+        "minimum": "=count ?? choice.minimum",
+        "maximum": "=count ?? choice.maximum",
+        "allowed": "=choice.options.map(name => skillId(name))"
+      },
+      {
+        "$let": {
+          "choice": "=species.body.skillProficiencyChoice"
+        },
+        "$when": "=choice != null",
+        "kind": "SPECIES",
+        "id": "=species.id",
+        "minimum": "=choice.minimum",
+        "maximum": "=choice.maximum",
+        "allowed": "=choice.options == 'any-skill' ? skillIds : choice.options"
+      },
+      {
+        "$each": "=chosenFeats.filter(feat => 'skill' in (feat.body.proficiencyChoice.categories ?? []))",
+        "$as": "feat",
+        "$let": {
+          "choice": "=feat.body.proficiencyChoice",
+          "times": "=character.build.featIds.filter(id => id == feat.id).length"
+        },
+        "kind": "FEAT",
+        "id": "=feat.id",
+        "minimum": "=choice.minimum * times",
+        "maximum": "=choice.maximum * times",
+        "allowed": "=skillIds",
+        "tools": "=[...(character.build.toolProficiencyChoices ?? []).filter(entry => entry.sourceId == feat.id), ...recordedFeats.filter(selection => selection.featId == feat.id)].flatMap(entry => entry.toolIds ?? []).length"
+      }
+    ],
+    "proficiencyOf(level, bonus, sources)": "={level, bonus: level == 'none' ? 0 : level == 'expertise' ? bonus * 2 : bonus, sources: sources.unique().sortBy(id => id)}",
+    "saveProficiency(sheet, ability)": "=let proficient = ability in (startingClass.body.savingThrowProficiencies ?? []); proficiencyOf(proficient ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), proficient ? [startingClass.id] : [])",
+    "skillProficiency(sheet, skill)": "=let trained = skillGrants.filter(entry => entry.skillId == skillId(skill)); let expert = chosenExpertise.filter(entry => entry.skillId == skillId(skill)); proficiencyOf(expert.length > 0 ? 'expertise' : trained.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), [...trained, ...expert].map(entry => entry.sourceId))",
+    "ownTools": "=toolGrants(character.build, entities)",
+    "toolCheck(grant)": "=grant.checkId ?? grant.name.lower().replace(' ', '-')",
+    "d20TestList(sheet)": {
+      "$let": {
+        "none": "=proficiencyOf('none', 0, [])"
+      },
+      "$value": [
+        {
+          "id": "savingThrow.death",
+          "ability": "none",
+          "proficiency": "=none",
+          "sources": [],
+          "rule": "=source('death-saving-throws', 17)"
+        },
+        {
+          "$each": "=abilityIds",
+          "$as": "ability",
+          "$let": {
+            "proficiency": "=saveProficiency(sheet, ability)"
+          },
+          "id": "=`savingThrow.${ability}`",
+          "ability": "=ability",
+          "proficiency": "=proficiency",
+          "sources": "=proficiency.sources"
+        },
+        {
+          "$each": "=abilityIds",
+          "$as": "ability",
+          "id": "=`abilityCheck.${ability}`",
+          "ability": "=ability",
+          "proficiency": "=none",
+          "sources": []
+        },
+        {
+          "$each": "=entries(skillAbilities)",
+          "$as": "skill",
+          "$let": {
+            "proficiency": "=skillProficiency(sheet, skill.key)"
+          },
+          "id": "=`skill.${skill.key}`",
+          "ability": "=skill.value",
+          "proficiency": "=proficiency",
+          "sources": "=proficiency.sources"
+        },
+        {
+          "$each": "=ownTools.grants.map(grant => toolCheck(grant)).unique().flatMap(tool => abilityIds.map(ability => {tool, ability, grants: ownTools.grants.filter(grant => toolCheck(grant) == tool)}))",
+          "$as": "found",
+          "$let": {
+            "sources": "=found.grants.map(grant => grant.sourceId)"
+          },
+          "id": "=`tool.${found.tool}.${found.ability}`",
+          "base": "=`abilityCheck.${found.ability}`",
+          "ability": "=found.ability",
+          "name": "=`${found.grants[0].name} · ${found.ability}`",
+          "proficiency": "=proficiencyOf('proficient', factOf(sheet, 'proficiencyBonus'), sources)",
+          "sources": "=[...sources, ...found.grants.map(grant => grant.toolId).filter(id => id != null).flatMap(id => [id, findEntity(id).body.proficiencyRuleId])]"
+        },
+        {
+          "id": "initiative",
+          "ability": "dexterity",
+          "proficiency": "=none",
+          "sources": []
+        }
+      ]
+    },
+    "situation": "=context.situationalTags ?? []",
+    "speciesRollEffects": "=[...(species.body.savingThrowAdvantages ?? []).map(ability => {testId: `savingThrow.${ability}`, kind: 'advantage', source: species.id}), ...(species.body.conditionalRollEffects ?? []).filter(effect => effect.situationalTag in situation).flatMap(effect => (effect.testIds == 'saving-throws' ? testsIn('saving-throw', null) : effect.testIds).map(testId => {testId, kind: effect.kind, source: species.id}))]",
+    "rollEffects(sheet)": "=[...equipmentRollEffects, ...speciesRollEffects, ...ruleRollEffects(sheet), ...activeRollEffects]",
+    "testModifiers(sheet)": "=[...ruleTestModifiers(sheet), ...conditionModifiers, ...statusModifiers, ...auraModifiers(sheet)]",
+    "modifiesTest(modifier, test)": "=modifier.target in ['all-d20-tests', test.id, test.base] || modifier.target == 'unproficient-skill-checks' && test.id.startsWith('skill.') && test.proficiency.level == 'none'",
+    "rerollValues": "=species.body.d20RerollValues ?? []",
+    "rerollSources": "=rerollValues.length == 0 ? [] : [species.body.d20RerollSource ?? nameOf(species)]",
+    "d20Test(sheet, test, effects, modifiers)": {
+      "$let": {
+        "added": "=effects.filter(effect => effect.testId in [test.id, test.base])",
+        "shown": "=[...(context.d20RollEffects ?? []).filter(effect => effect.testId == test.id), ...added]",
+        "applied": "=modifiers.filter(modifier => modifiesTest(modifier, test))",
+        "ability": "=test.ability == 'none' ? 0 : modifierOf(sheet, test.ability)",
+        "bonus": "=applied.map(modifier => modifier.bonus).sum()",
+        "advantages": "=sourcesOfKind(shown, 'advantage')",
+        "disadvantages": "=sourcesOfKind(shown, 'disadvantage')"
+      },
+      "test": "=test",
+      "abilityModifier": "=ability",
+      "applied": "=applied",
+      "bonus": "=bonus",
+      "modifier": "=ability + test.proficiency.bonus + bonus",
+      "advantages": "=advantages",
+      "disadvantages": "=disadvantages",
+      "rollMode": "=rollMode(advantages, disadvantages)",
+      "dice": "=testBonusDice.filter(bonus => bonus.testId in [test.id, test.base])",
+      "entities": "=[...test.sources, ...added.map(effect => effect.source)].unique().map(id => findEntity(id)).filter(entry => entry != null)"
+    },
+    "hitPointBase(level, index, die)": "=index == 0 ? die : level.hitPointChoice == 'fixed' ? floor(die / 2) + 1 : level.hitPointRoll ?? 0",
+    "levelClasses": "=character.build.levels.map((level, index) => {level, index, class: findEntity(level.classId)})",
+    "hitPointRules(sheet)": "=testedRules(sheet, rulesOf('add-modifier', 'hitPoints.maximum'), 'hit-points-applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `hitPoints.maximum.${found.rule.id}`) : null})",
+    "statusHitPoints(status)": "=let bonus = status.body.hitPointBonus; let selected = number(character.state.activeEffectSelections[status.id] ?? '-'); let level = isInteger(selected) ? max(bonus.minimumSelection, min(bonus.maximumSelection, selected)) : bonus.minimumSelection; bonus.base + (level - bonus.minimumSelection) * bonus.perSelectedLevel",
+    "hitPointParts(sheet)": {
+      "$let": {
+        "constitution": "=modifierOf(sheet, 'constitution')",
+        "perLevel": "=species.body.hitPointMaximumPerCharacterLevel ?? 0"
+      },
+      "$value": [
+        {
+          "$each": "=levelClasses.filter(found => found.class.kind == 'class')",
+          "$as": "found",
+          "$let": {
+            "base": "=hitPointBase(found.level, found.index, found.class.body.hitPointDie)"
+          },
+          "id": "=`level-${found.level.characterLevel}`",
+          "operation": "hit-point-level-contribution",
+          "inputs": "=[base, constitution]",
+          "value": "=max(1, base + constitution)",
+          "label": "=`Character level ${found.level.characterLevel}`",
+          "sources": "=referencesOf(found.class)"
+        },
+        {
+          "$each": "=hitPointRules(sheet).filter(found => found.trace != null)",
+          "$as": "found",
+          "$let": {
+            "value": "=numberFrom(found.trace)"
+          },
+          "id": "=`${found.rule.id}.apply`",
+          "operation": "apply-hit-point-modifier",
+          "inputs": "=[value]",
+          "value": "=value",
+          "label": "=found.record.text.title",
+          "sources": "=referencesOf(found.record)"
+        },
+        {
+          "$when": "=perLevel > 0 && character.build.levels.length > 0",
+          "id": "species",
+          "operation": "apply-species-hit-point-modifier",
+          "inputs": "=[perLevel, character.build.levels.length]",
+          "value": "=perLevel * character.build.levels.length",
+          "label": "=nameOf(species)",
+          "sources": "=referencesOf(species)"
+        },
+        {
+          "$each": "=activeStatuses.filter(status => status.body.hitPointBonus != null)",
+          "$as": "status",
+          "$let": {
+            "value": "=statusHitPoints(status)"
+          },
+          "id": "=status.id",
+          "operation": "apply-status-hit-point-bonus",
+          "inputs": "=[value]",
+          "value": "=value",
+          "label": "=nameOf(status)",
+          "sources": "=referencesOf(status)",
+          "fact": "=`status.${slugOf(status.id)}.hitPointBonus`"
+        }
+      ]
+    }
+  },
+  "steps": {
+    "proficiencyChoices": [
+      {
+        "$when": "=chosenExpertise.map(entry => entry.skillId).unique().length != chosenExpertise.length",
+        "issue": {
+          "code": "DUPLICATE_EXPERTISE_SKILL",
+          "message": "A skill cannot be chosen for Expertise more than once, even from different sources.",
+          "paths": ["build.proficiencyChoices.expertise"]
+        }
+      },
+      {
+        "$each": "=[...chosenSkills, ...chosenExpertise]",
+        "$as": "entry",
+        "$value": [
+          {
+            "$when": "=!(entry.skillId in skillIds)",
+            "issue": {
+              "code": "UNKNOWN_SKILL_PROFICIENCY",
+              "message": "=`${entry.skillId} is not a recognized skill.`",
+              "paths": ["build.proficiencyChoices"]
+            }
+          },
+          {
+            "$when": "=findEntity(entry.sourceId) == null",
+            "issue": {
+              "code": "PROFICIENCY_SOURCE_MISSING",
+              "message": "=`Proficiency source ${entry.sourceId} is not loaded.`",
+              "paths": ["build.proficiencyChoices"]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=chosenSkills.filter(entry => !skillSources.some(found => found.id == entry.sourceId))",
+        "$as": "entry",
+        "issue": {
+          "code": "SKILL_PROFICIENCY_SOURCE_NOT_GRANTED",
+          "message": "=`${entry.sourceId} does not grant a skill choice to this character.`",
+          "paths": ["build.proficiencyChoices.skills"]
+        }
+      },
+      {
+        "$each": "=chosenExpertise.filter(entry => !skillGrants.some(other => other.skillId == entry.skillId))",
+        "$as": "entry",
+        "issue": {
+          "code": "EXPERTISE_REQUIRES_PROFICIENCY",
+          "message": "=`${entry.skillId} must be proficient before it can gain Expertise.`",
+          "paths": ["build.proficiencyChoices.expertise"]
+        }
+      },
+      {
+        "$each": "=skillSources",
+        "$as": "found",
+        "$let": {
+          "own": "=chosenSkills.filter(entry => entry.sourceId == found.id)",
+          "count": "=own.length + (found.tools ?? 0)"
+        },
+        "$value": [
+          {
+            "$when": "=count < found.minimum || count > found.maximum",
+            "issue": {
+              "code": "=`${found.kind}_SKILL_PROFICIENCY_COUNT`",
+              "message": "=`${found.id} requires ${found.minimum} skill ${found.tools == null ? '' : 'or tool '}proficiency ${found.minimum == 1 ? 'choice' : 'choices'}.`",
+              "paths": ["build.proficiencyChoices.skills"]
+            }
+          },
+          {
+            "$each": "=own.filter(entry => !(entry.skillId in found.allowed) && found.kind != 'FEAT')",
+            "$as": "entry",
+            "issue": {
+              "code": "=`${found.kind}_SKILL_PROFICIENCY_NOT_ALLOWED`",
+              "message": "=`${entry.skillId} is not available from ${found.id}.`",
+              "paths": ["build.proficiencyChoices.skills"]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=skillGrants.map(entry => entry.skillId).unique().filter(id => skillGrants.filter(entry => entry.skillId == id).length > 1)",
+        "$as": "id",
+        "issue": {
+          "severity": "warning",
+          "code": "DUPLICATE_SKILL_PROFICIENCY",
+          "message": "=`${id} is granted by more than one selected origin or class choice.`",
+          "paths": ["build.proficiencyChoices.skills"]
+        }
+      },
+      {
+        "$each": "=ownTools.issues",
+        "$as": "found",
+        "issue": {
+          "code": "=found.code",
+          "message": "=found.message",
+          "paths": ["build.toolProficiencyChoices", "build.levels"]
+        }
+      },
+      {
+        "set": {
+          "proficiencies": "={savingThrows: object(abilityIds.map(ability => [ability, saveProficiency(partial, ability)])), skills: object(keys(skillAbilities).map(skill => [skill, skillProficiency(partial, skill)]))}"
+        }
+      }
+    ],
+    "d20Tests": [
+      {
+        "$let": {
+          "effects": "=rollEffects(partial)",
+          "modifiers": "=testModifiers(partial)",
+          "tests": "=d20TestList(partial).map(test => d20Test(partial, test, effects, modifiers))"
+        },
+        "$value": [
+          {
+            "$each": "=tests",
+            "$as": "found",
+            "$let": {
+              "test": "=found.test"
+            },
+            "derive": "=test.id",
+            "result": "=found.modifier",
+            "nodes": [
+              {
+                "id": "ability",
+                "operation": "=test.ability == 'none' ? 'no-ability-modifier' : 'apply-ability-modifier'",
+                "inputs": "=[test.ability, found.abilityModifier]",
+                "output": "=found.abilityModifier"
+              },
+              {
+                "id": "proficiency",
+                "operation": "apply-proficiency",
+                "inputs": "=[test.proficiency.level, test.proficiency.bonus]",
+                "output": "=test.proficiency.bonus"
+              },
+              {
+                "$each": "=found.applied.map((modifier, index) => {...modifier, index})",
+                "$as": "modifier",
+                "id": "=`rule-modifier-${modifier.index + 1}`",
+                "operation": "apply-rule-modifier",
+                "inputs": "=[modifier.sourceId, modifier.bonus]",
+                "output": "=modifier.bonus"
+              },
+              {
+                "id": "total",
+                "operation": "add",
+                "inputs": "=[found.abilityModifier, test.proficiency.bonus, found.bonus]"
+              },
+              {
+                "id": "roll-mode",
+                "operation": "resolve-advantage-disadvantage",
+                "inputs": "=[found.advantages, found.disadvantages]",
+                "output": "=found.rollMode"
+              },
+              {
+                "$when": "=rerollValues.length > 0",
+                "id": "reroll-values",
+                "operation": "grant-d20-reroll-values",
+                "inputs": "=rerollSources",
+                "output": "=rerollValues"
+              },
+              {
+                "$each": "=found.dice.map((bonus, index) => {...bonus, index})",
+                "$as": "bonus",
+                "id": "=`bonus-dice-${bonus.index + 1}`",
+                "operation": "grant-d20-bonus-dice",
+                "inputs": "=[bonus.source]",
+                "output": "=`${bonus.diceCount}d${bonus.diceSize}`"
+              }
+            ],
+            "sources": "=[...(test.rule == null ? [] : [test.rule]), ...found.entities.flatMap(entry => referencesOf(entry)), ...found.applied.flatMap(modifier => modifier.sourceReferences), ...(rerollValues.length == 0 ? [] : referencesOf(species)), ...found.dice.flatMap(bonus => bonus.sourceReferences)]"
+          },
+          {
+            "set": {
+              "d20Tests": "=object(tests.map(found => [found.test.id, {id: found.test.id, name: found.test.name, ability: found.test.ability, modifier: found.modifier, proficiency: found.test.proficiency, rollMode: found.rollMode, advantageSources: found.advantages, disadvantageSources: found.disadvantages, rerollValues, rerollSources, bonusDice: found.dice.map(bonus => {diceCount: bonus.diceCount, diceSize: bonus.diceSize, source: bonus.source}), traceId: found.test.id}]))"
+            }
+          }
+        ]
+      },
+      {
+        "$let": {
+          "perception": "=partial.d20Tests['skill.perception']",
+          "base": "=10 + perception.modifier",
+          "change": "=perception.rollMode == 'advantage' ? 5 : perception.rollMode == 'disadvantage' ? -5 : 0"
+        },
+        "derive": "passive.perception",
+        "result": "=base + change",
+        "nodes": [
+          {
+            "id": "base",
+            "operation": "passive-check-base",
+            "inputs": [],
+            "output": 10
+          },
+          {
+            "id": "add-modifier",
+            "operation": "add",
+            "inputs": "=[10, perception.modifier]",
+            "output": "=base"
+          },
+          {
+            "$when": "=change != 0",
+            "id": "roll-mode",
+            "operation": "apply-passive-check-roll-mode",
+            "inputs": "=[base, perception.rollMode, change]"
+          }
+        ],
+        "sources": "=partial.traces[perception.traceId].sourceReferences"
+      }
+    ],
+    "hitPoints": [
+      {
+        "$each": "=levelClasses",
+        "$as": "found",
+        "$let": {
+          "missing": "=found.class.kind != 'class'",
+          "level": "=found.level"
+        },
+        "$when": "=missing || found.index > 0 && level.hitPointChoice != 'fixed' && level.hitPointRoll == null",
+        "issue": {
+          "code": "=missing ? 'CLASS_ENTITY_MISSING' : 'HIT_POINT_VALUE_MISSING'",
+          "message": "=missing ? `Class entity ${level.classId} is not loaded.` : `Character level ${level.characterLevel} requires a hit-point value.`",
+          "paths": "=[`build.levels.${found.index}.${missing ? 'classId' : 'hitPointRoll'}`]"
+        }
+      },
+      {
+        "$each": "=hitPointRules(partial).flatMap(found => [found.applies, found.trace]).filter(trace => trace != null)",
+        "$as": "trace",
+        "traces": "={[trace.id]: trace}"
+      },
+      {
+        "$let": {
+          "parts": "=hitPointParts(partial)"
+        },
+        "facts": "=object(parts.filter(part => part.fact != null).map(part => [part.fact, part.value]))",
+        "derive": "hitPoints.maximum",
+        "result": "=parts.map(part => part.value).sum()",
+        "nodes": [
+          {
+            "$each": "=parts",
+            "$as": "part",
+            "id": "=part.id",
+            "operation": "=part.operation",
+            "inputs": "=part.inputs",
+            "output": "=part.value",
+            "label": "=part.label"
+          },
+          {
+            "id": "total",
+            "operation": "add",
+            "inputs": "=parts.map(part => part.value)"
+          }
+        ],
+        "sources": "=parts.flatMap(part => part.sources)"
+      },
+      {
+        "$let": {
+          "current": "=character.state.currentHitPoints"
+        },
+        "$when": "=current < 0 || current > partial.facts['hitPoints.maximum']",
+        "issue": {
+          "code": "=current < 0 ? 'CURRENT_HP_BELOW_ZERO' : 'CURRENT_HP_ABOVE_MAXIMUM'",
+          "message": "=current < 0 ? 'Current Hit Points cannot be below zero.' : 'Current Hit Points exceed the calculated maximum.'",
+          "paths": ["state.currentHitPoints"]
+        }
+      }
+    ]
+  }
+}

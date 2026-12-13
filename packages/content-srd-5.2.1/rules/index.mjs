@@ -18,6 +18,7 @@ import preparation from "./preparation.json" with { type: "json" };
 import progression from "./progression.json" with { type: "json" };
 import records from "./records.json" with { type: "json" };
 import rest from "./rest.json" with { type: "json" };
+import rolls from "./rolls.json" with { type: "json" };
 import spells from "./spells.json" with { type: "json" };
 import weapons from "./weapons.json" with { type: "json" };
 
@@ -42,6 +43,7 @@ export default {
     progression,
     records,
     rest,
+    rolls,
     spells,
     weapons,
   ],
