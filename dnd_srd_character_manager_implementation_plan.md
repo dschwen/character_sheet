@@ -100,8 +100,8 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | --- | --- |
 | Short and Long Rests, resource and spell slot recovery | Done |
 | Death saves, damage, healing, Exhaustion, status effects and their expiry | Done |
-| Actions and features | Next |
-| Spellcasting and concentration | Open |
+| Actions and features | Done |
+| Spellcasting and concentration | Next |
 | Magic items and inventory | Open |
 | Character evaluation | Open |
 

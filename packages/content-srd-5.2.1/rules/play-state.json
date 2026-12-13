@@ -4,7 +4,6 @@
     "lifeStatus(state)": "=state.dead == true || state.deathSaveFailures >= 3 || state.exhaustion >= 6 ? 'dead' : state.currentHitPoints > 0 ? 'alive' : state.stableAtZeroHitPoints == true || state.deathSaveSuccesses >= 3 ? 'stable' : 'dying'",
     "clearedMarks(state)": "={...state, deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: state.stableAtZeroHitPoints == null ? null : false}",
     "withoutEffects(state, ids)": "=let kept = settings => object(entries(settings).filter(entry => !(entry.key in ids)).map(entry => [entry.key, entry.value])); {...state, activeEffectIds: state.activeEffectIds.without(ids), activeEffectSelections: kept(state.activeEffectSelections), activeEffectParameters: kept(state.activeEffectParameters)}",
-
     "savedByEffect(before, after, effectId)": "=effectId in before.activeEffectIds && before.currentHitPoints > 0 && after.currentHitPoints == 0 && lifeStatus(before) != 'dead' ? {...clearedMarks(withoutEffects(after, [effectId])), currentHitPoints: 1} : null",
     "healedState(state, amount, maximum)": "=let healed = min(wholeNumber(maximum), state.currentHitPoints + wholeNumber(amount)); lifeStatus(state) == 'dead' ? fail('Ordinary healing cannot revive a dead character.') : {...(healed > state.currentHitPoints ? clearedMarks(state) : state), currentHitPoints: healed}",
     "damagedState(state, amount, options)": {
@@ -27,7 +26,6 @@
       "$value": "=savedByEffect(state, struck, options.dropToOneEffectId) ?? {...afterEffects, concentrationSpellId: down ? null : state.concentrationSpellId, deathSaveSuccesses: freshMarks ? 0 : state.deathSaveSuccesses, deathSaveFailures: failures, stableAtZeroHitPoints: hitWhileDown || fell && state.stableAtZeroHitPoints != null ? false : state.stableAtZeroHitPoints, dead: status == 'dead' || hitWhileDown && failures >= 3 || killedOutright ? true : state.dead}"
     },
     "exhaustedState(state, level)": "=let exhaustion = min(6, wholeNumber(level)); {...state, exhaustion, dead: exhaustion == 6 || lifeStatus(state) == 'dead' ? true : state.dead}",
-
     "adjustedState(state, amount, protectingEffectId)": {
       "$let": {
         "next": "={...state, currentHitPoints: max(0, state.currentHitPoints + amount)}",
@@ -37,7 +35,6 @@
     },
     "effectState(state, id, active, hitPointBonus, selection, protectingEffectId)": "=let adjusted = adjustedState(state, active ? hitPointBonus : -hitPointBonus, protectingEffectId); (id in state.activeEffectIds) == active || active && lifeStatus(state) == 'dead' ? state : active ? {...adjusted, activeEffectIds: [...adjusted.activeEffectIds, id].unique(), activeEffectSelections: {...adjusted.activeEffectSelections, [id]: selection}} : withoutEffects(adjusted, [id])",
     "effectSelectionState(state, id, selection, hitPointAdjustment, protectingEffectId)": "=let adjusted = adjustedState(state, hitPointAdjustment, protectingEffectId); {...adjusted, activeEffectSelections: {...adjusted.activeEffectSelections, [id]: selection}}",
-
     "durationRounds(entry)": {
       "$let": {
         "duration": "=isText(entry.body.duration) ? entry.body.duration.lower() : ''",
@@ -63,7 +60,6 @@
       },
       "$value": "=lostMaximum < 0 ? adjustedState(state, lostMaximum, protectingId) : state"
     },
-
     "savingThrowDamage(target, request)": {
       "$let": {
         "damage": "=isInteger(request.damage) && request.damage >= 0 ? request.damage : fail('Enter a whole number of damage.')",
@@ -104,7 +100,6 @@
         "sourceReferences": "=effects.flatMap(effect => target.traces[effect.traceId].sourceReferences ?? [])"
       }
     },
-
     "deathSaveSources": "=[source('death-saving-throws', 17), source('death-saving-throws', 18)]",
     "deathSave": {
       "$let": {
@@ -112,7 +107,28 @@
         "failures": "=min(3, state.deathSaveFailures + (request.naturalRoll == 1 ? 2 : 1))"
       },
       "$value": "=request.kind == 'stabilize' || request.naturalRoll != 1 && request.naturalRoll != 20 && request.total >= 10 && state.deathSaveSuccesses >= 2 ? {outcome: 'stable', state: {deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: true}} : request.naturalRoll == 20 ? {outcome: 'regain-one-hit-point', state: {currentHitPoints: 1, deathSaveSuccesses: 0, deathSaveFailures: 0, stableAtZeroHitPoints: false}} : request.naturalRoll != 1 && request.total >= 10 ? {outcome: 'success', state: {deathSaveSuccesses: state.deathSaveSuccesses + 1}} : failures == 3 ? {outcome: 'dead', state: {deathSaveFailures: 3, dead: true}} : {outcome: request.naturalRoll == 1 ? 'two-failures' : 'failure', state: {deathSaveFailures: failures}}"
-    }
+    },
+    "markResets(state, sources)": [
+      {
+        "$when": "=state.currentHitPoints > character.state.currentHitPoints && state.stableAtZeroHitPoints != null",
+        "path": ["state", "stableAtZeroHitPoints"],
+        "value": false,
+        "reason": "Regaining Hit Points ends zero-HP stabilization.",
+        "operation": "end-stabilization-after-healing",
+        "inputs": "=[state.currentHitPoints]",
+        "sources": "=sources"
+      },
+      {
+        "$each": "=state.currentHitPoints > character.state.currentHitPoints ? ['deathSaveSuccesses', 'deathSaveFailures'] : []",
+        "$as": "field",
+        "path": ["state", "=field"],
+        "value": 0,
+        "reason": "Regaining Hit Points resets Death Saving Throw marks.",
+        "operation": "reset-death-saves-after-healing",
+        "inputs": "=[state[field]]",
+        "sources": "=sources"
+      }
+    ]
   },
   "transitions": {
     "deathSave": {
@@ -122,11 +138,23 @@
         "key": "kind",
         "of": {
           "roll": {
-            "naturalRoll": { "type": "integer", "min": 1, "max": 20 },
-            "total": { "type": "integer" },
-            "startOfTurnConfirmed": { "type": "boolean" }
+            "naturalRoll": {
+              "type": "integer",
+              "min": 1,
+              "max": 20
+            },
+            "total": {
+              "type": "integer"
+            },
+            "startOfTurnConfirmed": {
+              "type": "boolean"
+            }
           },
-          "stabilize": { "successfulFirstAidConfirmed": { "type": "boolean" } }
+          "stabilize": {
+            "successfulFirstAidConfirmed": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "checks": [

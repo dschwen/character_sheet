@@ -98,22 +98,22 @@ Tests are engineering evidence, not proof of every source rule or human review a
 
 ## Architecture and change rules
 
-| Location                                    | Responsibility / extension point                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `extraction/srd_extract/`                   | Source parsers, class generators and formula annotations. Fix source metadata here, then regenerate.                                  |
-| `packages/content-srd-5.2.1/generated/`     | Committed generated entities, authoring IR, manifest, indexes and coverage. Never hand-edit as a shortcut.                            |
-| `packages/content-schema/src/index.ts`      | Shared content, choice and builder metadata schemas.                                                                                  |
-| `packages/character-model/src/`             | Persisted choices, per-level acquisition history, loadout and mutable state; compatibility matters.                                   |
-| `packages/rules-api/src/index.ts`           | Public evaluation and transition contracts.                                                                                           |
-| `packages/rules-core/src/`                  | Framework-independent evaluation, validation and atomic action/spell/rest proposals.                                                  |
-| `packages/content-srd-5.2.1/creation/`      | D&D creation, level-up and tool choice forms: catalogs, refill order, checks and saved document as data.                              |
-| `packages/content-srd-5.2.1/rules/`         | D&D rules as data. Rests, damage, healing, death saves and status effects so far; `packages/rules-core` holds the rest of the engine. |
-| `packages/content-srd-5.2.1/sheet/`         | D&D character sheet: panels, rolls, choices and button steps as data.                                                                 |
-| `packages/system-workflows/guided-form.mjs` | Runs the forms that a package describes; `formula.mjs` and `program.mjs` read their formulas.                                         |
-| `apps/web/src/lib/spell-preparation.ts`     | Ordinary versus always-prepared accounting and preparation edits.                                                                     |
-| `apps/web/src/components/`                  | Metadata-driven controls; builder, advancement and sheet orchestration.                                                               |
-| `packages/webgl-dice/`                      | Vendored fullscreen WebGL roller; `apps/web/src/lib/fullscreen-dice.ts` integrates it.                                                |
-| `packages/test-fixtures/`, `apps/web/e2e/`  | Canonical examples and production-export browser coverage.                                                                            |
+| Location                                    | Responsibility / extension point                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extraction/srd_extract/`                   | Source parsers, class generators and formula annotations. Fix source metadata here, then regenerate.                                           |
+| `packages/content-srd-5.2.1/generated/`     | Committed generated entities, authoring IR, manifest, indexes and coverage. Never hand-edit as a shortcut.                                     |
+| `packages/content-schema/src/index.ts`      | Shared content, choice and builder metadata schemas.                                                                                           |
+| `packages/character-model/src/`             | Persisted choices, per-level acquisition history, loadout and mutable state; compatibility matters.                                            |
+| `packages/rules-api/src/index.ts`           | Public evaluation and transition contracts.                                                                                                    |
+| `packages/rules-core/src/`                  | Framework-independent evaluation, validation and atomic action/spell/rest proposals.                                                           |
+| `packages/content-srd-5.2.1/creation/`      | D&D creation, level-up and tool choice forms: catalogs, refill order, checks and saved document as data.                                       |
+| `packages/content-srd-5.2.1/rules/`         | D&D rules as data. Actions, rests, damage, healing, death saves and status effects so far; `packages/rules-core` holds the rest of the engine. |
+| `packages/content-srd-5.2.1/sheet/`         | D&D character sheet: panels, rolls, choices and button steps as data.                                                                          |
+| `packages/system-workflows/guided-form.mjs` | Runs the forms that a package describes; `formula.mjs` and `program.mjs` read their formulas.                                                  |
+| `apps/web/src/lib/spell-preparation.ts`     | Ordinary versus always-prepared accounting and preparation edits.                                                                              |
+| `apps/web/src/components/`                  | Metadata-driven controls; builder, advancement and sheet orchestration.                                                                        |
+| `packages/webgl-dice/`                      | Vendored fullscreen WebGL roller; `apps/web/src/lib/fullscreen-dice.ts` integrates it.                                                         |
+| `packages/test-fixtures/`, `apps/web/e2e/`  | Canonical examples and production-export browser coverage.                                                                                     |
 
 - Primary design constraint: content data declares grants, counts, eligibility, timing and sources;
   shared engine resolvers enforce them; shared UI renders them. Extend typed reusable semantics

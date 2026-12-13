@@ -4,8 +4,6 @@
     "shortRestSource": "=source('short-rest', 187)",
     "longRestSource": "=source('long-rest', 185)",
     "restSource": "=isShortRest ? shortRestSource : longRestSource",
-    "deathSaveSource": "=source('death-saving-throws', 17)",
-
     "optionChoices": "=rules.featureOptionChoices(packages)",
     "replacements": [
       {
@@ -28,12 +26,13 @@
     "restedBuild": "={...character.build, levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
     "evaluation": "=rules.evaluate({character: {...character, build: restedBuild}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
-
     "spentDice": [
       {
         "$each": "=isShortRest ? request.hitDice.map((spend, index) => {...spend, index}) : []",
         "$as": "spend",
-        "$let": { "class": "=findEntity(spend.classId)" },
+        "$let": {
+          "class": "=findEntity(spend.classId)"
+        },
         "$spread": "=spend",
         "known": "=class.kind == 'class' && classLevels(spend.classId) > 0",
         "die": "=class.body.hitPointDie",
@@ -43,8 +42,6 @@
     "constitution": "=evaluation.values['ability.constitution.modifier'].value",
     "maximumHitPoints": "=evaluation.values['hitPoints.maximum'].value",
     "diceHealing": "=spentDice.flatMap(spend => spend.rolls).map(roll => max(1, roll + constitution)).sum()",
-    "regainsHitPoints": "=isShortRest ? diceHealing > 0 : isNumber(maximumHitPoints) && maximumHitPoints > character.state.currentHitPoints",
-
     "recoveries": [
       {
         "$each": "=request.spellSlotRecoveries.map((entry, index) => {...entry, index})",
@@ -64,7 +61,6 @@
     "slotAt(level)": "=(evaluation.spellcasting.slots ?? []).find(slot => slot.level == level)",
     "canRecover(slot)": "=evaluation.spellcasting.slotRecharge != 'short-rest' && slot.level <= slot.feature.maximumSlotLevel && slotAt(slot.level) != null && countUpTo(slot) <= slotAt(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
     "namesOf(features)": "=features.map(feature => feature.name).join(' and ')",
-
     "recharged(resource)": "=resource.recharge.filter(rule => rule.event == request.event).reduce((total, rule) => rule.amount == 'all' ? resource.expended : min(resource.expended, total + rule.amount), 0)",
     "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && entry.body.endsOnRest == true && entry.id in character.state.activeEffectIds)",
     "restedItems": [
@@ -89,15 +85,26 @@
       "request": {
         "type": "record",
         "fields": {
-          "event": { "type": "choice", "options": ["short-rest", "long-rest"] },
+          "event": {
+            "type": "choice",
+            "options": ["short-rest", "long-rest"]
+          },
           "featureChoiceReplacements": {
             "type": "list",
             "default": [],
             "of": {
               "type": "record",
               "fields": {
-                "choiceId": { "type": "text" },
-                "optionIds": { "type": "list", "min": 1, "of": { "type": "text" } }
+                "choiceId": {
+                  "type": "text"
+                },
+                "optionIds": {
+                  "type": "list",
+                  "min": 1,
+                  "of": {
+                    "type": "text"
+                  }
+                }
               }
             }
           },
@@ -107,8 +114,17 @@
             "of": {
               "type": "record",
               "fields": {
-                "classId": { "type": "text" },
-                "rolls": { "type": "list", "min": 1, "of": { "type": "integer", "min": 1 } }
+                "classId": {
+                  "type": "text"
+                },
+                "rolls": {
+                  "type": "list",
+                  "min": 1,
+                  "of": {
+                    "type": "integer",
+                    "min": 1
+                  }
+                }
               }
             }
           },
@@ -118,15 +134,24 @@
             "of": {
               "type": "record",
               "fields": {
-                "sourceId": { "type": "text" },
+                "sourceId": {
+                  "type": "text"
+                },
                 "slots": {
                   "type": "list",
                   "min": 1,
                   "of": {
                     "type": "record",
                     "fields": {
-                      "level": { "type": "integer", "min": 1, "max": 9 },
-                      "count": { "type": "integer", "min": 1 }
+                      "level": {
+                        "type": "integer",
+                        "min": 1,
+                        "max": 9
+                      },
+                      "count": {
+                        "type": "integer",
+                        "min": 1
+                      }
                     }
                   }
                 }
@@ -162,7 +187,9 @@
           "paths": ["request.hitDice"]
         },
         {
-          "$let": { "ids": "=spentDice.map(spend => spend.classId)" },
+          "$let": {
+            "ids": "=spentDice.map(spend => spend.classId)"
+          },
           "$when": "=ids.unique().length < ids.length",
           "code": "DUPLICATE_HIT_DIE_SPEND",
           "message": "Combine Hit Die rolls for the same class into one request entry.",
@@ -255,7 +282,9 @@
           "sources": "=sourcesOf(findEntity(entry.sourceId))"
         },
         {
-          "$let": { "ended": "=endedStatuses.map(entry => entry.id)" },
+          "$let": {
+            "ended": "=endedStatuses.map(entry => entry.id)"
+          },
           "$when": "=ended.length > 0",
           "path": ["state", "activeEffectIds"],
           "value": "=character.state.activeEffectIds.without(ended)",
@@ -282,34 +311,13 @@
           "inputs": "=[character.state.currentHitPoints, maximumHitPoints]",
           "sources": ["=longRestSource"]
         },
-        {
-          "$when": "=regainsHitPoints",
-          "changes": [
-            {
-              "$when": "=character.state.stableAtZeroHitPoints != null",
-              "path": ["state", "stableAtZeroHitPoints"],
-              "value": false,
-              "reason": "Regaining Hit Points ends zero-HP stabilization.",
-              "operation": "end-stabilization-after-healing",
-              "inputs": "=[next.state.currentHitPoints]",
-              "sources": ["=deathSaveSource"]
-            },
-            {
-              "$each": "=['deathSaveSuccesses', 'deathSaveFailures']",
-              "$as": "field",
-              "path": ["state", "=field"],
-              "value": 0,
-              "reason": "Regaining Hit Points resets Death Saving Throw marks.",
-              "operation": "reset-death-saves-after-healing",
-              "inputs": "=[character.state[field]]",
-              "sources": ["=deathSaveSource"]
-            }
-          ]
-        },
+        "=markResets(next.state, [source('death-saving-throws', 17)])",
         {
           "$each": "=spentDice",
           "$as": "spend",
-          "$let": { "before": "=character.state.expendedHitDice[spend.classId] ?? 0" },
+          "$let": {
+            "before": "=character.state.expendedHitDice[spend.classId] ?? 0"
+          },
           "path": ["state", "expendedHitDice", "=spend.classId"],
           "before": "=before",
           "value": "=before + spend.rolls.length",
@@ -434,7 +442,10 @@
         {
           "$each": "=restedItems",
           "path": ["loadout", "inventory", "=item.id", "timedPowerState"],
-          "value": { "active": false, "remainingRounds": "=item.rounds" },
+          "value": {
+            "active": false,
+            "remainingRounds": "=item.rounds"
+          },
           "reason": "=isShortRest ? 'An active item\\'s remaining duration elapses during a Short Rest.' : 'Restore the item\\'s duration on a Long Rest.'",
           "operation": "resolve-timed-item-on-rest",
           "inputs": "=[request.event, item.previous.remainingRounds]",

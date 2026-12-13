@@ -1,0 +1,455 @@
+{
+  "definitions": {
+    "current": "=rules.evaluate({character, packages, context})",
+    "action": "=current.actions.find(entry => entry.id == request.actionId)",
+    "terms": "=action.parameters",
+    "actionSources": "=current.traces[action.traceId].sourceReferences ?? []",
+    "actionKind": "=terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
+    "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
+    "supported": "=actionKind == 'resource' && isText(terms.resourceId) && isInteger(terms.spends) != (terms.variableSpend != null)",
+
+    "spend": "=terms.variableSpend != null ? request.amount : terms.spends",
+    "actionDice": "=terms.healing.diceCount != null ? terms.healing : terms.checkBonus",
+    "needsRolls": "=terms.healing.diceCount != null || terms.checkBonus.afterRoll == true",
+    "resourceOf(id)": "=current.resources.find(resource => resource.id == id)",
+    "currentMaximumHitPoints": "=current.values['hitPoints.maximum'].value",
+    "healingBonus": "=current.facts[terms.healing.bonusFact]",
+    "healingAmount": "=terms.healing.perResourcePoint != null ? spend * terms.healing.perResourcePoint : max(terms.healing.minimum ?? 0, request.rolls.sum() + healingBonus)",
+    "actionSpell": "=current.spells.find(spell => spell.id == terms.spellId)",
+    "restoredSlot": "=current.spellcasting.slots.find(slot => slot.level == terms.restoresSpellSlots.slotLevel)",
+    "missesFact": "=resourceOf(terms.resourceId) == null || terms.spellId != null && actionSpell == null || terms.restoresResource != null && resourceOf(terms.restoresResource.resourceId) == null || terms.restoresSpellSlots != null && restoredSlot == null || (terms.minimumCurrentHitPoints != null || terms.healing.diceCount != null) && !isNumber(currentMaximumHitPoints) || terms.healing.diceCount != null && !isNumber(healingBonus)",
+
+    "test": "=request.completedD20Test",
+    "knownTest": "=test != null && current.d20Tests[test.testId] != null",
+    "usedOnTest": "=action.id in (test.appliedActionIds ?? [])",
+    "testKind": "=!knownTest ? null : test.testId.startsWith('savingThrow.') ? 'saving-throw' : test.testId == 'initiative' || ['skill.', 'tool.', 'abilityCheck.'].some(prefix => test.testId.startsWith(prefix)) ? 'ability-check' : null",
+    "failed": "=request.failedSavingThrow",
+    "rerollTerms": "=terms.savingThrowReroll",
+    "rerollTriggered": "=failed != null && failed.failed && failed.reactionAvailable && failed.conditionId in rerollTerms.conditionIds && (failed.target == 'other' ? failed.distanceFeet != null && failed.distanceFeet <= rerollTerms.rangeFeet : (failed.distanceFeet ?? 0) == 0)",
+    "targetsWithin": "=` within ${terms.targeting.rangeFeet} feet`",
+    "rerollBonus": "=current.facts[terms.failedSaveReroll.bonusFact]"
+  },
+  "transitions": {
+    "action": {
+      "trace": "transition.action",
+      "request": {
+        "type": "record",
+        "fields": {
+          "actionId": { "type": "text" },
+          "turnStart": {
+            "type": "record",
+            "optional": true,
+            "fields": { "inCombat": { "type": "boolean" }, "startingTurn": { "type": "boolean" } }
+          },
+          "targeting": {
+            "type": "record",
+            "optional": true,
+            "fields": {
+              "count": { "type": "integer", "min": 1 },
+              "eligibilityConfirmed": { "type": "boolean" }
+            }
+          },
+          "rolls": { "type": "list", "default": [], "of": { "type": "integer", "min": 1 } },
+          "amount": { "type": "integer", "min": 1, "optional": true },
+          "failedSave": { "type": "boolean", "optional": true },
+          "failedSavingThrow": {
+            "type": "record",
+            "optional": true,
+            "fields": {
+              "target": { "type": "choice", "options": ["self", "other"] },
+              "ability": {
+                "type": "choice",
+                "options": [
+                  "strength",
+                  "dexterity",
+                  "constitution",
+                  "intelligence",
+                  "wisdom",
+                  "charisma"
+                ]
+              },
+              "conditionId": { "type": "text" },
+              "failed": { "type": "boolean" },
+              "reactionAvailable": { "type": "boolean" },
+              "distanceFeet": { "type": "number", "min": 0, "optional": true }
+            }
+          },
+          "completedD20Test": {
+            "type": "record",
+            "optional": true,
+            "fields": {
+              "testId": { "type": "text" },
+              "appliedActionIds": { "type": "list", "of": { "type": "text" } }
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "$when": "=lifeStatus(character.state) == 'dead'",
+          "code": "DEAD_CHARACTER_ACTION",
+          "message": "A dead character cannot use ordinary feature actions. Resolve revival explicitly.",
+          "paths": ["state.deathSaveFailures"]
+        },
+        {
+          "$when": "=action == null",
+          "code": "ACTION_NOT_AVAILABLE",
+          "message": "=`${request.actionId} is not granted to this character.`",
+          "paths": ["request.actionId"]
+        },
+        {
+          "$when": "=action != null && !action.available",
+          "code": "ACTION_PREREQUISITES_NOT_SATISFIED",
+          "message": "=`${request.actionId} cannot currently be used.`",
+          "paths": ["request.actionId"]
+        },
+        {
+          "$when": "=request.turnStart != null && actionKind != 'inspiration'",
+          "code": "ACTION_TURN_START_NOT_EXPECTED",
+          "message": "This action does not accept a turn-start declaration.",
+          "paths": ["request.turnStart"]
+        },
+        {
+          "$when": "=actionKind == 'inspiration'",
+          "$value": [
+            {
+              "$when": "=!(request.turnStart.inCombat == true && request.turnStart.startingTurn)",
+              "code": "ACTION_TURN_START_REQUIRED",
+              "message": "Confirm you are starting your turn during combat.",
+              "paths": ["request.turnStart"]
+            },
+            {
+              "$when": "=character.state.heroicInspiration",
+              "code": "HEROIC_INSPIRATION_ALREADY_HELD",
+              "message": "You already have Heroic Inspiration; this feature cannot stack or transfer it.",
+              "paths": ["state.heroicInspiration"]
+            },
+            {
+              "$when": "=request.rolls.length > 0 || ['amount', 'targeting', 'failedSave', 'failedSavingThrow', 'completedD20Test'].some(field => request[field] != null)",
+              "code": "HEROIC_INSPIRATION_CONTEXT_UNEXPECTED",
+              "message": "This grant does not accept dice, spending, targets, or a completed test.",
+              "paths": ["request"]
+            },
+            {
+              "$when": "=action.actionEconomy != 'no-action' || costsResource",
+              "code": "HEROIC_INSPIRATION_COST_UNSUPPORTED",
+              "message": "This grant requires no action and no resource cost.",
+              "paths": ["action.parameters"]
+            }
+          ]
+        },
+        {
+          "$when": "=actionKind != 'inspiration' && request.targeting != null && terms.targeting == null",
+          "code": "ACTION_TARGETING_NOT_EXPECTED",
+          "message": "This action does not accept a target declaration.",
+          "paths": ["request.targeting"]
+        },
+        {
+          "$when": "=actionKind == 'reroll'",
+          "$value": [
+            {
+              "$when": "=request.failedSave != null",
+              "code": "ACTION_FAILED_SAVE_NOT_EXPECTED",
+              "message": "Use this reaction's failed-saving-throw context, not a resource-reroll declaration.",
+              "paths": ["request.failedSave"]
+            },
+            {
+              "$when": "=costsResource",
+              "code": "SAVING_THROW_REROLL_COST_UNSUPPORTED",
+              "message": "Resource-cost rerolls require a separately modeled atomic spend; this path supports free Reactions only.",
+              "paths": ["action.parameters"]
+            },
+            {
+              "$when": "=!rerollTriggered",
+              "code": "SAVING_THROW_REROLL_TRIGGER_REQUIRED",
+              "message": "Confirm a failed save against an eligible condition, an available Reaction, and a target in range.",
+              "paths": ["request.failedSavingThrow"]
+            },
+            {
+              "$when": "=failed.target == 'self' && (!knownTest || test.testId != `savingThrow.${failed.ability}` || usedOnTest)",
+              "code": "SAVING_THROW_REROLL_TEST_REQUIRED",
+              "message": "Choose a matching completed saving throw that has not already used this feature.",
+              "paths": ["request.completedD20Test"]
+            },
+            {
+              "$when": "=failed.target != 'self' && test != null",
+              "code": "SAVING_THROW_REROLL_OTHER_TEST",
+              "message": "Another creature must reroll using its own sheet and modifiers.",
+              "paths": ["request.completedD20Test"]
+            },
+            {
+              "$when": "=request.rolls.length > 0 || request.amount != null",
+              "code": "SAVING_THROW_REROLL_SPEND_NOT_EXPECTED",
+              "message": "This reaction spends no tracked resource and does not accept healing or bonus dice.",
+              "paths": ["request.rolls", "request.amount"]
+            }
+          ]
+        },
+        {
+          "$when": "=actionKind == 'resource' && failed != null",
+          "code": "SAVING_THROW_REROLL_NOT_EXPECTED",
+          "message": "This action does not grant a saving-throw reroll.",
+          "paths": ["request.failedSavingThrow"]
+        },
+        {
+          "$when": "=action != null && actionKind == 'resource' && !supported",
+          "code": "ACTION_TRANSITION_UNSUPPORTED",
+          "message": "=`${request.actionId} does not have a supported state-transition definition.`",
+          "paths": ["request.actionId"]
+        },
+        {
+          "$when": "=supported && terms.targeting != null && !(request.targeting.eligibilityConfirmed == true && request.targeting.count <= terms.targeting.maximum)",
+          "code": "ACTION_TARGETING_INVALID",
+          "message": "=`Choose 1–${terms.targeting.maximum} eligible creatures${targetsWithin}${terms.targeting.requiresSight ? ' that you can see' : ''}, and confirm their eligibility.`",
+          "paths": ["request.targeting"]
+        },
+        {
+          "$when": "=supported && terms.failedSaveReroll != null",
+          "$value": [
+            {
+              "$when": "=request.failedSave != true || testKind != 'saving-throw'",
+              "code": "ACTION_FAILED_SAVE_REQUIRED",
+              "message": "Choose a completed saving throw and confirm it failed.",
+              "paths": ["request.completedD20Test", "request.failedSave"]
+            },
+            {
+              "$when": "=usedOnTest",
+              "code": "ACTION_ALREADY_APPLIED_TO_ROLL",
+              "message": "This feature has already been applied to this saving throw.",
+              "paths": ["request.completedD20Test"]
+            },
+            {
+              "$when": "=!isNumber(rerollBonus)",
+              "code": "ACTION_REROLL_BONUS_MISSING",
+              "message": "The reroll bonus fact is unavailable.",
+              "paths": ["action.parameters.failedSaveReroll"]
+            }
+          ]
+        },
+        {
+          "$when": "=supported && terms.failedSaveReroll == null && terms.checkBonus.afterRoll == true",
+          "$let": { "fits": "=testKind != null && testKind in terms.checkBonus.appliesTo" },
+          "$value": [
+            {
+              "$when": "=!fits",
+              "code": "ACTION_COMPLETED_TEST_REQUIRED",
+              "message": "Choose a completed ability check or saving throw before its effects occur.",
+              "paths": ["request.completedD20Test"]
+            },
+            {
+              "$when": "=fits && usedOnTest",
+              "code": "ACTION_ALREADY_APPLIED_TO_ROLL",
+              "message": "This feature can be used only once per roll.",
+              "paths": ["request.completedD20Test.appliedActionIds"]
+            }
+          ]
+        },
+        {
+          "$when": "=supported && terms.failedSaveReroll == null && terms.checkBonus.afterRoll != true && test != null",
+          "code": "ACTION_COMPLETED_TEST_NOT_EXPECTED",
+          "message": "This action does not accept a completed d20 test.",
+          "paths": ["request.completedD20Test"]
+        },
+        {
+          "$when": "=supported && actionDice == null && request.rolls.length > 0",
+          "code": "ACTION_ROLLS_NOT_EXPECTED",
+          "message": "=`${request.actionId} does not accept dice rolls.`",
+          "paths": ["request.rolls"]
+        },
+        {
+          "$when": "=supported && actionDice != null && (needsRolls || request.rolls.length > 0) && request.rolls.length != actionDice.diceCount",
+          "code": "ACTION_ROLL_COUNT_INVALID",
+          "message": "=`${request.actionId} requires ${actionDice.diceCount} d${actionDice.diceSize} roll.`",
+          "paths": ["request.rolls"]
+        },
+        {
+          "$each": "=supported && actionDice != null ? request.rolls.map((value, index) => {value, index}).filter(roll => roll.value > actionDice.diceSize) : []",
+          "$as": "roll",
+          "code": "ACTION_ROLL_OUT_OF_RANGE",
+          "message": "=`A d${actionDice.diceSize} roll cannot be ${roll.value}.`",
+          "paths": ["=`request.rolls.${roll.index}`"]
+        },
+        {
+          "$when": "=supported && terms.variableSpend != null && request.amount == null",
+          "code": "ACTION_SPEND_AMOUNT_REQUIRED",
+          "message": "=`${request.actionId} requires an amount to spend.`",
+          "paths": ["request.amount"]
+        },
+        {
+          "$when": "=supported && terms.variableSpend != null && request.amount != null && request.amount < terms.variableSpend.minimum",
+          "code": "ACTION_SPEND_AMOUNT_BELOW_MINIMUM",
+          "message": "=`${request.actionId} must spend at least ${terms.variableSpend.minimum}.`",
+          "paths": ["request.amount"]
+        },
+        {
+          "$when": "=supported && terms.variableSpend == null && request.amount != null",
+          "code": "ACTION_SPEND_AMOUNT_NOT_EXPECTED",
+          "message": "=`${request.actionId} does not accept a variable spend amount.`",
+          "paths": ["request.amount"]
+        },
+        {
+          "$when": "=actionKind == 'resource' && request.failedSave != null && !(supported && terms.failedSaveReroll != null)",
+          "code": "ACTION_FAILED_SAVE_NOT_EXPECTED",
+          "message": "This action does not accept a failed saving throw declaration.",
+          "paths": ["request.failedSave"]
+        },
+        {
+          "$when": "=actionKind == 'resource' && issues.length == 0 && missesFact",
+          "code": "ACTION_TRANSITION_FACT_MISSING",
+          "message": "=`${request.actionId} is missing a required resource, spell, or healing fact.`",
+          "paths": ["request.actionId"]
+        },
+        {
+          "$when": "=actionKind == 'resource' && issues.length == 0 && resourceOf(terms.resourceId).current < spend",
+          "code": "ACTION_RESOURCE_AMOUNT_INSUFFICIENT",
+          "message": "=`${request.actionId} cannot spend ${spend}; only ${resourceOf(terms.resourceId).current} remain.`",
+          "paths": ["request.amount"]
+        }
+      ],
+      "changes": [
+        {
+          "$when": "=actionKind == 'inspiration'",
+          "path": ["state", "heroicInspiration"],
+          "value": true,
+          "reason": "Declared start of turn during combat grants missing Heroic Inspiration.",
+          "operation": "grant-heroic-inspiration-at-turn-start",
+          "inputs": "=[request.turnStart.inCombat, request.turnStart.startingTurn, character.state.heroicInspiration]",
+          "sources": "=actionSources"
+        },
+        {
+          "$when": "=actionKind == 'resource'",
+          "changes": [
+            {
+              "$when": "=terms.healing != null && isNumber(currentMaximumHitPoints)",
+              "path": ["state", "currentHitPoints"],
+              "value": "=min(currentMaximumHitPoints, character.state.currentHitPoints + healingAmount)",
+              "reason": "=`${action.id} restores Hit Points.`",
+              "operation": "apply-action-healing",
+              "inputs": "=[character.state.currentHitPoints, ...request.rolls, ...(terms.healing.perResourcePoint != null ? [spend, terms.healing.perResourcePoint] : [healingBonus]), currentMaximumHitPoints]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.minimumCurrentHitPoints != null",
+              "path": ["state", "currentHitPoints"],
+              "value": "=min(currentMaximumHitPoints, max(next.state.currentHitPoints, terms.minimumCurrentHitPoints))",
+              "reason": "=`${action.id} raises current Hit Points to at least ${terms.minimumCurrentHitPoints}.`",
+              "operation": "apply-action-minimum-hit-points",
+              "inputs": "=[next.state.currentHitPoints, terms.minimumCurrentHitPoints, currentMaximumHitPoints]",
+              "sources": "=actionSources"
+            },
+            {
+              "$let": { "before": "=character.state.expendedResources[terms.resourceId] ?? 0" },
+              "path": ["state", "expendedResources", "=terms.resourceId"],
+              "before": "=before",
+              "value": "=before + spend",
+              "reason": "=`${action.id} expends ${spend} use.`",
+              "operation": "spend-action-resource",
+              "inputs": "=[before, spend, resourceOf(terms.resourceId).maximum]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.activatesEffectId != null",
+              "path": ["state", "activeEffectIds"],
+              "value": "=[...character.state.activeEffectIds, terms.activatesEffectId].unique()",
+              "reason": "=`${action.id} activates ${terms.activatesEffectId}.`",
+              "operation": "activate-action-effect",
+              "inputs": "=[terms.activatesEffectId]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.endsConditionIds != null",
+              "path": ["state", "conditionIds"],
+              "value": "=character.state.conditionIds.without(terms.endsConditionIds)",
+              "reason": "=`${action.id} ends ${terms.endsConditionIds.join(', ')}.`",
+              "operation": "end-conditions-on-action",
+              "inputs": "=terms.endsConditionIds",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.temporaryHitPoints != null",
+              "path": ["state", "temporaryHitPoints"],
+              "value": "=max(character.state.temporaryHitPoints, terms.temporaryHitPoints)",
+              "reason": "=`${action.id} grants Temporary Hit Points.`",
+              "operation": "apply-action-temporary-hit-points",
+              "inputs": "=[character.state.temporaryHitPoints, terms.temporaryHitPoints]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=actionSpell.concentration == true",
+              "path": ["state", "concentrationSpellId"],
+              "value": "=actionSpell.id",
+              "reason": "=`${action.id} starts Concentration and ends any previous Concentration.`",
+              "operation": "start-concentration",
+              "inputs": "=[character.state.concentrationSpellId ?? '', actionSpell.id]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.restoresResource != null",
+              "$let": {
+                "restored": "=terms.restoresResource",
+                "before": "=character.state.expendedResources[restored.resourceId] ?? 0"
+              },
+              "path": ["state", "expendedResources", "=restored.resourceId"],
+              "before": "=before",
+              "value": "=max(0, before - restored.amount)",
+              "reason": "=`${action.id} restores up to ${restored.amount} resource points.`",
+              "operation": "restore-action-resource",
+              "inputs": "=[before, restored.amount, resourceOf(restored.resourceId).maximum]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=terms.restoresSpellSlots != null",
+              "$let": {
+                "restored": "=terms.restoresSpellSlots",
+                "before": "=character.state.expendedSpellSlots[restored.slotLevel] ?? 0"
+              },
+              "path": ["state", "expendedSpellSlots", "=`${restored.slotLevel}`"],
+              "before": "=before",
+              "value": "=max(0, before - restored.amount)",
+              "reason": "=`${action.id} restores up to ${restored.amount} spell slots.`",
+              "operation": "restore-action-spell-slots",
+              "inputs": "=[before, restored.amount, restoredSlot.maximum]",
+              "sources": "=actionSources"
+            },
+            "=markResets(next.state, actionSources)"
+          ]
+        }
+      ],
+      "result": {
+        "kind": "action",
+        "actionId": "=request.actionId",
+        "nextState": "=next.state",
+        "guidance": "=!applicable || actionKind == 'reroll' || actionKind == 'inspiration' && terms.assistedInstructions == null ? null : [...(terms.targeting == null ? [] : [`${request.targeting.count} target(s) declared${targetsWithin}${terms.targeting.requiresSight ? ' and visible' : ''}.${terms.savingThrow == null ? '' : ` Each makes a ${terms.savingThrow.ability} saving throw against DC ${terms.savingThrow.difficultyClass}.`}`]), ...(terms.assistedInstructions ?? [])]",
+        "targeting": "=applicable && terms.targeting != null ? {...terms.targeting, count: request.targeting.count, traceId: `${action.traceId}.targeting`} : null",
+        "failedSaveReroll": "=applicable && terms.failedSaveReroll != null ? {testId: test.testId, bonus: rerollBonus, traceId: `${action.traceId}.failed-save-reroll`} : null",
+        "savingThrowReroll": "=applicable && actionKind == 'reroll' ? {target: failed.target, ability: failed.ability, mode: rerollTerms.mode, traceId: `${action.traceId}.saving-throw-reroll`} : null",
+        "traces": [
+          {
+            "$when": "=applicable && terms.targeting != null",
+            "id": "=`${action.traceId}.targeting`",
+            "operation": "authorize-declared-action-targets",
+            "inputs": "=[request.targeting.count, terms.targeting.maximum, terms.targeting.rangeFeet, terms.targeting.requiresSight, request.targeting.eligibilityConfirmed]",
+            "result": "=request.targeting.count",
+            "sources": "=[...actionSources, ...(current.traces[terms.targeting.traceId].sourceReferences ?? [])]"
+          },
+          {
+            "$when": "=applicable && terms.failedSaveReroll != null",
+            "id": "=`${action.traceId}.failed-save-reroll`",
+            "operation": "authorize-failed-save-reroll",
+            "inputs": "=[test.testId, terms.failedSaveReroll.bonusFact, rerollBonus, spend]",
+            "result": "=rerollBonus",
+            "sources": "=actionSources"
+          },
+          {
+            "$when": "=applicable && actionKind == 'reroll'",
+            "id": "=`${action.traceId}.saving-throw-reroll`",
+            "operation": "authorize-saving-throw-reroll",
+            "inputs": "=[failed.target, failed.ability, failed.conditionId, failed.failed, failed.reactionAvailable, failed.distanceFeet ?? 0, rerollTerms.rangeFeet]",
+            "result": "=rerollTerms.mode",
+            "sources": "=actionSources"
+          }
+        ]
+      }
+    }
+  }
+}

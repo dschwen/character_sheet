@@ -12,51 +12,54 @@ import { mergeNamed } from "./sheet-program.mjs";
 const name = z.string().regex(/^[A-Za-z_]\w*$/);
 
 /**
- * The shape of a request. Lists and records can be nested, and a list with a `default` may be left
- * out. The `key` of a variant says which set of fields it has.
- * @typedef {{ type: "text" } | { type: "boolean" }
+ * The shape of a request. Lists and records can be nested. An `optional` value and a list with a
+ * `default` may be left out. The `key` of a variant says which set of fields it has.
+ * @typedef {{ optional?: boolean | undefined } & ({ type: "text" } | { type: "boolean" }
+ *   | { type: "number", min?: number | undefined, max?: number | undefined }
  *   | { type: "integer", min?: number | undefined, max?: number | undefined }
  *   | { type: "choice", options: string[] }
  *   | { type: "list", of: Shape, min?: number | undefined, default?: unknown[] | undefined }
  *   | { type: "record", fields: Record<string, Shape> }
- *   | { type: "variant", key: string, of: Record<string, Record<string, Shape>> }} Shape
+ *   | { type: "variant", key: string, of: Record<string, Record<string, Shape>> })} Shape
  */
+const optional = z.boolean().optional();
 /** @type {z.ZodType<Shape>} */
-const shapeSchema = z.lazy(() =>
-  z.discriminatedUnion("type", [
-    z.object({ type: z.literal("text") }).strict(),
-    z.object({ type: z.literal("boolean") }).strict(),
-    z
-      .object({
-        type: z.literal("integer"),
-        min: z.number().int().optional(),
-        max: z.number().int().optional(),
-      })
-      .strict(),
-    z.object({ type: z.literal("choice"), options: z.string().array().min(1) }).strict(),
+const shapeSchema = z.lazy(() => {
+  const bounds = { min: z.number().optional(), max: z.number().optional(), optional };
+  return z.discriminatedUnion("type", [
+    z.object({ type: z.literal("text"), optional }).strict(),
+    z.object({ type: z.literal("boolean"), optional }).strict(),
+    z.object({ type: z.literal("number"), ...bounds }).strict(),
+    z.object({ type: z.literal("integer"), ...bounds }).strict(),
+    z.object({ type: z.literal("choice"), options: z.string().array().min(1), optional }).strict(),
     z
       .object({
         type: z.literal("list"),
         of: shapeSchema,
         min: z.number().int().optional(),
         default: z.unknown().array().optional(),
+        optional,
       })
       .strict(),
-    z.object({ type: z.literal("record"), fields: z.record(shapeSchema) }).strict(),
+    z.object({ type: z.literal("record"), fields: z.record(shapeSchema), optional }).strict(),
     z
       .object({
         type: z.literal("variant"),
         key: z.string(),
         of: z.record(z.record(shapeSchema)),
+        optional,
       })
       .strict(),
-  ]),
-);
+  ]);
+});
 
 /** @param {Record<string, Shape>} fields @returns {Record<string, z.ZodTypeAny>} */
 function fieldSchemas(fields) {
   return Object.fromEntries(
-    Object.entries(fields).map(([key, field]) => [key, requestSchema(field)]),
+    Object.entries(fields).map(([key, field]) => [
+      key,
+      field.optional ? requestSchema(field).optional() : requestSchema(field),
+    ]),
   );
 }
 
@@ -67,9 +70,11 @@ function requestSchema(shape) {
       return z.string().min(1);
     case "boolean":
       return z.boolean();
+    case "number":
     case "integer": {
       const { min = -Infinity, max = Infinity } = shape;
-      return z.number().int().min(min).max(max);
+      const number = z.number().finite().min(min).max(max);
+      return shape.type === "integer" ? number.int() : number;
     }
     case "choice":
       return z.string().refine((value) => shape.options.includes(value), {
@@ -110,11 +115,13 @@ const transitionSchema = z
  *
  * - `request` is the shape of what the caller asks for.
  * - `checks` is a template list of issues `{code, message, paths}`. Lists may be nested. An issue
- *   with an `id` came from another check and stays as it is. Any error stops the transition.
+ *   with an `id` came from another check and stays as it is. Each check sees the `issues` found
+ *   before it. Any error stops the transition.
  * - `changes` is a list of templates. Each runs after the changes before it and sees their outcome
  *   as `next`. A change names a `path` and its new `value`, or `remove`, and says why with `reason`,
  *   `operation`, `inputs` and `sources`. An entry with its own `changes` groups them under `$when`.
- * - `result` adds properties to the outcome. It sees `next` and `applicable`.
+ * - `result` adds properties to the outcome. It sees `next` and `applicable`. Its `traces` explain
+ *   what the transition settles besides the changes.
  */
 const programSchema = z.object({
   parts: z
@@ -146,6 +153,17 @@ const changeSchema = z
     sources: z.unknown().array(),
   })
   .strict();
+
+const traceSchema = z
+  .object({
+    operation: z.string(),
+    inputs: z.unknown().array(),
+    result: z.unknown(),
+    label: z.string().optional(),
+    sources: z.unknown().array(),
+  })
+  .strict();
+const settledSchema = traceSchema.extend({ id: z.string() });
 
 /** @typedef {z.infer<typeof changeSchema>["path"]} Path */
 
@@ -218,7 +236,9 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
       {
         trace: source.trace,
         request: requestSchema(source.request),
-        checks: program.template(source.checks, `${id} checks`),
+        checks: source.checks.map((check, index) =>
+          program.template([check], `${id} check ${String(index + 1)}`, ["issues"]),
+        ),
         changes: source.changes.map((change, index) =>
           compileChange(change, `${id} change ${String(index + 1)}`),
         ),
@@ -235,17 +255,16 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
     const transition = Object.hasOwn(transitions, id) ? transitions[id] : undefined;
     if (!transition) throw new Error(`The package has no transition ${id}.`);
     const scope = program.bind({ ...values, request: transition.request.parse(request) });
-    const issues = /** @type {unknown[]} */ (transition.checks(scope))
-      .flat(Infinity)
-      .map((found, index) => {
-        const { id: known, ...issue } = issueSchema.parse(found);
-        /** @type {Issue} */
-        const numbered = {
-          id: known ?? `${issue.code.toLowerCase()}-${String(index + 1)}`,
-          ...issue,
-        };
-        return numbered;
-      });
+    /** @type {Issue[]} */
+    const issues = [];
+    for (const check of transition.checks) {
+      const found = /** @type {unknown[]} */ (check(scope, { issues: [...issues] }));
+      for (const entry of found.flat(Infinity)) {
+        const { id: known, ...issue } = issueSchema.parse(entry);
+        const numbered = `${issue.code.toLowerCase()}-${String(issues.length + 1)}`;
+        issues.push({ id: known ?? numbered, ...issue });
+      }
+    }
     const applicable = !issues.some(({ severity }) => severity === "error");
     let next = values[document];
     /** @type {Change[]} */
@@ -253,6 +272,12 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
     /** @type {Record<string, unknown>} */
     const traces = {};
 
+    /** @param {string} id @param {string} node @param {z.infer<typeof traceSchema>} trace */
+    function explain(id, node, { operation, inputs, result, label, sources }) {
+      const step = { id: `${id}.${node}`, operation, inputs, output: result };
+      const nodes = [label === undefined ? step : { ...step, label }];
+      traces[id] = { id, result, nodes, sourceReferences: sources };
+    }
     /** @param {unknown} source */
     function apply(source) {
       const change = changeSchema.parse(source);
@@ -262,15 +287,10 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
       const after = change.remove ? null : change.value;
       next = replaceAt(next, change.path, change.remove ? undefined : after);
       if (sameValue(before, after)) return;
-      const { reason, operation, inputs: used, sources } = change;
+      const { reason, operation, inputs, sources } = change;
       const traceId = `${transition?.trace ?? ""}.${path}`;
       changes.push({ path, before, after, reason, traceId });
-      traces[traceId] = {
-        id: traceId,
-        result: after,
-        nodes: [{ id: `${traceId}.apply`, operation, inputs: used, output: after, label: reason }],
-        sourceReferences: sources,
-      };
+      explain(traceId, "apply", { operation, inputs, result: after, label: reason, sources });
     }
     /** @param {Iterable<unknown>} steps */
     function run(steps) {
@@ -278,12 +298,18 @@ export function loadTransitions(data, { inputs, document, functions = {} }) {
         if (typeof step === "function") {
           const group = /** @type {Step} */ (step);
           run(group(scope, next));
-        } else apply(step);
+        } else if (Array.isArray(step)) run(step);
+        else apply(step);
       }
     }
     if (applicable) run(transition.changes);
+    const { traces: settled = [], ...result } = /** @type {Values} */ (
+      transition.result(scope, { next, applicable })
+    );
+    for (const { id: settledId, ...trace } of settledSchema.array().parse(settled))
+      explain(settledId, "settle", trace);
     return {
-      .../** @type {Values} */ (transition.result(scope, { next, applicable })),
+      ...result,
       applicable,
       changes,
       validations: issues,

@@ -122,6 +122,52 @@ describe("package transitions", () => {
     },
   );
 
+  it("lets a check see the issues before it and leaves out optional values", () => {
+    const transition = {
+      ...refuel,
+      request: {
+        type: "record",
+        fields: { ...refuel.request.fields, flow: { type: "number", min: 0.5, optional: true } },
+      },
+      checks: [
+        ...refuel.checks,
+        {
+          $when: "=issues.length == 0 && (request.flow ?? 0) > 2",
+          code: "FAST",
+          message: "",
+          paths: [],
+        },
+      ],
+    };
+    const codes = (request: object) =>
+      load(transition)
+        .propose("refuel", { ship }, request)
+        .validations.map(({ id }) => id);
+    expect(codes({ fuel: 1 })).toEqual([]);
+    expect(codes({ fuel: 1, flow: 2.5 })).toEqual(["fast-1"]);
+    expect(codes({ fuel: 9, flow: 2.5 })).toEqual(["tank_full-1"]);
+    expect(() => codes({ fuel: 1, flow: 0.1 })).toThrow();
+  });
+
+  it("accepts a list of changes and explains settled results", () => {
+    const [, group] = refuel.changes;
+    const { traces, changes } = load({
+      ...refuel,
+      checks: [],
+      changes: ["=[]", ...(group?.changes?.map((change) => [change]) ?? [])],
+      result: {
+        traces: [{ id: "bill", operation: "price", inputs: [3], result: 12, sources: ["p1"] }],
+      },
+    }).propose("refuel", { ship }, { fuel: 3 });
+    expect(changes).toHaveLength(2);
+    expect(traces.bill).toEqual({
+      id: "bill",
+      result: 12,
+      nodes: [{ id: "bill.settle", operation: "price", inputs: [3], output: 12 }],
+      sourceReferences: ["p1"],
+    });
+  });
+
   it("rejects unknown names, places and transitions", () => {
     expect(() => load({ ...refuel, checks: ["=missing"] })).toThrow("unknown name missing");
     expect(() => load().propose("launch", { ship }, {})).toThrow("no transition launch");
