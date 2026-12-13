@@ -1,0 +1,319 @@
+{
+  "abilities": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+  "skillIds": [
+    "srd521.skill.acrobatics",
+    "srd521.skill.animal-handling",
+    "srd521.skill.arcana",
+    "srd521.skill.athletics",
+    "srd521.skill.deception",
+    "srd521.skill.history",
+    "srd521.skill.insight",
+    "srd521.skill.intimidation",
+    "srd521.skill.investigation",
+    "srd521.skill.medicine",
+    "srd521.skill.nature",
+    "srd521.skill.perception",
+    "srd521.skill.performance",
+    "srd521.skill.persuasion",
+    "srd521.skill.religion",
+    "srd521.skill.sleight-of-hand",
+    "srd521.skill.stealth",
+    "srd521.skill.survival"
+  ],
+  "asiFeatId": "srd521.feat.general.ability-score-improvement",
+
+  "name(id)": "=entity(id).name.en ?? 'Unknown'",
+  "body(id)": "=entity(id).body",
+  "lastPart(id)": "=let parts = id.split('.'); parts[parts.length - 1]",
+  "shortName(id)": "=id == null ? '—' : lastPart(id).title()",
+  "skillName(id)": "=id.replace('srd521.skill.', '').title()",
+  "signed(value)": "=value >= 0 ? `+${value}` : `${value}`",
+  "plural(count)": "=count == 1 ? '' : 's'",
+  "proficiencyBonus(level)": "=2 + floor((level - 1) / 4)",
+  "describe(id)": {
+    "$let": {
+      "content": "=body(id)",
+      "paragraph": "=isList(content.text.nodes) ? content.text.nodes.find(node => isText(node.text)).text : null"
+    },
+    "$value": "=[content.description, content.traitsText, content.equipmentText, content.text, paragraph].find(text => isText(text)) ?? 'Reviewed SRD character option.'"
+  },
+
+  "classIds": "=kind('class').sortBy(item => name(item.id)).map(item => item.id)",
+  "progression(classId)": "=body(classId).progression",
+  "row(classId, level)": "=progression(classId).find(row => row.level == level)",
+  "subclass(classId)": "=kind('subclass').find(item => item.body.parentClassId == classId)",
+  "spellSlotLevel(row)": "=max(0, ...keys(row.spellSlots).map(level => number(level)))",
+  "grantedThrough(grants, level)": "=entries(grants).filter(grant => number(grant.key) <= level).flatMap(grant => grant.value)",
+  "isFeatLevel(row)": "=(row.features ?? []).some(feature => feature.name == 'Ability Score Improvement')",
+  "grantedFeatureIds(classId, level)": "=[...progression(classId), ...(subclass(classId).body.progression ?? [])].filter(row => row.level <= level).flatMap(row => row.features ?? []).map(feature => isText(feature) ? feature : feature.entityId).filter(id => id != null)",
+
+  "optionBenefits(content)": [
+    { "$each": "=content.armorTraining ?? []", "$value": "=`${shortName(item)} armor`" },
+    { "$each": "=content.weaponProficiencies ?? []", "$value": "=`${shortName(item)} weapons`" },
+    {
+      "$when": "=(content.additionalCantrips ?? 0) > 0",
+      "$value": "=`+${content.additionalCantrips} cantrip`"
+    },
+    {
+      "$when": "=content.knowledgeCheckBonusAbility != null",
+      "$value": "=`${shortName(content.knowledgeCheckBonusAbility)} for ${content.knowledgeChecks.map(id => shortName(id)).join(' and ')} checks`"
+    },
+    {
+      "$when": "=content.alwaysPreparedSpells != null",
+      "$value": "Always-prepared Circle spells"
+    },
+    {
+      "$when": "=content.extraDamage != null",
+      "$value": "=`${content.extraDamage.diceCount}d${content.extraDamage.diceSize} extra damage`"
+    },
+    { "$when": "=(content.grantsAttack ?? 0) > 0", "$value": "=`+${content.grantsAttack} attack`" },
+    { "$when": "=content.frequency != null", "$value": "=shortName(content.frequency)" }
+  ],
+  "optionDescription(id)": {
+    "$let": { "content": "=body(id)", "benefits": "=optionBenefits(content)" },
+    "$value": "=`${content.automationLevel == 'assisted' ? 'Assisted · ' : ''}${benefits.length > 0 ? benefits.join(' · ') : describe(id)}`"
+  },
+  "spellOptionLevel(classId, choice, spell)": {
+    "$let": {
+      "rules": "=choice.spellSelection",
+      "available": "=progression(classId).filter(row => spellSlotLevel(row) >= spell.level).map(row => row.level)"
+    },
+    "$value": "=spell.level > (rules.maximumSpellLevel ?? 9) || (rules.school != null && spell.school != rules.school) ? 99 : spell.level == 0 ? (rules.allowCantrips ? choice.level : 99) : max(choice.level, min(99, ...available))"
+  },
+  "spellOptionDescription(choice, spell)": "=`${spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`} · ${choice.spellSelection.alwaysPrepared ? 'Always prepared' : 'Added to spellbook; prepare normally'} · ${choice.spellSelection.sourceClassIds.map(id => shortName(id)).join(' / ')}`",
+  "featureOption(classId, choice, id)": {
+    "$let": { "content": "=body(id)", "spells": "=choice.spellSelection != null" },
+    "id": "=entity(id) == null ? fail(`${shortName(classId)} feature-choice option ${id} is missing.`) : id",
+    "name": "=name(id)",
+    "description": "=spells ? spellOptionDescription(choice, content) : optionDescription(id)",
+    "additionalCantrips": "=content.additionalCantrips ?? 0",
+    "minimumClassLevel": "=spells ? spellOptionLevel(classId, choice, content) : content.minimumWarlockLevel ?? 1",
+    "prerequisiteOptionIds": "=content.prerequisiteInvocationIds ?? []",
+    "repeatable": "=content.repeatable == true",
+    "alwaysPreparedSpellsByLevel": "=content.alwaysPreparedSpells ?? {}",
+    "grantedFeatId": "=entity(id).kind == 'feat' ? id : null"
+  },
+  "featureChoices(classId)": "=[body(classId), subclass(classId).body].flatMap(content => values(content)).filter(value => value.id != null && value.level != null && isList(value.options)).map(choice => {...choice, options: choice.options.map(id => featureOption(classId, choice, id))}).sortBy(choice => choice.level, choice => choice.requiredOption != null, choice => choice.id)",
+
+  "weaponIds": "=kind('equipment-weapon').sortBy(item => name(item.id)).map(item => item.id)",
+  "canMaster(rule, weapon)": "=((rule.categories ?? []).length == 0 || weapon.category in rule.categories) && ((rule.attackTypes ?? []).length == 0 || weapon.attackType in rule.attackTypes) || (rule.conditionalCategories ?? []).some(entry => entry.category == weapon.category && entry.attackType == weapon.attackType && (entry.requiredProperties ?? []).every(property => property in (weapon.properties ?? [])))",
+
+  "preparedLists(classId, level)": {
+    "$let": {
+      "content": "=body(classId)",
+      "expansion": "=content.preparedSpellListExpansion",
+      "expanded": "=expansion != null && level >= expansion.minimumLevel",
+      "before": "=row(classId, expansion.minimumLevel - 1).preparedSpells ?? 0"
+    },
+    "spellIds": "=expanded ? [...content.spellList, ...expansion.sourceClassIds.flatMap(id => body(id).spellList).filter(id => (body(id).level ?? 0) >= expansion.minimumSpellLevel)].unique() : content.spellList",
+    "offListMaximum": "=expanded ? max(0, (row(classId, level).preparedSpells ?? 0) - before) + (level - expansion.minimumLevel + 1) * (content.spellPreparationChange.replacementMaximum ?? 0) : 0"
+  },
+  "baseSpellCounts(classId, level)": {
+    "$let": { "content": "=body(classId)", "current": "=row(classId, level)" },
+    "cantrips": "=current.cantrips ?? 0",
+    "learnedLeveledSpells": "=content.spellPreparation == 'spellbook' ? content.spellbookStartingSpells + content.spellbookSpellsPerLevel * max(0, level - 1) : 0",
+    "preparedSpells": "=current.preparedSpells ?? 0",
+    "maximumSpellLevel": "=spellSlotLevel(current)",
+    "alwaysPreparedSpellIds": "=[...grantedThrough(content.alwaysPreparedSpells, level), ...grantedThrough(subclass(classId).body.alwaysPreparedSpells, level)]",
+    "eligiblePreparedSpellIds": "=preparedLists(classId, level).spellIds",
+    "maximumExpandedSelections": "=preparedLists(classId, level).offListMaximum"
+  },
+  "spellOption(id)": {
+    "id": "=id",
+    "name": "=name(id)",
+    "level": "=body(id).level",
+    "school": "=body(id).school ?? 'unknown'"
+  },
+  "spellcasting(classId)": {
+    "$let": {
+      "content": "=body(classId)",
+      "levels": "=range(1, content.builder.supportedLevelMaximum)",
+      "highest": "=max(0, ...levels.map(level => baseSpellCounts(classId, level).maximumSpellLevel))",
+      "allowed": "=preparedLists(classId, content.builder.supportedLevelMaximum).spellIds"
+    },
+    "ability": "=content.spellcastingAbility",
+    "preparation": "=content.spellPreparation",
+    "preparationChange": "=content.spellPreparationChange",
+    "cantripChange": "=content.cantripChange",
+    "spells": "=kind('spell').filter(spell => spell.id in allowed && spell.body.level <= highest).map(spell => spellOption(spell.id)).sortBy(spell => spell.level, spell => spell.name)",
+    "baseSpellIds": "=content.spellList",
+    "countsByLevel": "=object(levels.map(level => [`${level}`, baseSpellCounts(classId, level)]))"
+  },
+
+  "classFocus(classId)": {
+    "$let": {
+      "preparation": "=body(classId).spellPreparation",
+      "points": "=progression(classId).flatMap(row => entries(row)).find(entry => entry.key.lower().endsWith('points') && isNumber(entry.value) && entry.value > 0).key"
+    },
+    "$value": "=preparation == 'spellbook' ? 'a growing spellbook' : preparation != null ? 'prepared magic' : points != null ? points.words().title() : progression(classId).some(row => (row.weaponMastery ?? 0) > 0) ? 'Weapon Mastery' : 'martial training'"
+  },
+  "classInfo(id)": {
+    "$let": {
+      "content": "=body(id).builder == null ? fail(`${shortName(id)} builder metadata is missing.`) : body(id)",
+      "maximum": "=content.builder.supportedLevelMaximum",
+      "rows": "=progression(id).filter(row => row.level <= maximum)",
+      "skills": "=content.skillProficiencyChoice",
+      "archetype": "=subclass(id)"
+    },
+    "id": "=id",
+    "name": "=name(id)",
+    "subclassId": "=archetype.id",
+    "subclassName": "=archetype == null ? null : name(archetype.id)",
+    "subclassLevel": "=archetype == null ? null : min(...archetype.body.progression.map(row => row.level))",
+    "skillIds": "=skills.options.map(skill => `srd521.skill.${skill.lower().replace(' ', '-')}`)",
+    "skillMinimum": "=skills.minimum ?? 0",
+    "skillMaximum": "=skills.maximum ?? 0",
+    "skillCountByLevel": "=object(range(content.builder.supportedLevelMinimum, maximum).map(level => [`${level}`, skills.countByLevel[`${level}`] ?? skills.maximum]))",
+    "abilityScoreImprovementLevels": "=rows.filter(row => isFeatLevel(row)).map(row => row.level)",
+    "description": "=`${content.primaryAbilities.length == 0 ? 'Adventuring' : content.primaryAbilities.map(ability => shortName(ability)).join(' or ')} specialist with a d${content.hitPointDie} Hit Die and ${classFocus(id)}.`",
+    "builder": "=content.builder",
+    "featureChoices": "=featureChoices(id)",
+    "weaponMasteryIds": "=kind('equipment-weapon').filter(weapon => canMaster(content.weaponMasteryChoice, weapon.body)).map(weapon => weapon.id)",
+    "weaponMasteryCountByLevel": "=object(rows.map(row => [`${row.level}`, row.weaponMastery ?? 0]))",
+    "startingEquipment": "=content.startingEquipment",
+    "spellcasting": "=content.spellPreparation == null ? null : spellcasting(id)"
+  },
+
+  "speciesOptionDetails(option)": [
+    { "$when": "=option.summary != null", "$value": "=option.summary" },
+    { "$when": "=option.damageType != null", "$value": "=`${option.damageType.title()} damage`" },
+    {
+      "$when": "=option.darkvisionRange != null",
+      "$value": "=`${option.darkvisionRange}-foot Darkvision`"
+    },
+    {
+      "$when": "=option.walkingSpeed != null",
+      "$value": "=`${option.walkingSpeed}-foot speed`"
+    },
+    { "$when": "=option.ability != null", "$value": "=`${option.ability.title()} spellcasting`" },
+    {
+      "$when": "=(option.spellGrants ?? []).length > 0",
+      "$value": "=`Magic: ${option.spellGrants.map(grant => name(grant.spellId)).join(', ')}`"
+    }
+  ],
+  "speciesChoices(id)": [
+    {
+      "$each": "=body(id).choices ?? []",
+      "$as": "choice",
+      "id": "=choice.id",
+      "prompt": "=choice.prompt",
+      "minimum": "=choice.minimum",
+      "maximum": "=choice.maximum",
+      "options": [
+        {
+          "$each": "=choice.options",
+          "$as": "option",
+          "$let": { "details": "=speciesOptionDetails(option)" },
+          "id": "=option.id",
+          "label": "=option.name",
+          "description": "=details.length == 0 ? null : details.join(' · ')"
+        }
+      ],
+      "changeOn": []
+    },
+    {
+      "$each": "=body(id).spellChoices ?? []",
+      "$as": "choice",
+      "id": "=choice.id",
+      "prompt": "=choice.prompt",
+      "minimum": "=choice.minimum",
+      "maximum": "=choice.maximum",
+      "options": "=body(choice.spellListClassId).spellList.filter(id => body(id).level == choice.spellLevel).sortBy(id => id != choice.defaultSpellId).map(id => {id: id, label: name(id)})",
+      "requiredWhen": "=choice.requiredWhen",
+      "changeOn": "=choice.changeOn"
+    }
+  ],
+  "speciesInfo(id)": {
+    "$let": {
+      "content": "=body(id)",
+      "skills": "=content.skillProficiencyChoice",
+      "traits": "=content.traitNames ?? []"
+    },
+    "id": "=id",
+    "name": "=name(id)",
+    "description": "=`${shortName(content.creatureType ?? 'creature')} · ${content.walkingSpeed}-foot speed · ${content.sizeOptions.map(size => shortName(size)).join(' or ')} size${traits.length == 0 ? '.' : ` · ${traits.join(', ')}.`}`",
+    "walkingSpeed": "=content.walkingSpeed",
+    "sizeOptions": "=content.sizeOptions",
+    "recommendedOriginFeatId": "=content.recommendedOriginFeatId",
+    "skillMinimum": "=skills.minimum ?? 0",
+    "skillMaximum": "=skills.maximum ?? 0",
+    "skillIds": "=skills.options == 'any-skill' ? skillIds : skills.options ?? []",
+    "originFeatMinimum": "=content.originFeatChoice.minimum ?? 0",
+    "originFeatMaximum": "=content.originFeatChoice.maximum ?? 0",
+    "traitNames": "=traits",
+    "choices": "=speciesChoices(id)"
+  },
+  "speciesIds": "=kind('species').map(item => item.id)",
+
+  "allocations(patterns, from)": "=patterns.flatMap(pattern => pattern.reduce((found, amount) => found.flatMap(increases => from.filter(ability => increases[ability] == null).map(ability => {...increases, [ability]: amount})), [{}])).map(increases => object(abilities.filter(ability => increases[ability] != null).map(ability => [ability, increases[ability]]))).unique()",
+  "increaseText(increases)": "=entries(increases).map(entry => `+${entry.value} ${shortName(entry.key)}`).join(', ')",
+  "backgroundInfo(id)": {
+    "$let": { "content": "=body(id)" },
+    "id": "=id",
+    "name": "=name(id)",
+    "description": "=`Grants ${[...content.skillProficiencies.map(skill => shortName(skill)), name(content.featId)].join(', ')}, and background ability increases.`",
+    "abilityIds": "=content.abilityScoreOptions",
+    "abilityIncreaseOptions": "=allocations(content.abilityScoreIncreasePatterns, content.abilityScoreOptions).map(increases => {id: entries(increases).map(entry => `${entry.key}:${entry.value}`).join('|'), label: increaseText(increases), abilityIncreases: increases}).sortBy(option => option.label)",
+    "skillIds": "=content.skillProficiencies",
+    "featId": "=content.featId"
+  },
+  "backgroundIds": "=kind('background').map(item => item.id)",
+
+  "ritualSpells(ids)": "=ids.filter(id => body(id).ritual == true && body(id).level >= 1).map(id => spellOption(id))",
+  "ritualInfo(rules)": {
+    "edition": "=rules.edition",
+    "maximumSpellLevel": 1,
+    "initialSpellCount": "=rules.initialSpellCount ?? 0",
+    "maximumInitialSpellLevel": 1,
+    "researchLevelCap": "=rules.researchSpellLevelCap",
+    "classListOptions": "=(rules.classListOptions ?? []).map(id => {id: id, name: name(id)})",
+    "allRitualSpells": "=rules.spellListSource == 'all' ? ritualSpells(kind('spell').map(spell => spell.id)) : []",
+    "spellsByClass": "=object((rules.classListOptions ?? []).map(id => [id, ritualSpells(body(id).spellList)]))"
+  },
+  "isRitualFeat(content)": "=content.category == 'general' && content.ritualCaster.requiredSpellTag == 'ritual' && content.ritualCaster.edition in ['2014', '2024']",
+  "featInfo(id)": {
+    "$let": {
+      "content": "=body(id)",
+      "proficiencies": "=content.proficiencyChoice",
+      "grantsSkills": "='skill' in (proficiencies.categories ?? [])",
+      "reference": "=entity(id).source.find(span => span.kind == 'edition-reference')",
+      "spells": "=content.spellListClassId == null ? [] : body(content.spellListClassId).spellList.map(spell => spellOption(spell))"
+    },
+    "id": "=id",
+    "name": "=name(id)",
+    "description": "=describe(id)",
+    "category": "=content.category ?? 'unknown'",
+    "repeatable": "=content.repeatable == true",
+    "allowsTools": "='tool' in (proficiencies.categories ?? [])",
+    "advancement": {
+      "category": "=content.category",
+      "repeatable": "=content.repeatable == true",
+      "prerequisite": "=content.prerequisite",
+      "requiresAnyFeatureIds": "=content.requiresAnyFeatureIds ?? []",
+      "abilityScoreIncreasePatterns": "=content.abilityScoreIncreasePatterns ?? []",
+      "abilityScoreIncreaseAbilities": "=content.abilityScoreIncreaseAbilities ?? abilities",
+      "maximumAbilityScore": "=content.maximumAbilityScore ?? 20",
+      "combatGuidance": "=content.combatGuidance ?? []"
+    },
+    "ritualCaster": "=isRitualFeat(content) ? ritualInfo(content.ritualCaster) : null",
+    "editionReference": "=isRitualFeat(content) && reference != null ? {edition: reference.edition, book: reference.book, referenceUrl: reference.referenceUrl} : null",
+    "skillMinimum": "=grantsSkills ? proficiencies.minimum : 0",
+    "skillMaximum": "=grantsSkills ? proficiencies.maximum : 0",
+    "magicInitiate": "=content.spellListClassId == null ? null : {spellListClassId: content.spellListClassId, abilityIds: content.spellcastingAbilityChoice, cantripMinimum: content.cantripChoice.minimum, cantripMaximum: content.cantripChoice.maximum, levelOneSpellMinimum: content.levelOneSpellChoice.minimum, levelOneSpellMaximum: content.levelOneSpellChoice.maximum, cantrips: spells.filter(spell => spell.level == 0), levelOneSpells: spells.filter(spell => spell.level == 1), replacementMaximum: content.spellChange.replacementMaximum ?? 1}"
+  },
+  "featIds": "=kind('feat').filter(feat => feat.review.status != 'AUTHORED' || isRitualFeat(feat.body)).map(feat => feat.id)",
+  "originFeatIds": "=featIds.filter(id => featInfo(id).category == 'origin')",
+
+  "toolIds": "=kind('tool').map(tool => tool.id)",
+  "toolInfo(id)": { "id": "=id", "name": "=name(id)", "category": "=body(id).category" },
+  "toolChoice(id)": {
+    "$let": {
+      "rules": "=body(id).toolProficiencyChoice",
+      "categories": "=rules.categories ?? (rules.category == null ? null : [rules.category])",
+      "known": "=toolIds.map(tool => toolInfo(tool).category).unique()",
+      "valid": "=rules != null && rules.minimum <= rules.maximum && (categories == null ? (rules.options ?? []).length > 0 : categories.length > 0 && categories.every(category => category in known))"
+    },
+    "$value": "=valid ? {minimum: rules.minimum, maximum: rules.maximum, options: toolIds.filter(tool => (rules.options == null || tool in rules.options) && (categories == null || toolInfo(tool).category in categories))} : null"
+  },
+  "fixedToolIds(id)": "=let names = body(id).toolProficiencies ?? []; toolIds.filter(tool => name(tool) in names)"
+}

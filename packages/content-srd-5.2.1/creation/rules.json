@@ -1,0 +1,214 @@
+{
+  "selectedClass": "=classInfo(draft.classId)",
+  "species": "=draft.speciesId in speciesIds ? speciesInfo(draft.speciesId) : null",
+  "background": "=draft.backgroundId in backgroundIds ? backgroundInfo(draft.backgroundId) : null",
+  "originFeat": "=draft.originFeatId in featIds ? featInfo(draft.originFeatId) : null",
+  "featLevels": "=selectedClass.abilityScoreImprovementLevels",
+  "classSkillCount": "=selectedClass.skillCountByLevel[`${draft.level}`] ?? selectedClass.skillMaximum",
+  "masteryCount": "=selectedClass.weaponMasteryCountByLevel[`${draft.level}`] ?? 0",
+
+  "eligibleOriginFeatIds": "=originFeatIds.filter(id => id != background.featId || featInfo(id).repeatable)",
+  "grantedOriginFeatId": "=species.originFeatMaximum == 0 ? '' : draft.originFeatId in eligibleOriginFeatIds ? draft.originFeatId : species.recommendedOriginFeatId in eligibleOriginFeatIds ? species.recommendedOriginFeatId : eligibleOriginFeatIds[0] ?? ''",
+  "featSkillIds": "=draft.advancementFeats.flatMap(selection => selection.skillIds ?? [])",
+  "selectedSkillIds": "=[...(background.skillIds ?? []), ...draft.classSkillIds, ...draft.speciesSkillIds, ...draft.originFeatSkillIds, ...featSkillIds]",
+  "originFeatSkillCandidates": "=skillIds.without([...background.skillIds, ...draft.classSkillIds, ...draft.speciesSkillIds])",
+  "classSkillCandidates": "=selectedClass.skillIds.without(background.skillIds)",
+  "reservedSpeciesSkill": "=species.skillIds.find(id => !(id in background.skillIds) && classSkillCandidates.without([id]).length >= classSkillCount)",
+  "speciesSkillCandidates": "=species.skillIds.sortBy(id => id in background.skillIds || id in draft.classSkillIds)",
+
+  "activeSpeciesChoices(speciesId, selections)": "=speciesInfo(speciesId).choices.filter(choice => choice.requiredWhen == null || choice.requiredWhen.optionId in (selections[choice.requiredWhen.choiceId] ?? []))",
+  "filledSpeciesChoices(speciesId, current)": "=speciesInfo(speciesId).choices.reduce((done, choice) => choice.requiredWhen == null || choice.requiredWhen.optionId in ({...current, ...done}[choice.requiredWhen.choiceId] ?? []) ? {...done, [choice.id]: fill(current[choice.id], choice.options.map(option => option.id), choice.maximum)} : done, {})",
+  "currentSpeciesChoices": "=species == null ? [] : activeSpeciesChoices(species.id, draft.speciesChoiceSelections)",
+
+  "choiceEnabled(choice, selections)": "=choice.requiredOption == null || selections[choice.requiredOption.choiceId] == [choice.requiredOption.optionId]",
+  "featureChoiceCount(choice, level)": "=level < choice.level ? 0 : choice.countByLevel[`${level}`] ?? choice.maximum",
+  "featureSelections(choice)": "=draft.featureChoiceSelections[choice.id] ?? []",
+  "activeFeatureChoices": "=selectedClass.featureChoices.filter(choice => choice.level <= draft.level && choiceEnabled(choice, draft.featureChoiceSelections))",
+  "sharesOptions(choice, other)": "=choice.id != other.id && (choice.featSelection != null && choice.featSelection.exclusiveGroup == other.featSelection.exclusiveGroup || choice.spellSelection.spellbookAddition == true && other.spellSelection.spellbookAddition == true)",
+  "claimedElsewhere(choice, selections)": "=selectedClass.featureChoices.filter(other => sharesOptions(choice, other)).flatMap(other => selections[other.id] ?? [])",
+  "featureCandidates(choice, done, acquired)": {
+    "$let": {
+      "taken": "=[...acquired, ...claimedElsewhere(choice, done)]",
+      "late": "=choice.options.filter(option => option.minimumClassLevel > draft.level).map(option => option.id)"
+    },
+    "$value": "=[...(choice.defaultOptionIds ?? []), ...choice.options.map(option => option.id)].unique().without([...taken, ...late])"
+  },
+  "filledFeatureChoices(current, acquired)": "=selectedClass.featureChoices.filter(choice => choice.level <= draft.level).reduce((done, choice) => {...done, [choice.id]: choiceEnabled(choice, done) ? fill(current[choice.id], featureCandidates(choice, done, acquired), choice.countByLevel == null ? choice.minimum : featureChoiceCount(choice, draft.level)) : []}, {})",
+  "withoutDependents(choice, current, removed)": "=let next = [...removed, ...choice.options.filter(option => option.id in current && option.prerequisiteOptionIds.some(id => id in removed)).map(option => option.id)].unique(); next.length == removed.length ? current.without(removed) : withoutDependents(choice, current, next)",
+  "featureSpellbookIds": "=selectedClass.featureChoices.filter(choice => choice.spellSelection.spellbookAddition == true && choice.level <= draft.level).flatMap(choice => featureSelections(choice))",
+  "grantedElsewhere(choice, optionId)": "=entity(optionId).kind == 'feat' && !featInfo(optionId).repeatable && draft.advancementFeats.some(selection => selection.featId == optionId) || choice.featSelection != null && optionId in claimedElsewhere(choice, draft.featureChoiceSelections)",
+
+  "selectionSlots(choice)": "=range(choice.level, draft.level).flatMap(level => range(1, featureChoiceCount(choice, level) - featureChoiceCount(choice, level - 1)).map(slot => level))",
+  "selectionOrder(choice, selected)": "=selected.reduce((done, step) => let next = choice.options.filter(option => option.id in selected && !(option.id in done) && option.prerequisiteOptionIds.every(id => !(id in selected) || id in done)).sortBy(option => option.minimumClassLevel, option => selected.indexOf(option.id))[0]; next == null ? done : [...done, next.id], [])",
+  "selectionLevels(choice, selected)": {
+    "$let": {
+      "chosen": "=selected.map(id => choice.options.find(option => option.id == id))",
+      "latest": "=choice.spellSelection == null ? choice.level : draft.level",
+      "slots": "=selectionSlots(choice)",
+      "order": "=selectionOrder(choice, selected)",
+      "fits": "=slots.length == selected.length && order.length == selected.length && chosen.every(option => option.minimumClassLevel <= slots[order.indexOf(option.id)] && option.prerequisiteOptionIds.every(id => id in order && order.indexOf(id) < order.indexOf(option.id)))"
+    },
+    "$value": "=chosen.some(option => option == null) ? null : choice.countByLevel == null ? (chosen.every(option => option.minimumClassLevel <= latest && option.prerequisiteOptionIds.every(id => id in selected)) ? object(chosen.map(option => [option.id, choice.spellSelection == null ? choice.level : max(choice.level, option.minimumClassLevel)])) : null) : fits ? object(order.map((id, index) => [id, slots[index]])) : null"
+  },
+
+  "expertiseRule": "=selectedClass.builder.expertiseChoice",
+  "expertiseSources(level)": "=expertiseRule == null || level < expertiseRule.minimumLevel ? [] : expertiseRule.grants == null ? range(1, expertiseRule.countByLevel[`${level}`] ?? 1).map(index => expertiseRule.sourceId) : expertiseRule.grants.filter(grant => grant.level <= level).flatMap(grant => range(1, grant.count).map(index => grant.sourceId))",
+  "expertiseCount": "=expertiseSources(draft.level).length",
+  "expertiseCandidates": "=expertiseRule == null || draft.level < expertiseRule.minimumLevel ? [] : (expertiseRule.requireClassProficiency ?? true ? draft.classSkillIds : [...draft.classSkillIds, ...selectedSkillIds]).unique().filter(id => id in expertiseRule.eligibleSkillIds)",
+
+  "equipmentOption": "=selectedClass.startingEquipment.options.find(option => option.id == draft.startingEquipmentOptionId)",
+  "masteryCandidates": "=[...(equipmentOption.items ?? []).filter(item => item.kind == 'entity').map(item => item.entityId).filter(id => id in selectedClass.weaponMasteryIds), ...selectedClass.weaponMasteryIds].unique()",
+
+  "chosenFeatureOptions": "=let chosen = values(draft.featureChoiceSelections).flatMap(ids => ids); selectedClass.featureChoices.flatMap(choice => choice.options).filter(option => option.id in chosen)",
+  "spellCounts": {
+    "$let": {
+      "base": "=selectedClass.spellcasting.countsByLevel[`${draft.level}`]",
+      "added": "=selectedClass.featureChoices.filter(choice => choice.spellSelection.spellbookAddition == true && choice.level <= draft.level)",
+      "prepared": "=activeFeatureChoices.filter(choice => choice.spellSelection.alwaysPrepared == true)"
+    },
+    "$value": "=base == null ? null : {...base, learnedLeveledSpells: base.learnedLeveledSpells + added.map(choice => choice.minimum).sum(), cantrips: base.cantrips + chosenFeatureOptions.map(option => option.additionalCantrips).sum(), alwaysPreparedSpellIds: [...base.alwaysPreparedSpellIds, ...chosenFeatureOptions.flatMap(option => grantedThrough(option.alwaysPreparedSpellsByLevel, draft.level)), ...prepared.flatMap(choice => featureSelections(choice))].unique()}"
+  },
+  "hasSpellbook": "=selectedClass.spellcasting.preparation == 'spellbook'",
+  "cantripIds": "=selectedClass.spellcasting.spells.filter(spell => spell.level == 0).map(spell => spell.id)",
+  "availableSpells": "=selectedClass.spellcasting.spells.filter(spell => spell.level > 0 && spell.level <= spellCounts.maximumSpellLevel)",
+  "preparableSpellIds": "=let eligible = spellCounts.eligiblePreparedSpellIds; availableSpells.map(spell => spell.id).filter(id => id in eligible)",
+  "offListIds(ids)": "=ids.without(selectedClass.spellcasting.baseSpellIds)",
+
+  "featIncreases(selections)": "=object(abilities.filter(ability => selections.some(selection => selection.abilityScoreIncreases[ability] != null)).map(ability => [ability, selections.map(selection => selection.abilityScoreIncreases[ability] ?? 0).sum()]))",
+  "abilityTotal(ability, feats)": "=draft.abilityScores[ability] + (draft.backgroundAbilityScoreIncreases[ability] ?? 0) + (featIncreases(feats)[ability] ?? 0)",
+  "fitsMaximum(feats, increases, maximum)": "=abilities.every(ability => abilityTotal(ability, feats) + (increases[ability] ?? 0) <= maximum)",
+  "asiAllocations(preferred)": "=abilities.flatMap((first, index) => abilities.slice(index).map(second => first == second ? {[first]: 2} : {[first]: 1, [second]: 1})).sortBy(increases => increases[preferred] != 2)",
+  "nextAsi(feats)": {
+    "$let": { "preferred": "=selectedClass.builder.defaultAbilityScoreImprovementAbility" },
+    "featId": "=asiFeatId",
+    "abilityScoreIncreases": "=asiAllocations(preferred).find(increases => fitsMaximum(feats, increases, 20)) ?? {[preferred]: 2}"
+  },
+  "featSlotCount": "=featLevels.filter(level => level <= draft.level).length",
+  "filledFeats": "=range(1, featSlotCount).reduce((feats, slot) => feats.length >= slot ? feats : [...feats, nextAsi(feats)], (draft.advancementFeats ?? []).slice(0, featSlotCount))",
+  "featKey(selection)": "=`${selection.featId}:${abilities.map(ability => selection.abilityScoreIncreases[ability] ?? 0).join(',')}`",
+  "featAllocations(featId)": {
+    "$let": { "rules": "=featInfo(featId).advancement" },
+    "$value": "=(rules.abilityScoreIncreasePatterns.length == 0 ? [{}] : allocations(rules.abilityScoreIncreasePatterns, rules.abilityScoreIncreaseAbilities)).map(increases => let selection = {featId: featId, abilityScoreIncreases: increases}; {value: featKey(selection), label: `${name(featId)}: ${rules.abilityScoreIncreasePatterns.length == 0 ? 'no ability score increase' : increaseText(increases)}`, selection: selection})"
+  },
+  "featPrerequisitesMet(rules, level, feats)": "=(rules.prerequisite.minimumCharacterLevel ?? 0) <= level && (rules.requiresAnyFeatureIds.length == 0 || rules.requiresAnyFeatureIds.some(id => id in grantedFeatureIds(draft.classId, level))) && (rules.prerequisite.anyAbilityScoreMinimums == null || rules.prerequisite.anyAbilityScoreMinimums.some(entry => abilityTotal(entry.ability, feats) >= entry.minimum))",
+  "advancementOptions(index)": {
+    "$let": {
+      "level": "=featLevels[index] ?? 0",
+      "earlier": "=draft.advancementFeats.slice(0, index)",
+      "granted": "=[background.featId, draft.originFeatId, ...(selectedClass.builder.defaultGrantedFeatIds ?? []), ...selectedClass.featureChoices.filter(choice => choice.level <= level).flatMap(choice => featureSelections(choice)), ...earlier.map(selection => selection.featId)]"
+    },
+    "$value": "=featIds.filter(id => let rules = featInfo(id).advancement; (rules.repeatable || !(id in granted)) && featPrerequisitesMet(rules, level, earlier)).flatMap(id => featAllocations(id).filter(option => fitsMaximum(earlier, option.selection.abilityScoreIncreases, featInfo(id).advancement.maximumAbilityScore)))"
+  },
+  "otherFeats(index)": "=draft.advancementFeats.filter((selection, position) => position != index)",
+  "advancementSkillCandidates(index)": "=skillIds.without([...(background.skillIds ?? []), ...draft.classSkillIds, ...draft.speciesSkillIds, ...draft.originFeatSkillIds, ...otherFeats(index).flatMap(selection => selection.skillIds ?? [])])",
+  "reconciledFeat(index)": {
+    "$let": {
+      "selection": "=draft.advancementFeats[index]",
+      "count": "=featInfo(selection.featId).skillMaximum",
+      "tools": "=(selection.toolIds ?? []).filter(id => id in advancementToolCandidates(index))"
+    },
+    "featId": "=selection.featId",
+    "abilityScoreIncreases": "=selection.abilityScoreIncreases",
+    "skillIds": "=count > 0 ? fill(selection.skillIds, advancementSkillCandidates(index), count - tools.length) : null",
+    "toolIds": "=count > 0 && tools.length > 0 ? tools : null"
+  },
+
+  "toolSources": "=[...[draft.classId, draft.backgroundId].filter(id => toolChoice(id) != null).map(id => {sourceId: id, ...toolChoice(id)}), ...(originFeat.allowsTools ? [{sourceId: originFeat.id, minimum: max(0, originFeat.skillMinimum - draft.originFeatSkillIds.length), maximum: max(0, originFeat.skillMaximum - draft.originFeatSkillIds.length), options: toolIds}] : [])]",
+  "fixedTools": "=[...fixedToolIds(draft.classId), ...fixedToolIds(draft.backgroundId)]",
+  "toolSelections": "=draft.toolProficiencySelections ?? {}",
+  "sourceToolCandidates(sourceId)": "=(toolSources.find(source => source.sourceId == sourceId).options ?? []).without([...fixedTools, ...entries(toolSelections).filter(entry => entry.key != sourceId).flatMap(entry => entry.value), ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? [])])",
+  "advancementToolCandidates(index)": "=featInfo(draft.advancementFeats[index].featId).allowsTools ? toolIds.without([...fixedTools, ...values(toolSelections).flatMap(tools => tools), ...otherFeats(index).flatMap(selection => selection.toolIds ?? [])]) : []",
+  "filledTools": "=toolSources.reduce((done, source) => let candidates = source.options.without([...fixedTools, ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? []), ...values(done).flatMap(tools => tools)]); let current = (toolSelections[source.sourceId] ?? []).filter(id => id in candidates).unique(); {...done, [source.sourceId]: source.sourceId == draft.originFeatId ? current.slice(0, originFeat.skillMaximum) : fill(current, candidates, source.maximum)}, {})",
+
+  "acquiredFeatIds": "=[background.featId, draft.originFeatId, ...draft.advancementFeats.map(selection => selection.featId)].unique().filter(id => id in featIds)",
+  "magicFeatIds": "=acquiredFeatIds.filter(id => featInfo(id).magicInitiate != null)",
+  "filledMagicChoice(featId)": {
+    "$let": {
+      "rules": "=featInfo(featId).magicInitiate",
+      "current": "=draft.magicInitiateChoices[featId]",
+      "firstSpells": "=rules.levelOneSpells.map(spell => spell.id)"
+    },
+    "ability": "=[current.ability, selectedClass.spellcasting.ability, selectedClass.builder.defaultAbilityScoreImprovementAbility].find(ability => ability in rules.abilityIds) ?? rules.abilityIds[0]",
+    "cantripIds": "=fill(current.cantripIds, rules.cantrips.map(spell => spell.id), rules.cantripMaximum)",
+    "levelOneSpellId": "=current.levelOneSpellId in firstSpells ? current.levelOneSpellId : firstSpells[0] ?? ''"
+  },
+  "changedMagicChoice(featId, change)": {
+    "$let": {
+      "rules": "=featInfo(featId).magicInitiate",
+      "current": "=draft.magicInitiateChoices[featId]",
+      "cantrips": "=rules.cantrips.map(spell => spell.id)"
+    },
+    "ability": "=change.ability in rules.abilityIds ? change.ability : current.ability",
+    "cantripIds": "=(change.cantripIds ?? current.cantripIds).filter(id => id in cantrips).unique()",
+    "levelOneSpellId": "=change.levelOneSpellId in rules.levelOneSpells.map(spell => spell.id) ? change.levelOneSpellId : current.levelOneSpellId"
+  },
+
+  "ritualFeatIds": "=draft.advancementFeats.map(selection => selection.featId).unique().filter(id => featInfo(id).ritualCaster != null)",
+  "ritualSpellIds(featId, classId, level)": "=let rules = featInfo(featId).ritualCaster; (rules.edition == '2024' ? rules.allRitualSpells : rules.spellsByClass[classId] ?? []).filter(spell => spell.level <= level).map(spell => spell.id)",
+  "ritualBounds(featId)": {
+    "$let": {
+      "rules": "=featInfo(featId).ritualCaster",
+      "position": "=draft.advancementFeats.findIndex(selection => selection.featId == featId)",
+      "acquired": "=proficiencyBonus(featLevels[position] ?? 0)"
+    },
+    "minimum": "=rules.edition == '2014' ? rules.initialSpellCount : acquired",
+    "maximum": "=rules.edition == '2014' ? rules.initialSpellCount : max(acquired, proficiencyBonus(draft.level))"
+  },
+  "ritualInitialIds(featId, classId)": "=ritualSpellIds(featId, classId, 1)",
+  "ritualResearchIds(featId, classId)": "=featInfo(featId).ritualCaster.researchLevelCap == 'half-character-level-rounded-up' ? ritualSpellIds(featId, classId, ceil(draft.level / 2)) : []",
+  "ritualClassIds(featId)": "=featInfo(featId).ritualCaster.classListOptions.map(option => option.id)",
+  "keptResearch(featId, classId, spellIds, research)": "=research.unique().without(spellIds).filter(id => id in ritualResearchIds(featId, classId))",
+  "filledRitualChoice(featId)": {
+    "$let": {
+      "current": "=draft.ritualCasterChoices[featId]",
+      "classes": "=ritualClassIds(featId)",
+      "classId": "=[current.listClassId, draft.classId, ...classes].find(id => id in classes) ?? ''",
+      "bounds": "=ritualBounds(featId)",
+      "spells": "=fill(current.spellIds, ritualInitialIds(featId, classId), min(max(bounds.minimum, (current.spellIds ?? []).length), bounds.maximum))"
+    },
+    "listClassId": "=classId",
+    "spellIds": "=spells",
+    "researchSpellIds": "=keptResearch(featId, classId, spells, current.researchSpellIds ?? [])"
+  },
+  "changedRitualChoice(featId, change)": {
+    "$let": {
+      "current": "=draft.ritualCasterChoices[featId]",
+      "classId": "=change.listClassId in ritualClassIds(featId) ? change.listClassId : current.listClassId",
+      "spells": "=(change.spellIds ?? current.spellIds).unique().filter(id => id in ritualInitialIds(featId, classId)).slice(0, ritualBounds(featId).maximum)"
+    },
+    "listClassId": "=classId",
+    "spellIds": "=spells",
+    "researchSpellIds": "=keptResearch(featId, classId, spells, change.researchSpellIds ?? current.researchSpellIds)"
+  },
+
+  "outside(selected, minimum, maximum, allowed)": "=selected.length < minimum || selected.length > maximum || selected.unique().length != selected.length || selected.some(id => !(id in allowed))",
+  "ritualChoiceInvalid(featId)": {
+    "$let": {
+      "current": "=draft.ritualCasterChoices[featId]",
+      "bounds": "=ritualBounds(featId)",
+      "research": "=ritualResearchIds(featId, current.listClassId).without(current.spellIds)"
+    },
+    "$value": "=current == null || featInfo(featId).ritualCaster.edition == '2014' && !(current.listClassId in ritualClassIds(featId)) || outside(current.spellIds, bounds.minimum, bounds.maximum, ritualInitialIds(featId, current.listClassId)) || outside(current.researchSpellIds, 0, 1000, research)"
+  },
+  "magicChoiceInvalid(featId)": {
+    "$let": {
+      "current": "=draft.magicInitiateChoices[featId]",
+      "rules": "=featInfo(featId).magicInitiate"
+    },
+    "$value": "=current == null || !(current.ability in rules.abilityIds) || outside(current.cantripIds, rules.cantripMaximum, rules.cantripMaximum, rules.cantrips.map(spell => spell.id)) || !(current.levelOneSpellId in rules.levelOneSpells.map(spell => spell.id))"
+  },
+  "featureChoiceInvalid(choice)": {
+    "$let": {
+      "selected": "=featureSelections(choice)",
+      "applies": "=choice.level <= draft.level && choiceEnabled(choice, draft.featureChoiceSelections)",
+      "count": "=featureChoiceCount(choice, draft.level)"
+    },
+    "$value": "=applies ? outside(selected, choice.countByLevel == null ? choice.minimum : count, choice.countByLevel == null ? choice.maximum : count, choice.options.map(option => option.id)) || selectionLevels(choice, selected) == null : selected.length > 0"
+  },
+  "learnedCount(test)": "=draft.learnedSpellIds.filter(id => test(id)).length",
+  "originFeatProficiencyCount": "=draft.originFeatSkillIds.length + (toolSelections[draft.originFeatId] ?? []).length",
+
+  "itemStem(entityId)": "=shortName(entityId).lower().replace(' ', '-')",
+  "separateItem(entityId)": "=entity(entityId).kind in ['equipment-weapon', 'equipment-armor', 'equipment-shield']",
+  "equipmentInstances": "=equipmentOption.items.filter(item => item.kind == 'entity').flatMap(item => separateItem(item.entityId) ? range(1, item.quantity).map(copy => {...item, quantity: 1, equipped: item.equipped && copy == 1}) : [item]).reduce((done, item) => let stem = itemStem(item.entityId); [...done, {...item, stem: stem, id: `${stem}-${done.filter(other => other.stem == stem).length + 1}`}], [])"
+}

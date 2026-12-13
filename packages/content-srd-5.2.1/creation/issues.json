@@ -1,0 +1,151 @@
+[
+  { "$when": "=draft.name.trim() == ''", "$value": "Enter a character name." },
+  {
+    "$let": {
+      "minimum": "=selectedClass.builder.supportedLevelMinimum",
+      "maximum": "=selectedClass.builder.supportedLevelMaximum"
+    },
+    "$when": "=!isInteger(draft.level) || draft.level < minimum || draft.level > maximum",
+    "$value": "=`Choose a ${selectedClass.name} level from ${minimum} through ${maximum}.`"
+  },
+  {
+    "$when": "=equipmentOption == null",
+    "$value": "=`Choose a ${selectedClass.name} starting-equipment package.`"
+  },
+  {
+    "$when": "=draft.advancementFeats.length != featSlotCount || draft.advancementFeats.some((selection, index) => !advancementOptions(index).some(option => option.value == featKey(selection)))",
+    "$value": "=`Choose ${featSlotCount} legal advancement feat allocation(s), meeting prerequisites before each increase.`"
+  },
+  {
+    "$each": "=abilities",
+    "$as": "ability",
+    "$let": { "score": "=draft.abilityScores[ability]" },
+    "$when": "=!isInteger(score) || score < 3 || score > 18",
+    "$value": "=`${shortName(ability)} must be a whole number from 3 through 18.`"
+  },
+  { "$when": "=species == null", "$value": "Choose a reviewed species." },
+  {
+    "$when": "=species != null && !(draft.speciesSize in species.sizeOptions)",
+    "$value": "=`Choose a valid size for ${species.name}.`"
+  },
+  { "$when": "=background == null", "$value": "Choose a reviewed background." },
+  {
+    "$when": "=background != null && !background.abilityIncreaseOptions.some(option => option.abilityIncreases == draft.backgroundAbilityScoreIncreases)",
+    "$value": "=`Choose a valid ability-score allocation for ${background.name}.`"
+  },
+  {
+    "$when": "=species != null && species.originFeatMaximum > 0 && !(draft.originFeatId in eligibleOriginFeatIds)",
+    "$value": "Choose an eligible Origin feat granted by your species."
+  },
+  {
+    "$each": "=currentSpeciesChoices",
+    "$as": "choice",
+    "$when": "=outside(draft.speciesChoiceSelections[choice.id] ?? [], choice.minimum, choice.maximum, choice.options.map(option => option.id))",
+    "$value": "=`Complete the ${choice.prompt} species choice.`"
+  },
+  {
+    "$when": "=keys(draft.speciesChoiceSelections).without(currentSpeciesChoices.map(choice => choice.id)).length > 0",
+    "$value": "Remove choices belonging to a different species."
+  },
+  {
+    "$when": "=species.originFeatMaximum == 0 && (draft.originFeatId != '' || draft.originFeatSkillIds.length > 0)",
+    "$value": "=`${species.name} does not grant an additional Origin feat.`"
+  },
+  {
+    "$when": "=outside(draft.classSkillIds, classSkillCount, classSkillCount, selectedClass.skillIds)",
+    "$value": "=`Choose exactly ${classSkillCount} ${selectedClass.name} skill proficiencies.`"
+  },
+  {
+    "$when": "=species != null && outside(draft.speciesSkillIds, species.skillMinimum, species.skillMaximum, species.skillIds)",
+    "$value": "=`Choose exactly ${species.skillMaximum} ${species.name} skill proficiency.`"
+  },
+  {
+    "$when": "=originFeat != null && (originFeatProficiencyCount < originFeat.skillMinimum || originFeatProficiencyCount > originFeat.skillMaximum || outside(draft.originFeatSkillIds, 0, 1000, skillIds))",
+    "$value": "=`Choose exactly ${originFeat.skillMaximum} skill proficiencies for ${originFeat.name}.`"
+  },
+  {
+    "$each": "=draft.advancementFeats.map((selection, index) => {...selection, index: index})",
+    "$as": "selection",
+    "$when": "=(selection.skillIds ?? []).length + (selection.toolIds ?? []).length != (featInfo(selection.featId).skillMaximum ?? 0) || (selection.skillIds ?? []).some(id => !(id in advancementSkillCandidates(selection.index)))",
+    "$value": "Choose the required distinct feat skill proficiencies."
+  },
+  {
+    "$when": "=selectedSkillIds.unique().length != selectedSkillIds.length",
+    "$value": "Each selected skill proficiency must be unique."
+  },
+  {
+    "$when": "=keys(toolSelections).without(toolSources.map(source => source.sourceId)).length > 0",
+    "$value": "Remove tool choices from sources that no longer grant them."
+  },
+  {
+    "$each": "=draft.toolProficiencySelections == null ? [] : toolSources",
+    "$as": "source",
+    "$when": "=outside(toolSelections[source.sourceId] ?? [], source.minimum, source.maximum, sourceToolCandidates(source.sourceId))",
+    "$value": "Choose the required distinct tool proficiencies for each source."
+  },
+  {
+    "$each": "=draft.advancementFeats.map((selection, index) => {...selection, index: index})",
+    "$as": "selection",
+    "$when": "=outside(selection.toolIds ?? [], 0, 1000, advancementToolCandidates(selection.index))",
+    "$value": "Choose distinct eligible tools for each feat acquisition."
+  },
+  {
+    "$each": "=magicFeatIds",
+    "$as": "featId",
+    "$when": "=magicChoiceInvalid(featId)",
+    "$value": "=`Complete the ${name(featId)} spell choices.`"
+  },
+  {
+    "$when": "=keys(draft.magicInitiateChoices).without(magicFeatIds).length > 0",
+    "$value": "Remove Magic Initiate choices for feats this character does not have."
+  },
+  {
+    "$each": "=ritualFeatIds",
+    "$as": "featId",
+    "$when": "=ritualChoiceInvalid(featId)",
+    "$value": "=`Complete the ${name(featId)} ritual spell choices.`"
+  },
+  {
+    "$when": "=keys(draft.ritualCasterChoices).without(ritualFeatIds).length > 0",
+    "$value": "Remove ritual spell choices for feats this character does not have."
+  },
+  {
+    "$each": "=selectedClass.featureChoices",
+    "$as": "choice",
+    "$let": {
+      "count": "=featureChoiceCount(choice, draft.level)",
+      "shared": "=featureSelections(choice).some(id => grantedElsewhere(choice, id))"
+    },
+    "$when": "=shared || featureChoiceInvalid(choice)",
+    "$value": "=shared ? 'Each feature-granted feat in the same group must be distinct.' : `Choose ${choice.countByLevel == null ? `${choice.minimum}–${choice.maximum}` : `exactly ${count}`} valid ${selectedClass.name} feature option${plural(count)}.`"
+  },
+  {
+    "$when": "=keys(draft.featureChoiceSelections).without(selectedClass.featureChoices.map(choice => choice.id)).length > 0",
+    "$value": "=`Remove unsupported ${selectedClass.name} feature choices.`"
+  },
+  {
+    "$when": "=outside(draft.weaponMasteryIds, masteryCount, masteryCount, selectedClass.weaponMasteryIds)",
+    "$value": "=`Choose exactly ${masteryCount} Weapon Masteries.`"
+  },
+  {
+    "$when": "=expertiseRule != null && draft.level >= expertiseRule.minimumLevel && outside(draft.expertiseSkillIds, expertiseCount, expertiseCount, expertiseCandidates)",
+    "$value": "=`Choose exactly ${expertiseCount} eligible ${selectedClass.name} skill${plural(expertiseCount)} for Expertise.`"
+  },
+  {
+    "$when": "=featureSpellbookIds.unique().length != featureSpellbookIds.length || featureSpellbookIds.some(id => !(id in draft.learnedSpellIds))",
+    "$value": "Keep distinct feature-granted spells in the spellbook."
+  },
+  {
+    "$let": { "leveled": "=availableSpells.map(spell => spell.id)" },
+    "$when": "=spellCounts != null && (outside(draft.learnedSpellIds, 0, 1000, [...cantripIds, ...leveled]) || learnedCount(id => id in cantripIds) != spellCounts.cantrips || learnedCount(id => id in leveled) != spellCounts.learnedLeveledSpells)",
+    "$value": "=`Choose ${spellCounts.cantrips} cantrips${hasSpellbook ? ` and ${spellCounts.learnedLeveledSpells} spellbook spells` : ''} available at this level.`"
+  },
+  {
+    "$when": "=spellCounts != null && outside(draft.preparedSpellIds, spellCounts.preparedSpells, spellCounts.preparedSpells, (hasSpellbook ? draft.learnedSpellIds : preparableSpellIds).without([...cantripIds, ...spellCounts.alwaysPreparedSpellIds]))",
+    "$value": "=`Prepare exactly ${spellCounts.preparedSpells} ${selectedClass.name} spells.`"
+  },
+  {
+    "$when": "=spellCounts != null && offListIds(draft.preparedSpellIds).length > spellCounts.maximumExpandedSelections",
+    "$value": "=`Choose no more than ${spellCounts.maximumExpandedSelections} off-list preparations from new selections and level-up replacements.`"
+  }
+]
