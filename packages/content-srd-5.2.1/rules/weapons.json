@@ -1,0 +1,438 @@
+{
+  "definitions": {
+    "weapons": "=carried.filter(found => found.entity.kind == 'equipment-weapon').map(found => {...found, body: found.entity.body})",
+    "present(fields)": "=object(entries(fields).filter(field => field.value != null).map(field => [field.key, field.value]))",
+    "hasAll(weapon, properties)": "=properties.every(property => property in weapon.properties)",
+    "isProficientWith(weapon)": "=weapon.category in weaponTraining || (startingClass.body.conditionalWeaponProficiencies ?? []).some(grant => grant.category == weapon.category && grant.attackType == weapon.attackType && hasAll(weapon, grant.requiredProperties))",
+    "martialArts": "=startingClass.body.martialArts",
+    "martialArtsDie": "=startingClassRow.martialArtsDie",
+    "isMonkWeapon(weapon)": "=let monk = martialArts.monkWeapon; weapon.attackType == monk.attackType && (weapon.category in monk.categories || monk.conditionalCategories.some(grant => grant.category == weapon.category && hasAll(weapon, grant.requiredProperties)))",
+    "usesMartialArts": "=martialArts != null && martialArtsDie != null && wornArmor.length == 0 && heldShields.length == 0 && weapons.filter(found => found.equipped).every(found => isMonkWeapon(found.body))",
+    "selectedMasteries": "=character.loadout.selectedWeaponMasteryIds.unique()",
+    "masteryCapacity": "=startingClassRow.weaponMastery ?? 0",
+    "masteryReplacements": "=grantedFeatures.filter(entry => (entry.body.weaponMasteryReplacements ?? []).length > 0)",
+    "canMaster(weapon)": "=let choice = startingClass.body.weaponMasteryChoice; choice == null || weapon.category in choice.categories && weapon.attackType in choice.attackTypes || (choice.conditionalCategories ?? []).some(grant => grant.category == weapon.category && grant.attackType == weapon.attackType && hasAll(weapon, grant.requiredProperties))",
+    "masteryIssues": {
+      "invalid": {
+        "code": "WEAPON_MASTERY_ENTITY_INVALID",
+        "text": "is not a loaded weapon."
+      },
+      "missing": {
+        "code": "WEAPON_MASTERY_WEAPON_NOT_OWNED",
+        "text": "is selected for mastery but is not in inventory.",
+        "severity": "warning"
+      },
+      "unproficient": {
+        "code": "WEAPON_MASTERY_REQUIRES_PROFICIENCY",
+        "text": "cannot be selected without weapon proficiency."
+      },
+      "restricted": {
+        "code": "WEAPON_MASTERY_CLASS_RESTRICTION",
+        "text": "is not eligible for this class's Weapon Mastery choice."
+      }
+    },
+    "masteryIssue(id)": "=let weapon = findEntity(id); weapon.kind != 'equipment-weapon' ? masteryIssues.invalid : !weapons.some(found => found.entity.id == id) ? masteryIssues.missing : !isProficientWith(weapon.body) ? masteryIssues.unproficient : !canMaster(weapon.body) ? masteryIssues.restricted : null",
+    "chosenFeats": "=character.build.featIds.unique().map(id => findEntity(id)).filter(entry => entry.kind == 'feat')",
+    "featGrants(key)": "=chosenFeats.flatMap(feat => (feat.body[key] ?? []).map(grant => {...grant, feat}))",
+    "weaponModes": "=entities.filter(entry => entry.kind == 'weapon-property' && entry.body.damageMode != null).map(entry => {...entry.body.damageMode, property: entry.body.property, entity: entry})",
+    "modesOf(weapon)": "=let modes = weaponModes.filter(mode => mode.property in weapon.properties && (!mode.useVersatileDamage || weapon.attackType == 'melee')); modes.filter((mode, index) => modes.findIndex(other => other.id == mode.id) == index)",
+    "rageBonus(sheet, ability)": "=let bonus = sheet.values['rage.damageBonus'].value; sheet.facts['state.rage.active'] == true && ability == 'strength' && isNumber(bonus) ? bonus : 0",
+    "rageSources(sheet, bonus)": "=bonus == 0 ? [] : sheet.traces['rage.damageBonus'].sourceReferences",
+    "higherAbility(sheet, ability)": "=modifierOf(sheet, ability) > modifierOf(sheet, 'strength') ? ability : 'strength'",
+    "damageMode(sheet, attack, mode)": {
+      "$let": {
+        "weapon": "=attack.weapon",
+        "keepsAbility": "=featGrants('extraAttackAbilityModifiers').filter(grant => mode.omitPositiveAbilityModifier && grant.weaponProperty == mode.property)",
+        "ability": "=mode.omitPositiveAbilityModifier && keepsAbility.length == 0 ? min(0, attack.modifier) : attack.modifier",
+        "versatile": "=weapon.body.versatileDamage",
+        "dice": "=mode.useVersatileDamage && (versatile.diceSize ?? 0) > (attack.damage.diceSize ?? 0) ? versatile : {}",
+        "minimum": "=featGrants('weaponDamageDieMinimums').filter(grant => grant.attackType == weapon.body.attackType && grant.anyProperties.some(property => property in weapon.body.properties) && (!grant.requiresTwoHands || mode.requiresTwoHands)).sortBy(grant => -grant.minimum)[0]",
+        "hasOther": "=weapons.some(other => mode.property in other.body.properties && (other.item.id != weapon.item.id || other.item.quantity > 1))",
+        "id": "=`${attack.id}.damage-mode.${mode.id}`"
+      },
+      "id": "=id",
+      "mode": "=mode",
+      "ability": "=ability",
+      "bonus": "=ability + attack.rage",
+      "minimum": "=minimum",
+      "keepsAbility": "=keepsAbility.map(grant => grant.feat)",
+      "damage": "={...attack.damage, ...dice, bonus: ability + attack.rage, traceId: id, dieMinimum: minimum == null ? null : {value: minimum.minimum, sourceName: nameOf(minimum.feat), traceId: `${id}.dieMinimum`}}",
+      "reasons": [
+        {
+          "$when": "=mode.requiresTwoHands && heldShields.length > 0",
+          "$value": "Unequip your shield before declaring two-handed use."
+        },
+        {
+          "$when": "=mode.requiresDifferentWeapon && !hasOther",
+          "$value": "Requires a different owned Light weapon; confirm it was used for the earlier attack."
+        }
+      ]
+    },
+    "weaponAttack(sheet, weapon)": {
+      "$let": {
+        "body": "=weapon.body",
+        "finesse": "='finesse' in body.properties",
+        "monk": "=usesMartialArts && isMonkWeapon(body)",
+        "ability": "=finesse || monk ? higherAbility(sheet, 'dexterity') : body.attackType == 'ranged' ? 'dexterity' : 'strength'",
+        "modifier": "=modifierOf(sheet, ability)",
+        "id": "=`attack.${weapon.item.id}`",
+        "rage": "=rageBonus(sheet, ability)",
+        "dice": "=monk && (body.damage.diceSize ?? 0) < martialArtsDie.diceSize ? {diceCount: martialArtsDie.diceCount, diceSize: martialArtsDie.diceSize} : {}",
+        "mastered": "=weapon.entity.id in selectedMasteries && masteryCapacity > 0",
+        "attack": "={id, weapon, modifier, rage, damage: {...present(body.damage), ...dice, bonus: modifier + rage, traceId: `${id}.damageBonus`}}"
+      },
+      "$spread": "=attack",
+      "ability": "=ability",
+      "finesse": "=finesse",
+      "monk": "=monk",
+      "proficient": "=isProficientWith(body)",
+      "styles": "=featGrants('weaponAttackModifiers').filter(grant => grant.attackType == body.attackType)",
+      "modes": "=modesOf(body).map(mode => damageMode(sheet, attack, mode))",
+      "choices": "=attack.damage.diceCount == null ? [] : chosenFeats.filter(feat => feat.body.weaponDamageRolls != null && feat.body.trigger == 'once-per-turn-weapon-hit').map(feat => {feat, id: `${id}.damage-roll-choice.${feat.id}`})",
+      "mastered": "=mastered",
+      "replacements": "=mastered ? masteryReplacements.flatMap(entry => entry.body.weaponMasteryReplacements) : []"
+    },
+    "unarmedReferences": "=[source('unarmed-strike', 190)]"
+  },
+  "steps": {
+    "weaponMasteries": [
+      {
+        "append": {
+          "validations": "=expertiseIssues(character.build, entities, ownedFeatures)"
+        }
+      },
+      {
+        "$when": "=selectedMasteries.length > masteryCapacity",
+        "issue": {
+          "code": "WEAPON_MASTERY_SELECTION_LIMIT",
+          "message": "=`Selected Weapon Masteries exceed the maximum of ${masteryCapacity}.`",
+          "paths": ["loadout.selectedWeaponMasteryIds"]
+        }
+      },
+      {
+        "$when": "=selectedMasteries.length < masteryCapacity",
+        "issue": {
+          "code": "WEAPON_MASTERY_SELECTION_COUNT",
+          "message": "=`Select ${masteryCapacity} Weapon Masteries for this class level.`",
+          "paths": ["loadout.selectedWeaponMasteryIds"]
+        }
+      },
+      {
+        "$each": "=selectedMasteries",
+        "$as": "id",
+        "$let": {
+          "found": "=masteryIssue(id)"
+        },
+        "$when": "=found != null",
+        "issue": {
+          "severity": "=found.severity ?? 'error'",
+          "code": "=found.code",
+          "message": "=`${id} ${found.text}`",
+          "paths": ["loadout.selectedWeaponMasteryIds"]
+        }
+      }
+    ],
+    "weaponAttacks": [
+      {
+        "$each": "=weapons",
+        "$as": "weapon",
+        "$let": {
+          "attack": "=weaponAttack(partial, weapon)",
+          "entity": "=weapon.entity",
+          "body": "=weapon.body",
+          "proficiency": "=attack.proficient ? factOf(partial, 'proficiencyBonus') : 0",
+          "style": "=attack.styles.map(grant => grant.bonus).sum()",
+          "attackBonus": "=attack.modifier + proficiency + style",
+          "damageSources": "=[...referencesOf(entity), ...rageSources(partial, attack.rage)]",
+          "sharedInputs": "=[modifierOf(partial, 'strength'), modifierOf(partial, 'dexterity')]"
+        },
+        "$value": [
+          {
+            "derive": "=`${attack.id}.bonus`",
+            "result": "=attackBonus",
+            "nodes": [
+              {
+                "id": "ability",
+                "operation": "=attack.finesse ? 'select-finesse-ability' : attack.monk ? 'select-martial-arts-ability' : 'select-weapon-ability'",
+                "inputs": "=attack.finesse || attack.monk ? sharedInputs : [body.attackType, attack.modifier]",
+                "output": "=attack.modifier",
+                "label": "=attack.ability"
+              },
+              {
+                "id": "proficiency",
+                "operation": "apply-weapon-proficiency",
+                "inputs": "=[body.category, partial.facts.proficiencyBonus, attack.proficient]",
+                "output": "=proficiency"
+              },
+              {
+                "$each": "=attack.styles.map((grant, index) => {...grant, index})",
+                "$as": "grant",
+                "id": "=`${grant.feat.id}.${grant.index}`",
+                "operation": "apply-weapon-attack-modifier",
+                "inputs": "=[grant.attackType, grant.bonus]",
+                "output": "=grant.bonus"
+              },
+              {
+                "id": "total",
+                "operation": "add",
+                "inputs": "=[attack.modifier, proficiency, style]"
+              }
+            ],
+            "sources": "=[...referencesOf(entity), ...(attack.proficient && startingClass != null ? referencesOf(startingClass) : []), ...attack.styles.flatMap(grant => referencesOf(grant.feat))]"
+          },
+          {
+            "derive": "=attack.damage.traceId",
+            "result": "=attack.damage.bonus",
+            "nodes": [
+              {
+                "id": "ability",
+                "operation": "apply-damage-ability-modifier",
+                "inputs": "=[attack.ability, attack.modifier]",
+                "output": "=attack.modifier"
+              },
+              {
+                "id": "rage",
+                "operation": "apply-rage-damage",
+                "inputs": "=[partial.facts['state.rage.active'] ?? false, attack.rage]",
+                "output": "=attack.rage",
+                "suppressed": "=attack.rage == 0",
+                "reason": "=attack.rage == 0 ? 'Rage is inactive or the attack does not use Strength.' : null"
+              },
+              {
+                "id": "total",
+                "operation": "add",
+                "inputs": "=[attack.modifier, attack.rage]"
+              }
+            ],
+            "sources": "=damageSources"
+          },
+          {
+            "$each": "=attack.modes",
+            "$as": "found",
+            "$let": {
+              "mode": "=found.mode",
+              "minimum": "=found.minimum"
+            },
+            "$value": [
+              {
+                "$when": "=minimum != null",
+                "explain": "=found.damage.dieMinimum.traceId",
+                "result": "=minimum.minimum",
+                "nodes": [
+                  {
+                    "id": "apply",
+                    "operation": "minimum-weapon-damage-die-result",
+                    "inputs": "=[body.attackType, ...body.properties, mode.requiresTwoHands, minimum.minimum]"
+                  }
+                ],
+                "sources": "=referencesOf(minimum.feat)"
+              },
+              {
+                "explain": "=found.id",
+                "result": "=found.bonus",
+                "nodes": [
+                  {
+                    "id": "ability",
+                    "operation": "=mode.omitPositiveAbilityModifier ? 'light-extra-attack-ability-modifier' : 'weapon-damage-ability-modifier'",
+                    "inputs": "=[attack.modifier, found.keepsAbility.length > 0]",
+                    "output": "=found.ability"
+                  },
+                  {
+                    "id": "dice",
+                    "operation": "select-weapon-damage-dice",
+                    "inputs": "=[mode.useVersatileDamage, found.damage.diceCount, found.damage.diceSize]",
+                    "output": "=`${found.damage.diceCount ?? 0}d${found.damage.diceSize ?? 0}`"
+                  },
+                  {
+                    "id": "total",
+                    "operation": "add",
+                    "inputs": "=[found.ability, attack.rage]"
+                  }
+                ],
+                "sources": "=[...referencesOf(entity), ...referencesOf(mode.entity), ...found.keepsAbility.flatMap(feat => referencesOf(feat)), ...damageSources]"
+              }
+            ]
+          },
+          {
+            "$each": "=attack.choices",
+            "$as": "choice",
+            "explain": "=choice.id",
+            "result": "=choice.feat.body.weaponDamageRolls",
+            "nodes": [
+              {
+                "id": "grant",
+                "operation": "grant-declared-weapon-damage-pool-choice",
+                "inputs": "=[choice.feat.id, choice.feat.body.trigger, choice.feat.body.chooseDamageRoll]",
+                "label": "Declare a weapon hit and an unused once-per-turn benefit; choose one complete pool."
+              }
+            ],
+            "sources": "=[...referencesOf(choice.feat), ...referencesOf(entity)]"
+          },
+          {
+            "$when": "=attack.replacements.length > 0",
+            "explain": "=`${attack.id}.mastery-replacements`",
+            "result": "=attack.replacements",
+            "nodes": [
+              {
+                "id": "grant",
+                "operation": "grant-per-attack-mastery-replacements",
+                "inputs": "=[entity.id]"
+              }
+            ],
+            "sources": "=masteryReplacements.flatMap(entry => referencesOf(entry))"
+          },
+          {
+            "append": {
+              "attacks": [
+                {
+                  "id": "=attack.id",
+                  "itemId": "=weapon.item.id",
+                  "weaponId": "=entity.id",
+                  "name": "=nameOf(entity)",
+                  "ability": "=attack.ability",
+                  "attackBonus": "=attackBonus",
+                  "proficient": "=attack.proficient",
+                  "damage": "=attack.damage",
+                  "damageModes": [
+                    {
+                      "id": "normal",
+                      "name": "Normal / manual exception",
+                      "damage": "=attack.damage",
+                      "available": true,
+                      "reasons": [],
+                      "instructions": "Ordinary damage. Select a conditional mode to declare two-handed use or an extra Light-weapon attack.",
+                      "requiresTwoHands": false
+                    },
+                    {
+                      "$each": "=attack.modes",
+                      "$as": "found",
+                      "id": "=found.mode.id",
+                      "name": "=found.mode.name",
+                      "damage": "=found.damage",
+                      "requiresTwoHands": "=found.mode.requiresTwoHands",
+                      "available": "=found.reasons.length == 0",
+                      "reasons": "=found.reasons",
+                      "instructions": "=found.mode.instructions"
+                    }
+                  ],
+                  "damageRollChoices": "=attack.choices.length == 0 ? null : attack.choices.map(choice => {sourceId: choice.feat.id, sourceName: nameOf(choice.feat), traceId: choice.id, rollCount: choice.feat.body.weaponDamageRolls, selection: choice.feat.body.chooseDamageRoll, requiresWeaponHit: true, oncePerTurn: true})",
+                  "attackType": "=body.attackType",
+                  "properties": "=body.properties",
+                  "range": "=body.range == null ? null : {normal: body.range.normal, long: body.range.long}",
+                  "mastery": "={property: body.mastery, enabled: attack.mastered, replacements: attack.replacements.length == 0 ? null : attack.replacements.unique(), replacementTraceId: attack.replacements.length == 0 ? null : `${attack.id}.mastery-replacements`}",
+                  "criticalHitThreshold": "=partial.facts['weaponAttacks.criticalHitThreshold']",
+                  "criticalHitTraceId": "weaponAttacks.criticalHitThreshold",
+                  "traceId": "=`${attack.id}.bonus`"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "unarmedStrike": [
+      {
+        "$let": {
+          "strength": "=modifierOf(partial, 'strength')",
+          "dexterity": "=modifierOf(partial, 'dexterity')",
+          "proficiency": "=factOf(partial, 'proficiencyBonus')",
+          "ability": "=usesMartialArts ? higherAbility(partial, martialArts.ability) : 'strength'",
+          "modifier": "=modifierOf(partial, ability)",
+          "rage": "=rageBonus(partial, ability)",
+          "id": "attack.unarmed-strike",
+          "sources": "=[...unarmedReferences, ...(usesMartialArts ? referencesOf(startingClass) : [])]",
+          "save": "=martialArts.grappleSave",
+          "grappleAbility": "=usesMartialArts && save != null ? higherAbility(partial, save.ability) : 'strength'",
+          "grappleModifier": "=modifierOf(partial, grappleAbility)",
+          "difficulty": "=8 + grappleModifier + proficiency"
+        },
+        "$value": [
+          {
+            "derive": "attack.unarmed-strike.bonus",
+            "result": "=modifier + proficiency",
+            "nodes": [
+              {
+                "id": "ability",
+                "operation": "=usesMartialArts ? 'select-martial-arts-ability' : 'select-unarmed-strike-ability'",
+                "inputs": "=[strength, dexterity, usesMartialArts]",
+                "output": "=modifier",
+                "label": "=ability"
+              },
+              {
+                "id": "proficiency",
+                "operation": "apply-unarmed-strike-proficiency",
+                "inputs": "=[proficiency]",
+                "output": "=proficiency"
+              },
+              {
+                "id": "total",
+                "operation": "add",
+                "inputs": "=[modifier, proficiency]"
+              }
+            ],
+            "sources": "=sources"
+          },
+          {
+            "derive": "attack.unarmed-strike.damageBonus",
+            "result": "=modifier + rage",
+            "nodes": [
+              {
+                "id": "ability",
+                "operation": "apply-damage-ability-modifier",
+                "inputs": "=[ability, modifier]",
+                "output": "=modifier"
+              },
+              {
+                "id": "rage",
+                "operation": "add-rage-damage",
+                "inputs": "=[modifier, rage]"
+              }
+            ],
+            "sources": "=[...sources, ...rageSources(partial, rage)]"
+          },
+          {
+            "explain": "attack.unarmed-strike.grapple.saveDC",
+            "result": "=difficulty",
+            "nodes": [
+              {
+                "id": "formula",
+                "operation": "derive-unarmed-grapple-save-dc",
+                "inputs": "=[8, grappleAbility, grappleModifier, proficiency, usesMartialArts]",
+                "label": "8 + chosen permitted ability modifier + Proficiency Bonus; target chooses Strength or Dexterity save"
+              }
+            ],
+            "sources": "=[...unarmedReferences, ...(save == null ? [] : referencesOf(findEntity(save.sourceFeatureId)))]"
+          },
+          {
+            "append": {
+              "attacks": [
+                {
+                  "id": "=id",
+                  "itemId": "unarmed-strike",
+                  "weaponId": "srd521.attack.unarmed-strike",
+                  "name": "Unarmed Strike",
+                  "ability": "=ability",
+                  "attackBonus": "=modifier + proficiency",
+                  "proficient": true,
+                  "grapple": {
+                    "difficultyClass": "=difficulty",
+                    "ability": "=grappleAbility",
+                    "traceId": "attack.unarmed-strike.grapple.saveDC",
+                    "maximumTargetSizeSteps": 1,
+                    "requiresFreeHand": true
+                  },
+                  "damage": "={...(usesMartialArts ? {diceCount: martialArtsDie.diceCount, diceSize: martialArtsDie.diceSize} : {flat: 1}), bonus: modifier + rage, type: 'bludgeoning', traceId: 'attack.unarmed-strike.damageBonus'}",
+                  "attackType": "melee",
+                  "properties": "=['unarmed-strike', ...(usesMartialArts ? ['martial-arts'] : [])]",
+                  "criticalHitThreshold": "=partial.facts['weaponAttacks.criticalHitThreshold']",
+                  "criticalHitTraceId": "weaponAttacks.criticalHitThreshold",
+                  "traceId": "attack.unarmed-strike.bonus"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

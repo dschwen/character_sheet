@@ -1,0 +1,200 @@
+{
+  "definitions": {
+    "carried": "=character.loadout.inventory.map(item => {item, entity: findEntity(item.entityId), equipped: item.id in character.loadout.equippedItemIds})",
+    "equippedOf(kind)": "=carried.filter(found => found.equipped && found.entity.kind == kind)",
+    "wornArmor": "=equippedOf('equipment-armor')",
+    "heldShields": "=equippedOf('equipment-shield')",
+    "chosenOptions": "=chosenOptionIds.unique().map(id => findEntity(id)).filter(entry => entry.kind == 'class-option')",
+    "armorTraining": "=[...(startingClass.body.armorTraining ?? []), ...chosenOptions.flatMap(option => option.body.armorTraining ?? [])]",
+    "weaponTraining": "=[...(startingClass.body.weaponProficiencies ?? []), ...chosenOptions.flatMap(option => option.body.weaponProficiencies ?? [])]",
+    "untrainedArmor": "=wornArmor.filter(found => !(found.entity.body.category in armorTraining))",
+    "untrainedTests": "=['strength', 'dexterity'].flatMap(ability => [`savingThrow.${ability}`, ...entries(skillAbilities).filter(skill => skill.value == ability).map(skill => `skill.${skill.key}`), ...(ability == 'dexterity' ? ['initiative'] : [])])",
+    "equipmentRollEffects": "=[...untrainedArmor.flatMap(found => untrainedTests.map(testId => {testId, kind: 'disadvantage', source: `${found.entity.id}:untrained`})), ...[...wornArmor, ...heldShields].filter(found => found.entity.body.stealthDisadvantage).map(found => {testId: 'skill.stealth', kind: 'disadvantage', source: `${found.entity.id}:stealth`})]",
+    "armorPenalty(sheet)": "=let strength = factOf(sheet, 'ability.strength.score'); wornArmor.some(found => strength < (found.entity.body.strengthRequirement ?? 0)) ? -10 : 0",
+    "shieldBonus": "=heldShields.length > 0 && 'shield' in armorTraining ? heldShields[0].entity.body.armorClass.bonus ?? 0 : 0",
+    "armorModifiers(sheet)": "=testedRules(sheet, rulesOf('add-modifier', 'armor-class').map(found => {...found, rule: {...found.rule, id: `armorClass.${found.rule.id}`}}), 'applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `${found.rule.id}.modifier`) : null})",
+    "armorFormula(sheet, armor)": "=armor.kind == 'fixed' ? [armor.base] : let dexterity = modifierOf(sheet, 'dexterity'); [armor.base, armor.dexterityCap == null ? dexterity : min(dexterity, armor.dexterityCap)]",
+    "armorRules(sheet)": "=testedRules(sheet, rulesOf('add-candidate-calculation', 'armor-class').map(found => {...found, rule: {...found.rule, id: `armorClass.${found.rule.id}`}}), 'applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `${found.rule.id}.value`) : null})",
+    "armorFormulas(sheet)": {
+      "$let": {
+        "base": "=[10, modifierOf(sheet, 'dexterity')]"
+      },
+      "$value": [
+        {
+          "id": "base-unarmored",
+          "label": "Unarmored",
+          "parts": "=base",
+          "shown": true,
+          "reasons": "=wornArmor.length == 0 ? [] : ['An equipped armor suit replaces the unarmored formula.']",
+          "nodes": [],
+          "sources": []
+        },
+        {
+          "$each": "=wornArmor",
+          "$as": "found",
+          "id": "=`equipped-${found.item.id}`",
+          "label": "=nameOf(found.entity)",
+          "parts": "=armorFormula(sheet, found.entity.body.armorClass)",
+          "reasons": [],
+          "nodes": [],
+          "sources": "=referencesOf(found.entity)"
+        },
+        {
+          "$each": "=armorRules(sheet)",
+          "$as": "found",
+          "id": "=found.rule.id.slice('armorClass.'.length)",
+          "label": "=found.record.text.title",
+          "parts": "=found.trace == null ? [] : [numberFrom(found.trace)]",
+          "reasons": "=found.trace == null ? ['Applicability predicate evaluated to false.'] : []",
+          "nodes": "=(found.trace ?? found.applies).nodes",
+          "sources": "=referencesOf(found.record)"
+        },
+        {
+          "$each": "=activeStatuses.filter(status => status.body.armorClassCandidate != null)",
+          "$as": "status",
+          "$let": {
+            "formula": "=status.body.armorClassCandidate"
+          },
+          "id": "=status.id",
+          "label": "=nameOf(status)",
+          "parts": "=[formula.base, modifierOf(sheet, formula.ability)]",
+          "reasons": "=formula.requiresUnarmored && wornArmor.length > 0 ? ['This formula requires the character to wear no armor.'] : []",
+          "nodes": [],
+          "sources": "=referencesOf(status)"
+        }
+      ]
+    },
+    "armorCandidates(sheet)": {
+      "$let": {
+        "modifiers": "=armorModifiers(sheet).filter(found => found.trace != null)",
+        "boosts": "=activeStatuses.filter(status => status.body.armorClassBonus != null)",
+        "shared": "=[shieldBonus, modifiers.map(found => numberFrom(found.trace)).sum(), boosts.map(status => status.body.armorClassBonus).sum()]",
+        "sharedSources": "=[...(shieldBonus > 0 ? referencesOf(heldShields[0].entity) : []), ...modifiers.flatMap(found => referencesOf(found.record)), ...boosts.flatMap(status => referencesOf(status))]"
+      },
+      "$value": [
+        {
+          "$each": "=armorFormulas(sheet)",
+          "$as": "formula",
+          "$let": {
+            "applicable": "=formula.reasons.length == 0",
+            "value": "=[...formula.parts, ...shared].sum()"
+          },
+          "id": "=formula.id",
+          "applicable": "=applicable",
+          "value": "=applicable || formula.shown == true ? value : null",
+          "reasons": "=formula.reasons",
+          "nodes": "=[...formula.nodes.map(node => {...node, id: `${formula.id}.${node.id}`}), {id: `${formula.id}.formula`, operation: 'armor-class-formula', inputs: [...formula.parts, ...shared], output: applicable ? value : false, label: formula.label}]",
+          "sources": "=[...formula.sources, ...(applicable ? sharedSources : [])]"
+        },
+        {
+          "$each": "=activeStatuses.filter(status => status.body.armorClassMinimum != null)",
+          "$as": "status",
+          "$let": {
+            "minimum": "=status.body.armorClassMinimum"
+          },
+          "id": "=status.id",
+          "applicable": true,
+          "value": "=minimum",
+          "reasons": [],
+          "nodes": "=[{id: `${status.id}.minimum`, operation: 'status-armor-class-minimum', inputs: [minimum], output: minimum, label: nameOf(status)}]",
+          "sources": "=referencesOf(status)"
+        }
+      ]
+    }
+  },
+  "steps": {
+    "equipment": [
+      {
+        "append": {
+          "inventory": "=carried.map(found => {id: found.item.id, entityId: found.item.entityId, name: found.entity.name.en ?? found.item.entityId, quantity: found.item.quantity, equipped: found.equipped, kind: found.entity.kind ?? 'unknown', ...gearSummaries[found.item.id]})"
+        }
+      },
+      {
+        "$each": "=carried.filter(found => found.entity == null)",
+        "$as": "found",
+        "issue": {
+          "code": "INVENTORY_ENTITY_MISSING",
+          "message": "=`Inventory entity ${found.item.entityId} is not loaded.`",
+          "paths": ["loadout.inventory"]
+        }
+      },
+      {
+        "$when": "=wornArmor.length > 1",
+        "issue": {
+          "code": "MULTIPLE_ARMOR_SUITES_EQUIPPED",
+          "message": "A character can wear only one suit of armor at a time.",
+          "paths": ["loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$when": "=heldShields.length > 1",
+        "issue": {
+          "code": "MULTIPLE_SHIELDS_EQUIPPED",
+          "message": "A character can wield only one Shield at a time.",
+          "paths": ["loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$each": "=untrainedArmor",
+        "$as": "found",
+        "issue": {
+          "severity": "warning",
+          "code": "ARMOR_TRAINING_MISSING",
+          "message": "=`${nameOf(found.entity)} is equipped without ${found.entity.body.category} armor training.`",
+          "paths": ["loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$each": "='shield' in armorTraining ? [] : heldShields",
+        "$as": "found",
+        "issue": {
+          "severity": "warning",
+          "code": "SHIELD_TRAINING_MISSING",
+          "message": "=`${nameOf(found.entity)} grants no Armor Class benefit without Shield training.`",
+          "paths": ["loadout.equippedItemIds"]
+        }
+      },
+      {
+        "derive": "speed.armorPenalty",
+        "result": "=armorPenalty(partial)",
+        "nodes": [
+          {
+            "id": "requirements",
+            "operation": "apply-armor-strength-requirement",
+            "inputs": "=[partial.facts['ability.strength.score'], ...wornArmor.map(found => found.entity.body.strengthRequirement ?? 0)]"
+          }
+        ],
+        "sources": "=wornArmor.flatMap(found => referencesOf(found.entity))"
+      }
+    ],
+    "armorClass": [
+      {
+        "$each": "=[...armorModifiers(partial), ...armorRules(partial)].flatMap(found => [found.applies, found.trace]).filter(trace => trace != null)",
+        "$as": "trace",
+        "traces": "={[trace.id]: trace}"
+      },
+      {
+        "$let": {
+          "candidates": "=armorCandidates(partial)",
+          "applicable": "=candidates.filter(candidate => candidate.applicable)",
+          "best": "=applicable.sortBy(candidate => -candidate.value)[0]"
+        },
+        "facts": {
+          "armorClass": "=best.value"
+        },
+        "explain": "armorClass",
+        "result": "=best.value",
+        "nodes": "=[...candidates.flatMap(candidate => candidate.nodes), {id: 'select', operation: 'select-highest-applicable-candidate', inputs: applicable.map(candidate => candidate.value), label: best.id}]",
+        "sources": "=candidates.flatMap(candidate => candidate.sources)",
+        "values": {
+          "armorClass": {
+            "value": "=best.value",
+            "selectedCandidate": "=best.id",
+            "candidates": "=candidates.map(candidate => {id: candidate.id, applicable: candidate.applicable, value: candidate.value, rejectionReasons: candidate.reasons})",
+            "traceId": "armorClass"
+          }
+        }
+      }
+    ]
+  }
+}

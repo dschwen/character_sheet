@@ -461,7 +461,7 @@
     "coverage": [
       {
         "append": {
-          "coverageWarnings": "=packages.flatMap(pack => pack.authoringIr).filter(record => record.id in grantedIds && record.review.semantics != 'approved').map(record => {entityId: record.id, status: record.review.semantics, message: `${record.text.title} mechanics are proposed and require semantic review.`})"
+          "coverageWarnings": "=packages.flatMap(pack => pack.authoringIr ?? []).filter(record => record.id in grantedIds && record.review.semantics != 'approved').map(record => {entityId: record.id, status: record.review.semantics, message: `${record.text.title} mechanics are proposed and require semantic review.`})"
         }
       }
     ]

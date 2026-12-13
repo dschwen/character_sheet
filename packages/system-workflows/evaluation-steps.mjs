@@ -1,12 +1,21 @@
 import { z } from "zod";
 
+const traceSchema = z
+  .object({
+    id: z.string(),
+    result: z.unknown(),
+    nodes: z.unknown().array(),
+    sourceReferences: z.unknown().array(),
+  })
+  .strict();
+
 /**
  * What a step adds to the sheet of a character.
  *
  * - `derive` names a value. It sets the fact, the value and the trace of that name to `result`.
  * - `explain` names only a trace. With `extend`, its nodes and sources follow the ones it has, and
  *   the result stays as it is unless the entry has one.
- * - `facts` sets facts by name.
+ * - `facts` sets facts by name, and `values` and `traces` add finished ones.
  * - `append` adds entries to lists of the sheet, and `set` replaces whole parts of it.
  * - `issue` reports a problem.
  */
@@ -24,12 +33,19 @@ const entrySchema = z
         // The result of the trace, unless the node says otherwise.
         output: z.unknown(),
         label: z.string().optional(),
+        // A node that had no effect, and why.
+        suppressed: z.boolean().optional(),
+        reason: z.string().optional(),
       })
       .strict()
       .array()
       .default([]),
     sources: z.unknown().array().default([]),
     facts: z.record(z.unknown()).default({}),
+    values: z
+      .record(z.object({ value: z.unknown(), traceId: z.string() }).passthrough())
+      .default({}),
+    traces: z.record(traceSchema).default({}),
     append: z.record(z.unknown().array()).default({}),
     set: z.record(z.unknown()).default({}),
     issue: z
@@ -53,6 +69,8 @@ const entrySchema = z
 /** Adds an entry to the sheet. @param {Sheet} sheet @param {unknown} source */
 export function applyEntry(sheet, source) {
   const entry = entrySchema.parse(source);
+  Object.assign(sheet.traces, entry.traces);
+  Object.assign(sheet.values, entry.values);
   const traceId = entry.derive ?? entry.explain;
   if (traceId !== undefined) {
     const known = entry.extend ? sheet.traces[traceId] : undefined;

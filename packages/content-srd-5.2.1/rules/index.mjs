@@ -6,6 +6,7 @@ import base from "./base.json" with { type: "json" };
 import character from "./character.json" with { type: "json" };
 import choices from "./choices.json" with { type: "json" };
 import effects from "./effects.json" with { type: "json" };
+import equipment from "./equipment.json" with { type: "json" };
 import features from "./features.json" with { type: "json" };
 import grappling from "./grappling.json" with { type: "json" };
 import inventory from "./inventory.json" with { type: "json" };
@@ -15,8 +16,10 @@ import origins from "./origins.json" with { type: "json" };
 import playState from "./play-state.json" with { type: "json" };
 import preparation from "./preparation.json" with { type: "json" };
 import progression from "./progression.json" with { type: "json" };
+import records from "./records.json" with { type: "json" };
 import rest from "./rest.json" with { type: "json" };
 import spells from "./spells.json" with { type: "json" };
+import weapons from "./weapons.json" with { type: "json" };
 
 export default {
   parts: [
@@ -27,6 +30,7 @@ export default {
     character,
     choices,
     effects,
+    equipment,
     features,
     grappling,
     inventory,
@@ -36,7 +40,9 @@ export default {
     playState,
     preparation,
     progression,
+    records,
     rest,
     spells,
+    weapons,
   ],
 };

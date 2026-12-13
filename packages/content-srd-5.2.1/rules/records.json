@@ -1,0 +1,241 @@
+{
+  "definitions": {
+    "ruleRecords": "=packages.flatMap(pack => pack.authoringIr ?? []).filter(record => record.proposedRules.length > 0)",
+    "tables": "=object(entities.filter(entry => entry.kind == 'rule-table').map(entry => [entry.id, entry.body.entries]))",
+    "grantedRules": "=ruleRecords.filter(record => record.id in grantedIds).flatMap(record => record.proposedRules.map(rule => {record, rule}))",
+    "rulesOf(type, target)": "=grantedRules.filter(found => found.rule.type == type && (target == null || found.rule.target == target))",
+    "knownTo(sheet)": "={facts: sheet.facts, tables, entityIds: grantedIds, resourceAmounts: object(sheet.resources.map(resource => [resource.id, resource.current]))}",
+    "calculation(sheet, found, id)": "={...rules.calculate(found.rule.expression, id, knownTo(sheet)), sourceReferences: referencesOf(found.record)}",
+    "condition(sheet, found, id)": "={...rules.check(found.rule.when, id, knownTo(sheet)), sourceReferences: referencesOf(found.record)}",
+    "numberFrom(trace)": "=isNumber(trace.result) ? trace.result : fail(`${trace.id} must evaluate to a finite number`)",
+    "derived(trace)": "=let value = numberFrom(trace); {facts: {[trace.id]: value}, values: {[trace.id]: {value, traceId: trace.id}}, traces: {[trace.id]: trace}}",
+    "testedRules(sheet, rules, suffix)": "=rules.map(found => {...found, applies: found.rule.when == null ? null : condition(sheet, found, `${found.rule.id}.${suffix}`)})",
+    "holds(found)": "=found.applies == null || found.applies.result",
+    "rollRules(sheet)": "=testedRules(sheet, rulesOf('grant-advantage').filter(found => found.rule.target != null), 'advantage-applicable')",
+    "ruleRollEffects(sheet)": "=rollRules(sheet).filter(found => holds(found)).map(found => {testId: found.rule.target, kind: 'advantage', source: found.record.id})",
+    "isTestTarget(target)": "=target in ['unproficient-skill-checks', 'initiative'] || target.startsWith('skill.') || target.startsWith('savingThrow.')",
+    "modifierRules(sheet)": "=testedRules(sheet, rulesOf('add-modifier').filter(found => found.rule.expression != null && isTestTarget(found.rule.target ?? '')), 'd20-modifier-applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `${found.rule.id}.d20-modifier`) : null})",
+    "ruleTestModifiers(sheet)": "=modifierRules(sheet).filter(found => found.trace != null).map(found => {target: found.rule.target, bonus: numberFrom(found.trace), sourceId: found.record.id, sourceReferences: referencesOf(found.record)})",
+    "actionIdOf(rule)": "=rule.target ?? rule.id",
+    "scaledAmount(sheet, source)": "=let amount = factOf(sheet, source.amountFact) * (source.fraction ?? 1); source.round == 'up' ? ceil(amount) : floor(amount)",
+    "actionCalculations(sheet, found)": {
+      "$let": {
+        "id": "=actionIdOf(found.rule)",
+        "parameters": "=found.rule.parameters",
+        "targeting": "=parameters.targeting",
+        "formula": "=found.rule.expression",
+        "named": "=suffix => calculation(sheet, found, `${id}.${suffix}`)"
+      },
+      "targeting": "=targeting == null ? null : calculation(sheet, {record: found.record, rule: {expression: {kind: 'max', args: [{kind: 'literal', value: targeting.minimumMaximum}, {kind: 'ref', path: targeting.maximumFact}]}}}, `${id}.targeting.maximum`)",
+      "extraDamage": "=parameters.extraDamage == null || formula == null ? null : named('extraDamage.diceCount')",
+      "healing": "=parameters.healing.diceCount == null || parameters.healing.diceSize != null ? null : named('healing.diceSize')",
+      "checkBonus": "=parameters.checkBonus.diceSizeFromExpression == true ? named('checkBonus.diceSize') : null"
+    },
+    "actionParameters(sheet, found, traces)": {
+      "$let": {
+        "given": "=found.rule.parameters",
+        "targeting": "=given.targeting",
+        "extra": "=given.extraDamage",
+        "save": "=given.savingThrow",
+        "restored": "=given.restoresResource",
+        "slots": "=given.restoresSpellSlots",
+        "healing": "=given.healing",
+        "bonus": "=given.checkBonus"
+      },
+      "$spread": "={...given, actionEconomy: null}",
+      "targeting": "=targeting == null ? null : {maximum: numberFrom(traces.targeting), rangeFeet: targeting.rangeFeet, requiresSight: targeting.requiresSight, traceId: traces.targeting.id}",
+      "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
+      "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
+      "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: scaledAmount(sheet, restored)}",
+      "restoresSpellSlots": "=slots == null ? null : {amount: scaledAmount(sheet, slots), slotLevel: factOf(sheet, slots.slotLevelFact)}",
+      "healing": "=healing == null ? null : {...healing, diceSize: traces.healing == null ? healing.diceSize : numberFrom(traces.healing)}",
+      "checkBonus": "=bonus == null ? null : {diceCount: bonus.diceCount, diceSize: bonus.diceSize ?? numberFrom(traces.checkBonus), mode: bonus.mode ?? 'add', appliesTo: bonus.appliesTo ?? [], afterRoll: bonus.afterRoll}"
+    },
+    "attackRuleBases": [
+      {
+        "type": "set-attack-count",
+        "id": "attackAction.attacks",
+        "base": 1,
+        "operation": "base-attacks-per-action"
+      },
+      {
+        "type": "set-critical-threshold",
+        "id": "weaponAttacks.criticalHitThreshold",
+        "base": 20,
+        "operation": "base-critical-hit-threshold"
+      }
+    ],
+    "speedRules": "=rulesOf('add-candidate-calculation').filter(found => found.rule.target.startsWith('speed.'))",
+    "speedEntries(sheet, found)": "=let tested = testedRules(sheet, [found], 'applicable')[0]; [{traces: tested.applies == null ? {} : {[tested.applies.id]: tested.applies}}, ...(holds(tested) ? [derived(calculation(sheet, found, found.rule.target))] : [])]"
+  },
+  "steps": {
+    "ruleSpeeds": [
+      {
+        "$each": "=speedRules.filter(found => found.rule.target == 'speed.walking')",
+        "$as": "found",
+        "$value": "=speedEntries(partial, found)"
+      },
+      {
+        "$each": "=speedRules.filter(found => found.rule.target != 'speed.walking')",
+        "$as": "found",
+        "$value": "=speedEntries(partial, found)"
+      }
+    ],
+    "ruleRolls": [
+      {
+        "$each": "=[...rollRules(partial), ...modifierRules(partial)].flatMap(found => [found.applies, found.trace]).filter(trace => trace != null)",
+        "$as": "trace",
+        "traces": "={[trace.id]: trace}"
+      }
+    ],
+    "resources": [
+      {
+        "$each": "=rulesOf('grant-resource').filter(found => found.rule.expression != null)",
+        "$as": "found",
+        "$let": {
+          "id": "=actionIdOf(found.rule)",
+          "trace": "=calculation(partial, found, `${id}.maximum`)",
+          "maximum": "=numberFrom(trace)",
+          "expended": "=character.state.expendedResources[id] ?? 0",
+          "current": "=max(0, maximum - expended)"
+        },
+        "$value": [
+          {
+            "$spread": "=derived(trace)"
+          },
+          {
+            "$when": "=expended > maximum",
+            "issue": {
+              "code": "RESOURCE_EXPENDED_ABOVE_MAXIMUM",
+              "message": "=`Expended ${id} uses exceed its maximum.`",
+              "paths": "=[`state.expendedResources.${id}`]"
+            }
+          },
+          {
+            "derive": "=`${id}.current`",
+            "result": "=current",
+            "nodes": [
+              {
+                "$each": "=trace.nodes",
+                "$as": "node",
+                "$spread": "=node",
+                "id": "=`maximum.${node.id}`"
+              },
+              {
+                "id": "subtract",
+                "operation": "subtract-expended",
+                "inputs": "=[maximum, expended]"
+              }
+            ],
+            "sources": "=referencesOf(found.record)",
+            "append": {
+              "resources": [
+                {
+                  "id": "=id",
+                  "maximum": "=maximum",
+                  "expended": "=expended",
+                  "current": "=current",
+                  "recharge": "=found.rule.parameters.recharge.filter(event => event.classId == null || classLevels(event.classId) >= (event.minimumClassLevel ?? 0)).map(event => {event: event.event, amount: event.amount})",
+                  "traceId": "=`${id}.current`"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "ruleActions": [
+      {
+        "$each": "=rulesOf('grant-action').filter(found => found.rule.when != null)",
+        "$as": "found",
+        "$let": {
+          "id": "=actionIdOf(found.rule)",
+          "applies": "=condition(partial, found, `${id}.available`)",
+          "calculated": "=actionCalculations(partial, found)",
+          "parameters": "=actionParameters(partial, found, calculated)"
+        },
+        "$value": [
+          {
+            "traces": "=object([applies, ...values(calculated)].map(trace => [trace.id, trace]))",
+            "values": "=object([calculated.targeting, calculated.extraDamage].filter(trace => trace != null).map(trace => [trace.id, {value: numberFrom(trace), traceId: trace.id}]))",
+            "facts": "=calculated.extraDamage == null ? {} : {[calculated.extraDamage.id]: numberFrom(calculated.extraDamage)}",
+            "append": {
+              "actions": [
+                {
+                  "id": "=id",
+                  "available": "=applies.result",
+                  "reasons": "=applies.result ? [] : ['Action prerequisites are not satisfied.']",
+                  "actionEconomy": "=found.rule.parameters.actionEconomy",
+                  "parameters": "=keys(parameters).length == 0 ? null : parameters",
+                  "traceId": "=applies.id"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "$each": "=testedRules(partial, rulesOf('grant-resistance').filter(found => found.rule.when != null), 'active')",
+        "$as": "found",
+        "traces": "={[found.applies.id]: found.applies}",
+        "append": {
+          "resistances": "=found.applies.result ? found.rule.parameters.damageTypes : []"
+        }
+      },
+      {
+        "$each": "=rulesOf('add-modifier', 'attack.damage.bonus')",
+        "$as": "found",
+        "$let": {
+          "trace": "=calculation(partial, found, 'rage.damageBonus')"
+        },
+        "traces": "={[trace.id]: trace}",
+        "values": "={[trace.id]: {value: numberFrom(trace), traceId: trace.id}}"
+      },
+      {
+        "$each": "=testedRules(partial, rulesOf('add-validation').filter(found => found.rule.when != null), 'validation-applicable')",
+        "$as": "found",
+        "$value": [
+          {
+            "traces": "={[found.applies.id]: found.applies}"
+          },
+          {
+            "$when": "=found.applies.result && 'concentration' in (found.rule.parameters.forbids ?? []) && character.state.concentrationSpellId != null",
+            "issue": {
+              "severity": "=found.rule.parameters.severity ?? 'error'",
+              "code": "RAGE_FORBIDS_CONCENTRATION",
+              "message": "A character cannot maintain Concentration while Rage is active.",
+              "paths": ["state.concentrationSpellId", "state.activeEffectIds"]
+            }
+          }
+        ]
+      }
+    ],
+    "attackRules": [
+      {
+        "$each": "=attackRuleBases",
+        "$as": "value",
+        "$let": {
+          "found": "=rulesOf(value.type).filter(found => found.rule.expression != null).slice(-1)[0]"
+        },
+        "$value": [
+          {
+            "$when": "=found != null",
+            "$spread": "=derived(calculation(partial, found, value.id))"
+          },
+          {
+            "$when": "=found == null",
+            "derive": "=value.id",
+            "result": "=value.base",
+            "nodes": [
+              {
+                "id": "base",
+                "operation": "=value.operation",
+                "inputs": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

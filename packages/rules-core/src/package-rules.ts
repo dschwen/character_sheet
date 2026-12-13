@@ -1,9 +1,17 @@
 import { characterDocumentSchema } from "@dnd/character-model";
+import type { Expr, Predicate } from "@dnd/content-schema";
 import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
 
 import dndRules from "../../content-srd-5.2.1/rules/index.mjs";
 import { loadTransitions } from "../../system-workflows/transition-program.mjs";
 import { evaluateCharacter } from "./character-evaluator.js";
+import { type EvaluationContext, ExpressionEvaluator } from "./evaluator.js";
+
+/** What an expression of a rule record can refer to. */
+type KnownValues = Omit<EvaluationContext, "entities"> & { readonly entityIds: readonly string[] };
+
+const evaluatorFor = ({ entityIds, ...context }: KnownValues) =>
+  new ExpressionEvaluator({ ...context, entities: new Set(entityIds) });
 
 let loaded: ReturnType<typeof loadTransitions> | undefined;
 
@@ -15,7 +23,13 @@ function packageRules() {
     lasting: ["packages"],
     document: "character",
     functions: {
-      rules: { evaluate: evaluateCharacter },
+      rules: {
+        evaluate: evaluateCharacter,
+        calculate: (expression: Expr, traceId: string, known: KnownValues) =>
+          evaluatorFor(known).evaluate(expression, traceId).trace,
+        check: (predicate: Predicate, traceId: string, known: KnownValues) =>
+          evaluatorFor(known).evaluatePredicate(predicate, traceId).trace,
+      },
     },
   }));
 }
