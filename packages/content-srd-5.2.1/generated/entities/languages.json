@@ -1,0 +1,777 @@
+[
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.common",
+    "kind": "language",
+    "name": {
+      "en": "Common"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.common-sign-language",
+    "kind": "language",
+    "name": {
+      "en": "Common Sign Language"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.draconic",
+    "kind": "language",
+    "name": {
+      "en": "Draconic"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.dwarvish",
+    "kind": "language",
+    "name": {
+      "en": "Dwarvish"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.elvish",
+    "kind": "language",
+    "name": {
+      "en": "Elvish"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.giant",
+    "kind": "language",
+    "name": {
+      "en": "Giant"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.gnomish",
+    "kind": "language",
+    "name": {
+      "en": "Gnomish"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.goblin",
+    "kind": "language",
+    "name": {
+      "en": "Goblin"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.halfling",
+    "kind": "language",
+    "name": {
+      "en": "Halfling"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "standard"
+    },
+    "id": "srd521.language.orc",
+    "kind": "language",
+    "name": {
+      "en": "Orc"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b012",
+          "p0020-b013",
+          "p0020-b014",
+          "p0020-b015",
+          "p0020-b016",
+          "p0020-b017",
+          "p0020-b018",
+          "p0020-b019",
+          "p0020-b020",
+          "p0020-b021",
+          "p0020-b022"
+        ],
+        "page": 20,
+        "quoteHash": "66078e62bbad73acfdddecffaa469a8e6a7ff125b6bb7590b6a6e19ba4c2f0d0",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "standard"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.abyssal",
+    "kind": "language",
+    "name": {
+      "en": "Abyssal"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.primordial",
+    "kind": "language",
+    "name": {
+      "en": "Primordial"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.celestial",
+    "kind": "language",
+    "name": {
+      "en": "Celestial"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.sylvan",
+    "kind": "language",
+    "name": {
+      "en": "Sylvan"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.deep-speech",
+    "kind": "language",
+    "name": {
+      "en": "Deep Speech"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.thieves-cant",
+    "kind": "language",
+    "name": {
+      "en": "Thieves’ Cant"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.druidic",
+    "kind": "language",
+    "name": {
+      "en": "Druidic"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.undercommon",
+    "kind": "language",
+    "name": {
+      "en": "Undercommon"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "category": "rare"
+    },
+    "id": "srd521.language.infernal",
+    "kind": "language",
+    "name": {
+      "en": "Infernal"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b025",
+          "p0020-b026",
+          "p0020-b027",
+          "p0020-b028",
+          "p0020-b029",
+          "p0020-b030"
+        ],
+        "page": 20,
+        "quoteHash": "87267d20e259193b4e5b71db78c1e7c42e48ecd736c6e347ac8b70301ee42290",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language",
+      "rare"
+    ]
+  },
+  {
+    "body": {
+      "languageGrant": {
+        "choice": {
+          "categories": [
+            "standard"
+          ],
+          "count": 2
+        },
+        "languageIds": [
+          "srd521.language.common"
+        ]
+      },
+      "text": "Your character knows at least three languages: Common plus two languages you roll or choose from the Standard Languages table. Knowledge of a language means your character can communicate in it, read it, and write it. Your class and other features might also give you languages. The Standard Languages table lists languages that are widespread in the setting. Every player character knows Common. The other standard languages originated with the first members of the most prominent species in the setting and have since spread widely."
+    },
+    "id": "srd521.rule.languages",
+    "kind": "rule",
+    "name": {
+      "en": "Languages"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0020-b010"
+        ],
+        "page": 20,
+        "quoteHash": "f165bf0cbb7fd2074e485c048b786dca33192fdb94166103c26b5539c2a5c6bc",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "language"
+    ]
+  }
+]

@@ -525,7 +525,15 @@ export interface SpellSlotRecoverySummary {
   sources: SourceReference[];
 }
 
+export interface KnownLanguage {
+  id: string;
+  name: string;
+  /** The rule or features that grant it. */
+  sourceIds: string[];
+}
+
 export interface CharacterEvaluation {
+  languages: KnownLanguage[];
   grappleBenefits?: GrappleBenefitSummary[];
   movementCapabilities?: MovementCapabilitySummary[];
   attackDamageRiders?: AttackDamageRiderSummary[];

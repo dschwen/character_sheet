@@ -139,6 +139,10 @@
         {
           "label": "Resistances",
           "value": "=evaluation.resistances.length == 0 ? 'None' : evaluation.resistances.map(type => type.title()).join(', ')"
+        },
+        {
+          "label": "Languages",
+          "value": "=evaluation.languages.map(language => language.name).join(', ')"
         }
       ]
     },

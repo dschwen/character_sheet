@@ -81,7 +81,7 @@
   "counts": {
     "AUTHORED": 2,
     "EXECUTABLE": 0,
-    "STRUCTURED": 935,
+    "STRUCTURED": 955,
     "TESTED": 0,
     "TEXT_ONLY": 0,
     "UNCLASSIFIED": 0,
@@ -99,8 +99,9 @@
     "equipment-shield": 1,
     "equipment-weapon": 38,
     "feat": 14,
+    "language": 19,
     "magic-item": 13,
-    "rule": 1,
+    "rule": 2,
     "rule-table": 14,
     "species": 9,
     "spell": 339,
@@ -116,7 +117,7 @@
   "package": "srd-5.2.1",
   "provenance": {
     "editionReference": 2,
-    "pinnedSource": 935
+    "pinnedSource": 955
   },
   "referenceRecords": [
     {

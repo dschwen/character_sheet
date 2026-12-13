@@ -116,6 +116,15 @@
   "sourceToolCandidates(sourceId)": "=(toolSources.find(source => source.sourceId == sourceId).options ?? []).without([...fixedTools, ...entries(toolSelections).filter(entry => entry.key != sourceId).flatMap(entry => entry.value), ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? [])])",
   "advancementToolCandidates(index)": "=featInfo(draft.advancementFeats[index].featId).allowsTools ? toolIds.without([...fixedTools, ...values(toolSelections).flatMap(tools => tools), ...otherFeats(index).flatMap(selection => selection.toolIds ?? [])]) : []",
   "filledTools": "=toolSources.reduce((done, source) => let candidates = source.options.without([...fixedTools, ...draft.advancementFeats.flatMap(selection => selection.toolIds ?? []), ...values(done).flatMap(tools => tools)]); let current = (toolSelections[source.sourceId] ?? []).filter(id => id in candidates).unique(); {...done, [source.sourceId]: source.sourceId == draft.originFeatId ? current.slice(0, originFeat.skillMaximum) : fill(current, candidates, source.maximum)}, {})",
+  "languageIds": "=kind('language').map(language => language.id)",
+  "languageGrant(sourceId)": "=body(sourceId).languageGrant",
+  "languageSourceIds": "=['srd521.rule.languages', ...otherFeatureIds, ...grantedFeatureIds(draft.classId, draft.level)].unique().filter(id => languageGrant(id) != null)",
+  "fixedLanguageIds": "=languageSourceIds.flatMap(id => languageGrant(id).languageIds)",
+  "languageSelections": "=draft.languageSelections ?? {}",
+  "languageCount(sourceId)": "=languageGrant(sourceId).choice.count ?? 0",
+  "languagePool(sourceId)": "=let choice = languageGrant(sourceId).choice; languageIds.filter(id => body(id).category in (choice.categories ?? []))",
+  "languageCandidates(sourceId)": "=languagePool(sourceId).without([...fixedLanguageIds, ...entries(languageSelections).filter(entry => entry.key != sourceId).flatMap(entry => entry.value)])",
+  "filledLanguages": "=languageSourceIds.filter(id => languageCount(id) > 0).reduce((done, id) => let current = languageSelections[id] ?? []; {...done, [id]: fill(current, [...current, ...languagePool(id).without([...fixedLanguageIds, ...values(languageSelections).flatMap(ids => ids)])].filter(language => !(language in values(done).flatMap(ids => ids))), languageCount(id))}, {})",
   "acquiredFeatIds": "=[background.featId, draft.originFeatId, ...draft.advancementFeats.map(selection => selection.featId)].unique().filter(id => id in featIds)",
   "magicFeatIds": "=acquiredFeatIds.filter(id => featInfo(id).magicInitiate != null)",
   "filledMagicChoice(featId)": {
@@ -375,6 +384,19 @@
       },
       "$when": "=roll != null && (!isInteger(roll) || roll < 1 || roll > selectedClass.hitPointDie)",
       "$value": "=`The level ${level} Hit Point roll must be from 1 through ${selectedClass.hitPointDie}.`"
+    },
+    {
+      "$each": "=languageSourceIds.filter(id => languageCount(id) > 0)",
+      "$as": "id",
+      "$when": "=outside(languageSelections[id] ?? [], languageCount(id), languageCount(id), languagePool(id))",
+      "$value": "=`Choose ${languageCount(id)} language${plural(languageCount(id))} for ${name(id)}.`"
+    },
+    {
+      "$let": {
+        "chosen": "=values(languageSelections).flatMap(ids => ids)"
+      },
+      "$when": "=chosen.unique().length != chosen.length",
+      "$value": "Choose each language only once."
     }
   ],
   "rollableLevels": "=range(isLaterClass ? 1 : 2, draft.level)",
@@ -444,7 +466,8 @@
         "skills": "=[...draft.classSkillIds.map(id => {skillId: id, sourceId: draft.classId}), ...draft.speciesSkillIds.map(id => {skillId: id, sourceId: draft.speciesId}), ...(originFeat == null ? [] : draft.originFeatSkillIds.map(id => {skillId: id, sourceId: originFeat.id})), ...draft.advancementFeats.flatMap(selection => (selection.skillIds ?? []).map(id => {skillId: id, sourceId: selection.featId}))]",
         "expertise": "=expertiseSources(draft.level).length == 0 ? [] : draft.expertiseSkillIds.map((id, index) => {skillId: id, sourceId: expertiseSources(draft.level)[index] ?? ''})"
       },
-      "toolProficiencyChoices": "=entries(toolSelections).map(entry => {sourceId: entry.key, toolIds: entry.value})"
+      "toolProficiencyChoices": "=entries(toolSelections).map(entry => {sourceId: entry.key, toolIds: entry.value})",
+      "languageChoices": "=entries(languageSelections).map(entry => {sourceId: entry.key, languageIds: entry.value})"
     },
     "loadout": {
       "$let": {

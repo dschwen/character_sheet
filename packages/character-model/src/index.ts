@@ -146,6 +146,17 @@ const characterBuildSchema = z
           .strict(),
       )
       .default([]),
+    /** Languages chosen for the starting rule or a class feature. */
+    languageChoices: z
+      .array(
+        z
+          .object({
+            sourceId: entityIdSchema,
+            languageIds: z.array(entityIdSchema),
+          })
+          .strict(),
+      )
+      .default([]),
   })
   .strict()
   .superRefine((build, context) => {

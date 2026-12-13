@@ -368,6 +368,22 @@
       ]
     }
   ],
+  "languageFields": [
+    {
+      "$each": "=languageSourceIds.filter(id => languageCount(id) > 0)",
+      "$as": "sourceId",
+      "id": "=sourceId",
+      "type": "choices",
+      "label": "=sourceId == 'srd521.rule.languages' ? 'Languages' : `${name(sourceId)} language${plural(languageCount(sourceId))}`",
+      "showLabel": true,
+      "className": "builder-subsection",
+      "max": "=languageCount(sourceId)",
+      "selected": "=languageSelections[sourceId] ?? []",
+      "help": "=let fixed = languageGrant(sourceId).languageIds; fixed.length == 0 ? null : [`You also know ${nameList(fixed)}.`]",
+      "options": "=languageCandidates(sourceId).map(id => {id: id, label: name(id)})",
+      "action": ["chooseLanguages", "=sourceId"]
+    }
+  ],
   "proficiencyFields": [
     {
       "id": "background-skills",
@@ -414,6 +430,10 @@
       "selected": "=[...draft.originFeatSkillIds, ...(toolSelections[originFeat.id] ?? [])]",
       "options": "=proficiencyOptions(skillIds.filter(id => !(id in selectedSkillIds) || id in draft.originFeatSkillIds), originFeat.allowsTools ? sourceToolCandidates(originFeat.id) : [])",
       "action": ["chooseOriginFeatProficiencies"]
+    },
+    {
+      "$each": "=languageFields",
+      "$value": "=item"
     }
   ],
   "equipmentFields": [
@@ -503,6 +523,10 @@
     {
       "label": "Skills",
       "value": "=selectedSkillIds.unique().map(id => skillName(id)).sortBy(skill => skill).join(', ')"
+    },
+    {
+      "label": "Languages",
+      "value": "=nameList([...fixedLanguageIds, ...values(languageSelections).flatMap(ids => ids)].unique())"
     },
     {
       "$when": "=expertiseCount > 0",

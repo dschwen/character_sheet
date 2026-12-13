@@ -150,6 +150,12 @@
         "sourceId": "srd521.class.bard",
         "toolIds": ["srd521.tool.lute", "srd521.tool.horn", "srd521.tool.flute"]
       }
+    ],
+    "languageChoices": [
+      {
+        "sourceId": "srd521.rule.languages",
+        "languageIds": ["srd521.language.dwarvish", "srd521.language.elvish"]
+      }
     ]
   },
   "loadout": {

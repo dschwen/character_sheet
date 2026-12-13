@@ -129,6 +129,16 @@
         "sourceId": "srd521.background.soldier",
         "toolIds": ["srd521.tool.dice"]
       }
+    ],
+    "languageChoices": [
+      {
+        "sourceId": "srd521.rule.languages",
+        "languageIds": ["srd521.language.dwarvish", "srd521.language.elvish"]
+      },
+      {
+        "sourceId": "srd521.class-feature.ranger.deft-explorer",
+        "languageIds": ["srd521.language.orc", "srd521.language.sylvan"]
+      }
     ]
   },
   "loadout": {

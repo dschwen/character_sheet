@@ -314,6 +314,9 @@
       },
       {
         "$run": "fillRitualChoices"
+      },
+      {
+        "$run": "fillLanguages"
       }
     ]
   },
@@ -325,6 +328,19 @@
       },
       {
         "hitPointRolls": "={...(draft.hitPointRolls ?? {}), [`${level}`]: value == 'fixed' ? null : number(value)}"
+      }
+    ]
+  },
+  "fillLanguages": [
+    {
+      "languageSelections": "=filledLanguages"
+    }
+  ],
+  "chooseLanguages": {
+    "parameters": ["sourceId"],
+    "steps": [
+      {
+        "languageSelections": "={...languageSelections, [sourceId]: value}"
       }
     ]
   }

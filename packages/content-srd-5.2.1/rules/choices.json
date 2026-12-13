@@ -134,6 +134,52 @@
         "withIssue": "=(result, issue) => {...result, issues: [...result.issues, issue]}"
       },
       "$value": "=[...chosen, ...missing, ...learned].reduce((result, step) => step.issue != null ? withIssue(result, step.issue) : !(step.id in step.allowed) ? withIssue(result, toolIssues.pool) : result.grants.some(grant => grant.toolId == step.id) ? withIssue(result, toolIssues.repeated) : {...result, grants: [...result.grants, grantOf(tools.find(tool => tool.id == step.id), step.sourceId)]}, {grants: fixed, issues: []})"
+    },
+    "languageSources": "=[findEntity('srd521.rule.languages'), ...grantedFeatures].filter(entry => entry.body.languageGrant != null).map(entry => {id: entry.id, name: nameOf(entry), grant: entry.body.languageGrant})",
+    "languagePool(choice)": "=choice == null ? [] : entities.filter(entry => entry.kind == 'language' && entry.body.category in choice.categories).map(entry => entry.id)",
+    "chosenLanguages(sourceId)": "=character.build.languageChoices.filter(entry => entry.sourceId == sourceId).flatMap(entry => entry.languageIds)",
+    "knownLanguages": "=let found = languageSources.flatMap(source => [...source.grant.languageIds, ...chosenLanguages(source.id).filter(id => id in languagePool(source.grant.choice))].map(id => {id, sourceId: source.id})); found.map(entry => entry.id).unique().map(id => {id, name: nameOf(findEntity(id)), sourceIds: found.filter(entry => entry.id == id).map(entry => entry.sourceId).unique()})",
+    "languageIssue(code, message)": {
+      "issue": {
+        "code": "=code",
+        "message": "=message",
+        "paths": ["build.languageChoices"]
+      }
     }
+  },
+  "steps": {
+    "languages": [
+      {
+        "append": {
+          "languages": "=knownLanguages"
+        }
+      },
+      {
+        "$each": "=languageSources",
+        "$as": "source",
+        "$let": {
+          "chosen": "=chosenLanguages(source.id)",
+          "count": "=source.grant.choice.count ?? 0"
+        },
+        "$value": [
+          {
+            "$when": "=chosen.length != count",
+            "$value": "=languageIssue('LANGUAGE_COUNT', `${source.name} requires ${count} language choices.`)"
+          },
+          {
+            "$when": "=chosen.some(id => !(id in languagePool(source.grant.choice)))",
+            "$value": "=languageIssue('LANGUAGE_NOT_ALLOWED', `${source.name} requires languages from its tables.`)"
+          }
+        ]
+      },
+      {
+        "$when": "=character.build.languageChoices.some(entry => !languageSources.some(source => source.id == entry.sourceId))",
+        "$value": "=languageIssue('LANGUAGE_SOURCE_NOT_GRANTED', 'Language choices require a granted source.')"
+      },
+      {
+        "$when": "=isRepeated(character.build.languageChoices.flatMap(entry => entry.languageIds))",
+        "$value": "=languageIssue('DUPLICATE_LANGUAGE', 'Choose each language only once.')"
+      }
+    ]
   }
 }

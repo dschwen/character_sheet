@@ -20,7 +20,8 @@
       "savingThrowDamageEffects": [],
       "movementCapabilities": [],
       "grappleBenefits": [],
-      "coverageWarnings": []
+      "coverageWarnings": [],
+      "languages": []
     },
     "steps": [
       "packagePins",
@@ -41,6 +42,7 @@
       "savingThrowAuras",
       "ruleRolls",
       "proficiencyChoices",
+      "languages",
       "d20Tests",
       "hitPoints",
       "spellcasting",

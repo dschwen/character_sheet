@@ -12,6 +12,7 @@ from typing import Any
 
 from srd_extract.battle_blessings import battle_blessing_choice
 from srd_extract.io import read_json, write_json
+from srd_extract.languages import language_grant
 from srd_extract.progression import progression_feature_ids
 from srd_extract.spell_recovery import recovery_resource_ir
 from srd_extract.wizard import (
@@ -403,6 +404,8 @@ def extract_spell_entities(
 
 
 def _feature_entity(feature: dict[str, Any], kind: str) -> dict[str, Any]:
+    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
+    grant = language_grant(text)
     return {
         "id": feature["id"],
         "kind": kind,
@@ -411,7 +414,8 @@ def _feature_entity(feature: dict[str, Any], kind: str) -> dict[str, Any]:
         "source": feature["source"],
         "body": {
             "level": feature["level"],
-            "text": " ".join(node["normalizedText"] for node in feature["bodyNodes"]),
+            "text": text,
+            **({"languageGrant": grant} if grant else {}),
         },
         "rules": [],
         "review": _review(f"{feature['name']} extracted from the Druid description."),

@@ -25,8 +25,8 @@ source-linked Long Rest land selection, and explicit preparation-conflict handli
 below describe the audited baseline, not the repaired behavior. F3 is partly addressed: Pact of the Chain grants
 Find Familiar. F5 and F8 are addressed by [rest selections](../rules-engine/rest-transitions.md#changing-selections-on-a-rest)
 and the level-up cantrip limit, and F7 by
-[recorded Hit Point rolls](../rules-engine/multiclassing.md#rolled-hit-points). The rest of F3, F4
-and F6 remain open; this remediation does not create independent human review approvals.
+[recorded Hit Point rolls](../rules-engine/multiclassing.md#rolled-hit-points). [Languages](../rules-engine/languages.md) address
+F6. The rest of F3 and F4 remain open; this remediation does not create independent human review approvals.
 
 ## Scope and evidence
 
