@@ -1,4 +1,8 @@
 import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  learnedSpells,
+  startingClassId,
+} from "../../../packages/rules-core/src/test/starting-class";
 
 const diamondId = "srd521.equipment.gear.revivify-diamond";
 const pearlId = "srd521.equipment.gear.identify-pearl";
@@ -58,7 +62,7 @@ test("Identify reports its reusable pearl and leaves it in inventory after a rit
   await openApp(page);
   await selectFixture(page, "Wizard 5");
   const wizard = await savedCharacter(page);
-  wizard.build.learnedSpellIds = wizard.build.learnedSpellIds.map((id) =>
+  wizard.build.learnedSpells[startingClassId(wizard)] = learnedSpells(wizard).map((id) =>
     id === "srd521.spell.sleep" ? "srd521.spell.identify" : id,
   );
   await page.locator('input[type="file"]').setInputFiles({

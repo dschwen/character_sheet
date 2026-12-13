@@ -14,6 +14,7 @@ import {
 import { loadWebData } from "./server-data";
 import { declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
+import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "exhausted-attacker", now: new Date("2026-10-11T10:00:00Z") };
 function setup(classId: BuilderClassId = fighterId, level = 1) {
@@ -59,12 +60,11 @@ describe("source-driven condition modifiers on every attack casting source", () 
           10 + attack.attackBonus,
         );
       }
-      if (baseline.spellcasting !== undefined) {
-        expect(result.spellcasting?.attackBonus).toBe(baseline.spellcasting.attackBonus - 4);
-        expect(result.spellcasting?.saveDifficultyClass).toBe(
-          baseline.spellcasting.saveDifficultyClass,
-        );
-        expect(result.spellcasting?.slots).toEqual(baseline.spellcasting.slots);
+      const casting = classSpellcasting(baseline);
+      if (casting !== undefined) {
+        expect(classSpellcasting(result)?.attackBonus).toBe(casting.attackBonus - 4);
+        expect(classSpellcasting(result)?.saveDifficultyClass).toBe(casting.saveDifficultyClass);
+        expect(classSpellcasting(result)?.slots).toEqual(casting.slots);
       }
       for (const spell of result.spells) {
         const original = baseline.spells.find(({ id }) => id === spell.id);
@@ -153,7 +153,7 @@ describe("source-driven condition modifiers on every attack casting source", () 
     }
     expect(Math.max(...traceCounts.values())).toBeGreaterThan(1);
     expect(result.attackRollBonusDice).toEqual(baseline.attackRollBonusDice);
-    expect(result.spellcasting?.attackRollMode).toBe("advantage");
+    expect(classSpellcasting(result)?.attackRollMode).toBe("advantage");
   });
 
   it("restores precisely two attack points when a Long Rest removes one level", () => {

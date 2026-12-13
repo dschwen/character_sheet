@@ -10,6 +10,12 @@ import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -47,7 +53,7 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(38);
     expect(evaluation.values.armorClass?.value).toBe(15);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.druid",
       ability: "wisdom",
       abilityModifier: 3,
@@ -94,8 +100,11 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
     }
     firstLevel.selectedFeatureChoices = [];
     thirdLevel.selectedFeatureChoices = [];
-    character.build.learnedSpellIds.push("srd521.spell.entangle");
-    character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.slice(0, 8);
+    learnedSpells(character).push("srd521.spell.entangle");
+    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
+      0,
+      8,
+    );
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
@@ -117,7 +126,7 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
       throw new Error("Druid fixture requires its Primal Order and armor");
     }
     firstLevel.selectedFeatureChoices[0].optionIds = ["srd521.option.druid.primal-order.magician"];
-    character.build.learnedSpellIds.push("srd521.spell.guidance");
+    learnedSpells(character).push("srd521.spell.guidance");
     armor.entityId = "srd521.equipment.armor.light.leather-armor";
 
     const evaluation = evaluateCharacter({
@@ -126,7 +135,7 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
     });
 
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.cantripsKnown).toBe(4);
+    expect(classSpellcasting(evaluation)?.cantripsKnown).toBe(4);
   });
 
   it("casts a spell and spends Wild Shape through each supported action", () => {

@@ -253,14 +253,23 @@ export interface WeaponDamageModeSummary {
 }
 
 export interface SpellSlotSummary {
+  /** The spell level, or `pact` for the slots of Pact Magic. Keys `expendedSpellSlots`. */
+  id: string;
   level: number;
   maximum: number;
   expended: number;
   current: number;
+  recharge: "long-rest" | "short-rest";
   traceId: string;
 }
 
 export interface SpellcastingSummary {
+  classes: ClassSpellcastingSummary[];
+  /** Shared by every class. */
+  slots: SpellSlotSummary[];
+}
+
+export interface ClassSpellcastingSummary {
   advantageSources?: string[];
   disadvantageSources?: string[];
   attackRollMode?: "normal" | "advantage" | "disadvantage";
@@ -275,7 +284,6 @@ export interface SpellcastingSummary {
   preparedSpellLimit: number;
   alwaysPreparedSpells: number;
   spellbookMinimum?: number;
-  slots: SpellSlotSummary[];
   attackTraceId: string;
   saveTraceId: string;
 }
@@ -316,6 +324,8 @@ export interface SpellCastingOptionSummary {
   saveDifficultyClass: number;
   attackTraceId: string;
   saveTraceId: string;
+  /** False when the spell is prepared, but not through this source. */
+  prepared?: boolean;
   freeCastResourceId?: string;
   freeCastAtWill?: boolean;
   freeCastGuidance?: string[];

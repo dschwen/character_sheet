@@ -20,6 +20,10 @@ import {
   warlockId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "warlock-nine", now: new Date("2026-10-11T17:00:00Z") };
 const choiceId = "srd521.choice.warlock.eldritch-invocation";
@@ -44,16 +48,16 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.validations).toEqual([]);
     expect(draft.featureChoiceSelections[choiceId]).toHaveLength(7);
-    expect(character.loadout.preparedSpellIds).toHaveLength(10);
+    expect(preparedSpells(character)).toHaveLength(10);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       model: "pact-magic",
       cantripsKnown: 3,
       preparedSpellLimit: 10,
       alwaysPreparedSpells: 13,
       slots: [{ level: 5, maximum: 2, current: 2 }],
     });
-    const slot = evaluation.spellcasting?.slots[0];
+    const slot = classSpellcasting(evaluation)?.slots[0];
     expect(evaluation.traces[slot?.traceId ?? ""]?.sourceReferences).toEqual(
       expect.arrayContaining([expect.objectContaining({ page: 71 })]),
     );
@@ -63,7 +67,7 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
       currentLevel: 9,
     });
     for (const spellId of [contact, eye, "srd521.spell.geas", "srd521.spell.insect-plague"]) {
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(character)).not.toContain(spellId);
       expect(evaluation.spells.find(({ id }) => id === spellId)?.prepared).toBe(true);
       expect(spellPreparationEditor(character, rulesPackage)?.alwaysPreparedSpellIds).toContain(
         spellId,
@@ -77,13 +81,13 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
       const { character, catalog, rulesPackage } = setup(8);
       character.state.currentHitPoints = 11;
       character.state.temporaryHitPoints = 2;
-      character.state.expendedSpellSlots = { "4": spent };
+      character.state.expendedSpellSlots = { pact: spent };
       character.state.expendedResources["srd521.resource.warlock.dark-ones-own-luck"] = 1;
       const before = structuredClone(character);
       const draft = createLevelUpDraft(character, catalog);
       const next = levelUpCharacter(character, draft, rulesPackage, options);
       expect(character).toEqual(before);
-      expect(next.state).toEqual({ ...before.state, expendedSpellSlots: { "5": spent } });
+      expect(next.state).toEqual({ ...before.state, expendedSpellSlots: { pact: spent } });
       expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
       expect(next.build.levels[8]?.selectedFeatureChoices).toContainEqual({
         choiceId,
@@ -95,14 +99,14 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
       const input = { character: next, packages: [rulesPackage] };
       const evaluation = evaluateCharacter(input);
       expect(evaluation.validations).toEqual([]);
-      expect(evaluation.spellcasting?.slots).toMatchObject([
+      expect(classSpellcasting(evaluation)?.slots).toMatchObject([
         { level: 5, maximum: 2, expended: spent, current: 2 - spent },
       ]);
       expect(
         proposeSpellCast(input, { spellId: "srd521.spell.geas", slotLevel: 5 }).applicable,
       ).toBe(spent < 2);
       for (const event of ["short-rest", "long-rest"] as const)
-        expect(proposeRest(input, { event }).nextState.expendedSpellSlots["5"]).toBe(0);
+        expect(proposeRest(input, { event }).nextState.expendedSpellSlots.pact).toBe(0);
     },
   );
 
@@ -116,11 +120,11 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
     ).toBe(false);
     const cast = proposeSpellCast(input, { spellId: "srd521.spell.command", slotLevel: 5 });
     expect(cast.applicable).toBe(true);
-    expect(cast.nextState.expendedSpellSlots).toEqual({ "5": 1 });
-    character.state.expendedSpellSlots["5"] = 2;
+    expect(cast.nextState.expendedSpellSlots).toEqual({ pact: 1 });
+    character.state.expendedSpellSlots.pact = 2;
     const cunning = proposeAction(input, { actionId: "action.magical-cunning" });
     expect(cunning.applicable).toBe(true);
-    expect(cunning.nextState.expendedSpellSlots["5"]).toBe(1);
+    expect(cunning.nextState.expendedSpellSlots.pact).toBe(1);
     expect(cunning.nextState.expendedResources[contactResource] ?? 0).toBe(0);
   });
 
@@ -207,7 +211,7 @@ describe("Contact Patron and resource-free invocation casting", () => {
 
   it("spends Contact Patron once, without a Pact slot, with free-cast-only automatic save guidance", () => {
     const { character, input, evaluation } = setup();
-    character.state.expendedSpellSlots["5"] = 2;
+    character.state.expendedSpellSlots.pact = 2;
     const before = structuredClone(character);
     expect(evaluation.resources.find(({ id }) => id === contactResource)).toMatchObject({
       maximum: 1,
@@ -220,7 +224,7 @@ describe("Contact Patron and resource-free invocation casting", () => {
     });
     expect(cast.applicable).toBe(true);
     expect(cast.nextState.expendedResources[contactResource]).toBe(1);
-    expect(cast.nextState.expendedSpellSlots).toEqual({ "5": 2 });
+    expect(cast.nextState.expendedSpellSlots).toEqual({ pact: 2 });
     expect(cast.guidance?.join(" ")).toContain("automatically succeed");
     expect(cast.guidance?.join(" ")).toContain("contact your patron");
     expect(Object.values(cast.traces).flatMap(({ sourceReferences }) => sourceReferences)).toEqual(
@@ -241,7 +245,7 @@ describe("Contact Patron and resource-free invocation casting", () => {
     expect(
       proposeRest(input, { event: "long-rest" }).nextState.expendedResources[contactResource],
     ).toBe(0);
-    character.state.expendedSpellSlots["5"] = 0;
+    character.state.expendedSpellSlots.pact = 0;
     expect(proposeSpellCast(input, { spellId: contact, slotLevel: 5 }).applicable).toBe(true);
     expect(proposeSpellCast(input, { spellId: contact, asRitual: true }).applicable).toBe(true);
     expect(proposeSpellCast(input, { spellId: contact, slotLevel: 5 }).guidance ?? []).toEqual([]);
@@ -265,7 +269,7 @@ describe("Contact Patron and resource-free invocation casting", () => {
 
   it("casts Arcane Eye repeatedly at will, starts Concentration, and spends no resource or slot", () => {
     const { character, input, evaluation, rulesPackage } = setup();
-    character.state.expendedSpellSlots["5"] = 2;
+    character.state.expendedSpellSlots.pact = 2;
     character.state.expendedResources[contactResource] = 1;
     const option = evaluation.spells
       .find(({ id }) => id === eye)

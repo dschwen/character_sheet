@@ -306,14 +306,15 @@
 
   "toolIds": "=kind('tool').map(tool => tool.id)",
   "toolInfo(id)": { "id": "=id", "name": "=name(id)", "category": "=body(id).category" },
-  "toolChoice(id)": {
+  "toolChoice(id)": "=toolChoiceOf(body(id).toolProficiencyChoice)",
+  "toolChoiceOf(rules)": {
     "$let": {
-      "rules": "=body(id).toolProficiencyChoice",
       "categories": "=rules.categories ?? (rules.category == null ? null : [rules.category])",
       "known": "=toolIds.map(tool => toolInfo(tool).category).unique()",
       "valid": "=rules != null && rules.minimum <= rules.maximum && (categories == null ? (rules.options ?? []).length > 0 : categories.length > 0 && categories.every(category => category in known))"
     },
     "$value": "=valid ? {minimum: rules.minimum, maximum: rules.maximum, options: toolIds.filter(tool => (rules.options == null || tool in rules.options) && (categories == null || toolInfo(tool).category in categories))} : null"
   },
-  "fixedToolIds(id)": "=let names = body(id).toolProficiencies ?? []; toolIds.filter(tool => name(tool) in names)"
+  "toolIdsNamed(names)": "=toolIds.filter(tool => name(tool) in (names ?? []))",
+  "fixedToolIds(id)": "=toolIdsNamed(body(id).toolProficiencies)"
 }

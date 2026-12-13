@@ -23,6 +23,10 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "ranger-nine", now: new Date("2026-10-11T19:00:00Z") };
 const deft = "srd521.class-feature.ranger.deft-explorer";
@@ -50,7 +54,7 @@ describe("Ranger level 9 and distinct Expertise grants", () => {
       expertise,
     ]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 9,
       alwaysPreparedSpells: 1,
       slots: [
@@ -59,9 +63,9 @@ describe("Ranger level 9 and distinct Expertise grants", () => {
         { level: 3, maximum: 2 },
       ],
     });
-    expect(character.loadout.preparedSpellIds).toHaveLength(9);
-    expect(character.loadout.preparedSpellIds).not.toContain("srd521.spell.hunter-s-mark");
-    const slot = evaluation.spellcasting?.slots.find(({ level }) => level === 3);
+    expect(preparedSpells(character)).toHaveLength(9);
+    expect(preparedSpells(character)).not.toContain("srd521.spell.hunter-s-mark");
+    const slot = classSpellcasting(evaluation)?.slots.find(({ level }) => level === 3);
     expect(evaluation.traces[slot?.traceId ?? ""]?.sourceReferences).toEqual(
       expect.arrayContaining([expect.objectContaining({ page: 58 })]),
     );
@@ -108,7 +112,7 @@ describe("Ranger level 9 and distinct Expertise grants", () => {
     expect(next.loadout.currency).toEqual(before.loadout.currency);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 3)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 3)).toMatchObject({
       current: 2,
       expended: 0,
     });
@@ -205,7 +209,7 @@ describe("Ranger level 9 and distinct Expertise grants", () => {
   it("casts third-level spells and recovers slots without altering the Expertise grants", () => {
     const { character, input, rulesPackage } = setup();
     const spellId = "srd521.spell.protection-from-energy";
-    character.loadout.preparedSpellIds[0] = spellId;
+    preparedSpells(character)[0] = spellId;
     expect(
       spellPreparationEditor(character, rulesPackage)?.options.find(({ id }) => id === spellId)
         ?.level,

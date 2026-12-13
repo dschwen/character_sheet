@@ -8,7 +8,7 @@
       "$let": {
         "choice": "=option.choice",
         "level": "=classLevelIn(build, option.classId)",
-        "eligible": "=level >= choice.level && (option.owner.kind == 'class' || build.subclassId == option.owner.id) && grantsFeature(option.owner, level, choice.optionSelection.sourceFeatureId)",
+        "eligible": "=level >= choice.level && (option.owner.kind == 'class' || option.owner.id in build.subclassIds) && grantsFeature(option.owner, level, choice.optionSelection.sourceFeatureId)",
         "records": "=optionRecords(build, option.classId, choice.id)",
         "ids": "=records.flatMap(record => record.optionIds)",
         "count": "=choice.countByLevel[level]"
@@ -45,7 +45,7 @@
             "$let": {
               "sourceId": "=grant.sourceId",
               "skillIds": "=build.proficiencyChoices.expertise.filter(entry => entry.sourceId == sourceId).map(entry => entry.skillId)",
-              "classSkillIds": "=build.proficiencyChoices.skills.filter(entry => entry.sourceId == grant.classId).map(entry => entry.skillId)",
+              "classSkillIds": "=build.proficiencyChoices.skills.filter(entry => entry.sourceId == grant.classId || build.levels[0].classId != grant.classId).map(entry => entry.skillId)",
               "isAllowed": "=id => id in grant.choice.eligibleSkillIds && (grant.choice.requireClassProficiency == false || id in classSkillIds)"
             },
             "$value": [
@@ -76,10 +76,11 @@
       "$value": "=found.flatMap(issues => issues)"
     },
     "toolPool(choice, tools)": "=choice == null ? [] : tools.filter(tool => (choice.options == null || tool.id in choice.options) && (choice.categories == null && choice.category == null || tool.body.category in (choice.categories ?? [choice.category]))).map(tool => tool.id)",
+    "toolOrigins(build)": "=[...build.levels.map(level => level.classId).unique().map((sourceId, index) => {sourceId, laterClass: index > 0}), ...(build.backgroundId == null ? [] : [{sourceId: build.backgroundId, laterClass: false}])]",
     "toolChoices(build, entries, tools)": {
       "$let": {
         "bodyOf": "=id => entries.find(entry => entry.id == id).body",
-        "origins": "=[build.levels[0].classId, build.backgroundId].filter(id => id != null).map(sourceId => {sourceId, choice: bodyOf(sourceId).toolProficiencyChoice}).map(origin => {sourceId: origin.sourceId, minimum: origin.choice.minimum, maximum: origin.choice.maximum, toolIds: toolPool(origin.choice, tools)}).filter(origin => origin.toolIds.length > 0)",
+        "origins": "=toolOrigins(build).map(origin => {sourceId: origin.sourceId, choice: origin.laterClass ? multiclassing.classes[origin.sourceId].toolProficiencyChoice : bodyOf(origin.sourceId).toolProficiencyChoice}).map(origin => {sourceId: origin.sourceId, minimum: origin.choice.minimum, maximum: origin.choice.maximum, toolIds: toolPool(origin.choice, tools)}).filter(origin => origin.toolIds.length > 0)",
         "acquired": "=build.levels.flatMap(level => level.featSelections ?? [])",
         "feats": [
           {
@@ -124,7 +125,7 @@
         "tools": "=entries.filter(entry => entry.kind == 'tool')",
         "bodyOf": "=id => entries.find(entry => entry.id == id).body",
         "grantOf": "=(tool, sourceId) => {name: tool.name.en, sourceId, toolId: tool.id, checkId: tool.body.checkId}",
-        "fixed": "=[build.levels[0].classId, build.backgroundId].filter(id => id != null).flatMap(sourceId => (bodyOf(sourceId).toolProficiencies ?? []).map(name => let tool = tools.find(entry => entry.name.en == name); tool == null ? {name, sourceId} : grantOf(tool, sourceId)))",
+        "fixed": "=toolOrigins(build).flatMap(origin => let sourceId = origin.sourceId; ((origin.laterClass ? multiclassing.classes[sourceId] : bodyOf(sourceId)).toolProficiencies ?? []).map(name => let tool = tools.find(entry => entry.name.en == name); tool == null ? {name, sourceId} : grantOf(tool, sourceId)))",
         "choices": "=toolChoices(build, entries, tools)",
         "recorded": "=build.toolProficiencyChoices",
         "chosen": "=(recorded ?? []).flatMap((entry, index) => let choice = choices.find(other => other.sourceId == entry.sourceId); choice == null || recorded.slice(0, index).some(other => other.sourceId == entry.sourceId) ? [{issue: toolIssues.source}] : [...(entry.toolIds.length < choice.minimum || entry.toolIds.length > choice.maximum ? [{issue: toolIssues.count}] : []), ...entry.toolIds.map(id => {id, sourceId: entry.sourceId, allowed: choice.toolIds})])",

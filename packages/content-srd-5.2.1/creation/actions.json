@@ -91,6 +91,17 @@
       }
     }
   ],
+  "chooseLevelUpClass": [
+    {
+      "$require": "=value in advancement.classIds"
+    },
+    {
+      "$restart": {
+        "character": "=options.character",
+        "classId": "=value"
+      }
+    }
+  ],
   "chooseSpecies": [
     {
       "$require": "=clicked in speciesIds && background != null"
@@ -287,7 +298,7 @@
         "level": "=level"
       },
       {
-        "classSkillIds": "=fill(draft.classSkillIds, selectedClass.skillIds.filter(id => id in draft.classSkillIds || !(id in [...(background.skillIds ?? []), ...draft.speciesSkillIds, ...draft.originFeatSkillIds])), classSkillCount)",
+        "classSkillIds": "=fill(draft.classSkillIds, selectedClass.skillIds.filter(id => id in draft.classSkillIds || !(id in [...otherSkillIds, ...(background.skillIds ?? []), ...draft.speciesSkillIds, ...draft.originFeatSkillIds])), classSkillCount)",
         "advancementFeats": "=filledFeats",
         "featureChoiceSelections": "=filledFeatureChoices(draft.featureChoiceSelections, draft.advancementFeats.filter((selection, index) => (featLevels[index] ?? 99) <= draft.level).map(selection => selection.featId))",
         "weaponMasteryIds": "=fill(draft.weaponMasteryIds, masteryCandidates, masteryCount)"

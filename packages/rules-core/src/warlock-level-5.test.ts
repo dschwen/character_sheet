@@ -10,6 +10,7 @@ import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import { classSpellcasting } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -46,7 +47,7 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(38);
     expect(evaluation.values.armorClass?.value).toBe(13);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.warlock",
       model: "pact-magic",
       slotRecharge: "short-rest",
@@ -91,7 +92,7 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
 
   it("validates subclass and invocation counts", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
     const levelFive = character.build.levels[4];
     if (levelFive === undefined) throw new TypeError("Warlock fixture is missing level 5");
     levelFive.selectedFeatureChoices = [];
@@ -140,15 +141,15 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
 
   it("casts lower-level spells using the current Pact Magic slot level", () => {
     const character = loadCharacter();
-    character.state.expendedSpellSlots = { "3": 1 };
+    character.state.expendedSpellSlots = { pact: 1 };
     const proposal = proposeSpellCast(
       { character, packages: [loadRulesPackage()] },
       { spellId: "srd521.spell.hellish-rebuke", slotLevel: 3 },
     );
 
     expect(proposal.applicable).toBe(true);
-    expect(proposal.nextState.expendedSpellSlots).toEqual({ "3": 2 });
-    expect(character.state.expendedSpellSlots).toEqual({ "3": 1 });
+    expect(proposal.nextState.expendedSpellSlots).toEqual({ pact: 2 });
+    expect(character.state.expendedSpellSlots).toEqual({ pact: 1 });
   });
 
   it("uses Magical Cunning to restore half the Pact Magic slots", () => {
@@ -159,9 +160,9 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
     );
 
     expect(proposal.applicable).toBe(true);
-    expect(proposal.nextState.expendedSpellSlots).toEqual({ "3": 1 });
+    expect(proposal.nextState.expendedSpellSlots).toEqual({ pact: 1 });
     expect(proposal.nextState.expendedResources["srd521.resource.warlock.magical-cunning"]).toBe(1);
-    expect(character.state.expendedSpellSlots).toEqual({ "3": 2 });
+    expect(character.state.expendedSpellSlots).toEqual({ pact: 2 });
   });
 
   it("restores Pact Magic slots on both Short and Long Rests", () => {
@@ -176,11 +177,11 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
       { event: "long-rest" },
     );
 
-    expect(shortRest.nextState.expendedSpellSlots).toEqual({ "3": 0 });
+    expect(shortRest.nextState.expendedSpellSlots).toEqual({ pact: 0 });
     expect(shortRest.nextState.expendedResources["srd521.resource.warlock.magical-cunning"]).toBe(
       1,
     );
-    expect(longRest.nextState.expendedSpellSlots).toEqual({ "3": 0 });
+    expect(longRest.nextState.expendedSpellSlots).toEqual({ pact: 0 });
     expect(longRest.nextState.expendedResources["srd521.resource.warlock.magical-cunning"]).toBe(0);
   });
 

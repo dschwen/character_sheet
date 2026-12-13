@@ -27,7 +27,9 @@
     "castOptions": "=cast.castingOptions ?? []",
     "castOption": "=request.castingSourceId != null ? castOptions.find(option => option.sourceId == request.castingSourceId) : request.useFreeCast ? castOptions.find(option => option.freeCastResourceId != null || option.freeCastAtWill == true) : castOptions[0]",
     "castManner": "=cast == null ? 'unknown' : request.castingSourceId != null && castOption == null ? 'no source' : request.useFreeCast ? 'free' : cast.level == 0 ? 'cantrip' : request.asRitual ? 'ritual' : 'slot'",
-    "castSlot": "=(current.spellcasting.slots ?? []).find(slot => slot.level == request.slotLevel)",
+    "slotsOf(sheet)": "=sheet.spellcasting.slots ?? []",
+    "slotAt(sheet, level)": "=let slots = slotsOf(sheet).filter(slot => slot.level == level).sortBy(slot => slot.recharge != 'short-rest'); slots.find(slot => slot.current > 0) ?? slots[0]",
+    "castSlot": "=slotAt(current, request.slotLevel)",
     "castLevel": "=request.useFreeCast || request.asRitual ? cast.level : request.slotLevel ?? cast.level",
     "castComponent": "=request.useTrackedComponent ? entities.find(entry => entry.kind == 'equipment-gear' && 'spell-component' in entry.tags && entry.body.spellComponent.spellId == request.spellId) : null",
     "carriedComponent": "=castComponent == null ? null : character.loadout.inventory.find(item => item.entityId == castComponent.id)",
@@ -40,7 +42,7 @@
     "healingRolls(spell, slotLevel, sourceId)": {
       "$let": {
         "option": "=sourceId == null ? spell.castingOptions[0] : (spell.castingOptions ?? []).find(option => option.sourceId == sourceId)",
-        "ability": "=option.ability ?? sheet.spellcasting.ability",
+        "ability": "=option.ability ?? sheet.spellcasting.classes[0].ability",
         "modifier": "=ability == null ? 0 : sheet.facts[`ability.${ability}.modifier`] ?? fail('Healing spell is missing its spellcasting modifier.')",
         "bonus": "=slotLevel == null ? 0 : (sheet.spellHealingEffects ?? []).filter(effect => effect.target == 'healed-creature').map(effect => effect.base + slotLevel * effect.perSlotLevel).sum()"
       },
@@ -65,7 +67,7 @@
     },
     "sharedLimit(spellId, slotLevel)": "=let shared = sharedSpells[spellId]; shared.targets + (slotLevel - findEntity(spellId).body.level) * shared.targetsPerHigherLevel",
     "castWith(spellId, slotLevel)": "=rules.propose('cast', {character, packages}, {spellId, slotLevel})",
-    "sharedCastChoices(spellId)": "=!current.spells.some(spell => spell.id == spellId && spell.prepared) ? [] : (current.spellcasting.slots ?? []).filter(slot => slot.current > 0 && castWith(spellId, slot.level).applicable).map(slot => {value: slot.level, maximumTargets: sharedLimit(spellId, slot.level)})",
+    "sharedCastChoices(spellId)": "=!current.spells.some(spell => spell.id == spellId && spell.prepared) ? [] : slotsOf(current).filter(slot => slot.current > 0).map(slot => slot.level).unique().sortBy(level => level).filter(level => castWith(spellId, level).applicable).map(level => {value: level, maximumTargets: sharedLimit(spellId, level)})",
     "sharedCast(spellId, slotLevel, targetCount)": {
       "$let": {
         "name": "=nameOf(findEntity(spellId))",
@@ -249,7 +251,7 @@
           },
           "$value": [
             {
-              "$when": "=!cast.prepared",
+              "$when": "=!cast.prepared || castOption.prepared == false",
               "code": "SPELL_NOT_PREPARED",
               "message": "=`${request.spellId} is not prepared.`",
               "paths": ["request.spellId"]
@@ -311,9 +313,9 @@
         {
           "$when": "=castManner == 'slot'",
           "$let": {
-            "before": "=character.state.expendedSpellSlots[request.slotLevel] ?? 0"
+            "before": "=character.state.expendedSpellSlots[castSlot.id] ?? 0"
           },
-          "path": ["state", "expendedSpellSlots", "=`${request.slotLevel}`"],
+          "path": ["state", "expendedSpellSlots", "=castSlot.id"],
           "before": "=before",
           "value": "=before + 1",
           "reason": "=`${request.spellId} expends a level ${request.slotLevel} spell slot.`",

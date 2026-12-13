@@ -68,7 +68,7 @@
       "dexterity": 2,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.ranger.hunter",
+    "subclassIds": ["srd521.subclass.ranger.hunter"],
     "featAbilityScoreIncreases": {
       "wisdom": 2
     },
@@ -118,14 +118,16 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.cure-wounds",
-      "srd521.spell.detect-magic",
-      "srd521.spell.ensnaring-strike",
-      "srd521.spell.goodberry",
-      "srd521.spell.longstrider",
-      "srd521.spell.spike-growth"
-    ],
+    "preparedSpells": {
+      "srd521.class.ranger": [
+        "srd521.spell.cure-wounds",
+        "srd521.spell.detect-magic",
+        "srd521.spell.ensnaring-strike",
+        "srd521.spell.goodberry",
+        "srd521.spell.longstrider",
+        "srd521.spell.spike-growth"
+      ]
+    },
     "inventory": [
       {
         "id": "studded-leather-1",

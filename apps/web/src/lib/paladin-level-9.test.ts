@@ -21,6 +21,10 @@ import {
 } from "../test/dnd-forms";
 import { actionInstructions, actionTargeting, actionTargetingRequest } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "paladin-nine", now: new Date("2026-10-11T20:00:00Z") };
 const channel = "srd521.resource.paladin.channel-divinity";
@@ -45,7 +49,7 @@ describe("Paladin level 9", () => {
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 9,
       alwaysPreparedSpells: 8,
       slots: [
@@ -54,9 +58,9 @@ describe("Paladin level 9", () => {
         { level: 3, maximum: 2 },
       ],
     });
-    expect(character.loadout.preparedSpellIds).toHaveLength(9);
+    expect(preparedSpells(character)).toHaveLength(9);
     for (const spellId of automatic) {
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(character)).not.toContain(spellId);
       expect(evaluation.spells.find(({ id }) => id === spellId)).toMatchObject({
         level: 3,
         prepared: true,
@@ -100,9 +104,7 @@ describe("Paladin level 9", () => {
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
     expect(next.loadout.inventory).toEqual(before.loadout.inventory);
     expect(next.loadout.currency).toEqual(before.loadout.currency);
-    expect(next.loadout.preparedSpellIds).toEqual(
-      expect.arrayContaining(before.loadout.preparedSpellIds),
-    );
+    expect(preparedSpells(next)).toEqual(expect.arrayContaining(preparedSpells(before)));
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.resources.find(({ id }) => id === layOnHands)).toMatchObject({
@@ -115,7 +117,7 @@ describe("Paladin level 9", () => {
       expended: 2,
       current: 0,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 3)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 3)).toMatchObject({
       maximum: 2,
       expended: 0,
       current: 2,
@@ -179,7 +181,7 @@ describe("Abjure Foes and shared declared targeting", () => {
     });
     expect(action.parameters?.savingThrow).toEqual({
       ability: "wisdom",
-      difficultyClass: evaluation.spellcasting?.saveDifficultyClass,
+      difficultyClass: classSpellcasting(evaluation)?.saveDifficultyClass,
     });
     expect(evaluation.traces[targeting?.traceId ?? ""]?.sourceReferences).toContainEqual(
       expect.objectContaining({ entityId: featureId, page: 55 }),
@@ -206,7 +208,7 @@ describe("Abjure Foes and shared declared targeting", () => {
       );
       expect(action.parameters?.savingThrow).toEqual({
         ability: "wisdom",
-        difficultyClass: evaluation.spellcasting?.saveDifficultyClass,
+        difficultyClass: classSpellcasting(evaluation)?.saveDifficultyClass,
       });
     },
   );

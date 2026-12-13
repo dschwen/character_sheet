@@ -12,6 +12,7 @@ import {
 } from "../test/dnd-forms";
 
 import { loadWebData } from "./server-data";
+import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const featureId = "srd521.subclass-feature.paladin.oath-of-devotion.aura-of-devotion";
 const statusId = "srd521.status.feature.aura-of-devotion";
@@ -50,7 +51,7 @@ describe("Paladin level 7 and source-driven aura condition immunity", () => {
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 7,
       slots: [
         { level: 1, maximum: 4 },

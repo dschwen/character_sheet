@@ -69,7 +69,7 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.wizard.evoker",
+    "subclassIds": ["srd521.subclass.wizard.evoker"],
     "featAbilityScoreIncreases": {
       "intelligence": 2
     },
@@ -78,29 +78,31 @@
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.acid-splash",
-      "srd521.spell.light",
-      "srd521.spell.mage-hand",
-      "srd521.spell.ray-of-frost",
-      "srd521.spell.burning-hands",
-      "srd521.spell.chromatic-orb",
-      "srd521.spell.detect-magic",
-      "srd521.spell.feather-fall",
-      "srd521.spell.mage-armor",
-      "srd521.spell.magic-missile",
-      "srd521.spell.shield",
-      "srd521.spell.sleep",
-      "srd521.spell.thunderwave",
-      "srd521.spell.misty-step",
-      "srd521.spell.scorching-ray",
-      "srd521.spell.shatter",
-      "srd521.spell.web",
-      "srd521.spell.fireball",
-      "srd521.spell.continual-flame",
-      "srd521.spell.gust-of-wind",
-      "srd521.spell.lightning-bolt"
-    ],
+    "learnedSpells": {
+      "srd521.class.wizard": [
+        "srd521.spell.acid-splash",
+        "srd521.spell.light",
+        "srd521.spell.mage-hand",
+        "srd521.spell.ray-of-frost",
+        "srd521.spell.burning-hands",
+        "srd521.spell.chromatic-orb",
+        "srd521.spell.detect-magic",
+        "srd521.spell.feather-fall",
+        "srd521.spell.mage-armor",
+        "srd521.spell.magic-missile",
+        "srd521.spell.shield",
+        "srd521.spell.sleep",
+        "srd521.spell.thunderwave",
+        "srd521.spell.misty-step",
+        "srd521.spell.scorching-ray",
+        "srd521.spell.shatter",
+        "srd521.spell.web",
+        "srd521.spell.fireball",
+        "srd521.spell.continual-flame",
+        "srd521.spell.gust-of-wind",
+        "srd521.spell.lightning-bolt"
+      ]
+    },
     "proficiencyChoices": {
       "skills": [
         {
@@ -137,17 +139,19 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.detect-magic",
-      "srd521.spell.mage-armor",
-      "srd521.spell.magic-missile",
-      "srd521.spell.shield",
-      "srd521.spell.thunderwave",
-      "srd521.spell.misty-step",
-      "srd521.spell.scorching-ray",
-      "srd521.spell.web",
-      "srd521.spell.fireball"
-    ]
+    "preparedSpells": {
+      "srd521.class.wizard": [
+        "srd521.spell.detect-magic",
+        "srd521.spell.mage-armor",
+        "srd521.spell.magic-missile",
+        "srd521.spell.shield",
+        "srd521.spell.thunderwave",
+        "srd521.spell.misty-step",
+        "srd521.spell.scorching-ray",
+        "srd521.spell.web",
+        "srd521.spell.fireball"
+      ]
+    }
   },
   "state": {
     "currentHitPoints": 24,

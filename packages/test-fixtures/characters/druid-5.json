@@ -69,7 +69,7 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.druid.circle-of-the-land",
+    "subclassIds": ["srd521.subclass.druid.circle-of-the-land"],
     "featAbilityScoreIncreases": {
       "wisdom": 2
     },
@@ -78,11 +78,13 @@
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.druidcraft",
-      "srd521.spell.produce-flame",
-      "srd521.spell.shillelagh"
-    ],
+    "learnedSpells": {
+      "srd521.class.druid": [
+        "srd521.spell.druidcraft",
+        "srd521.spell.produce-flame",
+        "srd521.spell.shillelagh"
+      ]
+    },
     "proficiencyChoices": {
       "skills": [
         {
@@ -113,17 +115,19 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.cure-wounds",
-      "srd521.spell.detect-magic",
-      "srd521.spell.entangle",
-      "srd521.spell.faerie-fire",
-      "srd521.spell.healing-word",
-      "srd521.spell.moonbeam",
-      "srd521.spell.pass-without-trace",
-      "srd521.spell.call-lightning",
-      "srd521.spell.water-breathing"
-    ],
+    "preparedSpells": {
+      "srd521.class.druid": [
+        "srd521.spell.cure-wounds",
+        "srd521.spell.detect-magic",
+        "srd521.spell.entangle",
+        "srd521.spell.faerie-fire",
+        "srd521.spell.healing-word",
+        "srd521.spell.moonbeam",
+        "srd521.spell.pass-without-trace",
+        "srd521.spell.call-lightning",
+        "srd521.spell.water-breathing"
+      ]
+    },
     "inventory": [
       {
         "id": "chain-shirt-1",

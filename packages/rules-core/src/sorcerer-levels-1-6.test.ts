@@ -9,6 +9,7 @@ import type { LoadedRulesPackage } from "@dnd/rules-api";
 import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
+import { classSpellcasting, preparedSpells } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -51,7 +52,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(37);
     expect(evaluation.values.armorClass?.value).toBe(15);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.sorcerer",
       ability: "charisma",
       abilityModifier: 3,
@@ -104,7 +105,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
 
   it("validates subclass and Metamagic selections", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
     const levelTwo = character.build.levels[1];
     if (levelTwo === undefined) throw new TypeError("Sorcerer fixture is missing level 2");
     levelTwo.selectedFeatureChoices = [];
@@ -148,7 +149,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
   it("rejects Metamagic before Sorcerer level 2", () => {
     const character = loadCharacter();
     character.build.levels = character.build.levels.slice(0, 1);
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
     character.build.featIds = character.build.featIds.filter(
       (featId) => featId !== "srd521.feat.general.ability-score-improvement",
     );
@@ -225,7 +226,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
         },
       ],
     });
-    character.loadout.preparedSpellIds.push("srd521.spell.counterspell");
+    preparedSpells(character).push("srd521.spell.counterspell");
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
@@ -247,7 +248,7 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
       hitPointChoice: "fixed",
       selectedFeatureChoices: [],
     });
-    character.loadout.preparedSpellIds.push("srd521.spell.counterspell");
+    preparedSpells(character).push("srd521.spell.counterspell");
 
     const missing = evaluateCharacter({ character, packages: [loadRulesPackage()] });
     expect(missing.validations.map((message) => message.code)).toContain("CLASS_OPTION_COUNT");

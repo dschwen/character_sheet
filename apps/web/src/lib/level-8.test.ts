@@ -29,6 +29,10 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "level-eight", now: new Date("2026-10-10T18:00:00Z") };
 
@@ -102,8 +106,8 @@ describe.each(builderClassIds)("%s level-8 progression", (classId) => {
     character.state.temporaryHitPoints = 2;
     const resource = previous.resources.find(({ maximum }) => maximum > 0);
     if (resource) character.state.expendedResources[resource.id] = 1;
-    const slot = previous.spellcasting?.slots[0];
-    if (slot) character.state.expendedSpellSlots[String(slot.level)] = 1;
+    const slot = classSpellcasting(previous)?.slots[0];
+    if (slot) character.state.expendedSpellSlots[slot.id] = 1;
     const before = structuredClone(character);
     const draft = createLevelUpDraft(character, catalog);
     const asiIndex = catalog.classes[classId].abilityScoreImprovementLevels.indexOf(8);
@@ -167,7 +171,7 @@ describe("level-8 class-specific progression data", () => {
       ].slice(0, 12);
       const character = buildCharacter(draft, rulesPackage, options);
       const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
-      expect(evaluation.spellcasting).toMatchObject({
+      expect(classSpellcasting(evaluation)).toMatchObject({
         preparedSpellLimit: 12,
         slots: [
           { level: 1, maximum: 4 },
@@ -186,7 +190,7 @@ describe("level-8 class-specific progression data", () => {
       ).toBe(true);
       if (classId === wizardId) {
         // Six starting, fourteen ordinary additions, four Savant additions, four cantrips.
-        expect(character.build.learnedSpellIds).toHaveLength(28);
+        expect(learnedSpells(character)).toHaveLength(28);
         expect(
           character.build.levels[7]?.selectedFeatureChoices.some(({ choiceId }) =>
             choiceId.includes("evocation-savant"),
@@ -211,15 +215,15 @@ describe("level-8 class-specific progression data", () => {
         rulesPackage,
         options,
       );
-      expect(evaluateCharacter({ character, packages: [rulesPackage] }).spellcasting).toMatchObject(
-        {
-          preparedSpellLimit: 7,
-          slots: [
-            { level: 1, maximum: 4 },
-            { level: 2, maximum: 3 },
-          ],
-        },
-      );
+      expect(
+        classSpellcasting(evaluateCharacter({ character, packages: [rulesPackage] })),
+      ).toMatchObject({
+        preparedSpellLimit: 7,
+        slots: [
+          { level: 1, maximum: 4 },
+          { level: 2, maximum: 3 },
+        ],
+      });
     },
   );
 
@@ -231,7 +235,7 @@ describe("level-8 class-specific progression data", () => {
       rulesPackage,
       options,
     );
-    character.state.expendedSpellSlots["4"] = 2;
+    character.state.expendedSpellSlots.pact = 2;
     const next = levelUpCharacter(
       character,
       createLevelUpDraft(character, catalog),
@@ -239,7 +243,7 @@ describe("level-8 class-specific progression data", () => {
       options,
     );
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 9,
       slots: [{ level: 4, maximum: 2, current: 0, expended: 2 }],
     });

@@ -5,6 +5,8 @@ const entityIdSchema = z
   .min(1)
   .regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/, "Must be a stable, namespaced entity ID");
 
+const spellsByClassSchema = z.record(entityIdSchema, z.array(entityIdSchema)).default({});
+
 const choiceSelectionSchema = z
   .object({
     choiceId: z.string().min(1),
@@ -126,10 +128,12 @@ const characterBuildSchema = z
     speciesSize: z.enum(["small", "medium", "large"]).optional(),
     backgroundId: entityIdSchema.optional(),
     backgroundAbilityScoreIncreases: backgroundAbilityScoreIncreasesSchema,
-    subclassId: entityIdSchema.optional(),
+    /** One subclass for each class that has one. */
+    subclassIds: z.array(entityIdSchema).default([]),
     featAbilityScoreIncreases: featAbilityScoreIncreasesSchema,
     featIds: z.array(entityIdSchema).default([]),
-    learnedSpellIds: z.array(entityIdSchema).default([]),
+    /** Cantrips and spellbook entries by the class that learned them. */
+    learnedSpells: spellsByClassSchema,
     choices: z.array(choiceSelectionSchema).default([]),
     proficiencyChoices: proficiencyChoicesSchema,
     toolProficiencyChoices: z
@@ -169,7 +173,7 @@ const characterCurrencySchema = z
 
 const characterLoadoutSchema = z
   .object({
-    preparedSpellIds: z.array(entityIdSchema).default([]),
+    preparedSpells: spellsByClassSchema,
     currency: characterCurrencySchema,
     inventory: z
       .array(
@@ -257,6 +261,7 @@ const characterStateSchema = z
     temporaryHitPoints: z.number().int().min(0).default(0),
     expendedResources: z.record(entityIdSchema, z.number().int().min(0)).default({}),
     expendedHitDice: z.record(entityIdSchema, z.number().int().min(0)).default({}),
+    /** By spell level, with the slots of Pact Magic under `pact`. */
     expendedSpellSlots: z.record(z.string(), z.number().int().min(0)).default({}),
     conditionIds: z.array(entityIdSchema).default([]),
     activeEffectIds: z.array(entityIdSchema).default([]),

@@ -1,5 +1,6 @@
 // The site cannot read the package directory, so this lists the files that describe its rules.
 import familiarStatBlocks from "../familiar-stat-blocks.json" with { type: "json" };
+import multiclassing from "../multiclassing.json" with { type: "json" };
 import actions from "./actions.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
 import base from "./base.json" with { type: "json" };
@@ -27,7 +28,7 @@ import weapons from "./weapons.json" with { type: "json" };
 
 export default {
   parts: [
-    { definitions: { familiarStatBlocks } },
+    { definitions: { familiarStatBlocks, multiclassing } },
     base,
     actions,
     attacks,

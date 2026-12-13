@@ -57,8 +57,8 @@
     "recoveredSlots": "=recoveries.filter(entry => entry.allowed).flatMap(entry => entry.slots.map((slot, position) => {...slot, position, recovery: entry.index, feature: entry.feature}))",
     "usesUpTo(index, resourceId)": "=recoveries.filter(entry => entry.allowed && entry.index <= index && entry.feature.resourceId == resourceId).length",
     "countUpTo(slot)": "=recoveredSlots.filter(other => other.level == slot.level && (other.recovery < slot.recovery || other.recovery == slot.recovery && other.position <= slot.position)).map(other => other.count).sum()",
-    "slotAt(level)": "=(evaluation.spellcasting.slots ?? []).find(slot => slot.level == level)",
-    "canRecover(slot)": "=evaluation.spellcasting.slotRecharge != 'short-rest' && slot.level <= slot.feature.maximumSlotLevel && slotAt(slot.level) != null && countUpTo(slot) <= slotAt(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
+    "restSlot(id)": "=slotsOf(evaluation).find(slot => slot.id == `${id}`)",
+    "canRecover(slot)": "=slot.level <= slot.feature.maximumSlotLevel && restSlot(slot.level) != null && countUpTo(slot) <= restSlot(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
     "namesOf(features)": "=features.map(feature => feature.name).join(' and ')",
     "recharged(resource)": "=resource.recharge.filter(rule => rule.event == request.event).reduce((total, rule) => rule.amount == 'all' ? resource.expended : min(resource.expended, total + rule.amount), 0)",
     "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && entry.body.endsOnRest == true && entry.id in character.state.activeEffectIds)",
@@ -220,7 +220,7 @@
           ]
         },
         {
-          "$each": "=replacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpellIds')))",
+          "$each": "=replacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpells')))",
           "$as": "issue",
           "code": "REST_PREPARED_SPELL_CONFLICT",
           "message": "=`${issue.message.en ?? issue.code} Replace conflicting ordinary preparations in your spell loadout before completing this rest. No replacement spell was chosen automatically.`",
@@ -345,8 +345,8 @@
               "value": 0,
               "reason": "A Long Rest restores all expended spell slots.",
               "operation": "restore-all-spell-slots",
-              "inputs": "=[spent.value, number(spent.key)]",
-              "sources": "=tracedSources(slotAt(number(spent.key)).traceId, longRestSource)"
+              "inputs": "=[spent.value, restSlot(spent.key).level ?? spent.key]",
+              "sources": "=tracedSources(restSlot(spent.key).traceId, longRestSource)"
             },
             {
               "path": ["state", "temporaryHitPoints"],
@@ -396,10 +396,10 @@
           "sources": "=tracedSources(resource.traceId, restSource)"
         },
         {
-          "$each": "=isShortRest && evaluation.spellcasting.slotRecharge == 'short-rest' ? evaluation.spellcasting.slots.filter(slot => slot.expended != 0) : []",
+          "$each": "=isShortRest ? slotsOf(evaluation).filter(slot => slot.recharge == 'short-rest' && slot.expended != 0) : []",
           "$as": "slot",
-          "path": ["state", "expendedSpellSlots", "=`${slot.level}`"],
-          "before": "=character.state.expendedSpellSlots[slot.level] ?? 0",
+          "path": ["state", "expendedSpellSlots", "=slot.id"],
+          "before": "=character.state.expendedSpellSlots[slot.id] ?? 0",
           "value": 0,
           "reason": "A Short Rest restores all expended Pact Magic spell slots.",
           "operation": "restore-short-rest-spell-slots",

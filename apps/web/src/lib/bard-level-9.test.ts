@@ -25,6 +25,10 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "bard-nine", now: new Date("2026-10-11T15:00:00Z") };
 const expertiseSource = "srd521.class-feature.bard.expertise";
@@ -47,7 +51,7 @@ describe("Bard level 9 and additional Expertise", () => {
     expect(expertiseCount(draft, catalog)).toBe(4);
     expect(character.build.proficiencyChoices.expertise).toHaveLength(4);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 14,
       alwaysPreparedSpells: 2,
       cantripsKnown: 3,
@@ -59,8 +63,8 @@ describe("Bard level 9 and additional Expertise", () => {
         { level: 5, maximum: 1 },
       ],
     });
-    expect(character.loadout.preparedSpellIds).toHaveLength(14);
-    const slot = evaluation.spellcasting?.slots.find(({ level }) => level === 5);
+    expect(preparedSpells(character)).toHaveLength(14);
+    const slot = classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5);
     expect(evaluation.traces[slot?.traceId ?? ""]?.sourceReferences).toEqual(
       expect.arrayContaining([expect.objectContaining({ page: 31 })]),
     );
@@ -105,10 +109,10 @@ describe("Bard level 9 and additional Expertise", () => {
     expect(next.loadout.currency).toEqual(before.loadout.currency);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       current: 1,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 4)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 4)).toMatchObject({
       current: 1,
       expended: 2,
     });
@@ -207,7 +211,7 @@ describe("Bard level 9 and additional Expertise", () => {
 
   it("casts fifth-level Bard spells once and restores their slot on Long Rest", () => {
     const { character, input } = setup();
-    character.loadout.preparedSpellIds[0] = hold;
+    preparedSpells(character)[0] = hold;
     const before = structuredClone(character);
     expect(proposeSpellCast(input, { spellId: hold, slotLevel: 4 }).applicable).toBe(false);
     const cast = proposeSpellCast(input, { spellId: hold, slotLevel: 5 });
@@ -239,11 +243,11 @@ describe("Bard level 9 and additional Expertise", () => {
     const next = levelUpCharacter(character, draft, rulesPackage, options);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 14,
       alwaysPreparedSpells: 2,
     });
-    expect(next.loadout.preparedSpellIds).not.toContain("srd521.spell.cone-of-cold");
+    expect(preparedSpells(next)).not.toContain("srd521.spell.cone-of-cold");
     expect(
       proposeSpellCast(
         { character: next, packages: [rulesPackage] },
@@ -277,8 +281,7 @@ describe("Bard level 9 and additional Expertise", () => {
     );
     expect(spellPreparationEditor(character, rulesPackage)).toMatchObject({ editable: false });
     expect(
-      proposePreparedSpellLoadout(character, rulesPackage, character.loadout.preparedSpellIds)
-        .applicable,
+      proposePreparedSpellLoadout(character, rulesPackage, preparedSpells(character)).applicable,
     ).toBe(false);
   });
 

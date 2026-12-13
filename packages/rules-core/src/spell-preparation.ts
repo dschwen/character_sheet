@@ -50,11 +50,21 @@ export function preparedSpellLists(
   return readRule("preparedLists", [classEntity, level, entities]);
 }
 
+/** One editor for each class that prepares spells. */
+export function spellPreparationEditors(
+  character: CharacterDocument,
+  rulesPackage: LoadedRulesPackage,
+): SpellPreparationEditor[] {
+  return readRule("spellPreparations", undefined, { character, packages: [rulesPackage] });
+}
+
+/** The editor of a class, or of the first class that prepares spells. */
 export function spellPreparationEditor(
   character: CharacterDocument,
   rulesPackage: LoadedRulesPackage,
+  classId?: string,
 ): SpellPreparationEditor | undefined {
-  return readRule("spellPreparation", undefined, { character, packages: [rulesPackage] });
+  return readRule("spellPreparation", [classId], { character, packages: [rulesPackage] });
 }
 
 export function proposePreparedSpellLoadout(
@@ -62,6 +72,8 @@ export function proposePreparedSpellLoadout(
   rulesPackage: LoadedRulesPackage,
   selectedSpellIds: string[],
   updatedAt = new Date(),
+  classId?: string,
 ): LoadoutProposal {
-  return changeLoadout("prepareSpells", character, [selectedSpellIds], updatedAt, [rulesPackage]);
+  const change = [selectedSpellIds, classId];
+  return changeLoadout("prepareSpells", character, change, updatedAt, [rulesPackage]);
 }

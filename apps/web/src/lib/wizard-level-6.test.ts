@@ -13,6 +13,12 @@ import {
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
 import { spellProtectionInstructions } from "../test/dnd-sheet";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const featureId = "srd521.subclass-feature.wizard.evoker.sculpt-spells";
 const options = { id: "sculpting-wizard", now: new Date("2026-10-10T12:00:00Z") };
@@ -65,13 +71,11 @@ describe("Wizard level 6 and source-driven spell protection", () => {
     expect(advanced.state).toEqual(character.state);
     expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
     expect(advanced.build.levels.slice(0, 5)).toEqual(character.build.levels);
-    expect(advanced.build.learnedSpellIds).toEqual(
-      expect.arrayContaining(character.build.learnedSpellIds),
-    );
-    expect(advanced.build.learnedSpellIds).toHaveLength(23);
-    expect(advanced.loadout.preparedSpellIds).toHaveLength(10);
+    expect(learnedSpells(advanced)).toEqual(expect.arrayContaining(learnedSpells(character)));
+    expect(learnedSpells(advanced)).toHaveLength(23);
+    expect(preparedSpells(advanced)).toHaveLength(10);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(38);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       spellbookMinimum: 19,
       preparedSpellLimit: 10,
       slots: [
@@ -151,7 +155,7 @@ describe("Wizard level 6 and source-driven spell protection", () => {
     expect(
       proposeSpellCast(input, { spellId: "srd521.spell.fireball", slotLevel: 3 }).protection,
     ).toBeUndefined();
-    character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.filter(
+    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).filter(
       (id) => id !== "srd521.spell.fireball",
     );
     const unprepared = proposeSpellCast(input, {
@@ -162,7 +166,7 @@ describe("Wizard level 6 and source-driven spell protection", () => {
     expect(unprepared.applicable).toBe(false);
     expect(unprepared.nextState).toEqual(character.state);
     expect(unprepared.protection).toBeUndefined();
-    character.loadout.preparedSpellIds.push("srd521.spell.fireball");
+    preparedSpells(character).push("srd521.spell.fireball");
     character.state.expendedSpellSlots["3"] = 3;
     expect(
       proposeSpellCast(input, {

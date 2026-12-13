@@ -13,6 +13,7 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "recovering-caster", now: new Date("2026-10-09T12:00:00Z") };
 const naturalId = "srd521.subclass-feature.druid.circle-of-the-land.natural-recovery";
@@ -48,7 +49,7 @@ describe("rest-based spell slot recovery", () => {
     expect(evaluation.validations).toEqual([]);
     expect(advanced.state.currentHitPoints).toBe(10);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(45);
-    expect(evaluation.spellcasting?.preparedSpellLimit).toBe(10);
+    expect(classSpellcasting(evaluation)?.preparedSpellLimit).toBe(10);
     expect(evaluation.spellSlotRecoveries).toEqual([
       expect.objectContaining({
         sourceId: naturalId,

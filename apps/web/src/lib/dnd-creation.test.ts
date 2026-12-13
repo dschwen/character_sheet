@@ -31,6 +31,12 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "builder-test-character", now: new Date("2026-08-02T12:00:00.000Z") };
 
@@ -539,7 +545,7 @@ describe("guided character builder", () => {
         `level ${String(level)}`,
       ).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.fighter.champion" : undefined,
       );
     }
@@ -566,7 +572,7 @@ describe("guided character builder", () => {
       ).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
       expect(character.build.proficiencyChoices.skills).toHaveLength(level >= 3 ? 7 : 6);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.barbarian.path-of-the-berserker" : undefined,
       );
       expect(evaluation.values["speed.walking"]?.value).toBe(level >= 5 ? 40 : 30);
@@ -587,15 +593,15 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.learnedSpellIds).toHaveLength(counts?.cantrips ?? 0);
-      expect(character.loadout.preparedSpellIds).toHaveLength(counts?.preparedSpells ?? 0);
+      expect(learnedSpells(character)).toHaveLength(counts?.cantrips ?? 0);
+      expect(preparedSpells(character)).toHaveLength(counts?.preparedSpells ?? 0);
       expect(character.build.levels[0]?.selectedFeatureChoices).toEqual([
         {
           choiceId: "srd521.choice.cleric.divine-order",
           optionIds: ["srd521.option.cleric.divine-order.protector"],
         },
       ]);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.cleric.life-domain" : undefined,
       );
       expect(
@@ -627,7 +633,7 @@ describe("guided character builder", () => {
     expect(protector.learnedSpellIds).toHaveLength(3);
     expect(thaumaturge.learnedSpellIds).toHaveLength(4);
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.cantripsKnown).toBe(4);
+    expect(classSpellcasting(evaluation)?.cantripsKnown).toBe(4);
     expect(character.build.levels[0]?.selectedFeatureChoices[0]?.optionIds).toEqual([
       "srd521.option.cleric.divine-order.thaumaturge",
     ]);
@@ -646,9 +652,9 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.learnedSpellIds).toHaveLength(counts?.cantrips ?? 0);
-      expect(character.loadout.preparedSpellIds).toHaveLength(counts?.preparedSpells ?? 0);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(
+      expect(learnedSpells(character)).toHaveLength(counts?.cantrips ?? 0);
+      expect(preparedSpells(character)).toHaveLength(counts?.preparedSpells ?? 0);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(
         level >= 5 ? 5 : level >= 3 ? 4 : 1,
       );
       expect(character.build.levels[0]?.selectedFeatureChoices).toEqual([
@@ -667,7 +673,7 @@ describe("guided character builder", () => {
             ]
           : undefined,
       );
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.druid.circle-of-the-land" : undefined,
       );
       if (level === 1) {
@@ -694,7 +700,7 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.monk.warrior-of-the-open-hand" : undefined,
       );
       expect(evaluation.values["speed.walking"]?.value).toBe(
@@ -744,13 +750,15 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.learnedSpellIds).toEqual([]);
-      expect(character.loadout.preparedSpellIds).toHaveLength(counts?.preparedSpells ?? 0);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(expectedAlwaysPrepared[level - 1]);
+      expect(learnedSpells(character)).toEqual([]);
+      expect(preparedSpells(character)).toHaveLength(counts?.preparedSpells ?? 0);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(
+        expectedAlwaysPrepared[level - 1],
+      );
       expect(character.build.featIds.includes("srd521.feat.fighting-style.defense")).toBe(
         level >= 2,
       );
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.paladin.oath-of-devotion" : undefined,
       );
       expect(character.loadout.selectedWeaponMasteryIds).toEqual([
@@ -791,14 +799,14 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.learnedSpellIds).toEqual([]);
-      expect(character.loadout.preparedSpellIds).toHaveLength(counts?.preparedSpells ?? 0);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(1);
+      expect(learnedSpells(character)).toEqual([]);
+      expect(preparedSpells(character)).toHaveLength(counts?.preparedSpells ?? 0);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(1);
       expect(character.build.featIds.includes("srd521.feat.fighting-style.defense")).toBe(
         level >= 2,
       );
       expect(character.build.proficiencyChoices.expertise).toHaveLength(level >= 2 ? 1 : 0);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.ranger.hunter" : undefined,
       );
       expect(character.build.levels[2]?.selectedFeatureChoices).toEqual(
@@ -867,7 +875,7 @@ describe("guided character builder", () => {
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
       expect(character.build.proficiencyChoices.expertise).toHaveLength(2);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.rogue.thief" : undefined,
       );
       expect(character.loadout.selectedWeaponMasteryIds).toEqual([
@@ -941,10 +949,12 @@ describe("guided character builder", () => {
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
       expect(evaluation.values.armorClass?.value).toBe(expectedArmorClass[level - 1]);
-      expect(character.build.learnedSpellIds).toHaveLength(expectedCantrips[level - 1] ?? 0);
-      expect(character.loadout.preparedSpellIds).toHaveLength(expectedPrepared[level - 1] ?? 0);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(expectedAlwaysPrepared[level - 1]);
-      expect(character.build.subclassId).toBe(
+      expect(learnedSpells(character)).toHaveLength(expectedCantrips[level - 1] ?? 0);
+      expect(preparedSpells(character)).toHaveLength(expectedPrepared[level - 1] ?? 0);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(
+        expectedAlwaysPrepared[level - 1],
+      );
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.sorcerer.draconic-sorcery" : undefined,
       );
       expect(sorceryPoints?.maximum).toBe(level >= 2 ? level : undefined);
@@ -1008,9 +1018,9 @@ describe("guided character builder", () => {
       expect(evaluation.values.armorClass?.value).toBe(13);
       expect(draft.classSkillIds).toHaveLength(expectedSkills[level - 1] ?? 0);
       expect(draft.expertiseSkillIds).toHaveLength(level >= 2 ? 2 : 0);
-      expect(character.build.learnedSpellIds).toHaveLength(expectedCantrips[level - 1] ?? 0);
-      expect(character.loadout.preparedSpellIds).toHaveLength(expectedPrepared[level - 1] ?? 0);
-      expect(character.build.subclassId).toBe(
+      expect(learnedSpells(character)).toHaveLength(expectedCantrips[level - 1] ?? 0);
+      expect(preparedSpells(character)).toHaveLength(expectedPrepared[level - 1] ?? 0);
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.bard.college-of-lore" : undefined,
       );
       expect(inspiration?.maximum).toBe(level >= 4 ? 3 : 2);
@@ -1062,11 +1072,13 @@ describe("guided character builder", () => {
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
       expect(evaluation.values.armorClass?.value).toBe(13);
-      expect(character.build.learnedSpellIds).toHaveLength(expectedCantrips[level - 1] ?? 0);
-      expect(character.loadout.preparedSpellIds).toHaveLength(expectedPrepared[level - 1] ?? 0);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(expectedAlwaysPrepared[level - 1]);
+      expect(learnedSpells(character)).toHaveLength(expectedCantrips[level - 1] ?? 0);
+      expect(preparedSpells(character)).toHaveLength(expectedPrepared[level - 1] ?? 0);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(
+        expectedAlwaysPrepared[level - 1],
+      );
       expect(invocations).toHaveLength(expectedInvocations[level - 1] ?? 0);
-      expect(character.build.subclassId).toBe(
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.warlock.fiend-patron" : undefined,
       );
       expect(evaluation.actions.some((action) => action.id === "action.magical-cunning")).toBe(
@@ -1169,7 +1181,10 @@ describe("guided character builder", () => {
       ]),
     );
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({ cantripsKnown: 3, alwaysPreparedSpells: 5 });
+    expect(classSpellcasting(evaluation)).toMatchObject({
+      cantripsKnown: 3,
+      alwaysPreparedSpells: 5,
+    });
     expect(
       evaluation.spells.find((spell) => spell.id === "srd521.spell.sleet-storm"),
     ).toMatchObject({
@@ -1196,7 +1211,7 @@ describe("guided character builder", () => {
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
 
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(5);
+    expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(5);
   });
 
   it("builds complete Wizard spellbooks at every supported level", () => {
@@ -1212,13 +1227,13 @@ describe("guided character builder", () => {
 
       expect(evaluation.validations, `level ${String(level)}`).toEqual([]);
       expect(character.state.currentHitPoints).toBe(expectedHitPoints[level - 1]);
-      expect(character.build.learnedSpellIds).toHaveLength(
+      expect(learnedSpells(character)).toHaveLength(
         (counts?.cantrips ?? 0) +
           (counts?.learnedLeveledSpells ?? 0) +
           (level >= 5 ? 3 : level >= 3 ? 2 : 0),
       );
-      expect(character.loadout.preparedSpellIds).toHaveLength(counts?.preparedSpells ?? 0);
-      expect(character.build.subclassId).toBe(
+      expect(preparedSpells(character)).toHaveLength(counts?.preparedSpells ?? 0);
+      expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.wizard.evoker" : undefined,
       );
       expect(character.build.proficiencyChoices.expertise).toHaveLength(level >= 2 ? 1 : 0);
@@ -1232,7 +1247,7 @@ describe("guided character builder", () => {
     const character = buildCharacter(draft, rulesPackage, options);
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       spellbookMinimum: 17,
       alwaysPreparedSpells: 0,
       preparedSpellLimit: 9,
@@ -1274,7 +1289,7 @@ describe("guided character builder", () => {
       ).toContain("FEATURE_SPELL_CHOICE_INVALID");
     }
     const missing = structuredClone(character);
-    missing.build.learnedSpellIds = missing.build.learnedSpellIds.filter(
+    missing.build.learnedSpells[startingClassId(missing)] = learnedSpells(missing).filter(
       (id) => id !== initialSpell,
     );
     expect(
@@ -1317,7 +1332,7 @@ describe("guided character builder", () => {
     const freeCastResourceId = `${featId}.free-cast`;
 
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toBeUndefined();
+    expect(classSpellcasting(evaluation)).toBeUndefined();
     expect(evaluation.spells.map((spell) => spell.id)).toEqual(
       expect.arrayContaining([...selection.cantripIds, selection.levelOneSpellId]),
     );

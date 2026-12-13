@@ -9,6 +9,7 @@ import type { LoadedRulesPackage } from "@dnd/rules-api";
 import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
+import { classSpellcasting, preparedSpells, startingClassId } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -54,7 +55,7 @@ describe("evaluateCharacter Bard level-5 vertical slice", () => {
       modifier: 1,
       proficiency: { level: "none", bonus: 0 },
     });
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.bard",
       model: "standard",
       slotRecharge: "long-rest",
@@ -137,7 +138,10 @@ describe("evaluateCharacter Bard level-5 vertical slice", () => {
       (id) => id !== "srd521.feat.general.ability-score-improvement",
     );
     levelFour.build.featAbilityScoreIncreases = {};
-    levelFour.loadout.preparedSpellIds = levelFour.loadout.preparedSpellIds.slice(0, 7);
+    levelFour.loadout.preparedSpells[startingClassId(levelFour)] = preparedSpells(levelFour).slice(
+      0,
+      7,
+    );
     levelFour.state.expendedSpellSlots = { "1": 1, "2": 1 };
 
     const fifthLevelRest = proposeRest(
@@ -159,7 +163,7 @@ describe("evaluateCharacter Bard level-5 vertical slice", () => {
 
   it("validates the College of Lore and both Expertise selections", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
     character.build.proficiencyChoices.expertise =
       character.build.proficiencyChoices.expertise.slice(0, 1);
 

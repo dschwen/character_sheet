@@ -54,19 +54,25 @@ function printSummary(name: string, level: number, evaluation: CharacterEvaluati
       .join("  "),
   );
   if (evaluation.spellcasting !== undefined) {
-    const casting = evaluation.spellcasting;
-    const preparedCount = evaluation.spells.filter((spell) => spell.prepared).length;
-    const preparedText =
-      casting.alwaysPreparedSpells === 0
-        ? `${String(preparedCount)}/${String(casting.preparedSpellLimit)}`
-        : `${String(preparedCount)} (${String(casting.preparedSpellLimit)} selected + ` +
-          `${String(casting.alwaysPreparedSpells)} always)`;
+    const { classes, slots } = evaluation.spellcasting;
+    for (const casting of classes) {
+      const prepared = evaluation.spells.filter((spell) =>
+        spell.castingOptions?.some(
+          (option) => option.sourceId === casting.classId && (option.prepared ?? spell.prepared),
+        ),
+      ).length;
+      const preparedText =
+        casting.alwaysPreparedSpells === 0
+          ? `${String(prepared)}/${String(casting.preparedSpellLimit)}`
+          : `${String(prepared)} (${String(casting.preparedSpellLimit)} selected + ` +
+            `${String(casting.alwaysPreparedSpells)} always)`;
+      console.log(
+        `Spells ${signed(casting.attackBonus)} attack, DC ${String(casting.saveDifficultyClass)}  ` +
+          `prepared ${preparedText}`,
+      );
+    }
     console.log(
-      `Spells ${signed(casting.attackBonus)} attack, DC ${String(casting.saveDifficultyClass)}  ` +
-        `prepared ${preparedText}`,
-    );
-    console.log(
-      `Slots ${casting.slots
+      `Slots ${slots
         .map((slot) => `L${String(slot.level)} ${String(slot.current)}/${String(slot.maximum)}`)
         .join("  ")}`,
     );

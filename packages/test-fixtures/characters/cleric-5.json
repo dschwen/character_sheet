@@ -63,7 +63,7 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.cleric.life-domain",
+    "subclassIds": ["srd521.subclass.cleric.life-domain"],
     "featAbilityScoreIncreases": {
       "wisdom": 2
     },
@@ -72,12 +72,14 @@
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.guidance",
-      "srd521.spell.light",
-      "srd521.spell.sacred-flame",
-      "srd521.spell.thaumaturgy"
-    ],
+    "learnedSpells": {
+      "srd521.class.cleric": [
+        "srd521.spell.guidance",
+        "srd521.spell.light",
+        "srd521.spell.sacred-flame",
+        "srd521.spell.thaumaturgy"
+      ]
+    },
     "proficiencyChoices": {
       "skills": [
         {
@@ -108,17 +110,19 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.bane",
-      "srd521.spell.detect-magic",
-      "srd521.spell.guiding-bolt",
-      "srd521.spell.healing-word",
-      "srd521.spell.shield-of-faith",
-      "srd521.spell.hold-person",
-      "srd521.spell.prayer-of-healing",
-      "srd521.spell.spiritual-weapon",
-      "srd521.spell.spirit-guardians"
-    ],
+    "preparedSpells": {
+      "srd521.class.cleric": [
+        "srd521.spell.bane",
+        "srd521.spell.detect-magic",
+        "srd521.spell.guiding-bolt",
+        "srd521.spell.healing-word",
+        "srd521.spell.shield-of-faith",
+        "srd521.spell.hold-person",
+        "srd521.spell.prayer-of-healing",
+        "srd521.spell.spiritual-weapon",
+        "srd521.spell.spirit-guardians"
+      ]
+    },
     "inventory": [
       {
         "id": "chain-mail-1",

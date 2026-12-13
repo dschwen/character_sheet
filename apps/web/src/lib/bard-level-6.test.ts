@@ -17,6 +17,10 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const choiceId = "srd521.choice.bard.magical-discoveries";
 const featureId = "srd521.subclass-feature.bard.lore.magical-discoveries";
@@ -78,8 +82,8 @@ describe("Bard level 6 Magical Discoveries", () => {
     expect(advanced.build.levels[5]?.selectedFeatureChoices).toEqual([
       { choiceId, optionIds: ["srd521.spell.counterspell", "srd521.spell.spiritual-weapon"] },
     ]);
-    expect(advanced.loadout.preparedSpellIds).toHaveLength(10);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(preparedSpells(advanced)).toHaveLength(10);
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 10,
       alwaysPreparedSpells: 2,
       cantripsKnown: 3,
@@ -196,10 +200,10 @@ describe("Bard level 6 Magical Discoveries", () => {
     let changed = updateBuilderFeatureChoice(draft, catalog, choiceId, "srd521.spell.counterspell");
     changed = updateBuilderFeatureChoice(changed, catalog, choiceId, "srd521.spell.healing-word");
     const character = buildCharacter(changed, rulesPackage, options);
-    expect(character.loadout.preparedSpellIds).not.toContain("srd521.spell.healing-word");
-    expect(character.loadout.preparedSpellIds).toHaveLength(10);
+    expect(preparedSpells(character)).not.toContain("srd521.spell.healing-word");
+    expect(preparedSpells(character)).toHaveLength(10);
     expect(evaluateCharacter({ character, packages: [rulesPackage] }).validations).toEqual([]);
-    character.loadout.preparedSpellIds[0] = "srd521.spell.healing-word";
+    preparedSpells(character)[0] = "srd521.spell.healing-word";
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.map(
         ({ code }) => code,

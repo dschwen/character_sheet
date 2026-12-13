@@ -229,7 +229,7 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
 
   it("validates the level-3 subclass requirement", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
 
     const evaluation = evaluateCharacter({
       character,

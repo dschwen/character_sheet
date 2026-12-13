@@ -6,6 +6,7 @@ import {
   buildCharacter,
   characterBuilderCatalog,
   clericId,
+  advancement,
   createLevelUpDraft,
   defaultBuilderDraft,
   druidId,
@@ -29,6 +30,11 @@ import {
 import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
 
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const initialOptions = {
   id: "level-up-test-character",
@@ -138,7 +144,7 @@ describe("guided character level up", () => {
 
       for (let targetLevel = 2; targetLevel <= 5; targetLevel += 1) {
         const previousState = character.state;
-        const previousLearnedSpells = character.build.learnedSpellIds;
+        const previousLearnedSpells = learnedSpells(character);
         const draft = createLevelUpDraft(character, catalog);
         if (targetLevel === 4)
           draft.advancementFeats[0] = asiFeatSelection(["dexterity", "dexterity"]);
@@ -172,7 +178,7 @@ describe("guided character level up", () => {
         ).toEqual([]);
       }
 
-      expect(character.build.subclassId).toBe(catalog.classes[classId].subclassId);
+      expect(character.build.subclassIds[0]).toBe(catalog.classes[classId].subclassId);
       expect(character.build.featAbilityScoreIncreases).toEqual({ dexterity: 2 });
       if (classId === barbarianId) {
         expect(
@@ -221,7 +227,7 @@ describe("guided character level up", () => {
       }
       if (classId === bardId) {
         expect(character.build.proficiencyChoices.expertise).toHaveLength(2);
-        expect(character.loadout.preparedSpellIds).toHaveLength(9);
+        expect(preparedSpells(character)).toHaveLength(9);
       }
       if (classId === sorcererId) {
         expect(character.build.levels[1]?.selectedFeatureChoices).toEqual([
@@ -233,7 +239,7 @@ describe("guided character level up", () => {
             ],
           },
         ]);
-        expect(character.loadout.preparedSpellIds).toHaveLength(9);
+        expect(preparedSpells(character)).toHaveLength(9);
       }
       if (classId === warlockId) {
         expect(
@@ -241,7 +247,7 @@ describe("guided character level up", () => {
             level.selectedFeatureChoices.flatMap((choice) => choice.optionIds),
           ),
         ).toHaveLength(5);
-        expect(character.loadout.preparedSpellIds).toHaveLength(6);
+        expect(preparedSpells(character)).toHaveLength(6);
       }
     },
   );
@@ -267,7 +273,7 @@ describe("guided character level up", () => {
       "srd521.choice.sorcerer.metamagic",
       "srd521.option.sorcerer.metamagic.careful",
     );
-    const replacedSpellId = sorcerer.loadout.preparedSpellIds[0];
+    const replacedSpellId = preparedSpells(sorcerer)[0];
     if (replacedSpellId === undefined) throw new Error("Expected a prepared Sorcerer spell.");
     const replacementSpell = catalog.classes[sorcererId].spellcasting?.spells.find(
       (spell) =>
@@ -297,8 +303,8 @@ describe("guided character level up", () => {
         ],
       },
     ]);
-    expect(preview.character?.loadout.preparedSpellIds).toContain(replacementSpell.id);
-    expect(preview.character?.loadout.preparedSpellIds).not.toContain(replacedSpellId);
+    expect(preparedSpells(preview.character)).toContain(replacementSpell.id);
+    expect(preparedSpells(preview.character)).not.toContain(replacedSpellId);
   });
 
   it("allows one Bard cantrip and prepared-spell replacement during level up", () => {
@@ -310,8 +316,8 @@ describe("guided character level up", () => {
       initialOptions,
     );
     const draft = createLevelUpDraft(bard, catalog);
-    const replacedCantripId = bard.build.learnedSpellIds[0];
-    const replacedSpellId = bard.loadout.preparedSpellIds[0];
+    const replacedCantripId = learnedSpells(bard)[0];
+    const replacedSpellId = preparedSpells(bard)[0];
     if (replacedCantripId === undefined || replacedSpellId === undefined) {
       throw new Error("Expected Bard spells to replace.");
     }
@@ -344,10 +350,10 @@ describe("guided character level up", () => {
     });
 
     expect(preview.issues).toEqual([]);
-    expect(preview.character?.build.learnedSpellIds).toContain(replacementCantrip.id);
-    expect(preview.character?.build.learnedSpellIds).not.toContain(replacedCantripId);
-    expect(preview.character?.loadout.preparedSpellIds).toContain(replacementSpell.id);
-    expect(preview.character?.loadout.preparedSpellIds).not.toContain(replacedSpellId);
+    expect(learnedSpells(preview.character)).toContain(replacementCantrip.id);
+    expect(learnedSpells(preview.character)).not.toContain(replacedCantripId);
+    expect(preparedSpells(preview.character)).toContain(replacementSpell.id);
+    expect(preparedSpells(preview.character)).not.toContain(replacedSpellId);
   });
 
   it("rejects replacing multiple Sorcerer spells or Metamagic options at one level", () => {
@@ -367,7 +373,7 @@ describe("guided character level up", () => {
       ],
     };
     const alwaysPrepared = new Set(spellSelectionCounts(draft, catalog)?.alwaysPreparedSpellIds);
-    const removedSpellIds = sorcerer.loadout.preparedSpellIds
+    const removedSpellIds = preparedSpells(sorcerer)
       .filter((spellId) => !alwaysPrepared.has(spellId))
       .slice(0, 2);
     if (removedSpellIds.length !== 2) throw new Error("Expected two removable Sorcerer spells.");
@@ -421,11 +427,11 @@ describe("guided character level up", () => {
       "srd521.option.warlock.invocation.armor-of-shadows",
     );
     const spellcasting = catalog.classes[warlockId].spellcasting;
-    const replacedCantripId = warlock.build.learnedSpellIds[0];
+    const replacedCantripId = learnedSpells(warlock)[0];
     const replacementCantrip = spellcasting?.spells.find(
       (spell) => spell.level === 0 && !draft.learnedSpellIds.includes(spell.id),
     );
-    const replacedSpellId = warlock.loadout.preparedSpellIds[0];
+    const replacedSpellId = preparedSpells(warlock)[0];
     const replacementSpell = spellcasting?.spells.find(
       (spell) =>
         spell.level > 0 &&
@@ -456,10 +462,10 @@ describe("guided character level up", () => {
     });
 
     expect(preview.issues).toEqual([]);
-    expect(preview.character?.build.learnedSpellIds).toContain(replacementCantrip.id);
-    expect(preview.character?.build.learnedSpellIds).not.toContain(replacedCantripId);
-    expect(preview.character?.loadout.preparedSpellIds).toContain(replacementSpell.id);
-    expect(preview.character?.loadout.preparedSpellIds).not.toContain(replacedSpellId);
+    expect(learnedSpells(preview.character)).toContain(replacementCantrip.id);
+    expect(learnedSpells(preview.character)).not.toContain(replacedCantripId);
+    expect(preparedSpells(preview.character)).toContain(replacementSpell.id);
+    expect(preparedSpells(preview.character)).not.toContain(replacedSpellId);
     expect(
       preview.character?.build.levels.flatMap((level) =>
         level.selectedFeatureChoices.flatMap((choice) => choice.optionIds),
@@ -885,7 +891,7 @@ describe("guided character level up", () => {
     expect(preview.evaluation?.values["speed.walking"]?.value).toBe(40);
     expect(preview.evaluation?.values["speed.climb"]?.value).toBe(40);
     expect(preview.evaluation?.values["speed.swim"]?.value).toBe(40);
-    expect(preview.evaluation?.spellcasting).toMatchObject({
+    expect(classSpellcasting(preview.evaluation)).toMatchObject({
       preparedSpellLimit: 6,
       slots: [
         { level: 1, maximum: 4, expended: 2, current: 2 },
@@ -973,11 +979,11 @@ describe("guided character level up", () => {
     });
 
     expect(preview.issues).toEqual([]);
-    expect(preview.evaluation?.spellcasting).toMatchObject({
+    expect(classSpellcasting(preview.evaluation)).toMatchObject({
       preparedSpellLimit: 10,
       abilityModifier: 3,
     });
-    expect(preview.evaluation?.spellcasting?.slots).toContainEqual(
+    expect(classSpellcasting(preview.evaluation)?.slots).toContainEqual(
       expect.objectContaining({ level: 3, maximum: 3, current: 2 }),
     );
     expect(preview.evaluation?.resources).toContainEqual(
@@ -1142,9 +1148,10 @@ describe("guided character level up", () => {
       reason:
         "Level-up support currently covers Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, and Wizard.",
     });
-    expect(() => createLevelUpDraft(levelSix, catalog)).toThrow(
-      "Fighter advancement is currently reviewed through level 10.",
-    );
+    expect(() => createLevelUpDraft(unsupported, catalog)).toThrow("Level-up support currently");
+    // Other classes stay open to a Fighter whose own class is fully reviewed.
+    expect(advancement(levelSix, catalog).classIds).not.toContain(fighterId);
+    expect(advancement(levelSix, catalog).eligible).toBe(true);
   });
 
   it.each(["barbarian-1.json", "fighter-1.json"])(

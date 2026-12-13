@@ -10,6 +10,10 @@ import {
   rangerId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const tactics = "srd521.choice.ranger.defensive-tactics";
 const escape = "srd521.option.ranger.defensive-tactics.escape-the-horde";
@@ -52,13 +56,11 @@ describe("Hunter level 7 and shared rest-replaceable feature options", () => {
     );
     expect(next.state).toEqual(character.state);
     expect(next.loadout.inventory).toEqual(character.loadout.inventory);
-    expect(next.loadout.preparedSpellIds).toEqual(
-      expect.arrayContaining(character.loadout.preparedSpellIds),
-    );
+    expect(preparedSpells(next)).toEqual(expect.arrayContaining(preparedSpells(character)));
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 7,
       slots: [
         { level: 1, maximum: 4 },
@@ -183,7 +185,8 @@ describe("Hunter level 7 and shared rest-replaceable feature options", () => {
       if (mutation === "early")
         character.build.levels[0]?.selectedFeatureChoices.push(...selections.splice(0));
       if (mutation === "missing") selections.splice(0);
-      if (mutation === "foreign") character.build.subclassId = "srd521.subclass.fighter.champion";
+      if (mutation === "foreign")
+        character.build.subclassIds = ["srd521.subclass.fighter.champion"];
       expect(
         evaluateCharacter({ character, packages: [rulesPackage] }).validations.map(
           ({ code }) => code,
@@ -247,7 +250,9 @@ describe("Hunter level 7 and shared rest-replaceable feature options", () => {
   it("honors the rest events declared by content rather than a Ranger UI branch", () => {
     const { rulesPackage, character } = setup();
     const modified = structuredClone(rulesPackage);
-    const subclass = modified.entities.find((entity) => entity.id === character.build.subclassId);
+    const subclass = modified.entities.find(
+      (entity) => entity.id === character.build.subclassIds[0],
+    );
     if (subclass === undefined) throw new Error("Missing Hunter");
     const body = subclass.body as Record<string, unknown>;
     body.defensiveTacticsChoice = {

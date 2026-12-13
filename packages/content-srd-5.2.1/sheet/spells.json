@@ -9,8 +9,9 @@
     "spellSources(id)": "=findSpell(id).castingOptions ?? []",
     "spellSourceId(id)": "=controls[`casting-${id}`] ?? spellSources(id)[0].sourceId ?? ''",
     "spellSource(id)": "=spellSources(id).find(source => source.sourceId == spellSourceId(id))",
-    "spellSlots(id)": "=(evaluation.spellcasting.slots ?? []).filter(slot => slot.level >= findSpell(id).level)",
-    "baseSlot(id)": "=let level = findSpell(id).level; level == 0 ? null : evaluation.spellcasting.model == 'pact-magic' ? spellSlots(id)[0] : spellSlots(id).find(slot => slot.level == level)",
+    "slotLevels": "=let slots = evaluation.spellcasting.slots ?? []; slots.map(slot => slot.level).unique().sortBy(level => level).map(level => {level, current: slots.filter(slot => slot.level == level).map(slot => slot.current).sum()})",
+    "spellSlots(id)": "=slotLevels.filter(slot => slot.level >= findSpell(id).level)",
+    "baseSlot(id)": "=let level = findSpell(id).level; level == 0 ? null : spellSlots(id)[0]",
     "higherSlots(id)": "=let level = findSpell(id).level; level == 0 ? [] : spellSlots(id).filter(slot => slot.level > level && slot.level != baseSlot(id).level)",
     "targetedSpell(id)": "=targetedActions.find(action => action.entity == id && action.placement == 'entity')",
     "materialText(id)": {
@@ -226,7 +227,7 @@
       "empty": "No spells on this character.",
       "cards": "=evaluation.spells.sortBy(spell => spell.level, spell => spell.name).map(spell => spellCard(spell.id))"
     },
-    "preparation": "=rules.spellPreparationEditor(character)"
+    "preparation": "=rules.spellPreparationEditors(character)"
   },
   "commands": {
     "rollPool": {
@@ -237,14 +238,17 @@
         }
       ]
     },
-    "prepareSpells": [
-      {
-        "$openForm": {
-          "id": "prepareSpells",
-          "options": "={character}"
+    "prepareSpells": {
+      "parameters": ["classId"],
+      "steps": [
+        {
+          "$openForm": {
+            "id": "prepareSpells",
+            "options": "={character, classId}"
+          }
         }
-      }
-    ],
+      ]
+    },
     "cast": {
       "parameters": ["id", "asRitual", "freeSource", "slotLevel"],
       "steps": [
@@ -317,26 +321,28 @@
     "spellList": "=spellCards",
     "preparation": {
       "$let": {
-        "help": "=joined([`${preparation.selectedSpellIds.length} / ${preparation.requiredSelections} chosen.`, preparation.alwaysPreparedSpellIds.length > 0 ? `${preparation.alwaysPreparedSpellIds.length} additional always prepared.` : '', preparation.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${preparation.changeDescription}.`], ' ')"
+        "several": "=preparation.length > 1",
+        "helpOf": "=editor => joined([`${several ? `${editor.className}: ` : ''}${editor.selectedSpellIds.length} / ${editor.requiredSelections} chosen.`, editor.alwaysPreparedSpellIds.length > 0 ? `${editor.alwaysPreparedSpellIds.length} additional always prepared.` : '', editor.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${editor.changeDescription}.`], ' ')"
       },
-      "$value": "=preparation == null ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: help, commands: preparation.editable ? [{id: 'prepare', label: 'Change preparation', action: ['prepareSpells']}] : []}"
+      "$value": "=preparation.length == 0 ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: preparation.map(editor => helpOf(editor)).join(' '), commands: preparation.filter(editor => editor.editable).map(editor => {id: several ? `prepare-${shortName(editor.classId)}` : 'prepare', label: several ? `Change ${editor.className} preparation` : 'Change preparation', action: ['prepareSpells', editor.classId]})}"
     },
     "slots": {
       "$let": {
-        "casting": "=evaluation.spellcasting"
+        "castings": "=evaluation.spellcasting.classes ?? []"
       },
       "type": "facts",
       "values": [
         {
-          "$when": "=casting != null",
-          "label": "Spell save DC",
+          "$each": "=castings",
+          "$as": "casting",
+          "label": "=castings.length > 1 ? `${label(casting.classId)} spell save DC` : 'Spell save DC'",
           "value": "=`${casting.saveDifficultyClass}`",
           "action": ["inspect", "=casting.saveTraceId"]
         },
         {
-          "$each": "=casting.slots ?? []",
+          "$each": "=evaluation.spellcasting.slots ?? []",
           "$as": "slot",
-          "label": "=`Level ${slot.level} slots`",
+          "label": "=slot.id == 'pact' ? `Pact Magic level ${slot.level} slots` : `Level ${slot.level} slots`",
           "value": "=`${slot.current} / ${slot.maximum}`",
           "action": ["inspect", "=slot.traceId"]
         }

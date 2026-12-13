@@ -12,13 +12,17 @@
         "$let": {
           "base": "=partial.facts['speed.walking.base']",
           "penalty": "=partial.facts['speed.armorPenalty']",
-          "level": "=startingClass == null ? 0 : classLevels(startingClass.id)",
+          "gains": "=key => classes.filter(class => (classRow(class)[key] ?? 0) > 0)",
+          "gainOf": "=key => gains(key).map(class => classRow(class)[key]).sum()",
+          "levelIn": "=key => gains(key).length == 0 ? (startingClass == null ? 0 : classLevels(startingClass.id)) : gains(key).map(class => classLevels(class.id)).sum()",
           "armored": "=partial.facts['equipment.wearingArmor']",
           "heavy": "=partial.facts['equipment.wearingHeavyArmor']",
           "shield": "=partial.facts['equipment.wieldingShield']",
-          "unarmored": "=armored || shield ? 0 : startingClassRow.unarmoredMovement ?? 0",
-          "bonus": "=heavy ? 0 : startingClassRow.walkingSpeedBonus ?? 0",
-          "classSources": "=startingClass == null ? [] : referencesOf(startingClass)"
+          "unarmored": "=armored || shield ? 0 : gainOf('unarmoredMovement')",
+          "bonus": "=heavy ? 0 : gainOf('walkingSpeedBonus')",
+          "sourcesFor": "=key => (gains(key).length > 0 ? gains(key) : startingClass == null ? [] : [startingClass]).flatMap(class => referencesOf(class))",
+          "classSources": "=sourcesFor('unarmoredMovement')",
+          "bonusSources": "=bonus == 0 ? [] : sourcesFor('walkingSpeedBonus')"
         },
         "$when": "=isNumber(base) && isNumber(penalty)",
         "$value": [
@@ -29,7 +33,7 @@
               {
                 "id": "class-progression",
                 "operation": "apply-unarmored-movement",
-                "inputs": "=[level, armored, shield]"
+                "inputs": "=[levelIn('unarmoredMovement'), armored, shield]"
               }
             ],
             "sources": "=classSources"
@@ -41,10 +45,10 @@
               {
                 "id": "class-progression",
                 "operation": "apply-class-walking-speed-bonus",
-                "inputs": "=[level, heavy]"
+                "inputs": "=[levelIn('walkingSpeedBonus'), heavy]"
               }
             ],
-            "sources": "=bonus == 0 ? [] : classSources"
+            "sources": "=bonusSources"
           },
           {
             "derive": "speed.walking",
@@ -56,7 +60,7 @@
                 "inputs": "=[base, penalty, unarmored, bonus]"
               }
             ],
-            "sources": "=[...speedSources(partial, 'speed.walking.base'), ...speedSources(partial, 'speed.armorPenalty'), ...classSources, ...(bonus == 0 ? [] : classSources)]"
+            "sources": "=[...speedSources(partial, 'speed.walking.base'), ...speedSources(partial, 'speed.armorPenalty'), ...classSources, ...bonusSources]"
           }
         ]
       }

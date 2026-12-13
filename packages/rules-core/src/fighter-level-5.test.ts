@@ -223,7 +223,7 @@ describe("evaluateCharacter Fighter level-5 vertical slice", () => {
         ...character.build,
       },
     };
-    delete missingSubclass.build.subclassId;
+    missingSubclass.build.subclassIds = [];
 
     const prematureEvaluation = evaluateCharacter({
       character: premature,

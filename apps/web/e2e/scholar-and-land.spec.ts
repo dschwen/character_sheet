@@ -8,6 +8,7 @@ import {
   test,
   walkBuilderSteps,
 } from "./support";
+import { preparedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
 const landChoice = "srd521.choice.druid.circle-of-land";
 const landId = (name: string) => `srd521.option.druid.land.${name}`;
@@ -180,7 +181,7 @@ test("a land/preparation collision requires an explicit spell replacement before
   await walkBuilderSteps(builder);
   await openSection(page, "Play");
   const before = await savedCharacter(page);
-  expect(before.loadout.preparedSpellIds).toContain("srd521.spell.fog-cloud");
+  expect(preparedSpells(before)).toContain("srd521.spell.fog-cloud");
   const picker = page.getByRole("combobox", { name: /Circle Of Land · choose for your next rest/ });
   await picker.selectOption(landId("polar"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();

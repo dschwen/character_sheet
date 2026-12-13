@@ -5,15 +5,18 @@
     "chosenSkills": "=character.build.proficiencyChoices.skills",
     "chosenExpertise": "=character.build.proficiencyChoices.expertise",
     "skillGrants": "=[...chosenSkills, ...(background.body.skillProficiencies ?? []).map(id => {skillId: id, sourceId: background.id})]",
+    "laterClassSkills(class, level)": "=let counts = class.body.skillProficiencyChoice.countByLevel; (multiclassRules(class).skillChoices ?? 0) + (valueAtLevel(counts, level) ?? 0) - (counts['1'] ?? counts['2'] ?? 0)",
     "skillSources": [
       {
+        "$each": "=classes",
+        "$as": "class",
         "$let": {
-          "choice": "=startingClass.body.skillProficiencyChoice",
-          "count": "=choice.countByLevel[classLevels(startingClass.id)]"
+          "choice": "=class.body.skillProficiencyChoice",
+          "count": "=class.id == startingClass.id ? choice.countByLevel[classLevels(class.id)] : laterClassSkills(class, classLevels(class.id))"
         },
-        "$when": "=choice != null",
+        "$when": "=choice != null && (class.id == startingClass.id || count > 0)",
         "kind": "CLASS",
-        "id": "=startingClass.id",
+        "id": "=class.id",
         "minimum": "=count ?? choice.minimum",
         "maximum": "=count ?? choice.maximum",
         "allowed": "=choice.options.map(name => skillId(name))"

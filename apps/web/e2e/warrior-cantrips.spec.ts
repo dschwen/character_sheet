@@ -1,5 +1,6 @@
 import type { CharacterDocument } from "@dnd/character-model";
 import { expect, openApp, test, walkBuilderSteps } from "./support";
+import { learnedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
 for (const [className, alternative] of [
   ["Paladin", "Blessed Warrior"],
@@ -38,7 +39,7 @@ for (const [className, alternative] of [
           localStorage.getItem("dnd-character-manager.document.v1") ?? "null",
         ) as CharacterDocument,
     );
-    expect(before.build.learnedSpellIds).toEqual([]);
+    expect(learnedSpells(before)).toEqual([]);
     await page.reload();
     await page.getByRole("button", { name: "Level up", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Level up character" });

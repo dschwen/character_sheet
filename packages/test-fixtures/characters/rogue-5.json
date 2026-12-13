@@ -56,7 +56,7 @@
       "dexterity": 2,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.rogue.thief",
+    "subclassIds": ["srd521.subclass.rogue.thief"],
     "featAbilityScoreIncreases": {
       "dexterity": 2
     },

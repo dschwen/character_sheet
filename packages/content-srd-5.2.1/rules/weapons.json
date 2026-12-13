@@ -4,14 +4,19 @@
     "present(fields)": "=object(entries(fields).filter(field => field.value != null).map(field => [field.key, field.value]))",
     "hasAll(weapon, properties)": "=properties.every(property => property in weapon.properties)",
     "isProficientWith(weapon)": "=weapon.category in weaponTraining || (startingClass.body.conditionalWeaponProficiencies ?? []).some(grant => grant.category == weapon.category && grant.attackType == weapon.attackType && hasAll(weapon, grant.requiredProperties))",
-    "martialArts": "=startingClass.body.martialArts",
-    "martialArtsDie": "=startingClassRow.martialArtsDie",
+    "martialClass": "=classes.find(class => class.body.martialArts != null)",
+    "martialArts": "=martialClass.body.martialArts",
+    "martialArtsDie": "=classRow(martialClass).martialArtsDie",
     "isMonkWeapon(weapon)": "=let monk = martialArts.monkWeapon; weapon.attackType == monk.attackType && (weapon.category in monk.categories || monk.conditionalCategories.some(grant => grant.category == weapon.category && hasAll(weapon, grant.requiredProperties)))",
     "usesMartialArts": "=martialArts != null && martialArtsDie != null && wornArmor.length == 0 && heldShields.length == 0 && weapons.filter(found => found.equipped).every(found => isMonkWeapon(found.body))",
     "selectedMasteries": "=character.loadout.selectedWeaponMasteryIds.unique()",
-    "masteryCapacity": "=startingClassRow.weaponMastery ?? 0",
+    "masteryClasses": "=classes.map(class => {class, count: classRow(class).weaponMastery ?? 0}).filter(found => found.count > 0)",
+    "masteryCapacity": "=masteryClasses.map(found => found.count).sum()",
+    "masteryGroups": "=masteryClasses.reduce((groups, found) => [...groups, ...groups.map(group => [...group, found])], [[]]).filter(group => group.length > 0)",
+    "masteriesFit": "=masteryGroups.every(group => selectedMasteries.map(id => findEntity(id)).filter(entry => entry.kind == 'equipment-weapon' && masteryClasses.every(found => !classMasters(found.class, entry.body) || found in group)).length <= group.map(found => found.count).sum())",
     "masteryReplacements": "=grantedFeatures.filter(entry => (entry.body.weaponMasteryReplacements ?? []).length > 0)",
-    "canMaster(weapon)": "=let choice = startingClass.body.weaponMasteryChoice; choice == null || weapon.category in choice.categories && weapon.attackType in choice.attackTypes || (choice.conditionalCategories ?? []).some(grant => grant.category == weapon.category && grant.attackType == weapon.attackType && hasAll(weapon, grant.requiredProperties))",
+    "canMaster(weapon)": "=masteryClasses.length == 0 || masteryClasses.some(found => classMasters(found.class, weapon))",
+    "classMasters(class, weapon)": "=let choice = class.body.weaponMasteryChoice; choice == null || weapon.category in choice.categories && weapon.attackType in choice.attackTypes || (choice.conditionalCategories ?? []).some(grant => grant.category == weapon.category && grant.attackType == weapon.attackType && hasAll(weapon, grant.requiredProperties))",
     "masteryIssues": {
       "invalid": {
         "code": "WEAPON_MASTERY_ENTITY_INVALID",
@@ -114,6 +119,14 @@
         "issue": {
           "code": "WEAPON_MASTERY_SELECTION_COUNT",
           "message": "=`Select ${masteryCapacity} Weapon Masteries for this class level.`",
+          "paths": ["loadout.selectedWeaponMasteryIds"]
+        }
+      },
+      {
+        "$when": "=selectedMasteries.length == masteryCapacity && masteryClasses.length > 1 && selectedMasteries.every(id => masteryIssue(id).severity == 'warning' || masteryIssue(id) == null) && !masteriesFit",
+        "issue": {
+          "code": "WEAPON_MASTERY_CLASS_RESTRICTION",
+          "message": "Each Weapon Mastery must fit the class that grants it.",
           "paths": ["loadout.selectedWeaponMasteryIds"]
         }
       },
@@ -340,7 +353,7 @@
           "modifier": "=modifierOf(partial, ability)",
           "rage": "=rageBonus(partial, ability)",
           "id": "attack.unarmed-strike",
-          "sources": "=[...unarmedReferences, ...(usesMartialArts ? referencesOf(startingClass) : [])]",
+          "sources": "=[...unarmedReferences, ...(usesMartialArts ? referencesOf(martialClass) : [])]",
           "save": "=martialArts.grappleSave",
           "grappleAbility": "=usesMartialArts && save != null ? higherAbility(partial, save.ability) : 'strength'",
           "grappleModifier": "=modifierOf(partial, grappleAbility)",

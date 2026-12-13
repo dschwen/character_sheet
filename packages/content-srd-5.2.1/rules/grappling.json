@@ -18,7 +18,7 @@
     ],
 
     "grapplerWeapon": "=request.attack.kind == 'weapon' ? sheet.attacks.find(attack => attack.id == request.attack.attackId) : null",
-    "grapplerCasting": "=request.attack.kind != 'spell' ? null : sheet.spellcasting.classId == request.attack.castingSourceId ? sheet.spellcasting : sheet.spells.flatMap(spell => spell.castingOptions ?? []).find(option => option.sourceId == request.attack.castingSourceId)",
+    "grapplerCasting": "=request.attack.kind != 'spell' ? null : (sheet.spellcasting.classes ?? []).find(casting => casting.classId == request.attack.castingSourceId) ?? sheet.spells.flatMap(spell => spell.castingOptions ?? []).find(option => option.sourceId == request.attack.castingSourceId)",
     "grapplerAttack": "=grapplerWeapon ?? grapplerCasting",
     "grapplerGrip": "=(grapplerWeapon.damageModes ?? []).find(mode => mode.id == ('two-handed' in grapplerWeapon.properties ? 'two-handed' : 'normal'))",
 

@@ -10,6 +10,12 @@ import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -45,7 +51,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
       hitPointChoice: "fixed",
       selectedFeatureChoices: [],
     });
-    character.loadout.preparedSpellIds.push("srd521.spell.command");
+    preparedSpells(character).push("srd521.spell.command");
     character.state.currentHitPoints = 10;
     return { character, packages: [loadRulesPackage()] };
   }
@@ -54,7 +60,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
     const input = levelSixInput();
     const evaluation = evaluateCharacter(input);
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots).toMatchObject([
+    expect(classSpellcasting(evaluation)?.slots).toMatchObject([
       { maximum: 4 },
       { maximum: 3 },
       { maximum: 3 },
@@ -161,7 +167,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(38);
     expect(evaluation.values.armorClass?.value).toBe(18);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.cleric",
       ability: "wisdom",
       abilityModifier: 3,
@@ -176,7 +182,7 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
         { level: 3, maximum: 2, expended: 1, current: 1 },
       ],
     });
-    expect(evaluation.spellcasting?.spellbookMinimum).toBeUndefined();
+    expect(classSpellcasting(evaluation)?.spellbookMinimum).toBeUndefined();
     expect(evaluation.spells).toHaveLength(19);
     expect(evaluation.spells.filter((spell) => spell.prepared)).toHaveLength(15);
     expect(
@@ -223,8 +229,11 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
       throw new Error("Cleric fixture requires a first level");
     }
     firstLevel.selectedFeatureChoices = [];
-    character.build.learnedSpellIds.push("srd521.spell.bless");
-    character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.slice(0, 8);
+    learnedSpells(character).push("srd521.spell.bless");
+    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
+      0,
+      8,
+    );
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 

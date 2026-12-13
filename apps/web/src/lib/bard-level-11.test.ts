@@ -12,6 +12,12 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "bard-eleven", now: new Date("2026-10-31T09:00:00Z") };
 const extras = [
@@ -53,17 +59,17 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     expect(evaluation.validations).toEqual([]);
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(character.build.learnedSpellIds).toHaveLength(4);
-    expect(character.loadout.preparedSpellIds).toHaveLength(16);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(learnedSpells(character)).toHaveLength(4);
+    expect(preparedSpells(character)).toHaveLength(16);
+    expect(classSpellcasting(evaluation)).toMatchObject({
       cantripsKnown: 4,
       preparedSpellLimit: 16,
       alwaysPreparedSpells: 2,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 6)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 6)).toMatchObject({
       maximum: 1,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       maximum: 2,
     });
     const action = evaluation.actions.find(({ id }) => id === "action.bardic-inspiration");
@@ -83,7 +89,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     expect(catalog.classes[bardId].spellcasting?.countsByLevel[11]?.maximumSpellLevel).toBe(6);
     const chosen = withReplacements(draft, 1, [extras[3]]);
     expect(validateBuilderDraft(chosen, catalog).length).toBeGreaterThan(0);
-    character.loadout.preparedSpellIds[0] = extras[3];
+    preparedSpells(character)[0] = extras[3];
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "SPELL_LEVEL_UNAVAILABLE",
@@ -108,7 +114,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     const { draft, catalog, rulesPackage, character } = setup();
     const chosen = withReplacements(draft, 5, extras);
     expect(validateBuilderDraft(chosen, catalog).join(" ")).toMatch(/no more than 4 off-list/);
-    character.loadout.preparedSpellIds = chosen.preparedSpellIds;
+    character.loadout.preparedSpells[startingClassId(character)] = chosen.preparedSpellIds;
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "EXPANDED_PREPARED_SPELL_LIMIT",
@@ -142,10 +148,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     character.state.expendedResources["srd521.resource.bard.bardic-inspiration"] = 2;
     const before = structuredClone(character);
     const draft = createLevelUpDraft(character, catalog);
-    draft.preparedSpellIds = [
-      ...character.loadout.preparedSpellIds.slice(1),
-      ...extras.slice(0, 2),
-    ];
+    draft.preparedSpellIds = [...preparedSpells(character).slice(1), ...extras.slice(0, 2)];
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
     const advanced = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
@@ -155,12 +158,12 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     expect(advanced.build.proficiencyChoices).toEqual(before.build.proficiencyChoices);
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 6)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 6)).toMatchObject({
       current: 1,
       expended: 0,
       maximum: 1,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       current: 1,
       expended: 1,
     });
@@ -168,10 +171,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
   it("rejects replacing two prior preparations during the 10→11 level up", () => {
     const { character, catalog, rulesPackage } = setup(10);
     const draft = createLevelUpDraft(character, catalog);
-    draft.preparedSpellIds = [
-      ...character.loadout.preparedSpellIds.slice(2),
-      ...extras.slice(0, 3),
-    ];
+    draft.preparedSpellIds = [...preparedSpells(character).slice(2), ...extras.slice(0, 3)];
     expect(previewLevelUp(character, draft, rulesPackage, options).issues.join(" ")).toMatch(
       /Replace no more than 1/,
     );

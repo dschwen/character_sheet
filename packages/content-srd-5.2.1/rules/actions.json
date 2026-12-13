@@ -12,7 +12,7 @@
     "healingBonus": "=current.facts[terms.healing.bonusFact]",
     "healingAmount": "=terms.healing.perResourcePoint != null ? spend * terms.healing.perResourcePoint : max(terms.healing.minimum ?? 0, request.rolls.sum() + healingBonus)",
     "actionSpell": "=current.spells.find(spell => spell.id == terms.spellId)",
-    "restoredSlot": "=current.spellcasting.slots.find(slot => slot.level == terms.restoresSpellSlots.slotLevel)",
+    "restoredSlot": "=slotsOf(current).find(slot => slot.id == 'pact' && slot.level == terms.restoresSpellSlots.slotLevel)",
     "missesFact": "=resourceOf(terms.resourceId) == null || terms.spellId != null && actionSpell == null || terms.restoresResource != null && resourceOf(terms.restoresResource.resourceId) == null || terms.restoresSpellSlots != null && restoredSlot == null || (terms.minimumCurrentHitPoints != null || terms.healing.diceCount != null) && !isNumber(currentMaximumHitPoints) || terms.healing.diceCount != null && !isNumber(healingBonus)",
     "test": "=request.completedD20Test",
     "knownTest": "=test != null && current.d20Tests[test.testId] != null",
@@ -448,9 +448,9 @@
               "$when": "=terms.restoresSpellSlots != null",
               "$let": {
                 "restored": "=terms.restoresSpellSlots",
-                "before": "=character.state.expendedSpellSlots[restored.slotLevel] ?? 0"
+                "before": "=character.state.expendedSpellSlots[restoredSlot.id] ?? 0"
               },
-              "path": ["state", "expendedSpellSlots", "=`${restored.slotLevel}`"],
+              "path": ["state", "expendedSpellSlots", "=restoredSlot.id"],
               "before": "=before",
               "value": "=max(0, before - restored.amount)",
               "reason": "=`${action.id} restores up to ${restored.amount} spell slots.`",

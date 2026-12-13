@@ -1,4 +1,5 @@
 import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import { preparedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
 test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable and persistent", async ({
   page,
@@ -50,7 +51,7 @@ test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable an
   expect(after.loadout).toEqual({
     ...before.loadout,
     preparedSpellIds: [
-      ...before.loadout.preparedSpellIds.filter((id) => id !== "srd521.spell.detect-magic"),
+      ...preparedSpells(before).filter((id) => id !== "srd521.spell.detect-magic"),
       "srd521.spell.lightning-bolt",
     ],
   });
@@ -102,11 +103,11 @@ test("Cleric preparation offers the full legal list and keeps always-prepared sp
   await editor.getByRole("button", { name: "Save preparation" }).click();
   await expect(editor).toHaveCount(0);
   const after = await savedCharacter(page);
-  expect(after.loadout.preparedSpellIds).toEqual([
-    ...before.loadout.preparedSpellIds.filter((id) => id !== "srd521.spell.bane"),
+  expect(preparedSpells(after)).toEqual([
+    ...preparedSpells(before).filter((id) => id !== "srd521.spell.bane"),
     "srd521.spell.sanctuary",
   ]);
-  expect(after.loadout.preparedSpellIds).not.toContain("srd521.spell.bless");
+  expect(preparedSpells(after)).not.toContain("srd521.spell.bless");
   expect({ ...after, loadout: before.loadout, metadata: before.metadata }).toEqual(before);
   await page.reload();
   await openSection(page, "Spells");

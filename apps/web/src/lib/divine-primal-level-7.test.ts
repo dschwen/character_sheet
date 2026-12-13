@@ -19,6 +19,10 @@ import {
   type DamageRiderContext,
 } from "../test/dnd-sheet";
 import { resolveDicePoolRoll } from "./dice-roll";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "divine-primal-seven", now: new Date("2026-10-10T12:00:00Z") };
 const definitions = [
@@ -83,7 +87,7 @@ describe.each(definitions)("$slug level 7 and shared battle blessings", (definit
         optionIds: [optionId(definition, choice)],
       });
       expect(evaluation.values["hitPoints.maximum"]?.value).toBe(52);
-      expect(evaluation.spellcasting).toMatchObject({
+      expect(classSpellcasting(evaluation)).toMatchObject({
         preparedSpellLimit: 11,
         slots: [
           { level: 1, maximum: 4 },
@@ -120,7 +124,10 @@ describe.each(definitions)("$slug level 7 and shared battle blessings", (definit
       spellDamageRollRequest(spell, { ...damage, bonus: 2 }, definition.classId).modifier,
     ).toBe(5);
     expect(evaluation.attackDamageRiders).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({ attackBonus: 6, saveDifficultyClass: 14 });
+    expect(classSpellcasting(evaluation)).toMatchObject({
+      attackBonus: 6,
+      saveDifficultyClass: 14,
+    });
     expect(evaluateCharacter(input).spells).toEqual(evaluation.spells);
     expect(character.state.expendedSpellSlots).toEqual({});
     for (const leveled of evaluation.spells.filter(({ level }) => level > 0))
@@ -313,13 +320,13 @@ describe("class-scoped cantrips and fourth-level subclass spells", () => {
 
   it("always prepares the level-7 Life spells outside normal preparation", () => {
     const { character, input, evaluation } = setup(definitions[0]);
-    expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(8);
+    expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(8);
     for (const spellId of ["srd521.spell.aura-of-life", "srd521.spell.death-ward"]) {
       expect(evaluation.spells.find(({ id }) => id === spellId)).toMatchObject({
         prepared: true,
         level: 4,
       });
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(character)).not.toContain(spellId);
       const cast = proposeSpellCast(input, { spellId, slotLevel: 4 });
       expect(cast.applicable).toBe(true);
       expect(cast.nextState.expendedSpellSlots["4"]).toBe(1);

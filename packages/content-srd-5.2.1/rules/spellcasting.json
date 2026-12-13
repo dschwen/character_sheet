@@ -1,25 +1,43 @@
 {
   "definitions": {
-    "caster": "=classIds.map(id => findEntity(id)).find(entry => entry.kind == 'class' && entry.body.spellcastingAbility != null)",
-    "casterLevel": "=classLevels(caster.id)",
-    "casterRow": "=(caster.body.progression ?? []).find(row => row.level == casterLevel)",
-    "casterSubclass": "=let entry = findEntity(character.build.subclassId); entry.kind == 'subclass' ? entry : null",
-    "casterSlug": "=slugOf(caster.id)",
-    "casterLists": "=preparedLists(caster, casterLevel, entities)",
+    "casters": [
+      {
+        "$each": "=classes.filter(class => class.body.spellcastingAbility != null && classRow(class) != null)",
+        "$as": "class",
+        "$let": {
+          "level": "=classLevels(class.id)"
+        },
+        "class": "=class",
+        "id": "=class.id",
+        "name": "=nameOf(class)",
+        "slug": "=slugOf(class.id)",
+        "level": "=level",
+        "row": "=classRow(class)",
+        "subclass": "=subclassOf(class.id)",
+        "ability": "=class.body.spellcastingAbility",
+        "mode": "=class.body.spellPreparation",
+        "highestLevel": "=highestSpellLevel(class, level)",
+        "isPact": "=class.body.spellcastingModel == 'pact-magic'",
+        "selections": "=spellSelectionsOf(class, level)",
+        "learnedIds": "=character.build.learnedSpells[class.id] ?? []",
+        "preparedIds": "=character.loadout.preparedSpells[class.id] ?? []"
+      }
+    ],
+    "casterOf(classId)": "=casters.find(caster => caster.id == classId)",
     "spellListOf(class)": "=class.kind == 'class' ? class.body.spellList ?? [] : []",
     "highestSpellLevel(class, level)": "=max(0, ...keys(class.body.progression.find(row => row.level == level).spellSlots).map(slot => number(slot)))",
     "spellsGainedBy(spells, level)": "=entries(spells).filter(entry => number(entry.key) <= level).flatMap(entry => entry.value)",
     "chosenFor(choiceId)": "=featureSelections.filter(selection => selection.choiceId == choiceId).flatMap(selection => selection.optionIds)",
-    "spellSelections": [
+    "spellSelectionsOf(class, level)": [
       {
-        "$each": "=caster == null ? [] : ownedChoices.filter(found => found.choice.spellSelection.castingClassId == caster.id)",
+        "$each": "=ownedChoices.filter(found => found.choice.spellSelection.castingClassId == class.id)",
         "$as": "found",
         "$let": {
           "rule": "=found.choice.spellSelection",
           "parent": "=found.choice.requiredOption",
           "picks": "=picksOf(found)",
-          "required": "=hasOwner(found) && casterLevel >= found.choice.level && rule.sourceFeatureId in ownedFeatures && (parent == null || chosenFor(parent.choiceId).length == 1 && chosenFor(parent.choiceId)[0] == parent.optionId)",
-          "isValid": "=pick => required && pick.classId == caster.id && pick.level >= found.choice.level && pick.id in found.choice.options && findEntity(pick.id).body.level <= highestSpellLevel(caster, pick.level)"
+          "required": "=hasOwner(found) && level >= found.choice.level && rule.sourceFeatureId in ownedFeatures && (parent == null || chosenFor(parent.choiceId).length == 1 && chosenFor(parent.choiceId)[0] == parent.optionId)",
+          "isValid": "=pick => required && pick.classId == class.id && pick.level >= found.choice.level && pick.id in found.choice.options && findEntity(pick.id).body.level <= highestSpellLevel(class, pick.level)"
         },
         "choice": "=found.choice",
         "rule": "=rule",
@@ -29,36 +47,36 @@
         "invalid": "=picks.filter(pick => !isValid(pick)).map(pick => pick.id)"
       }
     ],
-    "spellbookAdditions": "=spellSelections.filter(found => found.rule.spellbookAddition == true).flatMap(found => found.valid)",
-    "casterSpellIds": "=[...[caster, casterSubclass].flatMap(owner => spellsGainedBy(owner.body.alwaysPreparedSpells, casterLevel)), ...entries(casterSubclass.body.alwaysPreparedSpellChoices).filter(option => option.key in selectedOptionIds).flatMap(option => spellsGainedBy(option.value, casterLevel))]",
-    "alwaysPrepared(sheet)": {
+    "spellbookAdditions(caster)": "=caster.selections.filter(found => found.rule.spellbookAddition == true).flatMap(found => found.valid)",
+    "casterSpellIds(caster)": "=[...[caster.class, caster.subclass].flatMap(owner => spellsGainedBy(owner.body.alwaysPreparedSpells, caster.level)), ...entries(caster.subclass.body.alwaysPreparedSpellChoices).filter(option => option.key in selectedOptionIds).flatMap(option => spellsGainedBy(option.value, caster.level))]",
+    "alwaysPrepared(sheet, caster)": {
       "$let": {
-        "selected": "=spellSelections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid)",
-        "fromFeatures": "=sheet.validations.some(issue => issue.severity == 'error') ? [] : grantedFeatures.filter(entry => entry.body.freeSpellCasting.classId == caster.id).flatMap(entry => spellsGainedBy(entry.body.alwaysPreparedSpells, casterLevel))"
+        "selected": "=caster.selections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid)",
+        "fromFeatures": "=sheet.validations.some(issue => issue.severity == 'error') ? [] : grantedFeatures.filter(entry => entry.body.freeSpellCasting.classId == caster.id).flatMap(entry => spellsGainedBy(entry.body.alwaysPreparedSpells, caster.level))"
       },
-      "$value": "=[...selected, ...fromFeatures, ...casterSpellIds].unique()"
+      "$value": "=[...selected, ...fromFeatures, ...casterSpellIds(caster)].unique()"
     },
-    "casterSlots": [
+    "slotCasters": "=casters.filter(caster => !caster.isPact)",
+    "combinedCasterLevel": "=slotCasters.map(caster => ceil(caster.level * multiclassRules(caster.class).casterLevel)).sum()",
+    "slotCounts": "=slotCasters.length == 0 ? {} : slotCasters.length == 1 ? slotCasters[0].row.spellSlots : multiclassing.spellSlots[combinedCasterLevel]",
+    "spellSlots": [
       {
-        "$each": "=entries(casterRow.spellSlots).map(slot => {level: slot.key, maximum: slot.value})",
+        "$each": "=entries(slotCounts)",
         "$as": "slot",
-        "$let": {
-          "expended": "=character.state.expendedSpellSlots[slot.level] ?? 0"
-        },
-        "level": "=number(slot.level)",
-        "maximum": "=slot.maximum",
-        "expended": "=expended",
-        "current": "=max(0, slot.maximum - expended)",
-        "traceId": "=`spellcasting.${casterSlug}.slots.${slot.level}`"
+        "$value": "=slotSummary({id: slot.key, level: number(slot.key), maximum: slot.value, recharge: 'long-rest', trace: slotCasters.length == 1 ? `spellcasting.${slotCasters[0].slug}.slots.${slot.key}` : `spellcasting.slots.${slot.key}`})"
+      },
+      {
+        "$each": "=casters.filter(caster => caster.isPact)",
+        "$as": "caster",
+        "$value": "=slotSummary({id: 'pact', level: caster.row.pactSlotLevel, maximum: caster.row.pactSlots, recharge: caster.class.body.slotRecharge, trace: `spellcasting.${caster.slug}.slots.pact`})"
       }
     ],
+    "slotSummary(slot)": "=let expended = character.state.expendedSpellSlots[slot.id] ?? 0; {id: slot.id, level: slot.level, maximum: slot.maximum, expended, current: max(0, slot.maximum - expended), recharge: slot.recharge, traceId: slot.trace}",
+    "slotSources(slot)": "=(slot.id == 'pact' ? casters.filter(caster => caster.isPact) : slotCasters).flatMap(caster => referencesOf(caster.class))",
+    "slotName(id)": "=id == 'pact' ? 'Pact Magic' : `level ${id}`",
     "spellPicks(ids, path)": "=ids.map((id, index) => {id, path: `${path}.${index}`, spell: findEntity(id)})",
-    "extraCantripOptionIds": [
-      "srd521.option.cleric.divine-order.thaumaturge",
-      "srd521.option.druid.primal-order.magician"
-    ],
-    "cantripsToLearn": "=casterRow.cantrips + extraCantripOptionIds.filter(id => id in selectedOptionIds).length",
-    "spellbookMinimum": "=let book = caster.body; preparationMode != 'spellbook' || book.spellbookStartingSpells == null ? null : book.spellbookStartingSpells + book.spellbookSpellsPerLevel * (casterLevel - 1) + spellSelections.filter(found => found.required && found.rule.spellbookAddition == true).map(found => found.choice.minimum).sum()",
+    "cantripsToLearn(caster)": "=caster.row.cantrips + ownedChoices.filter(found => found.classId == caster.id && hasOwner(found)).flatMap(found => picksOf(found)).map(pick => findEntity(pick.id).body.additionalCantrips ?? 0).sum()",
+    "spellbookMinimum(caster)": "=let book = caster.class.body; caster.mode != 'spellbook' || book.spellbookStartingSpells == null ? null : book.spellbookStartingSpells + book.spellbookSpellsPerLevel * (caster.level - 1) + caster.selections.filter(found => found.required && found.rule.spellbookAddition == true).map(found => found.choice.minimum).sum()",
     "castingValues(sheet, name, ability, entry)": {
       "$let": {
         "modifier": "=modifierOf(sheet, ability)",
@@ -275,64 +293,103 @@
       ]
     },
     "featCastings": "=[...chosenFeats.filter(feat => feat.body.spellListClassId != null).map(feat => initiateCasting(feat)), ...chosenFeats.filter(feat => feat.body.ritualCaster != null).map(feat => feat.body.ritualCaster.spellListSource == 'chosen-class-list' ? ritualBookCasting(feat) : ritualCasting(feat))].map(casting => {...casting, pool: casting.pool == null ? null : {id: casting.pool.id, entry: casting.entry, maximum: 1, recharge: [{event: casting.pool.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [casting.entry.id]}}})",
-    "affinityOption": "=findEntity(chosenFor('srd521.choice.sorcerer.draconic.elemental-affinity')[0])"
+    "affinityOption": "=findEntity(chosenFor('srd521.choice.sorcerer.draconic.elemental-affinity')[0])",
+    "casterSpells(sheet, caster)": {
+      "$let": {
+        "always": "=alwaysPrepared(sheet, caster)",
+        "learned": "=caster.learnedIds.unique()",
+        "prepared": "=caster.preparedIds.unique()",
+        "option": "=castingOption(sheet, caster.slug, caster.id, caster.ability)"
+      },
+      "$value": "=(caster.mode == 'spellbook' ? learned : [...learned, ...prepared, ...always].unique()).filter(id => findEntity(id).kind == 'spell').map(id => {id, prepared: id in prepared || id in always, option})"
+    },
+    "classSpells(sheet)": {
+      "$let": {
+        "shown": "=casters.flatMap(caster => casterSpells(sheet, caster))"
+      },
+      "$value": "=shown.map(spell => spell.id).unique().map(id => let own = shown.filter(spell => spell.id == id).sortBy(spell => !spell.prepared); {...spellSummary(findEntity(id)), prepared: own[0].prepared, castingOptions: own.map(spell => own[0].prepared && !spell.prepared ? {...spell.option, prepared: false} : spell.option)})"
+    },
+    "casterSummary(sheet, caster)": {
+      "$let": {
+        "option": "=castingOption(sheet, caster.slug, caster.id, caster.ability)",
+        "granted": "=caster.selections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid).unique()"
+      },
+      "classId": "=caster.id",
+      "model": "=caster.class.body.spellcastingModel ?? 'standard'",
+      "slotRecharge": "=caster.class.body.slotRecharge ?? 'long-rest'",
+      "ability": "=caster.ability",
+      "abilityModifier": "=modifierOf(sheet, caster.ability)",
+      "attackBonus": "=option.attackBonus",
+      "saveDifficultyClass": "=option.saveDifficultyClass",
+      "cantripsKnown": "=cantripsToLearn(caster) + granted.filter(id => !(id in caster.learnedIds) && findEntity(id).body.level == 0).length",
+      "preparedSpellLimit": "=caster.row.preparedSpells",
+      "alwaysPreparedSpells": "=alwaysPrepared(sheet, caster).length",
+      "spellbookMinimum": "=spellbookMinimum(caster)",
+      "attackTraceId": "=option.attackTraceId",
+      "saveTraceId": "=option.saveTraceId"
+    }
   },
   "steps": {
     "spellcasting": [
       {
-        "$each": "=spellSelections",
-        "$as": "found",
-        "$let": {
-          "choice": "=found.choice"
-        },
+        "$each": "=casters",
+        "$as": "caster",
         "$value": [
           {
-            "$when": "=!found.required && found.ids.length > 0 || found.required && (found.ids.length < choice.minimum || found.ids.length > choice.maximum) || isRepeated(found.ids)",
-            "issue": {
-              "code": "FEATURE_SPELL_CHOICE_COUNT",
-              "message": "=`${choice.id} requires ${found.required ? `${choice.minimum}–${choice.maximum}` : 'zero'} distinct spell choices.`",
-              "paths": ["build.levels"]
-            }
+            "$each": "=caster.selections",
+            "$as": "found",
+            "$let": {
+              "choice": "=found.choice"
+            },
+            "$value": [
+              {
+                "$when": "=!found.required && found.ids.length > 0 || found.required && (found.ids.length < choice.minimum || found.ids.length > choice.maximum) || isRepeated(found.ids)",
+                "issue": {
+                  "code": "FEATURE_SPELL_CHOICE_COUNT",
+                  "message": "=`${choice.id} requires ${found.required ? `${choice.minimum}–${choice.maximum}` : 'zero'} distinct spell choices.`",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$each": "=found.invalid",
+                "$as": "id",
+                "issue": {
+                  "code": "FEATURE_SPELL_CHOICE_INVALID",
+                  "message": "=`${id} is not an eligible spell for ${choice.id} at its selection level.`",
+                  "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=found.required",
+                "explain": "=choice.id",
+                "result": "=found.valid",
+                "nodes": [
+                  {
+                    "id": "grant",
+                    "operation": "=found.rule.alwaysPrepared ? 'grant-always-prepared-feature-spells' : 'grant-feature-spellbook-spells'",
+                    "inputs": "=[caster.level, ...found.valid]"
+                  }
+                ],
+                "sources": "=referencesOf(findEntity(found.rule.sourceFeatureId))"
+              }
+            ]
           },
           {
-            "$each": "=found.invalid",
+            "$each": "=let additions = spellbookAdditions(caster); additions.filter((id, index) => id in additions.slice(0, index) || !(id in caster.learnedIds))",
             "$as": "id",
             "issue": {
-              "code": "FEATURE_SPELL_CHOICE_INVALID",
-              "message": "=`${id} is not an eligible spell for ${choice.id} at its selection level.`",
-              "paths": ["build.levels"]
+              "code": "FEATURE_SPELLBOOK_SELECTION_INVALID",
+              "message": "Feature spellbook additions must be distinct and present in the spellbook.",
+              "paths": ["build.learnedSpells", "build.levels"]
             }
           },
           {
-            "$when": "=found.required",
-            "explain": "=choice.id",
-            "result": "=found.valid",
-            "nodes": [
-              {
-                "id": "grant",
-                "operation": "=found.rule.alwaysPrepared ? 'grant-always-prepared-feature-spells' : 'grant-feature-spellbook-spells'",
-                "inputs": "=[casterLevel, ...found.valid]"
-              }
-            ],
-            "sources": "=referencesOf(findEntity(found.rule.sourceFeatureId))"
+            "$value": "=castingValues(partial, caster.slug, caster.ability, caster.class)"
           }
         ]
       },
       {
-        "$each": "=spellbookAdditions.filter((id, index) => id in spellbookAdditions.slice(0, index) || !(id in character.build.learnedSpellIds))",
-        "$as": "id",
-        "issue": {
-          "code": "FEATURE_SPELLBOOK_SELECTION_INVALID",
-          "message": "Feature spellbook additions must be distinct and present in the spellbook.",
-          "paths": ["build.learnedSpellIds", "build.levels"]
-        }
-      },
-      {
-        "$when": "=casterRow != null",
-        "$value": "=castingValues(partial, casterSlug, caster.body.spellcastingAbility, caster)"
-      },
-      {
-        "$each": "=casterSlots",
+        "$each": "=spellSlots",
         "$as": "slot",
         "$value": [
           {
@@ -341,11 +398,11 @@
             "nodes": [
               {
                 "id": "progression",
-                "operation": "lookup-class-progression",
-                "inputs": "=[casterLevel, slot.level]"
+                "operation": "=slotCasters.length > 1 && slot.id != 'pact' ? 'lookup-multiclass-spell-slots' : 'lookup-class-progression'",
+                "inputs": "=[slot.id == 'pact' ? casters.find(caster => caster.isPact).level : slotCasters.length > 1 ? combinedCasterLevel : slotCasters[0].level, slot.level]"
               }
             ],
-            "sources": "=referencesOf(caster)"
+            "sources": "=slotSources(slot)"
           },
           {
             "explain": "=slot.traceId",
@@ -357,7 +414,7 @@
                 "inputs": "=[slot.maximum, slot.expended]"
               }
             ],
-            "sources": "=referencesOf(caster)",
+            "sources": "=slotSources(slot)",
             "facts": "={[`${slot.traceId}.current`]: slot.current}",
             "values": "={[`${slot.traceId}.current`]: {value: slot.current, traceId: slot.traceId}}"
           },
@@ -365,196 +422,216 @@
             "$when": "=slot.expended > slot.maximum",
             "issue": {
               "code": "SPELL_SLOTS_EXPENDED_ABOVE_MAXIMUM",
-              "message": "=`Expended level ${slot.level} spell slots exceed the maximum of ${slot.maximum}.`",
-              "paths": "=[`state.expendedSpellSlots.${slot.level}`]"
+              "message": "=`Expended ${slotName(slot.id)} spell slots exceed the maximum of ${slot.maximum}.`",
+              "paths": "=[`state.expendedSpellSlots.${slot.id}`]"
             }
           }
         ]
       },
       {
-        "$each": "=casterRow == null ? [] : keys(character.state.expendedSpellSlots).without(keys(casterRow.spellSlots))",
-        "$as": "level",
+        "$each": "=casters.length == 0 ? [] : keys(character.state.expendedSpellSlots).without(spellSlots.map(slot => slot.id))",
+        "$as": "id",
         "issue": {
           "code": "SPELL_SLOT_LEVEL_UNAVAILABLE",
-          "message": "=`${nameOf(caster)} level ${casterLevel} has no level ${level} spell slots.`",
-          "paths": "=[`state.expendedSpellSlots.${level}`]"
+          "message": "=`This character has no ${slotName(id)} spell slots.`",
+          "paths": "=[`state.expendedSpellSlots.${id}`]"
         }
       },
       {
-        "$let": {
-          "growth": "=casterLists.expansion",
-          "limit": "=casterLists.maximumExpandedSelections",
-          "count": "=character.loadout.preparedSpellIds.unique().filter(id => id in casterLists.preparedSpellIds && !(id in spellListOf(caster))).length"
-        },
-        "$when": "=casterRow != null",
-        "$value": [
-          {
-            "$when": "=count > limit",
-            "issue": {
-              "code": "EXPANDED_PREPARED_SPELL_LIMIT",
-              "message": "=`Choose no more than ${limit} off-list preparations acquired through new selections and level-up replacements.`",
-              "paths": ["loadout.preparedSpellIds"]
-            }
-          },
-          {
-            "$when": "=growth != null",
-            "$let": {
-              "id": "=`spellcasting.${casterSlug}.expandedPreparations`"
-            },
-            "explain": "=id",
-            "result": "=limit",
-            "values": "={[id]: {value: limit, traceId: id}}",
-            "nodes": [
-              {
-                "id": "limit",
-                "operation": "prepared-list-growth-plus-level-up-replacements",
-                "inputs": "=[growth.preparedNow, growth.preparedBeforeExpansion, growth.levelsWithExpansion, growth.replacementsPerLevel]",
-                "label": "=`Preparation growth plus level-up replacements; ${count} off-list preparations currently selected.`"
-              }
-            ],
-            "sources": "=[...referencesOf(caster), ...referencesOf(findEntity(growth.sourceFeatureId))]"
-          }
-        ]
+        "$each": "=[{path: 'build.learnedSpells', spells: character.build.learnedSpells}, {path: 'loadout.preparedSpells', spells: character.loadout.preparedSpells}].flatMap(found => entries(found.spells).filter(entry => entry.value.length > 0 && casterOf(entry.key) == null).map(entry => {id: entry.key, path: `${found.path}.${entry.key}`}))",
+        "$as": "found",
+        "issue": {
+          "code": "SPELL_CLASS_UNAVAILABLE",
+          "message": "=`${nameOf(findEntity(found.id) ?? {id: found.id})} does not give this character spells.`",
+          "paths": "=[found.path]"
+        }
       },
       {
-        "$when": "=casterRow != null",
-        "$let": {
-          "name": "=nameOf(caster)",
-          "always": "=alwaysPrepared(partial)",
-          "learned": "=spellPicks(character.build.learnedSpellIds, 'build.learnedSpellIds')",
-          "prepared": "=spellPicks(character.loadout.preparedSpellIds, 'loadout.preparedSpellIds')",
-          "learnedIds": "=character.build.learnedSpellIds.unique()",
-          "preparedIds": "=character.loadout.preparedSpellIds.unique()",
-          "listed": "=[...learned.map(pick => {...pick, list: spellListOf(caster)}), ...prepared.map(pick => {...pick, list: casterLists.preparedSpellIds})].filter(pick => pick.spell.kind == 'spell')",
-          "count": "=isCounted => learned.filter(pick => pick.spell.kind == 'spell' && isCounted(pick.spell.body.level)).length",
-          "shown": "=(preparationMode == 'spellbook' ? learnedIds : [...learnedIds, ...preparedIds, ...always].unique()).map(id => {id, spell: findEntity(id)})",
-          "option": "=castingOption(partial, casterSlug, caster.id, caster.body.spellcastingAbility)"
-        },
-        "$value": [
-          {
-            "$when": "=isRepeated(character.build.learnedSpellIds)",
-            "issue": {
-              "code": "DUPLICATE_LEARNED_SPELL",
-              "message": "The spellbook cannot contain duplicate spell selections.",
-              "paths": ["build.learnedSpellIds"]
-            }
+        "$each": "=casters",
+        "$as": "caster",
+        "$value": {
+          "$let": {
+            "lists": "=preparedLists(caster.class, caster.level, entities)",
+            "growth": "=lists.expansion",
+            "limit": "=lists.maximumExpandedSelections",
+            "count": "=caster.preparedIds.unique().filter(id => id in lists.preparedSpellIds && !(id in spellListOf(caster.class))).length"
           },
-          {
-            "$when": "=isRepeated(character.loadout.preparedSpellIds)",
-            "issue": {
-              "code": "DUPLICATE_PREPARED_SPELL",
-              "message": "Prepared spell selections must be unique.",
-              "paths": ["loadout.preparedSpellIds"]
+          "$value": [
+            {
+              "$when": "=count > limit",
+              "issue": {
+                "code": "EXPANDED_PREPARED_SPELL_LIMIT",
+                "message": "=`Choose no more than ${limit} off-list preparations acquired through new selections and level-up replacements.`",
+                "paths": ["=`loadout.preparedSpells.${caster.id}`"]
+              }
+            },
+            {
+              "$when": "=growth != null",
+              "$let": {
+                "id": "=`spellcasting.${caster.slug}.expandedPreparations`"
+              },
+              "explain": "=id",
+              "result": "=limit",
+              "values": "={[id]: {value: limit, traceId: id}}",
+              "nodes": [
+                {
+                  "id": "limit",
+                  "operation": "prepared-list-growth-plus-level-up-replacements",
+                  "inputs": "=[growth.preparedNow, growth.preparedBeforeExpansion, growth.levelsWithExpansion, growth.replacementsPerLevel]",
+                  "label": "=`Preparation growth plus level-up replacements; ${count} off-list preparations currently selected.`"
+                }
+              ],
+              "sources": "=[...referencesOf(caster.class), ...referencesOf(findEntity(growth.sourceFeatureId))]"
             }
-          },
-          {
-            "$each": "=learned.filter(pick => pick.spell.kind != 'spell')",
-            "$as": "pick",
-            "issue": {
-              "code": "LEARNED_SPELL_ENTITY_MISSING",
-              "message": "=`Learned spell ${pick.id} is not loaded.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=prepared.filter(pick => pick.spell.kind != 'spell')",
-            "$as": "pick",
-            "issue": {
-              "code": "PREPARED_SPELL_ENTITY_MISSING",
-              "message": "=`Prepared spell ${pick.id} is not loaded.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=listed.filter(pick => !(pick.id in pick.list))",
-            "$as": "pick",
-            "issue": {
-              "code": "SPELL_NOT_ON_CLASS_LIST",
-              "message": "=`${pick.id} is not on the ${name} spell list.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=listed.filter(pick => pick.spell.body.level > highestPreparedLevel)",
-            "$as": "pick",
-            "issue": {
-              "code": "SPELL_LEVEL_UNAVAILABLE",
-              "message": "=`${pick.id} requires level ${pick.spell.body.level} spell slots.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=preparationMode == 'spellbook' ? [] : learned.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level > 0)",
-            "$as": "pick",
-            "issue": {
-              "code": "LEVELED_SPELL_RECORDED_AS_LEARNED",
-              "message": "=`${name} records level 1+ spells as prepared rather than learned.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=preparationMode == 'spellbook' ? prepared.filter(pick => !(pick.id in learnedIds)) : []",
-            "$as": "pick",
-            "issue": {
-              "code": "PREPARED_SPELL_NOT_IN_SPELLBOOK",
-              "message": "=`${pick.id} is prepared but not recorded in the spellbook.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level == 0)",
-            "$as": "pick",
-            "issue": {
-              "code": "CANTRIP_CANNOT_BE_PREPARED",
-              "message": "=`${pick.id} is a cantrip and does not use a prepared-spell selection.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.id in always)",
-            "$as": "pick",
-            "issue": {
-              "code": "ALWAYS_PREPARED_SPELL_SELECTED",
-              "message": "=`${pick.id} is always prepared and does not use a prepared-spell selection.`",
-              "paths": "=[pick.path]"
-            }
-          },
-          {
-            "$when": "=preparedIds.length != casterRow.preparedSpells",
-            "issue": {
-              "code": "PREPARED_SPELL_COUNT",
-              "message": "=`${name} level ${casterLevel} requires ${casterRow.preparedSpells} prepared spells.`",
-              "paths": ["loadout.preparedSpellIds"]
-            }
-          },
-          {
-            "$when": "=count(level => level == 0) != cantripsToLearn",
-            "issue": {
-              "code": "CANTRIP_COUNT",
-              "message": "=`${name} level ${casterLevel} knows ${cantripsToLearn} cantrips.`",
-              "paths": ["build.learnedSpellIds"]
-            }
-          },
-          {
-            "$when": "=spellbookMinimum != null && count(level => level > 0) < spellbookMinimum",
-            "issue": {
-              "code": "SPELLBOOK_BELOW_MINIMUM",
-              "message": "=`${name} level ${casterLevel} has at least ${spellbookMinimum} level 1+ spells in the spellbook.`",
-              "paths": ["build.learnedSpellIds"]
-            }
-          },
-          {
-            "$when": "=caster.body.spellcastingModel == 'pact-magic'",
-            "facts": "={[`spellcasting.${casterSlug}.pactSlots.maximum`]: casterRow.pactSlots, [`spellcasting.${casterSlug}.pactSlotLevel`]: casterRow.pactSlotLevel}"
-          },
-          {
-            "set": {
-              "spells": "=sortSpells([...partial.spells, ...shown.filter(pick => pick.spell.kind == 'spell').map(pick => {...spellSummary(pick.spell), prepared: pick.id in preparedIds || pick.id in always, castingOptions: [option]})])",
-              "spellcasting": "={classId: caster.id, model: caster.body.spellcastingModel ?? 'standard', slotRecharge: caster.body.slotRecharge ?? 'long-rest', ability: option.ability, abilityModifier: modifierOf(partial, option.ability), attackBonus: option.attackBonus, saveDifficultyClass: option.saveDifficultyClass, cantripsKnown: cantripsToLearn + spellSelections.filter(found => found.rule.alwaysPrepared == true).flatMap(found => found.valid).unique().filter(id => !(id in learnedIds) && findEntity(id).body.level == 0).length, preparedSpellLimit: casterRow.preparedSpells, alwaysPreparedSpells: always.length, spellbookMinimum, slots: casterSlots, attackTraceId: option.attackTraceId, saveTraceId: option.saveTraceId}"
-            }
+          ]
+        }
+      },
+      [
+        {
+          "$each": "=casters",
+          "$as": "caster",
+          "$value": {
+            "$let": {
+              "name": "=caster.name",
+              "lists": "=preparedLists(caster.class, caster.level, entities)",
+              "learnedPath": "=`build.learnedSpells.${caster.id}`",
+              "preparedPath": "=`loadout.preparedSpells.${caster.id}`",
+              "always": "=alwaysPrepared(partial, caster)",
+              "learned": "=spellPicks(caster.learnedIds, learnedPath)",
+              "prepared": "=spellPicks(caster.preparedIds, preparedPath)",
+              "cantrips": "=cantripsToLearn(caster)",
+              "bookMinimum": "=spellbookMinimum(caster)",
+              "listed": "=[...learned.map(pick => {...pick, list: spellListOf(caster.class)}), ...prepared.map(pick => {...pick, list: lists.preparedSpellIds})].filter(pick => pick.spell.kind == 'spell')",
+              "count": "=isCounted => learned.filter(pick => pick.spell.kind == 'spell' && isCounted(pick.spell.body.level)).length"
+            },
+            "$value": [
+              {
+                "$when": "=isRepeated(caster.learnedIds)",
+                "issue": {
+                  "code": "DUPLICATE_LEARNED_SPELL",
+                  "message": "The spellbook cannot contain duplicate spell selections.",
+                  "paths": ["=learnedPath"]
+                }
+              },
+              {
+                "$when": "=isRepeated(caster.preparedIds)",
+                "issue": {
+                  "code": "DUPLICATE_PREPARED_SPELL",
+                  "message": "Prepared spell selections must be unique.",
+                  "paths": ["=preparedPath"]
+                }
+              },
+              {
+                "$each": "=learned.filter(pick => pick.spell.kind != 'spell')",
+                "$as": "pick",
+                "issue": {
+                  "code": "LEARNED_SPELL_ENTITY_MISSING",
+                  "message": "=`Learned spell ${pick.id} is not loaded.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=prepared.filter(pick => pick.spell.kind != 'spell')",
+                "$as": "pick",
+                "issue": {
+                  "code": "PREPARED_SPELL_ENTITY_MISSING",
+                  "message": "=`Prepared spell ${pick.id} is not loaded.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=listed.filter(pick => !(pick.id in pick.list))",
+                "$as": "pick",
+                "issue": {
+                  "code": "SPELL_NOT_ON_CLASS_LIST",
+                  "message": "=`${pick.id} is not on the ${name} spell list.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=listed.filter(pick => pick.spell.body.level > caster.highestLevel)",
+                "$as": "pick",
+                "issue": {
+                  "code": "SPELL_LEVEL_UNAVAILABLE",
+                  "message": "=`${pick.id} requires level ${pick.spell.body.level} spell slots.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=caster.mode == 'spellbook' ? [] : learned.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level > 0)",
+                "$as": "pick",
+                "issue": {
+                  "code": "LEVELED_SPELL_RECORDED_AS_LEARNED",
+                  "message": "=`${name} records level 1+ spells as prepared rather than learned.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=caster.mode == 'spellbook' ? prepared.filter(pick => !(pick.id in caster.learnedIds)) : []",
+                "$as": "pick",
+                "issue": {
+                  "code": "PREPARED_SPELL_NOT_IN_SPELLBOOK",
+                  "message": "=`${pick.id} is prepared but not recorded in the spellbook.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.spell.body.level == 0)",
+                "$as": "pick",
+                "issue": {
+                  "code": "CANTRIP_CANNOT_BE_PREPARED",
+                  "message": "=`${pick.id} is a cantrip and does not use a prepared-spell selection.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$each": "=prepared.filter(pick => pick.spell.kind == 'spell' && pick.id in always)",
+                "$as": "pick",
+                "issue": {
+                  "code": "ALWAYS_PREPARED_SPELL_SELECTED",
+                  "message": "=`${pick.id} is always prepared and does not use a prepared-spell selection.`",
+                  "paths": "=[pick.path]"
+                }
+              },
+              {
+                "$when": "=caster.preparedIds.unique().length != caster.row.preparedSpells",
+                "issue": {
+                  "code": "PREPARED_SPELL_COUNT",
+                  "message": "=`${name} level ${caster.level} requires ${caster.row.preparedSpells} prepared spells.`",
+                  "paths": ["=preparedPath"]
+                }
+              },
+              {
+                "$when": "=count(level => level == 0) != cantrips",
+                "issue": {
+                  "code": "CANTRIP_COUNT",
+                  "message": "=`${name} level ${caster.level} knows ${cantrips} cantrips.`",
+                  "paths": ["=learnedPath"]
+                }
+              },
+              {
+                "$when": "=bookMinimum != null && count(level => level > 0) < bookMinimum",
+                "issue": {
+                  "code": "SPELLBOOK_BELOW_MINIMUM",
+                  "message": "=`${name} level ${caster.level} has at least ${bookMinimum} level 1+ spells in the spellbook.`",
+                  "paths": ["=learnedPath"]
+                }
+              },
+              {
+                "$when": "=caster.isPact",
+                "facts": "={[`spellcasting.${caster.slug}.pactSlots.maximum`]: caster.row.pactSlots, [`spellcasting.${caster.slug}.pactSlotLevel`]: caster.row.pactSlotLevel}"
+              }
+            ]
           }
-        ]
-      }
+        },
+        {
+          "$when": "=casters.length > 0",
+          "set": {
+            "spells": "=sortSpells([...partial.spells, ...classSpells(partial)])",
+            "spellcasting": "={classes: casters.map(caster => casterSummary(partial, caster)), slots: spellSlots}"
+          }
+        }
+      ]
     ],
     "elementalAffinity": [
       {

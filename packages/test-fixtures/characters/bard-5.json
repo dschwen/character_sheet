@@ -62,33 +62,61 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.bard.college-of-lore",
-    "featAbilityScoreIncreases": { "charisma": 2 },
+    "subclassIds": ["srd521.subclass.bard.college-of-lore"],
+    "featAbilityScoreIncreases": {
+      "charisma": 2
+    },
     "featIds": [
       "srd521.feat.origin.savage-attacker",
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.dancing-lights",
-      "srd521.spell.light",
-      "srd521.spell.mage-hand"
-    ],
+    "learnedSpells": {
+      "srd521.class.bard": [
+        "srd521.spell.dancing-lights",
+        "srd521.spell.light",
+        "srd521.spell.mage-hand"
+      ]
+    },
     "choices": [],
     "proficiencyChoices": {
       "skills": [
-        { "skillId": "srd521.skill.performance", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.persuasion", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.deception", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.arcana", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.history", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.nature", "sourceId": "srd521.class.bard" },
-        { "skillId": "srd521.skill.acrobatics", "sourceId": "srd521.species.human" },
+        {
+          "skillId": "srd521.skill.performance",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.persuasion",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.deception",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.arcana",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.history",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.nature",
+          "sourceId": "srd521.class.bard"
+        },
+        {
+          "skillId": "srd521.skill.acrobatics",
+          "sourceId": "srd521.species.human"
+        },
         {
           "skillId": "srd521.skill.animal-handling",
           "sourceId": "srd521.feat.origin.skilled"
         },
-        { "skillId": "srd521.skill.insight", "sourceId": "srd521.feat.origin.skilled" },
+        {
+          "skillId": "srd521.skill.insight",
+          "sourceId": "srd521.feat.origin.skilled"
+        },
         {
           "skillId": "srd521.skill.investigation",
           "sourceId": "srd521.feat.origin.skilled"
@@ -107,26 +135,42 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.bane",
-      "srd521.spell.command",
-      "srd521.spell.cure-wounds",
-      "srd521.spell.detect-magic",
-      "srd521.spell.dissonant-whispers",
-      "srd521.spell.faerie-fire",
-      "srd521.spell.feather-fall",
-      "srd521.spell.healing-word",
-      "srd521.spell.heroism"
-    ],
-    "currency": { "cp": 0, "sp": 0, "ep": 0, "gp": 19, "pp": 0 },
+    "preparedSpells": {
+      "srd521.class.bard": [
+        "srd521.spell.bane",
+        "srd521.spell.command",
+        "srd521.spell.cure-wounds",
+        "srd521.spell.detect-magic",
+        "srd521.spell.dissonant-whispers",
+        "srd521.spell.faerie-fire",
+        "srd521.spell.feather-fall",
+        "srd521.spell.healing-word",
+        "srd521.spell.heroism"
+      ]
+    },
+    "currency": {
+      "cp": 0,
+      "sp": 0,
+      "ep": 0,
+      "gp": 19,
+      "pp": 0
+    },
     "inventory": [
       {
         "id": "leather-armor-1",
         "entityId": "srd521.equipment.armor.light.leather-armor",
         "quantity": 1
       },
-      { "id": "dagger-1", "entityId": "srd521.equipment.weapon.dagger", "quantity": 1 },
-      { "id": "dagger-2", "entityId": "srd521.equipment.weapon.dagger", "quantity": 1 },
+      {
+        "id": "dagger-1",
+        "entityId": "srd521.equipment.weapon.dagger",
+        "quantity": 1
+      },
+      {
+        "id": "dagger-2",
+        "entityId": "srd521.equipment.weapon.dagger",
+        "quantity": 1
+      },
       {
         "id": "entertainers-pack-1",
         "entityId": "srd521.equipment.gear.entertainers-pack",
@@ -146,9 +190,15 @@
   "state": {
     "currentHitPoints": 38,
     "temporaryHitPoints": 0,
-    "expendedResources": { "srd521.resource.bard.bardic-inspiration": 1 },
+    "expendedResources": {
+      "srd521.resource.bard.bardic-inspiration": 1
+    },
     "expendedHitDice": {},
-    "expendedSpellSlots": { "1": 1, "2": 1, "3": 1 },
+    "expendedSpellSlots": {
+      "1": 1,
+      "2": 1,
+      "3": 1
+    },
     "conditionIds": [],
     "activeEffectIds": [],
     "heroicInspiration": false,

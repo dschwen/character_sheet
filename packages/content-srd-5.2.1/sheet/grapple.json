@@ -40,7 +40,7 @@
         "size": "=controls[`${sourceId}:size`]",
         "targetSize": "=controls[`${sourceId}:target-size`]",
         "ownSize": "=evaluation.facts['species.size']",
-        "casters": "=[...(evaluation.spellcasting == null ? [] : [evaluation.spellcasting.classId]), ...evaluation.spells.flatMap(spell => (spell.castingOptions ?? []).map(option => option.sourceId))].unique()",
+        "casters": "=[...(evaluation.spellcasting.classes ?? []).map(casting => casting.classId), ...evaluation.spells.flatMap(spell => (spell.castingOptions ?? []).map(option => option.sourceId))].unique()",
         "attacks": "=[...evaluation.attacks.map(attack => {id: attack.id, label: attack.name, attack: {kind: 'weapon', attackId: attack.id}}), ...casters.map(id => {id: `spell:${id}`, label: `Spell attack · ${label(id)}`, attack: {kind: 'spell', castingSourceId: id}})]",
         "unarmed": "=strike == null ? null : evaluation.attacks.find(attack => strike.attackProperty in attack.properties)"
       },

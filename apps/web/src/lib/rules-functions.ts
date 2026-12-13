@@ -48,6 +48,7 @@ import {
   setTemporaryHitPoints,
   spellHealingRolls,
   spellPreparationEditor,
+  spellPreparationEditors,
   toggleAttunedItem,
   toggleEquippedItem,
 } from "@dnd/rules-core";
@@ -82,8 +83,11 @@ export function rulesFunctions(rulesPackage: LoadedRulesPackage) {
     proposeAction: withRules(proposeAction),
     proposeDeathSavingThrow: withRules(proposeDeathSavingThrow),
     proposeMagicItemUse: withRules(proposeMagicItemUse),
-    proposePreparedSpellLoadout: (character: CharacterDocument, spellIds: string[]) =>
-      proposePreparedSpellLoadout(character, rulesPackage, spellIds),
+    proposePreparedSpellLoadout: (
+      character: CharacterDocument,
+      spellIds: string[],
+      classId?: string,
+    ) => proposePreparedSpellLoadout(character, rulesPackage, spellIds, undefined, classId),
     proposeRest: withRules(proposeRest),
     proposeSpellCast: withRules(proposeSpellCast),
     purchaseInventoryItem,
@@ -109,8 +113,10 @@ export function rulesFunctions(rulesPackage: LoadedRulesPackage) {
     setHeroicInspiration,
     setTemporaryHitPoints,
     spellHealingRolls,
-    spellPreparationEditor: (character: CharacterDocument) =>
-      spellPreparationEditor(character, rulesPackage),
+    spellPreparationEditor: (character: CharacterDocument, classId?: string) =>
+      spellPreparationEditor(character, rulesPackage, classId),
+    spellPreparationEditors: (character: CharacterDocument) =>
+      spellPreparationEditors(character, rulesPackage),
     toggleAttunedItem,
     toggleEquippedItem,
   };

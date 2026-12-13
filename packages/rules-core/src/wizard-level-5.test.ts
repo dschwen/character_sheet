@@ -9,6 +9,12 @@ import type { LoadedRulesPackage } from "@dnd/rules-api";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -36,7 +42,7 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
     });
 
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.wizard",
       ability: "intelligence",
       abilityModifier: 3,
@@ -74,11 +80,11 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
     ).toMatchObject({
       damage: [{ diceCount: 2, diceSize: 6, type: "acid" }],
     });
-    const attackTrace = evaluation.traces[evaluation.spellcasting?.attackTraceId ?? ""];
+    const attackTrace = evaluation.traces[classSpellcasting(evaluation)?.attackTraceId ?? ""];
     expect(attackTrace?.result).toBe(6);
     expect(attackTrace?.sourceReferences.map((source) => source.page)).toContain(77);
-    expect(evaluation.traces[evaluation.spellcasting?.saveTraceId ?? ""]?.result).toBe(14);
-    for (const slot of evaluation.spellcasting?.slots ?? []) {
+    expect(evaluation.traces[classSpellcasting(evaluation)?.saveTraceId ?? ""]?.result).toBe(14);
+    for (const slot of classSpellcasting(evaluation)?.slots ?? []) {
       expect(evaluation.traces[slot.traceId]?.result).toBe(slot.current);
     }
     for (const derived of Object.values(evaluation.values)) {
@@ -88,11 +94,11 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
 
   it("validates spellbook, preparation, slots, and concentration selections", () => {
     const character = loadCharacter();
-    character.build.learnedSpellIds = character.build.learnedSpellIds.filter(
+    character.build.learnedSpells[startingClassId(character)] = learnedSpells(character).filter(
       (spellId) => spellId !== "srd521.spell.web",
     );
-    character.loadout.preparedSpellIds = [
-      ...character.loadout.preparedSpellIds,
+    character.loadout.preparedSpells[startingClassId(character)] = [
+      ...preparedSpells(character),
       "srd521.spell.ray-of-frost",
     ];
     character.state.expendedSpellSlots["3"] = 3;
@@ -156,10 +162,10 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
 
   it("allows Wizard ritual casting without preparation or a slot", () => {
     const character = loadCharacter();
-    character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.filter(
+    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).filter(
       (spellId) => spellId !== "srd521.spell.detect-magic",
     );
-    character.loadout.preparedSpellIds.push("srd521.spell.burning-hands");
+    preparedSpells(character).push("srd521.spell.burning-hands");
     const ritual = proposeSpellCast(
       { character, packages: [loadRulesPackage()] },
       { spellId: "srd521.spell.detect-magic", asRitual: true },

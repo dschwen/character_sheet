@@ -1,0 +1,234 @@
+{
+  "minimumScore": 13,
+  "prerequisitePage": 24,
+  "spellSlotPage": 26,
+  "spellSlots": {
+    "1": {
+      "1": 2
+    },
+    "2": {
+      "1": 3
+    },
+    "3": {
+      "1": 4,
+      "2": 2
+    },
+    "4": {
+      "1": 4,
+      "2": 3
+    },
+    "5": {
+      "1": 4,
+      "2": 3,
+      "3": 2
+    },
+    "6": {
+      "1": 4,
+      "2": 3,
+      "3": 3
+    },
+    "7": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 1
+    },
+    "8": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 2
+    },
+    "9": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 1
+    },
+    "10": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2
+    },
+    "11": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1
+    },
+    "12": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1
+    },
+    "13": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1,
+      "7": 1
+    },
+    "14": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1,
+      "7": 1
+    },
+    "15": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1,
+      "7": 1,
+      "8": 1
+    },
+    "16": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1,
+      "7": 1,
+      "8": 1
+    },
+    "17": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 2,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1
+    },
+    "18": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 3,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1
+    },
+    "19": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 3,
+      "6": 2,
+      "7": 1,
+      "8": 1,
+      "9": 1
+    },
+    "20": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 3,
+      "6": 2,
+      "7": 2,
+      "8": 1,
+      "9": 1
+    }
+  },
+  "classes": {
+    "srd521.class.barbarian": {
+      "page": 28,
+      "abilities": [["strength"]],
+      "weaponProficiencies": ["martial"],
+      "armorTraining": ["shield"]
+    },
+    "srd521.class.bard": {
+      "page": 31,
+      "abilities": [["charisma"]],
+      "armorTraining": ["light"],
+      "skillChoices": 1,
+      "toolProficiencyChoice": {
+        "category": "musical-instrument",
+        "minimum": 1,
+        "maximum": 1
+      },
+      "casterLevel": 1
+    },
+    "srd521.class.cleric": {
+      "page": 36,
+      "abilities": [["wisdom"]],
+      "armorTraining": ["light", "medium", "shield"],
+      "casterLevel": 1
+    },
+    "srd521.class.druid": {
+      "page": 41,
+      "abilities": [["wisdom"]],
+      "armorTraining": ["light", "shield"],
+      "casterLevel": 1
+    },
+    "srd521.class.fighter": {
+      "page": 47,
+      "abilities": [["strength", "dexterity"]],
+      "weaponProficiencies": ["martial"],
+      "armorTraining": ["light", "medium", "shield"]
+    },
+    "srd521.class.monk": {
+      "page": 49,
+      "abilities": [["dexterity"], ["wisdom"]]
+    },
+    "srd521.class.paladin": {
+      "page": 53,
+      "abilities": [["strength"], ["charisma"]],
+      "weaponProficiencies": ["martial"],
+      "armorTraining": ["light", "medium", "shield"],
+      "casterLevel": 0.5
+    },
+    "srd521.class.ranger": {
+      "page": 57,
+      "abilities": [["dexterity"], ["wisdom"]],
+      "weaponProficiencies": ["martial"],
+      "armorTraining": ["light", "medium", "shield"],
+      "skillChoices": 1,
+      "casterLevel": 0.5
+    },
+    "srd521.class.rogue": {
+      "page": 61,
+      "abilities": [["dexterity"]],
+      "armorTraining": ["light"],
+      "skillChoices": 1,
+      "toolProficiencies": ["Thieves’ Tools"]
+    },
+    "srd521.class.sorcerer": {
+      "page": 64,
+      "abilities": [["charisma"]],
+      "casterLevel": 1
+    },
+    "srd521.class.warlock": {
+      "page": 70,
+      "abilities": [["charisma"]],
+      "armorTraining": ["light"]
+    },
+    "srd521.class.wizard": {
+      "page": 77,
+      "abilities": [["intelligence"]],
+      "casterLevel": 1
+    }
+  }
+}

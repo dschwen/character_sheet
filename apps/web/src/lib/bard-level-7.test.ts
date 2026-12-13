@@ -13,6 +13,7 @@ import {
 import { loadWebData } from "./server-data";
 import { savingThrowRerollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
+import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const actionId = "action.countercharm";
 const featureId = "srd521.class-feature.bard.countercharm";
@@ -64,7 +65,7 @@ describe("Bard level 7 Countercharm and shared saving-throw rerolls", () => {
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 11,
       slots: [
         { level: 1, maximum: 4 },

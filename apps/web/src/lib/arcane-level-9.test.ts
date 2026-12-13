@@ -21,6 +21,12 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "arcane-nine", now: new Date("2026-10-11T11:00:00Z") };
 const savant = "srd521.choice.wizard.evocation-savant.level-9";
@@ -40,7 +46,7 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 14,
       cantripsKnown: classId === wizardId ? 4 : 5,
       slots: [
@@ -51,13 +57,13 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
         { level: 5, maximum: 1 },
       ],
     });
-    expect(character.loadout.preparedSpellIds).toHaveLength(14);
+    expect(preparedSpells(character)).toHaveLength(14);
     expect(character.build.levels).toHaveLength(9);
     expect(levelUpEligibility(character, catalog)).toMatchObject({
       eligible: false,
       currentLevel: 9,
     });
-    const fifth = evaluation.spellcasting?.slots.find(({ level }) => level === 5);
+    const fifth = classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5);
     expect(evaluation.traces[fifth?.traceId ?? ""]?.sourceReferences).toEqual(
       expect.arrayContaining([expect.objectContaining({ page: classId === wizardId ? 77 : 65 })]),
     );
@@ -86,7 +92,7 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
     expect(character).toEqual(before);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       current: 1,
       expended: 0,
     });
@@ -94,9 +100,9 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
 
   it("casts a fifth-level spell once and rejects missing slots or undercasting atomically", () => {
     const { character, input } = setup(classId);
-    if (classId === wizardId && !character.build.learnedSpellIds.includes(cone))
-      character.build.learnedSpellIds.push(cone);
-    character.loadout.preparedSpellIds[0] = cone;
+    if (classId === wizardId && !learnedSpells(character).includes(cone))
+      learnedSpells(character).push(cone);
+    preparedSpells(character)[0] = cone;
     const before = structuredClone(character);
     const cast = proposeSpellCast(input, { spellId: cone, slotLevel: 5 });
     expect(cast.applicable).toBe(true);
@@ -119,17 +125,17 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
     const draft = createLevelUpDraft(character, catalog);
     expect(draft.featureChoiceSelections[savant]).toHaveLength(1);
     const next = levelUpCharacter(character, draft, rulesPackage, options);
-    expect(next.build.learnedSpellIds.length - character.build.learnedSpellIds.length).toBe(3);
-    expect(next.build.learnedSpellIds).toHaveLength(31);
+    expect(learnedSpells(next).length - learnedSpells(character).length).toBe(3);
+    expect(learnedSpells(next)).toHaveLength(31);
     expect(
-      evaluateCharacter({ character: next, packages: [rulesPackage] }).spellcasting
+      classSpellcasting(evaluateCharacter({ character: next, packages: [rulesPackage] }))
         ?.spellbookMinimum,
     ).toBe(27);
     expect(next.build.levels[8]?.selectedFeatureChoices).toContainEqual({
       choiceId: savant,
       optionIds: draft.featureChoiceSelections[savant],
     });
-    expect(next.loadout.preparedSpellIds).toHaveLength(14);
+    expect(preparedSpells(next)).toHaveLength(14);
   });
 
   it.each([
@@ -169,10 +175,10 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
       ({ choiceId }) => choiceId === savant,
     )?.optionIds[0];
     if (selected === undefined) throw new Error("Missing Savant selection");
-    if (character.loadout.preparedSpellIds.includes(selected)) {
-      const replacement = character.build.learnedSpellIds.find(
+    if (preparedSpells(character).includes(selected)) {
+      const replacement = learnedSpells(character).find(
         (id) =>
-          !character.loadout.preparedSpellIds.includes(id) &&
+          !preparedSpells(character).includes(id) &&
           id !== selected &&
           (
             rulesPackage.entities.find((entity) => entity.id === id)?.body as
@@ -180,8 +186,8 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
           )?.level !== 0,
       );
       if (replacement === undefined) throw new Error("Missing replacement");
-      character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.map((id) =>
-        id === selected ? replacement : id,
+      character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).map(
+        (id) => (id === selected ? replacement : id),
       );
     }
     const spell = evaluateCharacter({ character, packages: [rulesPackage] }).spells.find(
@@ -212,12 +218,12 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
 
   it("grants two Draconic spells independently of the fourteen normal preparations", () => {
     const { input, character, evaluation } = setup(sorcererId);
-    expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(10);
+    expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(10);
     expect(
       evaluation.resources.find(({ id }) => id === "srd521.resource.sorcerer.sorcery-points"),
     ).toMatchObject({ maximum: 9, current: 9 });
     for (const spellId of ["srd521.spell.legend-lore", "srd521.spell.summon-dragon"]) {
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(character)).not.toContain(spellId);
       expect(evaluation.spells.find(({ id }) => id === spellId)).toMatchObject({
         prepared: true,
         level: 5,
@@ -236,8 +242,8 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
       const editor = spellPreparationEditor(character, rulesPackage);
       expect(editor?.requiredSelections).toBe(14);
       expect(
-        proposePreparedSpellLoadout(character, rulesPackage, character.loadout.preparedSpellIds)
-          .issues.length === 0,
+        proposePreparedSpellLoadout(character, rulesPackage, preparedSpells(character)).issues
+          .length === 0,
       ).toBe(classId === wizardId);
     }
   });

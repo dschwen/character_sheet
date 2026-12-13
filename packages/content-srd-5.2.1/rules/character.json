@@ -2,16 +2,21 @@
   "definitions": {
     "classIds": "=character.build.levels.map(level => level.classId).unique()",
     "startingClass": "=let class = findEntity(character.build.levels[0].classId); class.kind == 'class' ? class : null",
-    "startingClassRow": "=(startingClass.body.progression ?? []).find(row => row.level == classLevels(startingClass.id))",
+    "classes": "=classIds.map(id => findEntity(id)).filter(entry => entry.kind == 'class')",
+    "classRow(class)": "=(class.body.progression ?? []).find(row => row.level == classLevels(class.id))",
+    "multiclassRules(class)": "=multiclassing.classes[class.id]",
+    "classTraining(key)": "=classes.flatMap(class => (class.id == startingClass.id ? class.body[key] : multiclassRules(class)[key]) ?? []).unique()",
+    "subclassIds": "=character.build.subclassIds",
+    "subclassOf(classId)": "=subclassIds.map(id => findEntity(id)).find(entry => entry.kind == 'subclass' && entry.body.parentClassId == classId)",
     "equippedEntityIds": "=character.loadout.inventory.filter(item => item.id in character.loadout.equippedItemIds).map(item => item.entityId)",
     "chosenOptionIds": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds)",
     "featuresOf(levels)": {
       "$let": {
         "classes": "=keys(levels).map(id => findEntity(id)).filter(class => class.kind == 'class')",
-        "subclass": "=findEntity(character.build.subclassId)",
+        "subclasses": "=subclassIds.map(id => findEntity(id)).filter(entry => entry.kind == 'subclass')",
         "reached": "=(entry, classId) => entry.body.progression.filter(row => row.level <= (levels[classId] ?? 0)).flatMap(row => row.features)"
       },
-      "$value": "=[...classes.flatMap(class => reached(class, class.id)).map(feature => feature.entityId).filter(id => id != null), ...(subclass.kind == 'subclass' ? [subclass.id, ...reached(subclass, subclass.body.parentClassId)] : [])].unique()"
+      "$value": "=[...classes.flatMap(class => reached(class, class.id)).map(feature => feature.entityId).filter(id => id != null), ...subclasses.flatMap(subclass => [subclass.id, ...reached(subclass, subclass.body.parentClassId)])].unique()"
     },
     "grantedIds": "=[...featuresOf(object(classIds.map(id => [id, classLevels(id)]))), character.build.speciesId, character.build.backgroundId, ...character.build.featIds, ...chosenOptionIds.filter(id => findEntity(id).kind != 'feat' || id in character.build.featIds)].filter(id => id != null).unique()",
     "grantedFeatures": "=grantedIds.map(id => findEntity(id)).filter(entry => entry != null)",
@@ -84,11 +89,12 @@
         ]
       },
       {
+        "$each": "=classes.filter(class => class.body.featureSaveAbility != null)",
+        "$as": "class",
         "$let": {
-          "ability": "=startingClass.body.featureSaveAbility"
+          "ability": "=class.body.featureSaveAbility"
         },
-        "$when": "=ability != null",
-        "derive": "=`classFeature.${slugOf(startingClass.id)}.saveDifficultyClass`",
+        "derive": "=`classFeature.${slugOf(class.id)}.saveDifficultyClass`",
         "result": "=8 + modifierOf(partial, ability) + partial.facts.proficiencyBonus",
         "nodes": [
           {
@@ -97,7 +103,7 @@
             "inputs": "=[8, modifierOf(partial, ability), partial.facts.proficiencyBonus]"
           }
         ],
-        "sources": "=referencesOf(startingClass)"
+        "sources": "=referencesOf(class)"
       }
     ],
     "characterState": [

@@ -10,6 +10,7 @@ import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import { classSpellcasting } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -52,7 +53,7 @@ describe("evaluateCharacter Ranger level-5 vertical slice", () => {
       modifier: 9,
       proficiency: { level: "expertise", bonus: 6 },
     });
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.ranger",
       ability: "wisdom",
       abilityModifier: 3,
@@ -114,7 +115,7 @@ describe("evaluateCharacter Ranger level-5 vertical slice", () => {
 
   it("validates Ranger subclass, Hunter’s Prey, and Deft Explorer selections", () => {
     const noSubclass = loadCharacter();
-    delete noSubclass.build.subclassId;
+    noSubclass.build.subclassIds = [];
     const missingChoices = loadCharacter();
     const hunterLevel = missingChoices.build.levels[2];
     if (hunterLevel === undefined) {

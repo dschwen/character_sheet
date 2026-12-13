@@ -5,7 +5,9 @@
     "resourceLeft(sheet, id)": "=(sheet.resources.find(resource => resource.id == id).current ?? 0) > 0",
     "freeCastOption(sheet, entry, spell)": "=let free = entry.body.freeSpellCasting; let base = (spell.castingOptions ?? []).find(option => option.sourceId == free.classId); base == null || !isFreeCast(free, spell) ? null : {...base, sourceId: entry.id, freeCastResourceId: free.resourceId, freeCastAtWill: free.atWill == true ? true : null, freeCastGuidance: free.guidance ?? [], freeCastAvailable: free.atWill == true || resourceLeft(sheet, free.resourceId)}",
     "withCastingOptions(sheet, change)": "=sheet.spells.map(spell => spell.castingOptions == null ? spell : {...spell, castingOptions: spell.castingOptions.map(option => change(option, spell))})",
-    "attackRollsOf(sheet)": "=[...sheet.attacks.map(attack => {traceId: attack.traceId, bonus: attack.attackBonus}), ...(sheet.spellcasting == null ? [] : [{traceId: sheet.spellcasting.attackTraceId, bonus: sheet.spellcasting.attackBonus}]), ...sheet.spells.flatMap(spell => spell.castingOptions ?? []).map(option => {traceId: option.attackTraceId, bonus: option.attackBonus})]",
+    "classCastings(sheet)": "=sheet.spellcasting.classes ?? []",
+    "withCastings(sheet, change)": "=sheet.spellcasting == null ? null : {...sheet.spellcasting, classes: sheet.spellcasting.classes.map(casting => {...casting, ...change(casting)})}",
+    "attackRollsOf(sheet)": "=[...sheet.attacks.map(attack => {traceId: attack.traceId, bonus: attack.attackBonus}), ...classCastings(sheet).map(casting => {traceId: casting.attackTraceId, bonus: casting.attackBonus}), ...sheet.spells.flatMap(spell => spell.castingOptions ?? []).map(option => {traceId: option.attackTraceId, bonus: option.attackBonus})]",
 
     "situationalAttackEffects(id)": "=(context.d20RollEffects ?? []).filter(effect => effect.testId == 'attack-rolls' || effect.testId == id).map(effect => {kind: effect.kind, source: effect.source})",
     "attackEffectsOf(id)": "=[...attackRollEffects(activeEffects), ...situationalAttackEffects(id)]",
@@ -22,7 +24,9 @@
       }
     ],
 
-    "spellcastingStatuses(sheet)": "=activeStatuses.filter(status => status.body.spellcastingEnhancement != null && status.body.spellcastingEnhancement.castingClassId == sheet.spellcasting.classId && status.body.sourceFeatureId in grantedIds)",
+    "spellcastingStatuses(sheet, casting)": "=activeStatuses.filter(status => status.body.spellcastingEnhancement.castingClassId == casting.classId && status.body.sourceFeatureId in grantedIds)",
+    "enhancedCastings(sheet)": "=classCastings(sheet).map(casting => {casting, active: spellcastingStatuses(sheet, casting)}).filter(found => found.active.length > 0).map(found => enhancedCasting(found.casting, found.active))",
+    "enhancedCasting(casting, active)": "=let attacks = attackRollEffects(activeConditions); let advantages = [...sourcesOfKind(attacks, 'advantage'), ...active.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage).map(status => status.id)]; let disadvantages = sourcesOfKind(attacks, 'disadvantage'); let bonus = active.map(status => status.body.spellcastingEnhancement.saveDifficultyClassBonus).sum(); {casting, active, advantages, disadvantages, bonus, change: {saveDifficultyClass: casting.saveDifficultyClass + bonus, attackRollMode: rollMode(advantages, disadvantages)}}",
     "spellAttackSources(classId)": "=let effects = attackEffectsOf(null); {advantageSources: [...sourcesOfKind(effects, 'advantage'), ...activeStatuses.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage == true && status.body.spellcastingEnhancement.castingClassId == classId && status.body.sourceFeatureId in grantedIds).map(status => status.id)], disadvantageSources: sourcesOfKind(effects, 'disadvantage')}",
 
     "optionFeatures": "=validFeatureOptions(character.build).map(id => findEntity(id)).filter(entry => entry != null)",
@@ -161,35 +165,25 @@
     ],
     "spellcastingStatuses": [
       {
+        "$each": "=enhancedCastings(partial)",
+        "$as": "enhanced",
         "$let": {
-          "casting": "=partial.spellcasting",
-          "active": "=casting == null ? [] : spellcastingStatuses(partial)",
-          "sources": "=active.flatMap(status => [...referencesOf(status), ...referencesOf(findEntity(status.body.sourceFeatureId))])",
-          "bonus": "=active.map(status => status.body.spellcastingEnhancement.saveDifficultyClassBonus).sum()",
-          "difficulty": "=casting.saveDifficultyClass + bonus",
-          "attacks": "=attackRollEffects(activeConditions)",
-          "advantages": "=[...sourcesOfKind(attacks, 'advantage'), ...active.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage).map(status => status.id)]",
-          "disadvantages": "=sourcesOfKind(attacks, 'disadvantage')",
-          "mode": "=rollMode(advantages, disadvantages)"
+          "casting": "=enhanced.casting",
+          "sources": "=enhanced.active.flatMap(status => [...referencesOf(status), ...referencesOf(findEntity(status.body.sourceFeatureId))])"
         },
-        "$when": "=active.length > 0",
         "$value": [
           {
             "derive": "=casting.saveTraceId",
             "extend": true,
-            "result": "=difficulty",
+            "result": "=enhanced.change.saveDifficultyClass",
             "nodes": [
               {
                 "id": "statuses",
                 "operation": "apply-class-spellcasting-statuses",
-                "inputs": "=[casting.saveDifficultyClass, bonus, ...active.map(status => status.id)]"
+                "inputs": "=[casting.saveDifficultyClass, enhanced.bonus, ...enhanced.active.map(status => status.id)]"
               }
             ],
-            "sources": "=sources",
-            "set": {
-              "spellcasting": "={...casting, saveDifficultyClass: difficulty, attackRollMode: mode}",
-              "spells": "=withCastingOptions(partial, option => option.sourceId == casting.classId ? {...option, saveDifficultyClass: difficulty, attackRollMode: mode} : option)"
-            }
+            "sources": "=sources"
           },
           {
             "explain": "=casting.attackTraceId",
@@ -198,13 +192,24 @@
               {
                 "id": "mode",
                 "operation": "resolve-class-spell-attack-mode",
-                "inputs": "=[advantages, disadvantages]",
-                "output": "=mode"
+                "inputs": "=[enhanced.advantages, enhanced.disadvantages]",
+                "output": "=enhanced.change.attackRollMode"
               }
             ],
             "sources": "=[...sources, ...activeConditions.flatMap(condition => referencesOf(condition))]"
           }
         ]
+      },
+      {
+        "$let": {
+          "enhanced": "=enhancedCastings(partial)",
+          "changeFor": "=classId => enhanced.find(found => found.casting.classId == classId).change ?? {}"
+        },
+        "$when": "=enhanced.length > 0",
+        "set": {
+          "spellcasting": "=withCastings(partial, casting => changeFor(casting.classId))",
+          "spells": "=withCastingOptions(partial, option => {...option, ...changeFor(option.sourceId)})"
+        }
       }
     ],
     "conditionAttackModifiers": [
@@ -235,7 +240,7 @@
           {
             "set": {
               "attacks": "=partial.attacks.map(attack => {...attack, attackBonus: adjusted[attack.traceId]})",
-              "spellcasting": "=partial.spellcasting == null ? null : {...partial.spellcasting, attackBonus: adjusted[partial.spellcasting.attackTraceId]}",
+              "spellcasting": "=withCastings(partial, casting => {attackBonus: adjusted[casting.attackTraceId]})",
               "spells": "=withCastingOptions(partial, option => {...option, attackBonus: adjusted[option.attackTraceId]})"
             }
           }
@@ -246,7 +251,7 @@
       {
         "$when": "=partial.grappleBenefits.some(benefit => benefit.targetAdvantage != null)",
         "set": {
-          "spellcasting": "=partial.spellcasting == null ? null : {...partial.spellcasting, ...spellAttackSources(partial.spellcasting.classId)}",
+          "spellcasting": "=withCastings(partial, casting => spellAttackSources(casting.classId))",
           "spells": "=withCastingOptions(partial, option => {...option, ...spellAttackSources(option.sourceId)})"
         }
       }

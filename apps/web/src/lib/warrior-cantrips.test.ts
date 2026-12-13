@@ -14,6 +14,11 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const classes = [
   {
@@ -80,11 +85,14 @@ describe.each(classes)("$name source-driven Fighting Style alternative", (entry)
     expect(character.build.featIds.some((id) => id.startsWith("srd521.feat.fighting-style."))).toBe(
       false,
     );
-    expect(character.build.learnedSpellIds).toEqual([]);
-    expect(character.loadout.preparedSpellIds).toHaveLength(3);
+    expect(learnedSpells(character)).toEqual([]);
+    expect(preparedSpells(character)).toHaveLength(3);
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
-    expect(evaluation.spellcasting).toMatchObject({ ability: entry.ability, cantripsKnown: 2 });
+    expect(classSpellcasting(evaluation)).toMatchObject({
+      ability: entry.ability,
+      cantripsKnown: 2,
+    });
     const spell = evaluation.spells.find(({ id }) => id === entry.spell);
     expect(spell).toMatchObject({ level: 0, prepared: true });
     expect(spell?.castingOptions?.[0]).toMatchObject({

@@ -1,6 +1,6 @@
 {
   "definitions": {
-    "preparationOptions": "=rules.spellPreparationEditor(options.character)"
+    "preparationOptions": "=rules.spellPreparationEditor(options.character, options.classId)"
   },
   "actions": {
     "choosePrepared": [
@@ -24,7 +24,7 @@
     "resultIssues": [],
     "document": {
       "$let": {
-        "proposal": "=rules.proposePreparedSpellLoadout(options.character, draft.spellIds)"
+        "proposal": "=rules.proposePreparedSpellLoadout(options.character, draft.spellIds, options.classId)"
       },
       "$value": "=proposal.applicable && proposal.nextCharacter != null ? proposal.nextCharacter : fail(proposal.issues[0] ?? 'Invalid preparation.')"
     },
@@ -32,7 +32,7 @@
       "$let": {
         "fixed": "=preparationOptions.options.filter(spell => spell.alwaysPrepared)"
       },
-      "title": "Change preparation",
+      "title": "=rules.spellPreparationEditors(options.character).length > 1 ? `Change ${preparationOptions.className} preparation` : 'Change preparation'",
       "subtitle": "=`${draft.spellIds.length} / ${preparationOptions.requiredSelections} chosen.`",
       "submitLabel": "Save preparation",
       "issues": "=issues",

@@ -15,7 +15,11 @@
   },
   "build": {
     "levels": [
-      { "characterLevel": 1, "classId": "srd521.class.sorcerer", "hitPointChoice": "fixed" },
+      {
+        "characterLevel": 1,
+        "classId": "srd521.class.sorcerer",
+        "hitPointChoice": "fixed"
+      },
       {
         "characterLevel": 2,
         "classId": "srd521.class.sorcerer",
@@ -30,9 +34,21 @@
           }
         ]
       },
-      { "characterLevel": 3, "classId": "srd521.class.sorcerer", "hitPointChoice": "fixed" },
-      { "characterLevel": 4, "classId": "srd521.class.sorcerer", "hitPointChoice": "fixed" },
-      { "characterLevel": 5, "classId": "srd521.class.sorcerer", "hitPointChoice": "fixed" }
+      {
+        "characterLevel": 3,
+        "classId": "srd521.class.sorcerer",
+        "hitPointChoice": "fixed"
+      },
+      {
+        "characterLevel": 4,
+        "classId": "srd521.class.sorcerer",
+        "hitPointChoice": "fixed"
+      },
+      {
+        "characterLevel": 5,
+        "classId": "srd521.class.sorcerer",
+        "hitPointChoice": "fixed"
+      }
     ],
     "abilityScores": {
       "strength": 10,
@@ -45,47 +61,83 @@
     "speciesId": "srd521.species.human",
     "speciesSize": "medium",
     "backgroundId": "srd521.background.soldier",
-    "backgroundAbilityScoreIncreases": { "strength": 1, "dexterity": 1, "constitution": 1 },
-    "subclassId": "srd521.subclass.sorcerer.draconic-sorcery",
-    "featAbilityScoreIncreases": { "charisma": 2 },
+    "backgroundAbilityScoreIncreases": {
+      "strength": 1,
+      "dexterity": 1,
+      "constitution": 1
+    },
+    "subclassIds": ["srd521.subclass.sorcerer.draconic-sorcery"],
+    "featAbilityScoreIncreases": {
+      "charisma": 2
+    },
     "featIds": [
       "srd521.feat.origin.savage-attacker",
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.sorcerous-burst",
-      "srd521.spell.fire-bolt",
-      "srd521.spell.light",
-      "srd521.spell.mage-hand",
-      "srd521.spell.ray-of-frost"
-    ],
+    "learnedSpells": {
+      "srd521.class.sorcerer": [
+        "srd521.spell.sorcerous-burst",
+        "srd521.spell.fire-bolt",
+        "srd521.spell.light",
+        "srd521.spell.mage-hand",
+        "srd521.spell.ray-of-frost"
+      ]
+    },
     "proficiencyChoices": {
       "skills": [
-        { "skillId": "srd521.skill.arcana", "sourceId": "srd521.class.sorcerer" },
-        { "skillId": "srd521.skill.persuasion", "sourceId": "srd521.class.sorcerer" },
-        { "skillId": "srd521.skill.perception", "sourceId": "srd521.species.human" },
-        { "skillId": "srd521.skill.insight", "sourceId": "srd521.feat.origin.skilled" },
-        { "skillId": "srd521.skill.investigation", "sourceId": "srd521.feat.origin.skilled" },
-        { "skillId": "srd521.skill.religion", "sourceId": "srd521.feat.origin.skilled" }
+        {
+          "skillId": "srd521.skill.arcana",
+          "sourceId": "srd521.class.sorcerer"
+        },
+        {
+          "skillId": "srd521.skill.persuasion",
+          "sourceId": "srd521.class.sorcerer"
+        },
+        {
+          "skillId": "srd521.skill.perception",
+          "sourceId": "srd521.species.human"
+        },
+        {
+          "skillId": "srd521.skill.insight",
+          "sourceId": "srd521.feat.origin.skilled"
+        },
+        {
+          "skillId": "srd521.skill.investigation",
+          "sourceId": "srd521.feat.origin.skilled"
+        },
+        {
+          "skillId": "srd521.skill.religion",
+          "sourceId": "srd521.feat.origin.skilled"
+        }
       ]
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.burning-hands",
-      "srd521.spell.detect-magic",
-      "srd521.spell.magic-missile",
-      "srd521.spell.shield",
-      "srd521.spell.misty-step",
-      "srd521.spell.scorching-ray",
-      "srd521.spell.web",
-      "srd521.spell.fireball",
-      "srd521.spell.haste"
-    ],
+    "preparedSpells": {
+      "srd521.class.sorcerer": [
+        "srd521.spell.burning-hands",
+        "srd521.spell.detect-magic",
+        "srd521.spell.magic-missile",
+        "srd521.spell.shield",
+        "srd521.spell.misty-step",
+        "srd521.spell.scorching-ray",
+        "srd521.spell.web",
+        "srd521.spell.fireball",
+        "srd521.spell.haste"
+      ]
+    },
     "inventory": [
-      { "id": "spear-1", "entityId": "srd521.equipment.weapon.spear", "quantity": 1 },
-      { "id": "daggers-1", "entityId": "srd521.equipment.weapon.dagger", "quantity": 2 }
+      {
+        "id": "spear-1",
+        "entityId": "srd521.equipment.weapon.spear",
+        "quantity": 1
+      },
+      {
+        "id": "daggers-1",
+        "entityId": "srd521.equipment.weapon.dagger",
+        "quantity": 2
+      }
     ],
     "equippedItemIds": ["spear-1", "daggers-1"]
   },
@@ -96,7 +148,11 @@
       "srd521.resource.sorcerer.innate-sorcery": 1,
       "srd521.resource.sorcerer.sorcerous-restoration": 0
     },
-    "expendedSpellSlots": { "1": 1, "2": 1, "3": 1 },
+    "expendedSpellSlots": {
+      "1": 1,
+      "2": 1,
+      "3": 1
+    },
     "concentrationSpellId": "srd521.spell.haste"
   },
   "metadata": {

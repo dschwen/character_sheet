@@ -13,6 +13,7 @@ import {
 } from "../test/dnd-forms";
 import { spellHealingRequests } from "../test/dnd-sheet";
 import { loadWebData } from "./server-data";
+import { preparedSpells } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "healing-cleric", now: new Date("2026-10-09T12:00:00Z") };
 
@@ -58,8 +59,8 @@ describe("content-driven healing spells and Cleric advancement", () => {
       rulesPackage,
       options,
     );
-    if (!character.loadout.preparedSpellIds.includes("srd521.spell.prayer-of-healing"))
-      character.loadout.preparedSpellIds[0] = "srd521.spell.prayer-of-healing";
+    if (!preparedSpells(character).includes("srd521.spell.prayer-of-healing"))
+      preparedSpells(character)[0] = "srd521.spell.prayer-of-healing";
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     const cure = evaluation.spells.find(({ id }) => id === "srd521.spell.cure-wounds");
     if (cure === undefined) throw new Error("Missing Cure Wounds.");

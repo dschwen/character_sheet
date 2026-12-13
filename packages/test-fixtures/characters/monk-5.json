@@ -57,7 +57,7 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.monk.warrior-of-the-open-hand",
+    "subclassIds": ["srd521.subclass.monk.warrior-of-the-open-hand"],
     "featAbilityScoreIncreases": {
       "dexterity": 2
     },

@@ -3,7 +3,7 @@
     "levelsOf(levels)": "=object(levels.map(level => level.classId).unique().map(id => [id, levels.filter(level => level.classId == id).length]))",
     "ownedFeatures": "=featuresOf(levelsOf(character.build.levels))",
     "ownedChoices": "=entities.filter(owner => owner.kind in ['class', 'subclass']).flatMap(owner => values(owner.body).filter(choice => choice.id != null && isList(choice.options)).map(choice => {owner, choice, classId: owner.kind == 'class' ? owner.id : owner.body.parentClassId}))",
-    "hasOwner(found)": "=classLevels(found.classId) > 0 && (found.owner.kind == 'class' || found.owner.id == character.build.subclassId)",
+    "hasOwner(found)": "=classLevels(found.classId) > 0 && (found.owner.kind == 'class' || found.owner.id in subclassIds)",
     "picksOf(found)": "=optionRecords(character.build, found.classId, found.choice.id).flatMap(record => record.optionIds.map(id => {id, classId: record.classId, level: record.level}))",
     "featChoices": [
       {
@@ -149,23 +149,23 @@
           "name": "=nameOf(findEntity(id))",
           "level": "=subclassLevels[id]",
           "reached": "=classLevels(id) >= level",
-          "subclassId": "=character.build.subclassId"
+          "subclass": "=subclassOf(id)"
         },
         "$value": [
           {
-            "$when": "=reached && subclassId == null",
+            "$when": "=reached && subclass == null",
             "issue": {
               "code": "SUBCLASS_REQUIRED",
               "message": "=`A ${name} of level ${level} or higher must select a ${name} subclass.`",
-              "paths": ["build.subclassId"]
+              "paths": ["build.subclassIds"]
             }
           },
           {
-            "$when": "=!reached && findEntity(subclassId).body.parentClassId == id",
+            "$when": "=!reached && subclass != null",
             "issue": {
               "code": "SUBCLASS_LEVEL_REQUIRED",
               "message": "=`A ${name} subclass requires ${name} level ${level}.`",
-              "paths": ["build.subclassId"]
+              "paths": ["build.subclassIds"]
             }
           }
         ]
@@ -225,16 +225,32 @@
         ]
       },
       {
+        "$each": "=classes.length < 2 ? [] : classes",
+        "$as": "class",
         "$let": {
-          "id": "=character.build.subclassId",
-          "subclass": "=findEntity(id)",
-          "missing": "=subclass.kind != 'subclass'"
+          "needed": "=multiclassRules(class).abilities.filter(group => !group.some(ability => scoreBefore(ability, []) + (character.build.featAbilityScoreIncreases[ability] ?? 0) >= multiclassing.minimumScore))"
         },
-        "$when": "=id != null && (missing || classLevels(subclass.body.parentClassId) == 0)",
+        "$when": "=needed.length > 0",
         "issue": {
-          "code": "=missing ? 'SUBCLASS_ENTITY_MISSING' : 'SUBCLASS_CLASS_MISMATCH'",
-          "message": "=missing ? `Subclass entity ${id} is not loaded.` : `${id} does not match any of the character's classes.`",
-          "paths": ["build.subclassId"]
+          "code": "MULTICLASS_ABILITY_REQUIREMENT",
+          "message": "=`Multiclassing with ${nameOf(class)} requires ${needed.map(group => group.map(ability => ability.title()).join(' or ')).join(' and ')} ${multiclassing.minimumScore} or higher.`",
+          "paths": ["build.levels", "build.abilityScores"]
+        }
+      },
+      {
+        "$each": "=subclassIds.map((id, index) => {id, index})",
+        "$as": "taken",
+        "$let": {
+          "id": "=taken.id",
+          "subclass": "=findEntity(id)",
+          "missing": "=subclass.kind != 'subclass'",
+          "repeated": "=subclassIds.slice(0, taken.index).some(other => findEntity(other).body.parentClassId == subclass.body.parentClassId)"
+        },
+        "$when": "=missing || repeated || classLevels(subclass.body.parentClassId) == 0",
+        "issue": {
+          "code": "=missing ? 'SUBCLASS_ENTITY_MISSING' : repeated ? 'SUBCLASS_REPEATED' : 'SUBCLASS_CLASS_MISMATCH'",
+          "message": "=missing ? `Subclass entity ${id} is not loaded.` : repeated ? 'Choose only one subclass for each class.' : `${id} does not match any of the character's classes.`",
+          "paths": ["build.subclassIds"]
         }
       }
     ],

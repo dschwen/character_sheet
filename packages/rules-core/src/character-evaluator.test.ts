@@ -13,6 +13,7 @@ import {
   proposeRest,
   proposeSpellCast,
 } from "./index.js";
+import { learnedSpells } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -1061,7 +1062,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const wizard = characterDocumentSchema.parse(
       readJson(new URL("characters/wizard-5.json", fixturesRoot)),
     );
-    wizard.build.learnedSpellIds.push(request.spellId);
+    learnedSpells(wizard).push(request.spellId);
     const invalid = proposeSpellCast(
       { character: wizard, packages },
       {

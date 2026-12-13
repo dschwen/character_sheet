@@ -353,7 +353,10 @@
       "help": ["=`Background skills: ${background.skillIds.map(id => skillName(id)).join(', ')}`"],
       "fields": []
     },
-    "=skillField('classSkillIds', `Choose ${classSkillCount} class skill${plural(classSkillCount)}`, classSkillCount, selectedClass.skillIds)",
+    {
+      "$when": "=classSkillCount > 0",
+      "$value": "=skillField('classSkillIds', `Choose ${classSkillCount} class skill${plural(classSkillCount)}`, classSkillCount, selectedClass.skillIds)"
+    },
     {
       "$when": "=expertiseCount > 0",
       "$value": "=skillField('expertiseSkillIds', `Choose ${expertiseCount} Expertise skill${plural(expertiseCount)}`, expertiseCount, expertiseCandidates)"
@@ -404,14 +407,14 @@
       "action": ["chooseEquipment"]
     },
     {
-      "$when": "=selectedClass.spellcasting == null && masteryCount > 0",
+      "$when": "=masteryCount > 0",
       "id": "mastery",
       "type": "choices",
       "label": "Weapon Mastery",
       "showLabel": true,
       "max": "=masteryCount",
       "selected": "=draft.weaponMasteryIds",
-      "options": "=selectedClass.weaponMasteryIds.map(id => {id: id, label: name(id)})",
+      "options": "=masteryIds.map(id => {id: id, label: name(id)})",
       "action": ["set", "weaponMasteryIds"]
     },
     {
@@ -440,6 +443,11 @@
     {
       "label": "Class",
       "value": "=`Level ${draft.level} ${selectedClass.name}${selectedClass.subclassLevel != null && draft.level >= selectedClass.subclassLevel ? ` · ${selectedClass.subclassName}` : ''}`"
+    },
+    {
+      "$when": "=otherClassIds.length > 0",
+      "label": "All classes",
+      "value": "=[...otherClassIds.map(id => `${name(id)} ${otherLevelsIn(id)}`), `${selectedClass.name} ${draft.level}`].join(' / ')"
     },
     {
       "label": "Origin",
@@ -485,7 +493,7 @@
       "value": "=nameList(featureSelections(choice))"
     },
     {
-      "$when": "=equipmentOption != null",
+      "$when": "=equipmentOption != null && !isLaterClass",
       "label": "=equipmentOption.label",
       "value": "=equipmentText(equipmentOption)"
     },

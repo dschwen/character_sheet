@@ -108,7 +108,7 @@ describe("released rests", () => {
           resources.map(({ id, maximum }) => [id, Math.min(2, maximum)]),
         ),
         expendedSpellSlots: Object.fromEntries(
-          (spellcasting?.slots ?? []).map(({ level }) => [String(level), 1]),
+          (spellcasting?.slots ?? []).map(({ id }) => [id, 1]),
         ),
       },
     };

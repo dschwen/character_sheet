@@ -12,6 +12,7 @@ import {
 import { loadWebData } from "./server-data";
 import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
+import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const actionId = "action.dark-ones-own-luck";
 const resourceId = "srd521.resource.warlock.dark-ones-own-luck";
@@ -36,7 +37,7 @@ describe("Warlock level 6 and post-roll bonuses", () => {
   it("advances without replacing play state, possessions, or invocation history", () => {
     const { character, rulesPackage, catalog } = setup(5);
     character.state.currentHitPoints = 12;
-    character.state.expendedSpellSlots["3"] = 1;
+    character.state.expendedSpellSlots.pact = 1;
     const advanced = levelUpCharacter(
       character,
       createLevelUpDraft(character, catalog),
@@ -47,10 +48,10 @@ describe("Warlock level 6 and post-roll bonuses", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(45);
     expect(advanced.state.currentHitPoints).toBe(12);
-    expect(advanced.state.expendedSpellSlots["3"]).toBe(1);
+    expect(advanced.state.expendedSpellSlots.pact).toBe(1);
     expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
     expect(advanced.build.levels.slice(0, 5)).toEqual(character.build.levels);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 7,
       cantripsKnown: 3,
       slots: [{ level: 3, maximum: 2 }],

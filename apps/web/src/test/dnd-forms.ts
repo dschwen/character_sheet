@@ -390,17 +390,40 @@ export const buildCharacter = (
   options: SaveOptions,
 ) => completeForm(rulesPackage, "create", { ...draft }, saving(options));
 
-export function levelUpEligibility(character: CharacterDocument, catalog: BuilderCatalog) {
-  return read(catalog, "advancement", { character }) as {
-    eligible: boolean;
-    currentLevel: number;
-    targetLevel?: number;
-    reason?: string;
+interface Advancement {
+  eligible: boolean;
+  currentLevel: number;
+  targetLevel?: number;
+  reason?: string;
+  /** Every class that can gain the next level. */
+  classIds: string[];
+}
+export const advancement = (character: CharacterDocument, catalog: BuilderCatalog) =>
+  read(catalog, "advancement", { character }) as Advancement;
+
+/** Whether a character can gain a level in their starting class. */
+export function levelUpEligibility(
+  character: CharacterDocument,
+  catalog: BuilderCatalog,
+): Omit<Advancement, "classIds"> {
+  const { classIds, currentLevel } = advancement(character, catalog);
+  const classId = character.build.levels[0]?.classId ?? "";
+  const eligible = classIds.includes(classId);
+  return {
+    eligible,
+    currentLevel,
+    ...(eligible
+      ? { targetLevel: currentLevel + 1 }
+      : { reason: read(catalog, "levelReason", { character }, [classId]) as string }),
   };
 }
-export function createLevelUpDraft(character: CharacterDocument, catalog: BuilderCatalog): Draft {
+export function createLevelUpDraft(
+  character: CharacterDocument,
+  catalog: BuilderCatalog,
+  classId?: string,
+): Draft {
   const form = packageForms(catalog.rulesPackage).form("advance");
-  return structuredClone(form.start({ character })) as unknown as Draft;
+  return structuredClone(form.start({ character, classId })) as unknown as Draft;
 }
 export const previewLevelUp = (
   character: CharacterDocument,

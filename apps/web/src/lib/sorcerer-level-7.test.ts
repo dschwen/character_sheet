@@ -19,6 +19,10 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const statusId = "srd521.status.feature.innate-sorcery";
 const innateResource = "srd521.resource.sorcerer.innate-sorcery";
@@ -57,7 +61,7 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
     expect(next.state).toEqual(character.state);
     expect(next.loadout.inventory).toEqual(character.loadout.inventory);
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 11,
       alwaysPreparedSpells: 8,
       cantripsKnown: 5,
@@ -78,7 +82,7 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
         level: 4,
         prepared: true,
       });
-      expect(next.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(next)).not.toContain(spellId);
       const cast = proposeSpellCast(
         { character: next, packages: [rulesPackage] },
         { spellId, slotLevel: 4 },
@@ -112,17 +116,17 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
       character.state = proposal.nextState;
       const active = evaluateCharacter(input);
       expect(active.validations).toEqual([]);
-      expect(active.spellcasting?.saveDifficultyClass).toBe(
-        (baseline.spellcasting?.saveDifficultyClass ?? 0) + 1,
+      expect(classSpellcasting(active)?.saveDifficultyClass).toBe(
+        (classSpellcasting(baseline)?.saveDifficultyClass ?? 0) + 1,
       );
-      expect(active.spellcasting?.attackRollMode).toBe("advantage");
-      expect(active.spellcasting?.attackBonus).toBe(baseline.spellcasting?.attackBonus);
+      expect(classSpellcasting(active)?.attackRollMode).toBe("advantage");
+      expect(classSpellcasting(active)?.attackBonus).toBe(classSpellcasting(baseline)?.attackBonus);
       expect(active.facts["attackRoll.mode"]).toBe("normal");
       expect(active.d20Tests["savingThrow.constitution"]).toEqual(
         baseline.d20Tests["savingThrow.constitution"],
       );
       expect(proposeAction(input, { actionId: "action.innate-sorcery" }).applicable).toBe(false);
-      const trace = active.traces[active.spellcasting?.saveTraceId ?? ""];
+      const trace = active.traces[classSpellcasting(active)?.saveTraceId ?? ""];
       expect(trace?.sourceReferences).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -134,7 +138,7 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
       for (const spell of active.spells) {
         for (const option of spell.castingOptions ?? []) {
           if (option.sourceId !== sorcererId) continue;
-          expect(option.saveDifficultyClass).toBe(active.spellcasting?.saveDifficultyClass);
+          expect(option.saveDifficultyClass).toBe(classSpellcasting(active)?.saveDifficultyClass);
           expect(option.attackRollMode).toBe("advantage");
         }
       }
@@ -217,11 +221,11 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
       character.state.activeEffectIds = [statusId, statusId];
       character.state.conditionIds = conditions.map((id) => `srd521.condition.${id}`);
       const evaluation = evaluateCharacter(input);
-      expect(evaluation.spellcasting?.attackRollMode).toBe(mode);
-      expect(evaluation.spellcasting?.saveDifficultyClass).toBe(15);
+      expect(classSpellcasting(evaluation)?.attackRollMode).toBe(mode);
+      expect(classSpellcasting(evaluation)?.saveDifficultyClass).toBe(15);
       const ended = setActiveEffectActive(character, statusId, false);
       expect(
-        evaluateCharacter({ ...input, character: ended }).spellcasting?.saveDifficultyClass,
+        classSpellcasting(evaluateCharacter({ ...input, character: ended }))?.saveDifficultyClass,
       ).toBe(14);
     },
   );

@@ -22,6 +22,11 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "divine-primal-nine", now: new Date("2026-10-11T13:00:00Z") };
 const landChoice = "srd521.choice.druid.circle-of-land";
@@ -57,7 +62,7 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 14,
       cantripsKnown: 4, // Default Druid Magician adds one to the table's three.
       slots: [
@@ -68,8 +73,8 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
         { level: 5, maximum: 1 },
       ],
     });
-    expect(character.loadout.preparedSpellIds).toHaveLength(14);
-    const fifth = evaluation.spellcasting?.slots.find(({ level }) => level === 5);
+    expect(preparedSpells(character)).toHaveLength(14);
+    const fifth = classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5);
     expect(evaluation.traces[fifth?.traceId ?? ""]?.sourceReferences).toEqual(
       expect.arrayContaining([expect.objectContaining({ page: classId === clericId ? 36 : 41 })]),
     );
@@ -108,17 +113,17 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
     expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
-    expect(next.build.learnedSpellIds).toEqual(before.build.learnedSpellIds);
+    expect(learnedSpells(next)).toEqual(learnedSpells(before));
     expect(next.loadout.inventory).toEqual(before.loadout.inventory);
     expect(next.loadout.equippedItemIds).toEqual(before.loadout.equippedItemIds);
     expect(next.loadout.currency).toEqual(before.loadout.currency);
-    expect(next.loadout.preparedSpellIds).toHaveLength(14);
+    expect(preparedSpells(next)).toHaveLength(14);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       current: 1,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 4)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 4)).toMatchObject({
       current: 1,
       expended: 2,
     });
@@ -132,8 +137,8 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
       ({ level, alwaysPrepared, selected }) => level === 5 && !alwaysPrepared && !selected,
     );
     if (!selected) throw new Error("Missing fifth-level preparation option");
-    expect(character.build.learnedSpellIds).not.toContain(selected.id);
-    const preparations = [selected.id, ...character.loadout.preparedSpellIds.slice(1)];
+    expect(learnedSpells(character)).not.toContain(selected.id);
+    const preparations = [selected.id, ...preparedSpells(character).slice(1)];
     const proposal = proposePreparedSpellLoadout(character, rulesPackage, preparations);
     expect(proposal.applicable).toBe(true);
     if (!proposal.nextCharacter) throw new Error("Missing prepared character");
@@ -190,8 +195,8 @@ describe("level-9 domain and land grants", () => {
     const character = buildCharacter(warden, rulesPackage, options);
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.spellcasting?.cantripsKnown).toBe(3);
-    expect(evaluation.spellcasting?.preparedSpellLimit).toBe(14);
+    expect(classSpellcasting(evaluation)?.cantripsKnown).toBe(3);
+    expect(classSpellcasting(evaluation)?.preparedSpellLimit).toBe(14);
   });
 
   it("does not replace existing Concentration when freely casting instantaneous Cone of Cold", () => {
@@ -211,8 +216,8 @@ describe("level-9 domain and land grants", () => {
     (slug) => {
       const { character, input, evaluation, rulesPackage } = setup();
       const spellId = `srd521.spell.${slug}`;
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(10);
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(10);
+      expect(preparedSpells(character)).not.toContain(spellId);
       expect(evaluation.spells.find(({ id }) => id === spellId)).toMatchObject({
         prepared: true,
         level: 5,
@@ -233,7 +238,7 @@ describe("level-9 domain and land grants", () => {
       const { character, input, evaluation, rulesPackage } = setup(druidId, 9, land);
       const spellId = `srd521.spell.${slug}`;
       expect(evaluation.validations).toEqual([]);
-      expect(character.loadout.preparedSpellIds).not.toContain(spellId);
+      expect(preparedSpells(character)).not.toContain(spellId);
       expect(evaluation.spells.find(({ id }) => id === spellId)).toMatchObject({
         prepared: true,
         level: 5,
@@ -321,7 +326,7 @@ describe("level-9 domain and land grants", () => {
   it("does not free-cast an ordinary prepared spell through Natural Recovery", () => {
     const { character, input } = setup(druidId);
     const before = structuredClone(character);
-    const spellId = character.loadout.preparedSpellIds[0];
+    const spellId = preparedSpells(character)[0];
     if (!spellId) throw new Error("Missing ordinary prepared spell");
     const rejected = proposeSpellCast(input, {
       spellId,

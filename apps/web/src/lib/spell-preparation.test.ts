@@ -7,6 +7,10 @@ import {
 } from "@dnd/rules-core";
 
 import { loadWebData } from "./server-data";
+import {
+  learnedSpells,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const updatedAt = new Date("2026-08-07T12:00:00.000Z");
 
@@ -34,9 +38,7 @@ describe("prepared spell loadouts", () => {
     expect(
       editor?.options.find((spell) => spell.id === "srd521.spell.lightning-bolt"),
     ).toMatchObject({ alwaysPrepared: false, selected: false });
-    expect(editor?.options.every((spell) => wizard.build.learnedSpellIds.includes(spell.id))).toBe(
-      true,
-    );
+    expect(editor?.options.every((spell) => learnedSpells(wizard).includes(spell.id))).toBe(true);
     expect(editor?.options.every((spell) => spell.level > 0)).toBe(true);
   });
 
@@ -52,10 +54,10 @@ describe("prepared spell loadouts", () => {
     const proposal = proposePreparedSpellLoadout(wizard, rulesPackage, selectedSpellIds, updatedAt);
 
     expect(proposal.applicable).toBe(true);
-    expect(proposal.nextCharacter?.loadout.preparedSpellIds).toEqual(selectedSpellIds);
+    expect(preparedSpells(proposal.nextCharacter)).toEqual(selectedSpellIds);
     expect(proposal.nextCharacter?.metadata.revision).toBe(wizard.metadata.revision + 1);
     expect(proposal.nextCharacter?.metadata.updatedAt).toBe(updatedAt.toISOString());
-    expect(wizard.loadout.preparedSpellIds).not.toEqual(selectedSpellIds);
+    expect(preparedSpells(wizard)).not.toEqual(selectedSpellIds);
     expect(
       evaluateCharacter({
         character: proposal.nextCharacter ?? wizard,
@@ -96,12 +98,7 @@ describe("prepared spell loadouts", () => {
       requiredSelections: 9,
     });
     expect(
-      proposePreparedSpellLoadout(
-        sorcerer,
-        rulesPackage,
-        [...sorcerer.loadout.preparedSpellIds],
-        updatedAt,
-      ),
+      proposePreparedSpellLoadout(sorcerer, rulesPackage, [...preparedSpells(sorcerer)], updatedAt),
     ).toEqual({
       applicable: false,
       issues: ["Sorcerer prepared spells can change only during level up."],

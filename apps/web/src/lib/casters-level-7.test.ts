@@ -1,3 +1,4 @@
+import type { CharacterDocument } from "@dnd/character-model";
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter, proposeAction, proposeRest, proposeSpellCast } from "@dnd/rules-core";
 import {
@@ -15,6 +16,11 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "caster-seven", now: new Date("2026-10-10T12:00:00Z") };
 const invocationChoice = "srd521.choice.warlock.eldritch-invocation";
@@ -45,13 +51,11 @@ describe("Wizard and Warlock level 7", () => {
     expect(advanced.state).toEqual(character.state);
     expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
-    expect(advanced.build.learnedSpellIds).toHaveLength(26);
-    expect(advanced.build.learnedSpellIds).toEqual(
-      expect.arrayContaining(character.build.learnedSpellIds),
-    );
-    expect(advanced.loadout.preparedSpellIds).toHaveLength(11);
+    expect(learnedSpells(advanced)).toHaveLength(26);
+    expect(learnedSpells(advanced)).toEqual(expect.arrayContaining(learnedSpells(character)));
+    expect(preparedSpells(advanced)).toHaveLength(11);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(44);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       spellbookMinimum: 22,
       preparedSpellLimit: 11,
       cantripsKnown: 4,
@@ -100,14 +104,14 @@ describe("Wizard and Warlock level 7", () => {
     expect(
       proposeSpellCast(input, { spellId: "srd521.spell.ice-storm", slotLevel: 4 }).applicable,
     ).toBe(false);
-    character.loadout.preparedSpellIds[0] = "srd521.spell.ice-storm";
+    preparedSpells(character)[0] = "srd521.spell.ice-storm";
     const cast = proposeSpellCast(input, { spellId: "srd521.spell.ice-storm", slotLevel: 4 });
     expect(cast.applicable).toBe(true);
     expect(cast.nextState.expendedSpellSlots["4"]).toBe(1);
     expect(
       proposeSpellCast(input, { spellId: "srd521.spell.ice-storm", slotLevel: 3 }).applicable,
     ).toBe(false);
-    expect(evaluateCharacter(input).spellcasting?.alwaysPreparedSpells).toBe(0);
+    expect(classSpellcasting(evaluateCharacter(input))?.alwaysPreparedSpells).toBe(0);
   });
 
   it.each(["srd521.spell.cone-of-cold", "srd521.spell.dimension-door", "srd521.spell.fire-bolt"])(
@@ -130,7 +134,7 @@ describe("Wizard and Warlock level 7", () => {
     (spent) => {
       const { character, catalog, rulesPackage } = setup(warlockId, 6);
       character.state.currentHitPoints = 9;
-      character.state.expendedSpellSlots = { "3": spent };
+      character.state.expendedSpellSlots = { pact: spent };
       character.state.expendedResources["srd521.resource.warlock.dark-ones-own-luck"] = 1;
       const original = structuredClone(character);
       const advanced = levelUpCharacter(
@@ -143,11 +147,11 @@ describe("Wizard and Warlock level 7", () => {
       const evaluation = evaluateCharacter(input);
       expect(evaluation.validations).toEqual([]);
       expect(character).toEqual(original);
-      expect(advanced.state).toEqual({ ...character.state, expendedSpellSlots: { "4": spent } });
+      expect(advanced.state).toEqual({ ...character.state, expendedSpellSlots: { pact: spent } });
       expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
       expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
       expect(evaluation.values["hitPoints.maximum"]?.value).toBe(52);
-      expect(evaluation.spellcasting).toMatchObject({
+      expect(classSpellcasting(evaluation)).toMatchObject({
         model: "pact-magic",
         preparedSpellLimit: 8,
         alwaysPreparedSpells: 9,
@@ -160,7 +164,7 @@ describe("Wizard and Warlock level 7", () => {
       });
       const cast = proposeSpellCast(input, { spellId: "srd521.spell.wall-of-fire", slotLevel: 4 });
       expect(cast.applicable).toBe(spent < 2);
-      if (spent < 2) expect(cast.nextState.expendedSpellSlots["4"]).toBe(spent + 1);
+      if (spent < 2) expect(cast.nextState.expendedSpellSlots.pact).toBe(spent + 1);
       else expect(cast.nextState).toEqual(advanced.state);
       expect(
         proposeSpellCast(input, { spellId: "srd521.spell.wall-of-fire", slotLevel: 3 }).applicable,
@@ -168,7 +172,7 @@ describe("Wizard and Warlock level 7", () => {
       for (const event of ["short-rest", "long-rest"] as const) {
         const rest = proposeRest(input, { event });
         expect(rest.applicable).toBe(true);
-        expect(rest.nextState.expendedSpellSlots["4"] ?? 0).toBe(0);
+        expect(rest.nextState.expendedSpellSlots.pact ?? 0).toBe(0);
       }
     },
   );
@@ -187,13 +191,13 @@ describe("Wizard and Warlock level 7", () => {
       const spell = evaluation.spells.find((spell) => spell.id === id);
       expect(spell).toMatchObject({ level: 4, prepared: true });
       expect(spell?.sources.length).toBeGreaterThan(0);
-      expect(character.loadout.preparedSpellIds).not.toContain(id);
+      expect(preparedSpells(character)).not.toContain(id);
     }
-    character.state.expendedSpellSlots["4"] = 2;
+    character.state.expendedSpellSlots.pact = 2;
     const cunning = proposeAction(input, { actionId: "action.magical-cunning" });
     expect(cunning.applicable).toBe(true);
-    expect(cunning.nextState.expendedSpellSlots["4"]).toBe(1);
-    expect(character.state.expendedSpellSlots["4"]).toBe(2);
+    expect(cunning.nextState.expendedSpellSlots.pact).toBe(1);
+    expect(character.state.expendedSpellSlots.pact).toBe(2);
   });
 
   it.each([
@@ -202,16 +206,20 @@ describe("Wizard and Warlock level 7", () => {
   ] as const)(
     "also preserves spent Pact slots on level %s advancement",
     (level, oldTier, newTier) => {
+      const pactLevel = (character: CharacterDocument) =>
+        classSpellcasting(evaluateCharacter({ character, packages: [rulesPackage] }))?.slots[0]
+          ?.level;
       const { character, catalog, rulesPackage } = setup(warlockId, level);
-      character.state.expendedSpellSlots[String(oldTier)] = 1;
+      character.state.expendedSpellSlots.pact = 1;
       const next = levelUpCharacter(
         character,
         createLevelUpDraft(character, catalog),
         rulesPackage,
         options,
       );
-      expect(next.state.expendedSpellSlots).toEqual({ [String(newTier)]: 1 });
-      expect(character.state.expendedSpellSlots).toEqual({ [String(oldTier)]: 1 });
+      expect([pactLevel(character), pactLevel(next)]).toEqual([oldTier, newTier]);
+      expect(next.state.expendedSpellSlots).toEqual({ pact: 1 });
+      expect(character.state.expendedSpellSlots).toEqual({ pact: 1 });
       expect(evaluateCharacter({ character: next, packages: [rulesPackage] }).validations).toEqual(
         [],
       );
@@ -224,7 +232,7 @@ describe("Wizard and Warlock level 7", () => {
     expect(proposeSpellCast(input, { spellId, slotLevel: 1 }).applicable).toBe(false);
     const cast = proposeSpellCast(input, { spellId, slotLevel: 4 });
     expect(cast.applicable).toBe(true);
-    expect(cast.nextState.expendedSpellSlots).toEqual({ "4": 1 });
+    expect(cast.nextState.expendedSpellSlots).toEqual({ pact: 1 });
     expect(character.state.expendedSpellSlots).toEqual({});
     expect(
       setup(warlockId, 6).evaluation.spells.some(({ id }) => id === "srd521.spell.wall-of-fire"),

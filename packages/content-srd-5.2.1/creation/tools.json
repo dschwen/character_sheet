@@ -1,20 +1,20 @@
 {
   "definitions": {
-    "recordedToolChoices": "=saved.build.toolProficiencyChoices != null",
-    "originalToolSourceIds": "=[savedClassId, saved.build.backgroundId].filter(id => id != null)",
+    "recordedToolChoices": "=whole.build.toolProficiencyChoices != null",
+    "originalToolSourceIds": "=[firstClassId, whole.build.backgroundId].filter(id => id != null)",
     "countOf(list, id)": "=list.filter(other => other == id).length",
-    "acquiredFeats": "=savedFeatRecords.map(record => record.featId)",
-    "incompleteToolFeats": "=savedFeatRecords.filter(record => featInfo(record.featId).allowsTools).some(record => let feat = featInfo(record.featId); let amount = (record.skillIds ?? []).length + (record.toolIds ?? []).length; amount < feat.skillMinimum || amount > feat.skillMaximum || (record.skillIds ?? []).some(id => !(id in savedSkills(record.featId))))",
-    "missingFeatHistory": "=saved.build.levels.some((level, index) => let reached = saved.build.levels.slice(0, index + 1).filter(other => other.classId == level.classId).length; level.classId in classIds && reached in classInfo(level.classId).abilityScoreImprovementLevels && (level.featSelections ?? []).length == 0)",
+    "acquiredFeats": "=wholeFeatRecords.map(record => record.featId)",
+    "incompleteToolFeats": "=wholeFeatRecords.filter(record => featInfo(record.featId).allowsTools).some(record => let feat = featInfo(record.featId); let amount = (record.skillIds ?? []).length + (record.toolIds ?? []).length; amount < feat.skillMinimum || amount > feat.skillMaximum || (record.skillIds ?? []).some(id => !(id in savedSkills(record.featId))))",
+    "missingFeatHistory": "=whole.build.levels.some((level, index) => let reached = whole.build.levels.slice(0, index + 1).filter(other => other.classId == level.classId).length; level.classId in classIds && reached in classInfo(level.classId).abilityScoreImprovementLevels && (level.featSelections ?? []).length == 0)",
     "originalToolFeats": [
       {
-        "$each": "=saved.build.featIds.unique().filter(id => id in featIds && featInfo(id).allowsTools && countOf(saved.build.featIds, id) > countOf(acquiredFeats, id))",
+        "$each": "=whole.build.featIds.unique().filter(id => id in featIds && featInfo(id).allowsTools && countOf(whole.build.featIds, id) > countOf(acquiredFeats, id))",
         "$as": "id",
         "$let": {
           "feat": "=featInfo(id)",
-          "count": "=countOf(saved.build.featIds, id) - countOf(acquiredFeats, id)",
+          "count": "=countOf(whole.build.featIds, id) - countOf(acquiredFeats, id)",
           "maximum": "=(savedBackground.featId == id ? 1 : 0) + (savedSpecies.originFeatMaximum ?? 0)",
-          "skills": "=savedSkills(id).length - savedFeatRecords.filter(record => record.featId == id).flatMap(record => record.skillIds ?? []).length"
+          "skills": "=savedSkills(id).length - wholeFeatRecords.filter(record => record.featId == id).flatMap(record => record.skillIds ?? []).length"
         },
         "sourceId": "=id",
         "ambiguous": "=missingFeatHistory || count > maximum || skills < 0 || skills > feat.skillMaximum * count",
@@ -27,11 +27,11 @@
     "toolHistoryIssues": [
       { "$when": "=recordedToolChoices", "$value": "Original tool choices are already recorded." },
       {
-        "$when": "=!recordedToolChoices && (!(savedClassId in classIds) || savedBackground == null)",
+        "$when": "=!recordedToolChoices && (!(firstClassId in classIds) || savedBackground == null)",
         "$value": "The original class and background must be supported before recording tools."
       },
       {
-        "$when": "=!recordedToolChoices && acquiredFeats.some(id => countOf(acquiredFeats, id) > countOf(saved.build.featIds, id))",
+        "$when": "=!recordedToolChoices && acquiredFeats.some(id => countOf(acquiredFeats, id) > countOf(whole.build.featIds, id))",
         "$value": "Feat acquisition history does not match the saved feats."
       },
       {
@@ -43,7 +43,7 @@
         "$value": "Original feat tool choices are ambiguous. Repair the feat acquisition history before recording tools."
       }
     ],
-    "missingToolCandidates(sourceId)": "=(missingToolSources.find(source => source.sourceId == sourceId).options ?? []).without([...originalToolSourceIds.flatMap(id => fixedToolIds(id)), ...savedFeatRecords.flatMap(record => record.toolIds ?? []), ...entries(draft.tools).filter(entry => entry.key != sourceId).flatMap(entry => entry.value)])",
+    "missingToolCandidates(sourceId)": "=(missingToolSources.find(source => source.sourceId == sourceId).options ?? []).without([...originalToolSourceIds.flatMap(id => fixedToolIds(id)), ...wholeFeatRecords.flatMap(record => record.toolIds ?? []), ...entries(draft.tools).filter(entry => entry.key != sourceId).flatMap(entry => entry.value)])",
     "errorKey(validation)": "=[validation.code, validation.paths, validation.message]"
   },
   "actions": {
@@ -98,15 +98,15 @@
       ]
     },
     "document": {
-      "$spread": "=saved",
+      "$spread": "=whole",
       "build": {
-        "$spread": "=saved.build",
+        "$spread": "=whole.build",
         "toolProficiencyChoices": "=missingToolSources.map(source => {sourceId: source.sourceId, toolIds: draft.tools[source.sourceId] ?? []})"
       },
       "metadata": {
-        "$spread": "=saved.metadata",
+        "$spread": "=whole.metadata",
         "updatedAt": "=options.now",
-        "revision": "=saved.metadata.revision + 1"
+        "revision": "=whole.metadata.revision + 1"
       }
     }
   }

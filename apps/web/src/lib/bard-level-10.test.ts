@@ -21,6 +21,12 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  learnedSpells,
+  preparedSpells,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "bard-ten", now: new Date("2026-10-12T19:00:00Z") };
 const extras = [
@@ -55,14 +61,14 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     expect(validateBuilderDraft(draft, catalog)).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
     expect(character.build.proficiencyChoices.expertise).toHaveLength(4);
-    expect(character.build.learnedSpellIds).toHaveLength(4);
-    expect(character.loadout.preparedSpellIds).toHaveLength(15);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(learnedSpells(character)).toHaveLength(4);
+    expect(preparedSpells(character)).toHaveLength(15);
+    expect(classSpellcasting(evaluation)).toMatchObject({
       cantripsKnown: 4,
       preparedSpellLimit: 15,
       alwaysPreparedSpells: 2,
     });
-    expect(evaluation.spellcasting?.slots.find(({ level }) => level === 5)).toMatchObject({
+    expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({
       maximum: 2,
     });
     const action = evaluation.actions.find(({ id }) => id === "action.bardic-inspiration");
@@ -79,7 +85,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
   it.each([1, 9])("does not expand preparations early at level %i", (level) => {
     const { catalog, draft, character, rulesPackage } = setup(level);
     expect(spellSelectionCounts(draft, catalog)?.eligiblePreparedSpellIds).not.toContain(extras[0]);
-    character.loadout.preparedSpellIds[0] = extras[0];
+    preparedSpells(character)[0] = extras[0];
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "SPELL_NOT_ON_CLASS_LIST",
@@ -101,7 +107,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
       expect(spellSelectionCounts(chosen, catalog)?.alwaysPreparedSpellIds).not.toContain(
         extras[0],
       );
-      expect(evaluation.spellcasting?.ability).toBe("charisma");
+      expect(classSpellcasting(evaluation)?.ability).toBe("charisma");
       const cast = proposeSpellCast(input, { spellId: extras[0], slotLevel: 3 });
       expect(cast.applicable).toBe(true);
       expect(cast.nextState.expendedSpellSlots["3"]).toBe(1);
@@ -111,7 +117,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     const { draft, catalog, rulesPackage, character } = setup();
     const chosen = withExtras(draft, 3);
     expect(validateBuilderDraft(chosen, catalog).join(" ")).toMatch(/no more than 2 off-list/);
-    character.loadout.preparedSpellIds = chosen.preparedSpellIds;
+    character.loadout.preparedSpells[startingClassId(character)] = chosen.preparedSpellIds;
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "EXPANDED_PREPARED_SPELL_LIMIT",
@@ -125,10 +131,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     character.state.expendedResources["srd521.resource.bard.bardic-inspiration"] = 2;
     const before = structuredClone(character);
     const draft = createLevelUpDraft(character, catalog);
-    draft.preparedSpellIds = [
-      ...character.loadout.preparedSpellIds.slice(1),
-      ...extras.slice(0, 2),
-    ];
+    draft.preparedSpellIds = [...preparedSpells(character).slice(1), ...extras.slice(0, 2)];
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
     const advanced = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
@@ -138,15 +141,15 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     expect(advanced.build.featIds).toEqual(before.build.featIds);
     expect(advanced.build.proficiencyChoices).toEqual(before.build.proficiencyChoices);
     expect(
-      evaluateCharacter({ character: advanced, packages: [rulesPackage] }).spellcasting?.slots.find(
-        ({ level }) => level === 5,
-      ),
+      classSpellcasting(
+        evaluateCharacter({ character: advanced, packages: [rulesPackage] }),
+      )?.slots.find(({ level }) => level === 5),
     ).toMatchObject({ current: 1, expended: 1 });
   });
   it("rejects replacing two prior preparations during a single level up", () => {
     const { character, catalog, rulesPackage } = setup(9);
     const draft = createLevelUpDraft(character, catalog);
-    draft.preparedSpellIds = [...character.loadout.preparedSpellIds.slice(2), ...extras];
+    draft.preparedSpellIds = [...preparedSpells(character).slice(2), ...extras];
     expect(previewLevelUp(character, draft, rulesPackage, options).issues.join(" ")).toMatch(
       /Replace no more than 1/,
     );
@@ -161,7 +164,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     expect(spellSelectionCounts(draft, catalog)?.eligiblePreparedSpellIds).not.toContain(
       "srd521.spell.find-steed",
     );
-    character.build.learnedSpellIds[0] = "srd521.spell.fire-bolt";
+    learnedSpells(character)[0] = "srd521.spell.fire-bolt";
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "SPELL_NOT_ON_CLASS_LIST",
@@ -174,12 +177,11 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     expect(editor?.options.some(({ id }) => id === extras[0])).toBe(true);
     expect(editor?.editable).toBe(false);
     expect(
-      proposePreparedSpellLoadout(character, rulesPackage, character.loadout.preparedSpellIds)
-        .applicable,
+      proposePreparedSpellLoadout(character, rulesPackage, preparedSpells(character)).applicable,
     ).toBe(false);
     const rest = proposeRest({ character, packages: [rulesPackage] }, { event: "long-rest" });
     expect(rest.applicable).toBe(true);
-    expect(character.loadout.preparedSpellIds).toHaveLength(15);
+    expect(preparedSpells(character)).toHaveLength(15);
   });
   it("derives expansion from metadata without a Bard ID branch", () => {
     const { rulesPackage } = setup();

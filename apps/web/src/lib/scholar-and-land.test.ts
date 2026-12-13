@@ -20,6 +20,10 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { loadWebData } from "./server-data";
+import {
+  classSpellcasting,
+  startingClassId,
+} from "../../../../packages/rules-core/src/test/starting-class";
 
 const { rulesPackage } = loadWebData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -194,14 +198,14 @@ describe("source-driven Circle of the Land rest choices", () => {
       options,
     );
     // Choose an ordinary loadout that stays ordinary under every terrain, explicitly for this test.
-    const subclass = rulesPackage.entities.find(({ id }) => id === character.build.subclassId);
+    const subclass = rulesPackage.entities.find(({ id }) => id === character.build.subclassIds[0]);
     const pools = (
       subclass?.body as { alwaysPreparedSpellChoices: Record<string, Record<string, string[]>> }
     ).alwaysPreparedSpellChoices;
     const landSpells = new Set(Object.values(pools).flatMap((pool) => Object.values(pool).flat()));
     const preparation = spellPreparationEditor(character, rulesPackage);
     if (!preparation) throw new Error("Missing preparation editor");
-    character.loadout.preparedSpellIds = preparation.options
+    character.loadout.preparedSpells[startingClassId(character)] = preparation.options
       .filter((spell) => !spell.alwaysPrepared && !landSpells.has(spell.id))
       .slice(0, preparation.requiredSelections)
       .map(({ id }) => id);
@@ -239,7 +243,7 @@ describe("source-driven Circle of the Land rest choices", () => {
       );
       for (const id of expected)
         expect(evaluation.spells.find((spell) => spell.id === id)?.prepared).toBe(true);
-      expect(evaluation.spellcasting?.alwaysPreparedSpells).toBe(expected.length);
+      expect(classSpellcasting(evaluation)?.alwaysPreparedSpells).toBe(expected.length);
       expect({ ...nextBuild, levels: before.build.levels }).toEqual(before.build);
       expect(nextBuild.levels.filter((_, index) => index !== 2)).toEqual(
         before.build.levels.filter((_, index) => index !== 2),

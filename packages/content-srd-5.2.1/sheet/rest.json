@@ -6,7 +6,7 @@
         "$each": "=evaluation.spellSlotRecoveries ?? []",
         "$as": "recovery",
         "$let": {
-          "spent": "=(evaluation.spellcasting.slots ?? []).filter(slot => slot.level <= recovery.maximumSlotLevel && slot.expended > 0).map(slot => {level: slot.level, expended: slot.expended, fieldId: `${recovery.sourceId}:${slot.level}`, count: number(controls[`${recovery.sourceId}:${slot.level}`] ?? 0)})",
+          "spent": "=(evaluation.spellcasting.slots ?? []).filter(slot => slot.recharge != 'short-rest' && slot.level <= recovery.maximumSlotLevel && slot.expended > 0).map(slot => {level: slot.level, expended: slot.expended, fieldId: `${recovery.sourceId}:${slot.level}`, count: number(controls[`${recovery.sourceId}:${slot.level}`] ?? 0)})",
           "total": "=spent.map(slot => slot.level * max(0, slot.count)).sum()"
         },
         "id": "=recovery.sourceId",

@@ -10,6 +10,7 @@ import { proposeAction } from "./action-transition.js";
 import { evaluateCharacter } from "./package-rules.js";
 import { proposeRest } from "./rest.js";
 import { proposeSpellCast } from "./spell-transition.js";
+import { classSpellcasting, preparedSpells, startingClassId } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
@@ -174,7 +175,7 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(44);
     expect(evaluation.values.armorClass?.value).toBe(19);
     expect(evaluation.values["attackAction.attacks"]?.value).toBe(2);
-    expect(evaluation.spellcasting).toMatchObject({
+    expect(classSpellcasting(evaluation)).toMatchObject({
       classId: "srd521.class.paladin",
       ability: "charisma",
       abilityModifier: 3,
@@ -234,8 +235,11 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
 
   it("validates Paladin subclass and prepared-spell choices", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
-    character.loadout.preparedSpellIds = character.loadout.preparedSpellIds.slice(0, 5);
+    character.build.subclassIds = [];
+    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
+      0,
+      5,
+    );
 
     const evaluation = evaluateCharacter({
       character,

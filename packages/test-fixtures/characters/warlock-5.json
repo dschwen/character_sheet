@@ -40,8 +40,16 @@
           }
         ]
       },
-      { "characterLevel": 3, "classId": "srd521.class.warlock", "hitPointChoice": "fixed" },
-      { "characterLevel": 4, "classId": "srd521.class.warlock", "hitPointChoice": "fixed" },
+      {
+        "characterLevel": 3,
+        "classId": "srd521.class.warlock",
+        "hitPointChoice": "fixed"
+      },
+      {
+        "characterLevel": 4,
+        "classId": "srd521.class.warlock",
+        "hitPointChoice": "fixed"
+      },
       {
         "characterLevel": 5,
         "classId": "srd521.class.warlock",
@@ -68,55 +76,95 @@
     "speciesId": "srd521.species.human",
     "speciesSize": "medium",
     "backgroundId": "srd521.background.soldier",
-    "backgroundAbilityScoreIncreases": { "strength": 1, "dexterity": 1, "constitution": 1 },
-    "subclassId": "srd521.subclass.warlock.fiend-patron",
-    "featAbilityScoreIncreases": { "charisma": 2 },
+    "backgroundAbilityScoreIncreases": {
+      "strength": 1,
+      "dexterity": 1,
+      "constitution": 1
+    },
+    "subclassIds": ["srd521.subclass.warlock.fiend-patron"],
+    "featAbilityScoreIncreases": {
+      "charisma": 2
+    },
     "featIds": [
       "srd521.feat.origin.savage-attacker",
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
-    "learnedSpellIds": [
-      "srd521.spell.eldritch-blast",
-      "srd521.spell.mage-hand",
-      "srd521.spell.prestidigitation"
-    ],
+    "learnedSpells": {
+      "srd521.class.warlock": [
+        "srd521.spell.eldritch-blast",
+        "srd521.spell.mage-hand",
+        "srd521.spell.prestidigitation"
+      ]
+    },
     "proficiencyChoices": {
       "skills": [
-        { "skillId": "srd521.skill.arcana", "sourceId": "srd521.class.warlock" },
-        { "skillId": "srd521.skill.deception", "sourceId": "srd521.class.warlock" },
-        { "skillId": "srd521.skill.perception", "sourceId": "srd521.species.human" },
-        { "skillId": "srd521.skill.insight", "sourceId": "srd521.feat.origin.skilled" },
-        { "skillId": "srd521.skill.investigation", "sourceId": "srd521.feat.origin.skilled" },
-        { "skillId": "srd521.skill.persuasion", "sourceId": "srd521.feat.origin.skilled" }
+        {
+          "skillId": "srd521.skill.arcana",
+          "sourceId": "srd521.class.warlock"
+        },
+        {
+          "skillId": "srd521.skill.deception",
+          "sourceId": "srd521.class.warlock"
+        },
+        {
+          "skillId": "srd521.skill.perception",
+          "sourceId": "srd521.species.human"
+        },
+        {
+          "skillId": "srd521.skill.insight",
+          "sourceId": "srd521.feat.origin.skilled"
+        },
+        {
+          "skillId": "srd521.skill.investigation",
+          "sourceId": "srd521.feat.origin.skilled"
+        },
+        {
+          "skillId": "srd521.skill.persuasion",
+          "sourceId": "srd521.feat.origin.skilled"
+        }
       ]
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.hex",
-      "srd521.spell.hellish-rebuke",
-      "srd521.spell.misty-step",
-      "srd521.spell.hold-person",
-      "srd521.spell.counterspell",
-      "srd521.spell.fly"
-    ],
+    "preparedSpells": {
+      "srd521.class.warlock": [
+        "srd521.spell.hex",
+        "srd521.spell.hellish-rebuke",
+        "srd521.spell.misty-step",
+        "srd521.spell.hold-person",
+        "srd521.spell.counterspell",
+        "srd521.spell.fly"
+      ]
+    },
     "inventory": [
       {
         "id": "leather-armor-1",
         "entityId": "srd521.equipment.armor.light.leather-armor",
         "quantity": 1
       },
-      { "id": "sickle-1", "entityId": "srd521.equipment.weapon.sickle", "quantity": 1 },
-      { "id": "daggers-1", "entityId": "srd521.equipment.weapon.dagger", "quantity": 2 }
+      {
+        "id": "sickle-1",
+        "entityId": "srd521.equipment.weapon.sickle",
+        "quantity": 1
+      },
+      {
+        "id": "daggers-1",
+        "entityId": "srd521.equipment.weapon.dagger",
+        "quantity": 2
+      }
     ],
     "equippedItemIds": ["leather-armor-1", "sickle-1", "daggers-1"]
   },
   "state": {
     "currentHitPoints": 24,
     "temporaryHitPoints": 8,
-    "expendedResources": { "srd521.resource.warlock.magical-cunning": 0 },
-    "expendedSpellSlots": { "3": 2 },
+    "expendedResources": {
+      "srd521.resource.warlock.magical-cunning": 0
+    },
+    "expendedSpellSlots": {
+      "pact": 2
+    },
     "concentrationSpellId": "srd521.spell.hex"
   },
   "metadata": {

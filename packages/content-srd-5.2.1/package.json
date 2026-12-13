@@ -5,6 +5,7 @@
   "type": "module",
   "files": [
     "generated",
-    "familiar-stat-blocks.json"
+    "familiar-stat-blocks.json",
+    "multiclassing.json"
   ]
 }

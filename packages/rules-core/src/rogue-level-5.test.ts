@@ -121,7 +121,7 @@ describe("evaluateCharacter Rogue level-5 and level-6 vertical slice", () => {
 
   it("validates the Rogue subclass and both Expertise selections", () => {
     const character = loadCharacter();
-    delete character.build.subclassId;
+    character.build.subclassIds = [];
     character.build.proficiencyChoices.expertise =
       character.build.proficiencyChoices.expertise.slice(0, 1);
 

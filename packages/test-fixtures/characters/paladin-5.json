@@ -63,7 +63,7 @@
       "dexterity": 1,
       "constitution": 1
     },
-    "subclassId": "srd521.subclass.paladin.oath-of-devotion",
+    "subclassIds": ["srd521.subclass.paladin.oath-of-devotion"],
     "featAbilityScoreIncreases": {
       "charisma": 2
     },
@@ -103,14 +103,16 @@
     }
   },
   "loadout": {
-    "preparedSpellIds": [
-      "srd521.spell.bless",
-      "srd521.spell.cure-wounds",
-      "srd521.spell.detect-magic",
-      "srd521.spell.heroism",
-      "srd521.spell.lesser-restoration",
-      "srd521.spell.prayer-of-healing"
-    ],
+    "preparedSpells": {
+      "srd521.class.paladin": [
+        "srd521.spell.bless",
+        "srd521.spell.cure-wounds",
+        "srd521.spell.detect-magic",
+        "srd521.spell.heroism",
+        "srd521.spell.lesser-restoration",
+        "srd521.spell.prayer-of-healing"
+      ]
+    },
     "inventory": [
       {
         "id": "chain-mail-1",
