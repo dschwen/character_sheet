@@ -218,7 +218,8 @@ export const formulaFunctions = {
   floor: (value) => Math.floor(numberFor(value, "floor")),
   ceil: (value) => Math.ceil(numberFor(value, "ceil")),
   number: (value) => Number(value),
-  isInteger: (value) => Number.isInteger(value),
+  /** Larger whole numbers lose precision, so sums with them would be wrong. */
+  isInteger: (value) => Number.isSafeInteger(value),
   isNumber: (value) => typeof value === "number" && Number.isFinite(value),
   isText: (value) => typeof value === "string",
   isList: (value) => Array.isArray(value),

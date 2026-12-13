@@ -26,6 +26,7 @@ describe("package formulas", () => {
     ["fill(['b', 'x', 'b'], ['a', 'b', 'c'], 2)", ["b", "a"]],
     ["[3, 1, 2].sortBy(n => n == 2, n => n)", [1, 3, 2]],
     ["[[1], [1], [2]].unique()", [[1], [2]]],
+    ["[7, 7.5, '7', 9007199254740992].map(n => isInteger(n))", [true, false, false, false]],
     ["'a' in ['a', 'b'] ? 'yes' : 'no'", "yes"],
     ["{a: 1, b: [2]} == {b: [2], a: 1}", true],
     ["'sleight-of-hand'.title()", "Sleight Of Hand"],
