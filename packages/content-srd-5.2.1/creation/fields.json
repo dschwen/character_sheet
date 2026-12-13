@@ -135,7 +135,7 @@
       "$let": {
         "featId": "=draft.advancementFeats[index].featId"
       },
-      "$when": "=featId in magicFeatIds && featId != draft.originFeatId && featId != background.featId",
+      "$when": "=featId in magicFeatIds && !(featId in [draft.originFeatId, background.featId, ...optionFeatIds])",
       "$value": "=magicFields(featId)"
     }
   ],
@@ -148,7 +148,7 @@
     "id": "=option.id",
     "label": "=option.name",
     "detail": "=option.description",
-    "unavailable": "=granted ? 'Already selected for another feature grant' : option.minimumClassLevel > draft.level ? `Requires level ${option.minimumClassLevel}` : missing != null ? `Requires ${choice.options.find(other => other.id == missing).name ?? shortName(missing)}` : null"
+    "unavailable": "=granted ? 'Already selected for another feature grant' : option.minimumClassLevel > draft.level ? `Requires level ${option.minimumClassLevel}` : missing != null ? `Requires ${choice.options.find(other => other.id == missing).name ?? shortName(missing)}` : option.id in selected ? null : missingSpell(option)"
   },
   "skillField(key, label, count, ids)": {
     "id": "=key",
@@ -234,7 +234,7 @@
       "badge": "Origin feat",
       "single": true,
       "selected": "=[draft.originFeatId]",
-      "options": "=originFeatIds.map(id => {id: id, label: name(id), detail: featInfo(id).description, unavailable: id in eligibleOriginFeatIds ? null : `Already granted by ${background.name}.`})",
+      "options": "=originFeatIds.map(id => {id: id, label: name(id), detail: featInfo(id).description, unavailable: id in eligibleOriginFeatIds ? null : id == background.featId ? `Already granted by ${background.name}.` : 'Already granted by a class option.'})",
       "action": ["chooseOriginFeat"]
     },
     {
@@ -260,7 +260,7 @@
       "action": ["chooseSpeciesOption", "=choice.id"]
     },
     {
-      "$each": "=magicFeatIds.filter(id => id == draft.originFeatId || id == background.featId)",
+      "$each": "=magicFeatIds.filter(id => id in [draft.originFeatId, background.featId, ...optionFeatIds])",
       "$value": "=magicFields(item)"
     },
     {
@@ -405,7 +405,7 @@
       "$value": "=skillField('speciesSkillIds', `Choose ${species.skillMaximum} ${species.name} skill${plural(species.skillMaximum)}`, species.skillMaximum, species.skillIds)"
     },
     {
-      "$each": "=toolSources.filter(source => source.sourceId != draft.originFeatId)",
+      "$each": "=toolSources.filter(source => source.sourceId != skillFeat.id)",
       "$as": "source",
       "id": "=source.sourceId",
       "type": "choices",
@@ -419,21 +419,39 @@
       "action": ["chooseTools", "=source.sourceId"]
     },
     {
-      "$when": "=originFeat != null && originFeat.skillMaximum > 0",
-      "id": "=originFeat.id",
+      "$when": "=skillFeat != null",
+      "id": "=skillFeat.id",
       "type": "choices",
-      "label": "=`${originFeat.name} origin proficiency choices`",
+      "label": "=`${skillFeat.name} origin proficiency choices`",
       "showLabel": true,
       "className": "builder-subsection",
-      "max": "=originFeat.skillMaximum",
-      "replaceAtLimit": "=originFeat.skillMaximum == 1",
-      "selected": "=[...draft.originFeatSkillIds, ...(toolSelections[originFeat.id] ?? [])]",
-      "options": "=proficiencyOptions(skillIds.filter(id => !(id in selectedSkillIds) || id in draft.originFeatSkillIds), originFeat.allowsTools ? sourceToolCandidates(originFeat.id) : [])",
+      "max": "=skillFeatMaximum",
+      "replaceAtLimit": "=skillFeatMaximum == 1",
+      "selected": "=[...draft.originFeatSkillIds, ...skillFeatTools]",
+      "options": "=proficiencyOptions(skillIds.filter(id => !(id in selectedSkillIds) || id in draft.originFeatSkillIds), skillFeat.allowsTools ? sourceToolCandidates(skillFeat.id) : [])",
       "action": ["chooseOriginFeatProficiencies"]
     },
     {
       "$each": "=languageFields",
       "$value": "=item"
+    }
+  ],
+  "spellGrantFields": [
+    {
+      "$each": "=spellGrants",
+      "$as": "grant",
+      "id": "=grant.id",
+      "type": "choices",
+      "label": "=grant.label",
+      "showLabel": true,
+      "searchable": true,
+      "max": "=grant.count",
+      "selected": "=spellGrantChoices[grant.id] ?? []",
+      "help": [
+        "From any class's spell list. You can choose again whenever you finish a Short or Long Rest."
+      ],
+      "options": "=let chosen = spellGrantChoices[grant.id] ?? []; spellGrantCandidates(grant).map(id => {id: id, label: name(id), detail: shortName(body(id).school)})",
+      "action": ["chooseGrantedSpells", "=grant.id"]
     }
   ],
   "equipmentFields": [
@@ -480,6 +498,10 @@
       "help": "=spellCounts.maximumExpandedSelections > 0 ? [`Choose at most ${spellCounts.maximumExpandedSelections} off-list preparations.`] : null",
       "options": "=availableSpells.filter(spell => spell.id in preparableSpellIds && !(spell.id in spellCounts.alwaysPreparedSpellIds) && (!hasSpellbook || spell.id in draft.learnedSpellIds)).map(spell => {id: spell.id, label: spell.name, detail: `Level ${spell.level}`})",
       "action": ["set", "preparedSpellIds"]
+    },
+    {
+      "$each": "=spellGrantFields",
+      "$value": "=item"
     }
   ],
   "reviewEntries": [

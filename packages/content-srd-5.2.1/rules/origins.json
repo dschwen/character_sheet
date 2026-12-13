@@ -5,13 +5,10 @@
     "backgroundIncreases": "=entries(character.build.backgroundAbilityScoreIncreases)",
     "amountsOf(list)": "=list.sortBy(amount => -amount).join(',')",
     "recordedFeats": "=character.build.levels.flatMap(level => level.featSelections)",
-    "freeOriginFeats": {
-      "$let": {
-        "without": "=(ids, id) => let position = ids.indexOf(id); ids.filter((other, index) => index != position)",
-        "unrecorded": "=recordedFeats.reduce((ids, selection) => without(ids, selection.featId), character.build.featIds)"
-      },
-      "$value": "=without(unrecorded.filter(id => let feat = findEntity(id); feat.kind == 'feat' && feat.body.category == 'origin'), background.body.featId)"
-    }
+    "optionFeatIds": "=chosenOptions.map(option => option.body.grantedFeatId).filter(id => id != null)",
+    "withoutOne(ids, id)": "=let position = ids.indexOf(id); ids.filter((other, index) => index != position)",
+    "unrecordedOriginFeats": "=withoutOne(recordedFeats.reduce((ids, selection) => withoutOne(ids, selection.featId), character.build.featIds).filter(id => let feat = findEntity(id); feat.kind == 'feat' && feat.body.category == 'origin'), background.body.featId)",
+    "freeOriginFeats": "=optionFeatIds.reduce((ids, id) => withoutOne(ids, id), unrecordedOriginFeats)"
   },
   "steps": {
     "origins": [
@@ -160,6 +157,15 @@
           "code": "=missing ? 'FEAT_ENTITY_MISSING' : 'FEAT_NOT_REPEATABLE'",
           "message": "=missing ? `Feat entity ${found.id} is not loaded.` : `${found.id} can be selected only once.`",
           "paths": "=[`build.featIds.${found.index}`]"
+        }
+      },
+      {
+        "$each": "=optionFeatIds.without(unrecordedOriginFeats)",
+        "$as": "id",
+        "issue": {
+          "code": "CLASS_OPTION_FEAT_MISSING",
+          "message": "=`Record ${nameOf(findEntity(id))}, which a selected class option grants, in the character's feats.`",
+          "paths": ["build.featIds"]
         }
       }
     ]

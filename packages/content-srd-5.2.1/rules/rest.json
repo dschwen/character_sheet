@@ -36,7 +36,8 @@
         "path": "=['build', 'learnedSpells', caster.id]",
         "source": "=caster.class",
         "selected": "=optionsOf(caster.learnedIds.map(id => findEntity(id)).filter(entry => entry.body.level == 0))",
-        "options": "=optionsOf(spellListOf(caster.class).map(id => findEntity(id)).filter(entry => entry.kind == 'spell' && entry.body.level == 0))"
+        "options": "=optionsOf(spellListOf(caster.class).map(id => findEntity(id)).filter(entry => entry.kind == 'spell' && entry.body.level == 0))",
+        "ids": "=caster.learnedIds"
       },
       {
         "$let": {
@@ -50,7 +51,24 @@
         "path": ["loadout", "selectedWeaponMasteryIds"],
         "source": "=masteryClasses[0].class",
         "selected": "=optionsOf(selectedMasteries.map(id => findEntity(id)))",
-        "options": "=optionsOf(entities.filter(entry => entry.kind == 'equipment-weapon' && isProficientWith(entry.body) && canMaster(entry.body)))"
+        "options": "=optionsOf(entities.filter(entry => entry.kind == 'equipment-weapon' && isProficientWith(entry.body) && canMaster(entry.body)))",
+        "ids": "=character.loadout.selectedWeaponMasteryIds"
+      },
+      {
+        "$each": "=spellGrants.filter(grant => recordedChoices(grant.id).length == 1)",
+        "$as": "grant",
+        "$let": {
+          "held": "=current.spells.filter(spell => spell.level == 0 || spell.prepared).map(spell => spell.id).without(grant.selected)"
+        },
+        "id": "=grant.id",
+        "label": "=grant.label",
+        "events": "=grant.changeOn",
+        "maximum": "=grant.count",
+        "path": "=['build', 'choices', character.build.choices.findIndex(choice => choice.choiceId == grant.id), 'optionIds']",
+        "ids": "=grant.selected",
+        "source": "=chosenOptions.find(option => (option.body.spellGrants ?? []).some(other => other.id == grant.id))",
+        "selected": "=optionsOf(grant.selected.map(id => findEntity(id)))",
+        "options": "=optionsOf(grant.optionIds.without(held).map(id => findEntity(id)))"
       }
     ],
     "optionsOf(entries)": "=entries.filter(entry => entry != null).map(entry => {id: entry.id, label: nameOf(entry)}).sortBy(option => option.label)",
@@ -69,7 +87,7 @@
         "$value": "=selection == null || !(request.event in selection.events) ? `This choice cannot change on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.length > selection.maximum ? `Replace no more than ${selection.maximum} of your ${selection.label}.` : changes.some(change => !(change.from in before) || !(change.to in offered)) || isRepeated(changes.map(change => change.from)) || isRepeated(reselected(id, before)) ? `Replace known ${selection.label} with different eligible ones.` : null"
       }
     ],
-    "restedBuild": "={...character.build, learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
+    "restedBuild": "={...character.build, choices: character.build.choices.map(choice => {...choice, optionIds: reselected(choice.choiceId, choice.optionIds)}), learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
     "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds)}",
     "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, loadout: restedLoadout}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
@@ -367,7 +385,7 @@
             "changes": "=reselections(selection.id)"
           },
           "path": "=selection.path",
-          "value": "=reselected(selection.id, selection.path[0] == 'loadout' ? character.loadout.selectedWeaponMasteryIds : character.build.learnedSpells[selection.path[2]])",
+          "value": "=reselected(selection.id, selection.ids)",
           "reason": "=`Replace ${selection.label} after completing the rest.`",
           "operation": "replace-selection-on-rest",
           "inputs": "=[request.event, ...changes.flatMap(change => [change.from, change.to])]",

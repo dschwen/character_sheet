@@ -37,6 +37,6 @@ One earlier invocation may be replaced alongside the seventh new selection. Leve
 and invocation prerequisites remain enforced, including Lifedrinker's Pact of the Blade
 and Gift of the Protectors' Pact of the Tome prerequisites. These and other invocations
 still have assisted or display-only effects; this slice does not automate pact weapon
-binding, Hit Die healing, Book of Shadows names, repeatable invocation subchoices,
+binding, Hit Die healing, Book of Shadows names,
 all fifth-level spell effects, or component costs. Preparation remains level-up-only.
 Levels 10+, independent semantic review, and rendered browser verification remain open.

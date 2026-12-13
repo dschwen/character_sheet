@@ -344,6 +344,10 @@ export interface SpellSummary {
   castingTime: string;
   range: string;
   duration: string;
+  /** Separate attack rolls per casting, each with its own damage roll. */
+  attackCount?: number;
+  /** What selected class options add to this spell. */
+  notes?: string[];
   attackType?: "melee" | "ranged";
   savingThrows: string[];
   damage: SpellDamageSummary[];

@@ -1,7 +1,7 @@
 # Scholar and Circle of the Land choice repairs
 
 This addresses F1 and F2 in the [level-1-5 audit](../audits/level-1-5-feats-and-choices.md).
-It does not complete the remaining cantrip, invocation, language, HP or mastery work.
+Later slices cover the audit's other findings.
 
 ## Shared Expertise validation
 

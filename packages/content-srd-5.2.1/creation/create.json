@@ -29,7 +29,10 @@
       "weaponMasteryIds": "=masteryCandidates.slice(0, masteryCount)"
     },
     {
-      "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, originFeat.skillMaximum)"
+      "originFeatSkillIds": []
+    },
+    {
+      "$run": "fillSkillFeats"
     },
     {
       "expertiseSkillIds": "=fill([], expertiseCandidates, expertiseCount)"
@@ -48,6 +51,9 @@
     },
     {
       "$run": "fillLanguages"
+    },
+    {
+      "$run": "fillSpellGrants"
     }
   ],
   "issues": "=creationIssues",

@@ -575,7 +575,8 @@ Generate Warlock content from pages 70–76 using the shared spell-description e
 The Warlock parser validates all 20 progression rows, the 72-entry class spell list, all 28
 Eldritch Invocations and their prerequisites, and all five Fiend Patron features. It generates six
 source-linked representative spells and authoring IR for Magical Cunning’s limited Pact-slot
-recovery.
+recovery. Afterwards run `srd_extract.invocation_targets`, which gives the repeatable invocations
+[one option per target](docs/rules-engine/invocation-choices.md#regenerate-the-data).
 
 Generate all four SRD backgrounds, Human, Dwarf, Dragonborn, Elf, Gnome, Goliath, Halfling, Orc,
 Tiefling, and the Origin feat slice from pages 83–87:

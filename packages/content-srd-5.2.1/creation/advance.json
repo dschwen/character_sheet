@@ -8,7 +8,10 @@
     "otherClassIds": "=otherLevels.map(level => level.classId).unique()",
     "otherLevelsIn(id)": "=otherLevels.filter(level => level.classId == id).length",
     "otherFeatRecords": "=otherLevels.flatMap(level => level.featSelections)",
-    "otherFeatIds": "=[...otherFeatRecords.map(record => record.featId), ...otherLevels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).filter(id => entity(id).kind == 'feat' && id in whole.build.featIds)]",
+    "optionFeatsOf(levels)": "=levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).map(id => body(id).grantedFeatId).filter(id => id != null)",
+    "otherOptionFeatIds": "=optionFeatsOf(otherLevels)",
+    "savedOptionFeatIds": "=optionFeatsOf(saved.build.levels ?? [])",
+    "otherFeatIds": "=[...otherFeatRecords.map(record => record.featId), ...otherOptionFeatIds, ...otherLevels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).filter(id => entity(id).kind == 'feat' && id in whole.build.featIds)]",
     "onceOnlyFeatIds": "=otherFeatIds.filter(id => !featInfo(id).repeatable)",
     "otherFeatureIds": "=otherClassIds.flatMap(id => grantedFeatureIds(id, otherLevelsIn(id)))",
     "otherSkillIds": "=otherClassIds.length == 0 ? [] : [...whole.build.proficiencyChoices.skills.filter(choice => choice.sourceId in otherClassIds).map(choice => choice.skillId), ...otherFeatRecords.flatMap(record => record.skillIds ?? [])]",
@@ -58,6 +61,7 @@
     },
     "targetLevel": "=savedLevel + 1",
     "savedChoice(id)": "=saved.build.choices.find(choice => choice.choiceId == id).optionIds",
+    "savedSpellGrant(id)": "=(saved.build.choices ?? []).find(choice => choice.choiceId == id).optionIds",
     "savedFeatureChoices": "=choiceHistory(saved.build.levels)",
     "wholeFeatureChoices": "=choiceHistory(wholeLevels)",
     "choiceHistory(levels)": "=levels.flatMap(level => level.selectedFeatureChoices).reduce((done, choice) => {...done, [choice.choiceId]: [...(done[choice.choiceId] ?? []), ...choice.optionIds]}, {})",
@@ -67,7 +71,10 @@
     "savedSkills(sourceId)": "=saved.build.proficiencyChoices.skills.filter(choice => choice.sourceId == sourceId).map(choice => choice.skillId)",
     "savedSpecies": "=saved.build.speciesId in speciesIds ? speciesInfo(saved.build.speciesId) : null",
     "savedBackground": "=saved.build.backgroundId in backgroundIds ? backgroundInfo(saved.build.backgroundId) : null",
-    "savedOriginFeatId": "=let found = withoutOnce(saved.build.featIds, savedFeatRecords.map(record => record.featId)).find(id => id in originFeatIds && (id != savedBackground.featId || featInfo(id).repeatable)); found == null && savedSpecies.originFeatMaximum > 0 ? fail(`The character's species-granted Origin feat could not be identified.`) : found ?? ''",
+    "savedOriginFeatId": "=let found = withoutOnce(saved.build.featIds, [...savedFeatRecords.map(record => record.featId), ...savedOptionFeatIds]).find(id => id in originFeatIds && (id != savedBackground.featId || featInfo(id).repeatable)); found == null && savedSpecies.originFeatMaximum > 0 ? fail(`The character's species-granted Origin feat could not be identified.`) : found ?? ''",
+    "savedSkillFeats": "=[savedOriginFeatId, ...optionFeatsOf(wholeLevels)].filter(id => id in featIds && featInfo(id).skillMaximum > 0)",
+    "savedSkillFeatSkillIds": "=savedSkillFeats.length == 0 ? [] : savedSkills(savedSkillFeats[0]).without(wholeFeatRecords.flatMap(record => record.skillIds ?? []))",
+    "savedSkillFeatPicks": "=savedSkillFeats.length == 0 ? [] : [...savedSkillFeatSkillIds, ...(saved.build.toolProficiencyChoices.find(choice => choice.sourceId == savedSkillFeats[0]).toolIds ?? [])]",
     "savedSpeciesChoices": "=let all = object(savedSpecies.choices.map(choice => [choice.id, savedChoice(choice.id) ?? []])); object(activeSpeciesChoices(savedSpecies.id, all).map(choice => [choice.id, all[choice.id]]))",
     "savedMagicChoices": "=object(magicFeatIds.map(id => [id, {ability: savedChoice(`${id}.choice.spellcasting-ability`)[0], cantripIds: savedChoice(`${id}.choice.cantrips`), levelOneSpellId: savedChoice(`${id}.choice.level-one-spell`)[0]}]).filter(entry => keys(entry[1]).length == 3).map(entry => [entry[0], {...entry[1], ability: entry[1].ability.replace('srd521.ability.', '')}]))",
     "savedRitualChoices": "=object(ritualFeatIds.filter(id => savedChoice(`${id}.choice.ritual-spells`) != null).map(id => [id, {listClassId: featInfo(id).ritualCaster.edition == '2014' ? savedChoice(`${id}.choice.spell-list-class`)[0] ?? '' : '', spellIds: savedChoice(`${id}.choice.ritual-spells`), researchSpellIds: savedChoice(`${id}.choice.ritual-book-research`) ?? []}]))",
@@ -111,8 +118,15 @@
         "$value": "Earlier Ability Score Improvement allocations cannot change during level up."
       },
       {
-        "$when": "=saved.build.toolProficiencyChoices.some(choice => toolSelections[choice.sourceId] != choice.toolIds)",
+        "$when": "=saved.build.toolProficiencyChoices.some(choice => choice.sourceId != savedSkillFeats[0] && toolSelections[choice.sourceId] != choice.toolIds)",
         "$value": "Earlier tool proficiency choices cannot change during level up."
+      },
+      {
+        "$let": {
+          "picks": "=[...draft.originFeatSkillIds, ...skillFeatTools]"
+        },
+        "$when": "=savedSkillFeatPicks.without(picks).length > 0 && picks.without(savedSkillFeatPicks).length > 0",
+        "$value": "=`Earlier ${skillFeat.name} choices cannot change during level up.`"
       },
       {
         "$each": "=earlierFeatureChoices.filter(choice => !changedAtLevelUp(choice))",
@@ -187,8 +201,8 @@
     "extendedChoiceIds": "=changeableChoiceIds.filter(id => (savedFeatureChoices[id] ?? []).every(option => option in (targetHistory[id] ?? [])))",
     "rewrittenChoiceIds": "=changeableChoiceIds.without(extendedChoiceIds)",
     "replaceableFeatIds": "=savedClass.featureChoices.filter(choice => changedAtLevelUp(choice)).flatMap(choice => choice.options).map(option => option.grantedFeatId).filter(id => id != null)",
-    "mergedFeatIds": "=let target = characterDocument.build.featIds; let retained = saved.build.featIds.filter(id => id in target || !(id in replaceableFeatIds)); [...target, ...withoutOnce(retained, target), ...otherFeatIds]",
-    "mergedProficiencies(kind)": "=[...characterDocument.build.proficiencyChoices[kind], ...saved.build.proficiencyChoices[kind]].reduce((done, choice) => done.some(other => other.sourceId == choice.sourceId && other.skillId == choice.skillId) ? done : [...done, choice], [])",
+    "mergedFeatIds": "=let target = characterDocument.build.featIds; let retained = withoutOnce(saved.build.featIds, savedOptionFeatIds).filter(id => id in target || !(id in replaceableFeatIds)); [...target, ...withoutOnce(retained, target), ...otherFeatIds]",
+    "mergedProficiencies(kind)": "=[...characterDocument.build.proficiencyChoices[kind], ...saved.build.proficiencyChoices[kind].filter(choice => kind != 'skills' || choice.sourceId != savedSkillFeats[0] || !(choice.skillId in droppedSkillIds))].reduce((done, choice) => done.some(other => other.sourceId == choice.sourceId && other.skillId == choice.skillId) ? done : [...done, choice], [])",
     "advancedDocument": {
       "$spread": "=whole",
       "$let": {
@@ -215,7 +229,7 @@
         "subclassIds": "=[...whole.build.subclassIds, ...target.build.subclassIds].unique()",
         "featAbilityScoreIncreases": "=featIncreases([...otherFeatRecords, {abilityScoreIncreases: target.build.featAbilityScoreIncreases}])",
         "featIds": "=mergedFeatIds",
-        "choices": "=let ids = target.build.choices.map(choice => choice.choiceId); [...saved.build.choices.filter(choice => !(choice.choiceId in ids)), ...target.build.choices]",
+        "choices": "=let ids = target.build.choices.map(choice => choice.choiceId); [...saved.build.choices.filter(choice => !(choice.choiceId in ids) && !removedGrantIds.some(id => choice.choiceId.split(`${id}.choice.`).length > 1)), ...target.build.choices]",
         "learnedSpells": "={...whole.build.learnedSpells, ...target.build.learnedSpells}",
         "toolProficiencyChoices": "=target.build.toolProficiencyChoices",
         "proficiencyChoices": {
@@ -279,8 +293,8 @@
       "help": "=let closed = classIds.filter(id => !(id in advancement.classIds)); closed.length == 0 ? [] : [`Unavailable: ${closed.map(id => levelReason(id)).join(' ')}`]",
       "action": ["chooseLevelUpClass"]
     },
-    "levelUpFieldIds": "=[...(savedLevel == 0 ? [draft.classId] : []), ...selectedClass.featureChoices.filter(choice => choice.level == targetLevel || changedAtLevelUp(choice)).map(choice => choice.id), ...keys(savedRitualChoices), 'classSkillIds', 'expertiseSkillIds', ...languageSourceIds.without(whole.build.languageChoices.map(choice => choice.sourceId)), 'mastery', 'cantrips', 'spellbook', 'prepared-spells', ...(newFeatIndex < 0 ? [] : [`feat-${newFeatIndex}`, `feat-proficiencies-${newFeatIndex}`, draft.advancementFeats[newFeatIndex].featId])]",
-    "levelUpField(field)": "=let choice = selectedClass.featureChoices.find(choice => choice.id == field.id); savedRitualChoices[field.id] != null ? levelUpRitualField(field) : lockedAtLevelUp[field.id] != null ? lockField(field, lockedAtLevelUp[field.id]) : choice != null && changedAtLevelUp(choice) && choice.level < draft.level ? levelUpFeatureField(field, choice) : field.id == 'prepared-spells' ? levelUpPreparedField(field) : field",
+    "levelUpFieldIds": "=[...(savedLevel == 0 ? [draft.classId] : []), ...selectedClass.featureChoices.filter(choice => choice.level == targetLevel || changedAtLevelUp(choice)).map(choice => choice.id), ...keys(savedRitualChoices), ...magicFeatIds.filter(id => savedMagicChoices[id] == null), ...(skillFeatMaximum == savedSkillFeatMaximum ? [] : [skillFeat.id]), ...spellGrants.map(grant => grant.id).filter(id => savedSpellGrant(id) == null), 'classSkillIds', 'expertiseSkillIds', ...languageSourceIds.without(whole.build.languageChoices.map(choice => choice.sourceId)), 'mastery', 'cantrips', 'spellbook', 'prepared-spells', ...(newFeatIndex < 0 ? [] : [`feat-${newFeatIndex}`, `feat-proficiencies-${newFeatIndex}`, draft.advancementFeats[newFeatIndex].featId])]",
+    "levelUpField(field)": "=let choice = selectedClass.featureChoices.find(choice => choice.id == field.id); savedRitualChoices[field.id] != null ? levelUpRitualField(field) : lockedAtLevelUp[field.id] != null ? lockField(field, lockedAtLevelUp[field.id]) : choice != null && changedAtLevelUp(choice) && choice.level < draft.level ? levelUpFeatureField(field, choice) : skillFeat != null && field.id == skillFeat.id && skillFeatMaximum > savedSkillFeatMaximum ? lockField(field, savedSkillFeatPicks) : field.id == 'prepared-spells' ? levelUpPreparedField(field) : field",
     "levelUpFields": "=[levelUpClassField, hitPointField(targetLevel), ...[...identityFields, ...abilityFields, ...proficiencyFields, ...equipmentFields].filter(field => field.id in levelUpFieldIds).map(field => levelUpField(field))]",
     "restChoices": [
       {
@@ -292,7 +306,10 @@
         "changeOn": "=choice.changeOn",
         "options": "=choice.options.map(option => {id: option.id, label: option.name})"
       }
-    ]
+    ],
+    "removedGrantIds": "=[...savedOptionFeatIds.without(optionFeatIds), ...values(savedFeatureChoices).flatMap(ids => ids).without(values(draft.featureChoiceSelections).flatMap(ids => ids))]",
+    "droppedSkillIds": "=savedSkillFeatSkillIds.without(draft.originFeatSkillIds)",
+    "savedSkillFeatMaximum": "=savedSkillFeats.map(id => featInfo(id).skillMaximum).sum()"
   },
   "form": {
     "start": [
@@ -311,7 +328,7 @@
         "classSkillIds": "=savedSkills(savedClassId)",
         "speciesSkillIds": "=savedSkills(savedSpecies.id)",
         "speciesChoiceSelections": "=savedSpeciesChoices",
-        "originFeatSkillIds": "=savedSkills(savedOriginFeatId).without(wholeFeatRecords.flatMap(record => record.skillIds ?? []))",
+        "originFeatSkillIds": "=savedSkillFeatSkillIds",
         "magicInitiateChoices": {},
         "ritualCasterChoices": {},
         "featureChoiceSelections": "=savedFeatureChoices",
@@ -319,7 +336,8 @@
         "weaponMasteryIds": "=saved.loadout.selectedWeaponMasteryIds",
         "learnedSpellIds": "=savedLearnedIds",
         "preparedSpellIds": "=savedPreparedIds",
-        "languageSelections": "=object(saved.build.languageChoices.map(choice => [choice.sourceId, choice.languageIds]))"
+        "languageSelections": "=object(saved.build.languageChoices.map(choice => [choice.sourceId, choice.languageIds]))",
+        "spellGrantChoices": "=object(wholeLevels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).flatMap(id => body(id).spellGrants ?? []).map(grant => [grant.id, savedChoice(grant.id) ?? []]))"
       },
       {
         "expertiseSkillIds": "=let sources = expertiseSources(savedLevel); saved.build.proficiencyChoices.expertise.filter(choice => choice.sourceId in sources).sortBy(choice => sources.indexOf(choice.sourceId)).map(choice => choice.skillId)",

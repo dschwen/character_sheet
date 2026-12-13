@@ -106,7 +106,10 @@
     "prerequisiteOptionIds": "=content.prerequisiteInvocationIds ?? []",
     "repeatable": "=content.repeatable == true",
     "alwaysPreparedSpellsByLevel": "=content.alwaysPreparedSpells ?? {}",
-    "grantedFeatId": "=entity(id).kind == 'feat' ? id : null"
+    "grantedFeatId": "=entity(id).kind == 'feat' ? id : null",
+    "requiredSpellId": "=content.requiredSpellId",
+    "grantsFeatId": "=content.grantedFeatId",
+    "spellGrants": "=content.spellGrants ?? []"
   },
   "featureChoices(classId)": "=[body(classId), subclass(classId).body].flatMap(content => values(content)).filter(value => value.id != null && value.level != null && isList(value.options)).map(choice => {...choice, options: choice.options.map(id => featureOption(classId, choice, id))}).sortBy(choice => choice.level, choice => choice.requiredOption != null, choice => choice.id)",
   "weaponIds": "=kind('equipment-weapon').sortBy(item => name(item.id)).map(item => item.id)",

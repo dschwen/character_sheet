@@ -93,6 +93,11 @@ damage/save feedback, Monk critical dice and Dexterity DC traces, oversized targ
 movement guidance, Wizard spell-attack cancellation under Poisoned, unchanged saved state and
 discarding late roll results after a character switch. It runs at both configured viewports.
 
+`rest-selections.spec.ts` changes a Wizard cantrip and a Weapon Mastery on a Long Rest and records a
+rolled Hit Die. `languages.spec.ts` chooses a Rogue's languages and reads them on the sheet.
+`warlock-invocations.spec.ts` aims Agonizing Blast at Eldritch Blast, gains Skilled through Lessons of
+the First Ones, and changes a Book of Shadows on a Short Rest.
+
 `tool-proficiencies.spec.ts` checks the Bard/Monk category pools, Soldier's specific gaming-set
 choice, mixed/all-tool original Skilled, level-4 Skilled with mixed proficiencies, source-linked
 check explanations, reload persistence and locked advancement history at both viewport sizes.

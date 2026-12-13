@@ -13,10 +13,12 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
 
 - The [level-1-5 feat and progression-choice audit](audits/level-1-5-feats-and-choices.md) finds
   all ten eligible SRD feat names represented, but eight groups of incomplete/incorrect choices.
-  Scholar validation/eligibility and land-rest changes are now addressed by the
-  [shared repair slice](rules-engine/scholar-and-land-rest.md). Invocation grants/prerequisites,
-  ordinary cantrip replacement and the other audit findings remain open. No human review approvals
-  were added.
+  All eight are now addressed by [Scholar and land rest](rules-engine/scholar-and-land-rest.md),
+  [rest selections](rules-engine/rest-transitions.md#changing-selections-on-a-rest),
+  [rolled Hit Points](rules-engine/multiclassing.md#rolled-hit-points),
+  [languages](rules-engine/languages.md) and
+  [invocation choices](rules-engine/invocation-choices.md). The audit matrix has not been re-run, and
+  no human review approvals were added.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with
@@ -271,9 +273,7 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
 
 ## Working sequence
 
-1. Close the level-1–5 audit gaps: F5 cantrip replacement (advancement, then Wizard Long Rest),
-   F3 nested invocation grants, F4 repeatability/prerequisites, then F6–F8 language/HP/mastery choices.
-   F1/F2 are already addressed. Use the [handoff acceptance criteria](developer-handoff.md#next-work-and-acceptance-criteria).
+1. Done: the level-1–5 audit findings F1–F8 are addressed.
 2. Re-audit levels 1–5, obtain independent review, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and

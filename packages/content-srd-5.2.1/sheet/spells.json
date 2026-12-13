@@ -177,6 +177,14 @@
         {
           "$each": "=spell.appliedStatuses",
           "$value": "=`Recipient effect: ${item.statusName}`"
+        },
+        {
+          "$when": "=(spell.attackCount ?? 1) > 1",
+          "$value": "=`${spell.attackCount} attacks · roll each attack and its damage separately`"
+        },
+        {
+          "$each": "=spell.notes ?? []",
+          "$value": "=item"
         }
       ],
       "fields": "=spellFields(id)",

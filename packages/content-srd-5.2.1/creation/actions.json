@@ -8,8 +8,10 @@
     },
     {
       "originFeatId": "=grantedOriginFeatId",
-      "originFeatSkillIds": "=fill(grantedOriginFeatId == draft.originFeatId ? draft.originFeatSkillIds : [], originFeatSkillCandidates, featInfo(grantedOriginFeatId).skillMaximum ?? 0)",
       "magicInitiateChoices": {}
+    },
+    {
+      "$run": "fillSkillFeats"
     },
     {
       "expertiseSkillIds": "=fill(draft.expertiseSkillIds, expertiseCandidates, expertiseCount)"
@@ -27,7 +29,7 @@
     },
     {
       "toolProficiencySelections": "=filledTools",
-      "originFeatSkillIds": "=draft.originFeatSkillIds.slice(0, max(0, (originFeat.skillMaximum ?? 0) - (filledTools[draft.originFeatId] ?? []).length))"
+      "originFeatSkillIds": "=draft.originFeatSkillIds.slice(0, max(0, skillFeatMaximum - (filledTools[skillFeat.id] ?? []).length))"
     }
   ],
   "fillMagicChoices": [
@@ -132,8 +134,10 @@
       "$require": "=clicked in featIds"
     },
     {
-      "originFeatId": "=clicked",
-      "originFeatSkillIds": "=originFeatSkillCandidates.slice(0, featInfo(clicked).skillMaximum)"
+      "originFeatId": "=clicked"
+    },
+    {
+      "$run": "fillSkillFeats"
     },
     {
       "$run": "fillTools"
@@ -173,7 +177,7 @@
     "parameters": ["choiceId"],
     "steps": [
       {
-        "$require": "=let choice = activeFeatureChoices.find(choice => choice.id == choiceId); let option = (choice.options ?? []).find(option => option.id == clicked); let current = draft.featureChoiceSelections[choiceId] ?? []; option != null && option.minimumClassLevel <= draft.level && !grantedElsewhere(choice, clicked) && (clicked in current || option.prerequisiteOptionIds.every(id => id in current) && !(choice.spellSelection.spellbookAddition == true && clicked in featureSpellbookIds))"
+        "$require": "=let choice = activeFeatureChoices.find(choice => choice.id == choiceId); let option = (choice.options ?? []).find(option => option.id == clicked); let current = draft.featureChoiceSelections[choiceId] ?? []; option != null && option.minimumClassLevel <= draft.level && !grantedElsewhere(choice, clicked) && (clicked in current || missingSpell(option) == null && option.prerequisiteOptionIds.every(id => id in current) && !(choice.spellSelection.spellbookAddition == true && clicked in featureSpellbookIds))"
       },
       {
         "featureChoiceSelections": "=let choice = selectedClass.featureChoices.find(choice => choice.id == choiceId); let current = featureSelections(choice); let count = featureChoiceCount(choice, draft.level); {...draft.featureChoiceSelections, [choiceId]: count == 1 ? [clicked] : clicked in current ? withoutDependents(choice, current, [clicked]) : [...current, clicked].slice(0, count)}"
@@ -184,6 +188,9 @@
       },
       {
         "$run": "fillSpells"
+      },
+      {
+        "$run": "fillOptionGrants"
       }
     ]
   },
@@ -276,7 +283,7 @@
   "chooseOriginFeatProficiencies": [
     {
       "originFeatSkillIds": "=value.without(toolIds)",
-      "toolProficiencySelections": "={...toolSelections, [draft.originFeatId]: value.filter(id => id in toolIds)}"
+      "toolProficiencySelections": "={...toolSelections, [skillFeat.id]: value.filter(id => id in toolIds)}"
     }
   ],
   "chooseLearnedSpells": {
@@ -310,7 +317,7 @@
         "$run": "fillSpells"
       },
       {
-        "$run": "fillMagicChoices"
+        "$run": "fillOptionGrants"
       },
       {
         "$run": "fillRitualChoices"
@@ -341,6 +348,38 @@
     "steps": [
       {
         "languageSelections": "={...languageSelections, [sourceId]: value}"
+      }
+    ]
+  },
+  "fillSkillFeats": [
+    {
+      "originFeatSkillIds": "=let tools = skillFeatTools.slice(0, skillFeatMaximum); fill(draft.originFeatSkillIds, originFeatSkillCandidates, skillFeatMaximum - tools.length)"
+    }
+  ],
+  "fillOptionGrants": [
+    {
+      "$run": "fillSkillFeats"
+    },
+    {
+      "$run": "fillTools"
+    },
+    {
+      "$run": "fillMagicChoices"
+    },
+    {
+      "$run": "fillSpellGrants"
+    }
+  ],
+  "fillSpellGrants": [
+    {
+      "spellGrantChoices": "=filledSpellGrants"
+    }
+  ],
+  "chooseGrantedSpells": {
+    "parameters": ["grantId"],
+    "steps": [
+      {
+        "spellGrantChoices": "={...spellGrantChoices, [grantId]: value}"
       }
     ]
   }

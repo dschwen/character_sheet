@@ -8,14 +8,15 @@
     "classCastings(sheet)": "=sheet.spellcasting.classes ?? []",
     "withCastings(sheet, change)": "=sheet.spellcasting == null ? null : {...sheet.spellcasting, classes: sheet.spellcasting.classes.map(casting => {...casting, ...change(casting)})}",
     "attackRollsOf(sheet)": "=[...sheet.attacks.map(attack => {traceId: attack.traceId, bonus: attack.attackBonus}), ...classCastings(sheet).map(casting => {traceId: casting.attackTraceId, bonus: casting.attackBonus}), ...sheet.spells.flatMap(spell => spell.castingOptions ?? []).map(option => {traceId: option.attackTraceId, bonus: option.attackBonus})]",
-
     "situationalAttackEffects(id)": "=(context.d20RollEffects ?? []).filter(effect => effect.testId == 'attack-rolls' || effect.testId == id).map(effect => {kind: effect.kind, source: effect.source})",
     "attackEffectsOf(id)": "=[...attackRollEffects(activeEffects), ...situationalAttackEffects(id)]",
     "rollOptionsOf(sheet, attack)": [
       {
         "$each": "=grantedFeatures.filter(entry => isList(entry.body.attackRollOptions)).flatMap(entry => entry.body.attackRollOptions.filter(option => option.ability == attack.ability).map((option, index) => {entry, option, index}))",
         "$as": "found",
-        "$let": { "speed": "=walkingSpeed(sheet)" },
+        "$let": {
+          "speed": "=walkingSpeed(sheet)"
+        },
         "$spread": "=found.option",
         "effects": "=found.option.effects.map(effect => {...effect, movement: effect.movement == null ? null : {...effect.movement, maximumFeet: floor(speed * effect.movement.speedFraction)}})",
         "sourceId": "=found.entry.id",
@@ -23,23 +24,25 @@
         "traceId": "=`${attack.id}.${found.entry.id}.rollOption.${found.index}`"
       }
     ],
-
     "spellcastingStatuses(sheet, casting)": "=activeStatuses.filter(status => status.body.spellcastingEnhancement.castingClassId == casting.classId && status.body.sourceFeatureId in grantedIds)",
     "enhancedCastings(sheet)": "=classCastings(sheet).map(casting => {casting, active: spellcastingStatuses(sheet, casting)}).filter(found => found.active.length > 0).map(found => enhancedCasting(found.casting, found.active))",
     "enhancedCasting(casting, active)": "=let attacks = attackRollEffects(activeConditions); let advantages = [...sourcesOfKind(attacks, 'advantage'), ...active.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage).map(status => status.id)]; let disadvantages = sourcesOfKind(attacks, 'disadvantage'); let bonus = active.map(status => status.body.spellcastingEnhancement.saveDifficultyClassBonus).sum(); {casting, active, advantages, disadvantages, bonus, change: {saveDifficultyClass: casting.saveDifficultyClass + bonus, attackRollMode: rollMode(advantages, disadvantages)}}",
     "spellAttackSources(classId)": "=let effects = attackEffectsOf(null); {advantageSources: [...sourcesOfKind(effects, 'advantage'), ...activeStatuses.filter(status => status.body.spellcastingEnhancement.attackRollAdvantage == true && status.body.spellcastingEnhancement.castingClassId == classId && status.body.sourceFeatureId in grantedIds).map(status => status.id)], disadvantageSources: sourcesOfKind(effects, 'disadvantage')}",
-
     "optionFeatures": "=validFeatureOptions(character.build).map(id => findEntity(id)).filter(entry => entry != null)",
-    "cantripBonuses(sheet)": "=optionFeatures.flatMap(entry => (entry.body.cantripDamageBonuses ?? []).map(bonus => {classId: bonus.castingClassId, ability: bonus.ability, entry, amount: modifierOf(sheet, bonus.ability), traceId: `${entry.id}.cantripDamageBonus`}))",
-    "cantripBonusesFor(sheet, option)": "=cantripBonuses(sheet).filter(bonus => bonus.classId == option.sourceId).map(bonus => {sourceId: bonus.entry.id, sourceName: nameOf(bonus.entry), amount: bonus.amount, traceId: bonus.traceId})",
-
+    "cantripBonuses(sheet)": "=[...optionFeatures, ...chosenOptions.filter(entry => entry.body.requiredSpellId != null)].flatMap(entry => (entry.body.cantripDamageBonuses ?? []).map(bonus => {classId: bonus.castingClassId, ability: bonus.ability, spellIds: bonus.spellIds, entry, amount: modifierOf(sheet, bonus.ability), traceId: `${entry.id}.cantripDamageBonus`}))",
+    "cantripBonusesFor(sheet, option, spell)": "=cantripBonuses(sheet).filter(bonus => bonus.classId == option.sourceId && (bonus.spellIds == null || spell.id in bonus.spellIds)).map(bonus => {sourceId: bonus.entry.id, sourceName: nameOf(bonus.entry), amount: bonus.amount, traceId: bonus.traceId})",
     "dieMinimumFor(test)": "=let found = grants('d20Minimums').filter(grant => grant.value.testKinds.some(kind => test.id.startsWith(`${kind}.`))).sortBy(grant => -grant.value.minimum)[0]; found == null || !(test.proficiency.level in ['proficient', 'expertise']) ? null : {value: found.value.minimum, entry: found.entry}",
-
     "enhancementsOf(action)": "=grants('actionEnhancements').map(grant => {...grant.value, entry: grant.entry}).filter(enhancement => enhancement.actionId == action.id)",
     "enhancedParameters(action)": "=enhancementsOf(action).reduce((parameters, enhancement) => let ended = enhancement.endsConditionIds ?? []; {...parameters, endsConditionIds: ended.length == 0 ? parameters.endsConditionIds : [...parameters.endsConditionIds, ...ended].unique(), movement: enhancement.movement ?? parameters.movement}, action.parameters ?? {})"
   },
   "steps": {
-    "featureOptions": [{ "append": { "validations": "=featureOptionIssues(character.build)" } }],
+    "featureOptions": [
+      {
+        "append": {
+          "validations": "=featureOptionIssues(character.build)"
+        }
+      }
+    ],
     "spellRecovery": [
       {
         "$each": "=grantedFeatures.filter(entry => entry.body.spellSlotRecovery != null)",
@@ -107,7 +110,9 @@
       {
         "$each": "=partial.attacks.flatMap(attack => attack.rollOptions.map(option => {...option, attack}))",
         "$as": "option",
-        "$let": { "speed": "=walkingSpeed(partial)" },
+        "$let": {
+          "speed": "=walkingSpeed(partial)"
+        },
         "explain": "=option.traceId",
         "result": "=option.kind",
         "nodes": [
@@ -274,7 +279,7 @@
       {
         "$when": "=cantripBonuses(partial).length > 0",
         "set": {
-          "spells": "=withCastingOptions(partial, (option, spell) => let added = spell.level == 0 && spell.damage.length > 0 ? cantripBonusesFor(partial, option) : []; added.length == 0 ? option : {...option, cantripDamageBonuses: [...option.cantripDamageBonuses, ...added]})"
+          "spells": "=withCastingOptions(partial, (option, spell) => let added = spell.level == 0 && spell.damage.length > 0 ? cantripBonusesFor(partial, option, spell) : []; added.length == 0 ? option : {...option, cantripDamageBonuses: [...option.cantripDamageBonuses, ...added]})"
         }
       },
       {
@@ -372,7 +377,9 @@
           {
             "$each": "=moving",
             "$as": "action",
-            "$let": { "fraction": "=action.parameters.movement.speedFraction" },
+            "$let": {
+              "fraction": "=action.parameters.movement.speedFraction"
+            },
             "$value": [
               {
                 "derive": "=`${action.id}.maximumMovement`",

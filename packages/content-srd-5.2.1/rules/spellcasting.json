@@ -149,7 +149,10 @@
       ]
     },
     "cantripDice": "=let level = character.build.levels.length; level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1",
-    "spellSummary(entry)": "=let body = entry.body; {id: entry.id, effectsRequireReview: body.automationLevel == 'display-only' ? true : null, name: nameOf(entry), level: body.level, school: body.school, ritual: body.ritual, concentration: body.concentration, castingTime: body.castingTime, range: body.range, duration: body.duration, attackType: body.attackType ?? null, savingThrows: body.savingThrows, damage: body.damage.map(damage => {...damage, diceCount: damage.diceCount * (body.level == 0 ? cantripDice : 1)}), hasHigherLevelEffect: body.hasHigherLevelEffect, healing: body.healing ?? [], appliedStatuses: body.appliedStatuses ?? [], sources: referencesOf(entry)}",
+    "attackCountOf(body)": "=body.attacksByCharacterLevel == null ? null : valueAtLevel(body.attacksByCharacterLevel, character.build.levels.length)",
+    "rangeOf(entry)": "=let bonus = chosenOptions.map(option => option.body.spellRangeBonuses[entry.id]).filter(found => found != null).map(found => found.feetPerLevel * classLevels(found.classId)).sum(); bonus == 0 ? entry.body.range : `${number(entry.body.range.replace(' feet', '')) + bonus} feet`",
+    "spellNotesOf(id)": "=let notes = [...chosenOptions.map(option => option.body.spellNotes[id]), ...grantedSpells.filter(found => found.id == id).map(found => `From your ${found.grant.label}.`)].filter(note => note != null); notes.length == 0 ? null : notes",
+    "spellSummary(entry)": "=let body = entry.body; {id: entry.id, effectsRequireReview: body.automationLevel == 'display-only' ? true : null, name: nameOf(entry), level: body.level, school: body.school, ritual: body.ritual, concentration: body.concentration, castingTime: body.castingTime, range: rangeOf(entry), attackCount: attackCountOf(body), notes: spellNotesOf(entry.id), duration: body.duration, attackType: body.attackType ?? null, savingThrows: body.savingThrows, damage: body.damage.map(damage => {...damage, diceCount: damage.diceCount * (body.level == 0 && body.attacksByCharacterLevel == null ? cantripDice : 1)}), hasHigherLevelEffect: body.hasHigherLevelEffect, healing: body.healing ?? [], appliedStatuses: body.appliedStatuses ?? [], sources: referencesOf(entry)}",
     "sortSpells(spells)": "=spells.sortBy(spell => spell.level, spell => spell.name)",
     "withSpell(spells, added)": "=let known = spells.find(spell => spell.id == added.id); known == null ? [...spells, {...spellSummary(findEntity(added.id)), prepared: added.prepared, castingOptions: [added.option]}] : spells.map(spell => spell.id != added.id ? spell : {...spell, prepared: spell.prepared || added.prepared, castingOptions: spell.castingOptions.some(option => option.sourceId == added.option.sourceId) ? spell.castingOptions : [...spell.castingOptions, added.option]})",
     "withSpells(sheet, added)": "=sortSpells(added.reduce((spells, spell) => withSpell(spells, spell), sheet.spells))",
@@ -292,6 +295,17 @@
         }
       ]
     },
+    "spellGrants": [
+      {
+        "$each": "=chosenOptions.flatMap(option => option.body.spellGrants ?? [])",
+        "$as": "grant",
+        "$spread": "=grant",
+        "caster": "=casterOf(grant.classId)",
+        "selected": "=choicesFor(grant.id)",
+        "optionIds": "=entities.filter(entry => entry.kind == 'spell' && entry.body.level == grant.spellLevel && (!grant.ritual || entry.body.ritual)).map(entry => entry.id)"
+      }
+    ],
+    "grantedSpells": "=spellGrants.flatMap(grant => grant.selected.filter(id => id in grant.optionIds).map(id => {id, grant}))",
     "featCastings": "=[...chosenFeats.filter(feat => feat.body.spellListClassId != null).map(feat => initiateCasting(feat)), ...chosenFeats.filter(feat => feat.body.ritualCaster != null).map(feat => feat.body.ritualCaster.spellListSource == 'chosen-class-list' ? ritualBookCasting(feat) : ritualCasting(feat))].map(casting => {...casting, pool: casting.pool == null ? null : {id: casting.pool.id, entry: casting.entry, maximum: 1, recharge: [{event: casting.pool.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [casting.entry.id]}}})",
     "affinityOption": "=findEntity(chosenFor('srd521.choice.sorcerer.draconic.elemental-affinity')[0])",
     "casterSpells(sheet, caster)": {
@@ -691,6 +705,28 @@
         "$when": "=added.length > 0",
         "set": {
           "spells": "=withSpells(partial, added)"
+        }
+      }
+    ],
+    "optionSpells": [
+      {
+        "$each": "=spellGrants",
+        "$as": "grant",
+        "$value": [
+          {
+            "$when": "=recordedChoices(grant.id).length > 1 || grant.selected.length != grant.count || isRepeated(grant.selected)",
+            "issue": "=choiceIssue('OPTION_SPELL_COUNT_INVALID', `Choose ${grant.count} different ${grant.label}.`)"
+          },
+          {
+            "$when": "=grant.selected.some(id => !(id in grant.optionIds))",
+            "issue": "=choiceIssue('OPTION_SPELL_INVALID', `Choose eligible ${grant.label}.`)"
+          }
+        ]
+      },
+      {
+        "$when": "=grantedSpells.length > 0",
+        "set": {
+          "spells": "=withSpells(partial, grantedSpells.map(found => {id: found.id, prepared: true, option: castingOption(partial, found.grant.caster.slug, found.grant.classId, found.grant.caster.ability)}))"
         }
       }
     ]

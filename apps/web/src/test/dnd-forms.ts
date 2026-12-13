@@ -57,6 +57,8 @@ export interface CharacterBuilderDraft {
   hitPointRolls?: Record<string, number>;
   /** Chosen languages by the rule or feature that grants them. */
   languageSelections: Record<string, string[]>;
+  /** Spells chosen for a class option, such as Pact of the Tome. */
+  spellGrantChoices: Record<string, string[]>;
   speciesId: string;
   speciesSize: SpeciesSize;
   backgroundId: string;

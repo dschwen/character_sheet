@@ -43,8 +43,8 @@ It does not infer success/failure or resolve external encounter consequences.
 These limits remain intentionally assisted:
 
 - Invocation counts, distinct selections, minimum Warlock levels, and invocation dependencies are
-  validated. Repeatable invocations that require a different spell or feat target remain
-  descriptive because the character choice model does not yet store those targets.
+  validated. See [invocation choices](invocation-choices.md) for repeatable invocations, Lessons of the
+  First Ones and Pact of the Tome.
 - Invocation effects such as special sight, at-will spells, familiar options, and pact weapons are
   retained as structured text pending their corresponding senses, summons, and active-effect
   models.

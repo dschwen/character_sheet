@@ -131,77 +131,10 @@ Tests are engineering evidence, not proof of every source rule or human review a
 
 ## Next work and acceptance criteria
 
-Use this order; F5a/F5b are separate, commit-sized deliveries under audit finding F5.
+The findings F1–F8 of the [level 1–5 audit](audits/level-1-5-feats-and-choices.md) are addressed; its
+remediation note links to each slice.
 
-### 1. F5a — Cleric/Druid/Sorcerer cantrip replacement on advancement (P1)
-
-Source passages: pinned SRD pages 36, 42 and 64. Start with `extraction/srd_extract/cleric.py`,
-`druid.py`, `sorcerer.py`; compare Bard/Warlock's emitted `cantripChange` metadata and the shared
-checks in `packages/content-srd-5.2.1/creation/advance.json` and controls in
-the [form renderer](../apps/web/src/components/creation-form.tsx).
-
-Acceptance: each gained class level permits zero or one ordinary class-cantrip replacement;
-newly granted cantrips are counted separately when the allowance grows; two replacements,
-illegal pools and other-source substitutions are rejected by the relevant shared validation.
-Preserve prior choices, preparation, spellbook and play state. Cover no-op, replacement-only,
-count-growth, invalid import/draft and legacy records. Add desktop/narrow rendered selection,
-review, save, reload and subsequent advancement cases; regenerate from source and document limits.
-
-### 2. F5b — Wizard Long Rest cantrip replacement (P1; after F5a)
-
-Source: page 77. Design a typed, shared rest-time cantrip policy rather than giving Wizard a
-level-up permission. Entry points: content schemas, `packages/rules-api/src/index.ts`,
-`packages/rules-core/src/rest.ts`, builder spell-source helpers and the Play Rest editor in
-`apps/web/src/components/character-manager.tsx`. Existing land-rest handling is a lifecycle
-reference, not a reason to encode cantrips as terrain options.
-
-Acceptance: an explicitly selected zero/one ordinary Wizard cantrip replacement applies only on
-a valid Long Rest. Short Rest, duplicate, over-budget, unavailable and other-source requests fail
-without mutation. Count, source attribution and unrelated build/loadout/state remain intact.
-Test draft-only changes, Cancel, rest recovery parity, Undo, reload and later advancement in both
-viewports. Decide/document how replaced selections coexist with immutable acquisition history;
-do not silently add defaults to older saves. Close F5 only when both slices pass.
-
-### 3. F3 — Nested invocation grants (P1)
-
-Sources: pages 73–74; audit reproductions for Lessons of the First Ones, Pact of the Chain and
-Pact of the Tome. Extend shared conditional/nested grant metadata and source-instance acquisition
-records. Lessons needs a real Origin-feat choice including nested Magic Initiate/Skilled selections;
-Chain must grant Find Familiar/casting; Tome needs its additional cantrip/ritual selections and
-rest policy. Validate ownership collisions, counts, lists, abilities and recharge semantics.
-Provide core, builder, advancement, negative and desktop/narrow browser tests. Familiar stat-block
-automation can remain explicitly deferred, but the granted spell cannot disappear with it.
-
-### 4. F4 — Repeatable invocations and target prerequisites (P1; after F3 model)
-
-Sources: pages 72–74. Record distinct acquisitions with their spell/feat targets instead of a set
-of invocation IDs. Enforce repeatability, target reuse, damage/attack/range prerequisites and
-class-specific cantrip ownership before materializing benefits. Test invalid non-damaging
-cantrips, ineligible attack/range, duplicate targets, replacements and legacy unique-ID saves.
-Expose nested targets in shared UI and retain per-source traces/history through reload/advancement.
-
-### 5. F6 — Structured languages (P2)
-
-Sources: pages 20, 59 and 62. Add a source-linked catalog and fixed/selected language grants for
-ordinary languages, Ranger additions and Rogue/Thieves' Cant. Validate counts, distinctness and
-eligibility; render creation, advancement and sheet display. Preserve unknown legacy choices as
-unknown until explicitly recorded. Test grants, missing/duplicate choices, reload and advancement.
-
-### 6. F7 — Rolled/fixed HP controls (P2)
-
-Source: page 23. Reuse per-level HP records and class Hit Die metadata; expose an explicit
-fixed-versus-recorded-roll workflow with legal bounds. Cover first-level maximum, minimum-one
-gain, Constitution changes and immutable earlier rolls; include browser persistence/advancement
-tests. Do not reroll automatically when a draft re-renders or when loading an old character.
-
-### 7. F8 — Long Rest weapon-mastery reselection (P2)
-
-Source example: Rogue page 62; check each mastery class's policy. Use shared rest metadata and
-loadout proposals with class count/proficiency gates. Require explicit confirmation and reject
-Short Rest/ineligible/over-count choices without mutation. Verify Undo, reload, later advancement
-and preservation of class/feat history and unrelated rest recovery in core and browser tests.
-
-After F3–F8, re-run the audit matrix rather than declaring all of levels 1–5 done. Independently
+Next, re-run the audit matrix rather than declaring all of levels 1–5 done. Independently
 review the source semantics and tests, then return to the original progression,
 magic-item and beta gates. Do not extend caps merely to make the roadmap appear complete.
 
@@ -237,7 +170,7 @@ magic-item and beta gates. Do not extend caps merely to make the roadmap appear 
   Preserve their labels and provenance under ADR 0013. Their distribution and the original beta's
   content/license gate still require explicit review; no new book text is authorized by this handoff.
 - Before acceptance, the incoming team should reproduce setup from a fresh clone, arrange the
-  ignored/local artifact transfer, run the gates, inspect the live review queue, select F5a and
+  ignored/local artifact transfer, run the gates, inspect the live review queue, select the next slice and
   record an owner. No remote access, branch protection, CI credentials or deployment ownership
   transfer has been verified by this documentation update.
 

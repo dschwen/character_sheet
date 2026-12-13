@@ -185,7 +185,8 @@
             "$let": {
               "option": "=pick.id in found.choice.options ? findEntity(pick.id).body : null",
               "needed": "=option.minimumWarlockLevel ?? 0",
-              "missing": "=(option.prerequisiteInvocationIds ?? []).filter(id => !picks.some(other => other.id == id && other.level <= pick.level))"
+              "missing": "=(option.prerequisiteInvocationIds ?? []).filter(id => !picks.some(other => other.id == id && other.level <= pick.level))",
+              "spell": "=option.requiredSpellId == null ? null : findEntity(option.requiredSpellId)"
             },
             "$value": [
               {
@@ -210,6 +211,14 @@
                   "code": "CLASS_OPTION_PREREQUISITE_MISSING",
                   "message": "=`${pick.id} requires ${missing.join(', ')}.`",
                   "paths": ["build.levels"]
+                }
+              },
+              {
+                "$when": "=spell != null && !(spell.id in (character.build.learnedSpells[found.classId] ?? []))",
+                "issue": {
+                  "code": "CLASS_OPTION_SPELL_REQUIRED",
+                  "message": "=`${nameOf(findEntity(pick.id))} requires the ${nameOf(spell)} cantrip.`",
+                  "paths": ["build.levels", "build.learnedSpells"]
                 }
               }
             ]
@@ -353,7 +362,7 @@
         "$let": {
           "timesIn": "=ids => ids.filter(other => other == id).length"
         },
-        "$when": "=timesIn(recordedFeats.map(selection => selection.featId)) > timesIn(character.build.featIds) - timesIn([background.body.featId]) - timesIn(chosenOptionIds)",
+        "$when": "=timesIn(recordedFeats.map(selection => selection.featId)) > timesIn(character.build.featIds) - timesIn([background.body.featId]) - timesIn(chosenOptionIds) - timesIn(optionFeatIds)",
         "issue": {
           "code": "FEAT_ACQUISITION_COUNT",
           "message": "Recorded feat choices must be present in the selected feat list.",
