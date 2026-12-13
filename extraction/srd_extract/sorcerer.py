@@ -473,6 +473,7 @@ def _class_entity(
                 "event": "level-up",
                 "replacementMaximum": 1,
             },
+            "cantripChange": {"event": "level-up", "replacementMaximum": 1},
             "alwaysPreparedSpells": {},
             "spellList": [
                 entry["id"]

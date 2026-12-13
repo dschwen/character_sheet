@@ -36,3 +36,9 @@ Characters saved in the earlier format do not load.
 - The sheet lists Extra Attack as a feature and does not count attacks, so the rule against stacking it is left to the players.
 - Spell slots of the same level have no separate choice of which one to spend.
 - The trace of a combined slot cites the classes, not the table on page 26.
+
+## Rolled Hit Points
+
+Every level after the first can use the fixed Hit Point value or a recorded roll of the class's Hit
+Die (SRD page 23). Creation lists the levels under **Abilities → Hit Points by level**, and level up
+asks for the new level only. Earlier rolls never change. A roll above the die is an error.

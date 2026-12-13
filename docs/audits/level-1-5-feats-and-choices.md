@@ -22,8 +22,11 @@ review decisions, generated rules, application code or existing character docume
 F1 and F2 are addressed by the [Scholar/land-rest repair slice](../rules-engine/scholar-and-land-rest.md):
 shared metadata-driven Expertise count/pool validation, all proficiency sources for Scholar,
 source-linked Long Rest land selection, and explicit preparation-conflict handling. The findings
-below describe the audited baseline, not the repaired behavior. F3-F8 remain open; this remediation
-does not create independent human review approvals.
+below describe the audited baseline, not the repaired behavior. F3 is partly addressed: Pact of the Chain grants
+Find Familiar. F5 and F8 are addressed by [rest selections](../rules-engine/rest-transitions.md#changing-selections-on-a-rest)
+and the level-up cantrip limit, and F7 by
+[recorded Hit Point rolls](../rules-engine/multiclassing.md#rolled-hit-points). The rest of F3, F4
+and F6 remain open; this remediation does not create independent human review approvals.
 
 ## Scope and evidence
 

@@ -9,7 +9,7 @@ export type { AttackRollDeclaration, AttackRollOptionResolution } from "./attack
 export { evaluateCharacter } from "./package-rules.js";
 export * from "./grappling.js";
 export { ExpressionEvaluator, type EvaluationContext, type EvaluationLimits } from "./evaluator.js";
-export { proposeRest } from "./rest.js";
+export { proposeRest, restSelections, type RestSelection } from "./rest.js";
 export { proposeSpellCast } from "./spell-transition.js";
 export { resolveSavingThrowDamage } from "./saving-throw-damage.js";
 export * from "./reaction-attacks.js";

@@ -641,6 +641,7 @@ def _class_entity(
             },
             "spellcastingAbility": "intelligence",
             "spellPreparation": "spellbook",
+            "cantripChange": {"event": "long-rest", "replacementMaximum": 1},
             "spellbookStartingSpells": 6,
             "spellbookSpellsPerLevel": 2,
             "spellList": [

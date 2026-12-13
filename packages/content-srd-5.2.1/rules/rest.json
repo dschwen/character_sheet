@@ -22,8 +22,56 @@
       }
     ],
     "replacedOptions(level, selection)": "=replacements.find(entry => entry.allowed && entry.level == level && entry.selection == selection).after",
-    "restedBuild": "={...character.build, levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
-    "evaluation": "=rules.evaluate({character: {...character, build: restedBuild}, packages, context})",
+    "restSelections": [
+      {
+        "$each": "=casters.filter(caster => caster.class.body.cantripChange.event in ['short-rest', 'long-rest'])",
+        "$as": "caster",
+        "$let": {
+          "change": "=caster.class.body.cantripChange"
+        },
+        "id": "=`${caster.id}.cantrips`",
+        "label": "=`${caster.name} cantrips`",
+        "events": "=[change.event]",
+        "maximum": "=change.replacementMaximum",
+        "path": "=['build', 'learnedSpells', caster.id]",
+        "source": "=caster.class",
+        "selected": "=optionsOf(caster.learnedIds.map(id => findEntity(id)).filter(entry => entry.body.level == 0))",
+        "options": "=optionsOf(spellListOf(caster.class).map(id => findEntity(id)).filter(entry => entry.kind == 'spell' && entry.body.level == 0))"
+      },
+      {
+        "$let": {
+          "changes": "=masteryClasses.filter(found => found.class.body.weaponMasteryChange != null).map(found => {...found.class.body.weaponMasteryChange, count: found.count})"
+        },
+        "$when": "=changes.length > 0",
+        "id": "weapon-mastery",
+        "label": "Weapon Mastery",
+        "events": "=changes.map(change => change.event).unique()",
+        "maximum": "=changes.map(change => change.replacementMaximum ?? change.count).sum()",
+        "path": ["loadout", "selectedWeaponMasteryIds"],
+        "source": "=masteryClasses[0].class",
+        "selected": "=optionsOf(selectedMasteries.map(id => findEntity(id)))",
+        "options": "=optionsOf(entities.filter(entry => entry.kind == 'equipment-weapon' && isProficientWith(entry.body) && canMaster(entry.body)))"
+      }
+    ],
+    "optionsOf(entries)": "=entries.filter(entry => entry != null).map(entry => {id: entry.id, label: nameOf(entry)}).sortBy(option => option.label)",
+    "reselections(id)": "=request.selectionReplacements.filter(entry => entry.selectionId == id)",
+    "reselected(id, ids)": "=let changes = reselections(id); ids.map(picked => changes.find(change => change.from == picked).to ?? picked)",
+    "reselectionIssues": [
+      {
+        "$each": "=request.selectionReplacements.map(entry => entry.selectionId).unique()",
+        "$as": "id",
+        "$let": {
+          "selection": "=restSelections.find(entry => entry.id == id)",
+          "changes": "=reselections(id)",
+          "before": "=selection.selected.map(option => option.id)",
+          "offered": "=selection.options.map(option => option.id)"
+        },
+        "$value": "=selection == null || !(request.event in selection.events) ? `This choice cannot change on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.length > selection.maximum ? `Replace no more than ${selection.maximum} of your ${selection.label}.` : changes.some(change => !(change.from in before) || !(change.to in offered)) || isRepeated(changes.map(change => change.from)) || isRepeated(reselected(id, before)) ? `Replace known ${selection.label} with different eligible ones.` : null"
+      }
+    ],
+    "restedBuild": "={...character.build, learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
+    "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds)}",
+    "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, loadout: restedLoadout}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
     "spentDice": [
       {
@@ -156,6 +204,24 @@
                 }
               }
             }
+          },
+          "selectionReplacements": {
+            "type": "list",
+            "default": [],
+            "of": {
+              "type": "record",
+              "fields": {
+                "selectionId": {
+                  "type": "text"
+                },
+                "from": {
+                  "type": "text"
+                },
+                "to": {
+                  "type": "text"
+                }
+              }
+            }
           }
         }
       },
@@ -173,6 +239,20 @@
           "paths": ["request.featureChoiceReplacements"]
         },
         "=replacements.length == 0 ? [] : [...featureOptionIssues(character.build), ...featureOptionIssues(restedBuild)]",
+        {
+          "$each": "=reselectionIssues.filter(message => message != null)",
+          "$as": "message",
+          "code": "REST_SELECTION_INVALID",
+          "message": "=message",
+          "paths": ["request.selectionReplacements"]
+        },
+        {
+          "$each": "=request.selectionReplacements.length == 0 || issues.length > 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('build.learnedSpells') || path.startsWith('loadout.selectedWeaponMasteryIds')))",
+          "$as": "issue",
+          "code": "REST_SELECTION_INVALID",
+          "message": "=issue.message.en ?? issue.code",
+          "paths": "=issue.paths"
+        },
         {
           "$when": "=character.state.currentHitPoints < 1",
           "code": "REST_REQUIRES_POSITIVE_HIT_POINTS",
@@ -279,6 +359,19 @@
           "operation": "replace-feature-option-on-rest",
           "inputs": "=[request.event, ...entry.before]",
           "sources": "=sourcesOf(findEntity(entry.sourceId))"
+        },
+        {
+          "$each": "=restSelections.filter(selection => reselections(selection.id).length > 0)",
+          "$as": "selection",
+          "$let": {
+            "changes": "=reselections(selection.id)"
+          },
+          "path": "=selection.path",
+          "value": "=reselected(selection.id, selection.path[0] == 'loadout' ? character.loadout.selectedWeaponMasteryIds : character.build.learnedSpells[selection.path[2]])",
+          "reason": "=`Replace ${selection.label} after completing the rest.`",
+          "operation": "replace-selection-on-rest",
+          "inputs": "=[request.event, ...changes.flatMap(change => [change.from, change.to])]",
+          "sources": "=sourcesOf(selection.source)"
         },
         {
           "$let": {
@@ -455,8 +548,8 @@
         "kind": "rest",
         "event": "=request.event",
         "nextState": "=next.state",
-        "nextBuild": "=applicable && replacements.length > 0 ? next.build : null",
-        "nextLoadout": "=applicable && restedItems.length > 0 ? next.loadout : null"
+        "nextBuild": "=applicable && (replacements.length > 0 || request.selectionReplacements.length > 0) ? next.build : null",
+        "nextLoadout": "=applicable && (restedItems.length > 0 || request.selectionReplacements.length > 0) ? next.loadout : null"
       }
     }
   }

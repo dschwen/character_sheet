@@ -28,6 +28,10 @@
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
       },
+      "cantripChange": {
+        "event": "level-up",
+        "replacementMaximum": 1
+      },
       "elementalFuryChoice": {
         "defaultOptionIds": [
           "srd521.option.druid.elemental-fury.potent-spellcasting"

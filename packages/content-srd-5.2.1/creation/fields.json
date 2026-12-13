@@ -300,6 +300,17 @@
       ]
     }
   ],
+  "hitPointField(level)": {
+    "id": "=`hit-points-${level}`",
+    "type": "select",
+    "label": "=`${selectedClass.name} ${level} Hit Points`",
+    "value": "=let roll = hitPointRoll(level); roll == null ? 'fixed' : `${roll}`",
+    "options": "=[{id: 'fixed', label: `Fixed · ${floor(selectedClass.hitPointDie / 2) + 1}`}, ...range(1, selectedClass.hitPointDie).map(roll => {id: `${roll}`, label: `Rolled ${roll}`})]",
+    "help": [
+      "=`Use the fixed value, or roll a d${selectedClass.hitPointDie} and record it. Your Constitution modifier is added, for at least 1 Hit Point.`"
+    ],
+    "action": ["chooseHitPoints", "=level"]
+  },
   "abilityFields": [
     {
       "id": "=`${background.id}.choice.ability-score-increases`",
@@ -343,6 +354,18 @@
     {
       "$each": "=ritualFeatIds",
       "$value": "=ritualFields(item)"
+    },
+    {
+      "$when": "=draft.level > 1",
+      "id": "hit-points",
+      "type": "group",
+      "label": "Hit Points by level",
+      "appearance": "collapsible",
+      "layout": "grid",
+      "fields": "=range(2, draft.level).map(level => {...hitPointField(level), help: []})",
+      "help": [
+        "=`Level 1 uses the full d${selectedClass.hitPointDie}. At each later level, use the fixed value or roll the die and record it. Your Constitution modifier is added to each level.`"
+      ]
     }
   ],
   "proficiencyFields": [

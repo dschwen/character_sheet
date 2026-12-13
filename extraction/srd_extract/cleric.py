@@ -511,6 +511,7 @@ def _class_entity(
             },
             "spellcastingAbility": "wisdom",
             "spellPreparation": "full-list",
+            "cantripChange": {"event": "level-up", "replacementMaximum": 1},
             "spellList": [
                 entry["id"]
                 for name, entry in sorted(

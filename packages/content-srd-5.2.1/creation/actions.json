@@ -316,5 +316,16 @@
         "$run": "fillRitualChoices"
       }
     ]
+  },
+  "chooseHitPoints": {
+    "parameters": ["level"],
+    "steps": [
+      {
+        "$require": "=level in rollableLevels"
+      },
+      {
+        "hitPointRolls": "={...(draft.hitPointRolls ?? {}), [`${level}`]: value == 'fixed' ? null : number(value)}"
+      }
+    ]
   }
 }

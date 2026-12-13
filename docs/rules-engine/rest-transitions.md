@@ -61,3 +61,23 @@ the rest of the proposal.
 Ability-score reductions are not yet represented by the character model. Rest duration,
 interruption, the 16-hour interval between Long Rests, food, watch order, and timed effect
 expiration require clock/campaign context and remain outside this proposal.
+
+## Changing selections on a rest
+
+A class can let the player change some of its selections after a rest. Its data states the event and
+how many selections one rest can replace:
+
+| Selection      | Classes                | On a Long Rest | SRD pages  |
+| -------------- | ---------------------- | -------------- | ---------- |
+| Cantrips       | Wizard                 | 1              | 77         |
+| Weapon Mastery | Barbarian, Fighter     | 1              | 29, 48     |
+| Weapon Mastery | Paladin, Ranger, Rogue | Any            | 54, 59, 62 |
+
+The `restSelections` rule lists them with their eligible replacements, and a rest request names each
+change in `selectionReplacements`. A multiclass character has one Weapon Mastery list, so the limits
+of its classes add up. A rejected change leaves the whole rest unapplied.
+
+Choose the replacements under **Play → Rest & recovery** before taking the rest.
+
+Bards, Clerics, Druids, Sorcerers and Warlocks replace one cantrip when they gain a level in that
+class instead. Wizard cantrips are locked during level up.

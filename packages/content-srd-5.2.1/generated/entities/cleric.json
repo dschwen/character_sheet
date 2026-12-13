@@ -40,6 +40,10 @@
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
       },
+      "cantripChange": {
+        "event": "level-up",
+        "replacementMaximum": 1
+      },
       "divineOrderChoice": {
         "id": "srd521.choice.cleric.divine-order",
         "level": 1,

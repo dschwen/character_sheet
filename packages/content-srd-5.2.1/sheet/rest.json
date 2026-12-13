@@ -1,6 +1,18 @@
 {
   "definitions": {
     "restOptions": "=readForm('restChoices', {character})",
+    "restSelections": [
+      {
+        "$each": "=rules.restSelections(character)",
+        "$as": "selection",
+        "$let": {
+          "slots": "=selection.selected.map(option => let fieldId = `${selection.id}:${option.id}`; let chosen = controls[fieldId] ?? ''; {fieldId, from: option.id, to: chosen == '' ? option.id : chosen})"
+        },
+        "$spread": "=selection",
+        "slots": "=slots",
+        "changes": "=slots.filter(slot => slot.from != slot.to)"
+      }
+    ],
     "slotRecoveries": [
       {
         "$each": "=evaluation.spellSlotRecoveries ?? []",
@@ -18,9 +30,10 @@
         "slots": "=spent.filter(slot => slot.count > 0).map(slot => {level: slot.level, count: slot.count})"
       }
     ],
-    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
+    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, selectionReplacements: restSelections.filter(selection => event in selection.events).flatMap(selection => selection.changes.map(change => {selectionId: selection.id, from: change.from, to: change.to})), featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
     "restName(event)": "=event == 'short-rest' ? 'Short Rest' : 'Long Rest'",
-    "cleared(ids)": "=object(ids.map(id => [id, '']))"
+    "cleared(ids)": "=object(ids.map(id => [id, '']))",
+    "restNames(events)": "=events.map(event => restName(event)).join(' or ')"
   },
   "commands": {
     "rest": {
@@ -31,7 +44,7 @@
           "$with": ["=restProposal(event, recoveries)", "=`${restName(event)} applied.`", true]
         },
         {
-          "$set": "=cleared([...restOptions.map(choice => choice.id), ...(fieldIds ?? [])])"
+          "$set": "=cleared([...restOptions.map(choice => choice.id), ...restSelections.flatMap(selection => selection.slots).map(slot => slot.fieldId), ...(fieldIds ?? [])])"
         }
       ]
     },
@@ -102,6 +115,30 @@
           "label": "=choice.label",
           "value": "=chosen == '' ? choice.selected : chosen",
           "options": "=choice.options"
+        },
+        {
+          "$each": "=restSelections",
+          "$as": "selection",
+          "id": "=selection.id",
+          "type": "group",
+          "label": "=selection.label",
+          "appearance": "fieldset",
+          "help": "=[`Choose for your next ${restNames(selection.events)}. Changed ${selection.changes.length} of up to ${min(selection.maximum, selection.slots.length)}.`]",
+          "fields": [
+            {
+              "$each": "=selection.slots",
+              "$as": "slot",
+              "$let": {
+                "taken": "=[...selection.slots.map(other => other.to), ...selection.slots.map(other => other.from)].without([slot.to, slot.from])"
+              },
+              "id": "=slot.fieldId",
+              "type": "select",
+              "label": "=selection.options.find(option => option.id == slot.from).label ?? slot.from",
+              "value": "=slot.to",
+              "disabled": "=slot.from == slot.to && selection.changes.length >= selection.maximum",
+              "options": "=selection.options.filter(option => !(option.id in taken))"
+            }
+          ]
         },
         {
           "$each": "=slotRecoveries",

@@ -506,6 +506,7 @@ def _class_entity(
             **traits.get("skillProficiencyChoice", {}),
             "countByLevel": {str(level): 2 for level in range(1, 11)},
         },
+        "weaponMasteryChange": {"event": "long-rest", "replacementMaximum": 1},
         "startingEquipment": {
             "id": "srd521.choice.class.fighter.starting-equipment",
             "minimum": 1,

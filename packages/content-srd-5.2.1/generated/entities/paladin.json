@@ -614,6 +614,9 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest’s Pack, and 9 GP; or (B) 150 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",

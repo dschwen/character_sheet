@@ -366,8 +366,19 @@
     {
       "$when": "=spellCounts != null && offListIds(draft.preparedSpellIds).length > spellCounts.maximumExpandedSelections",
       "$value": "=`Choose no more than ${spellCounts.maximumExpandedSelections} off-list preparations from new selections and level-up replacements.`"
+    },
+    {
+      "$each": "=rollableLevels",
+      "$as": "level",
+      "$let": {
+        "roll": "=hitPointRoll(level)"
+      },
+      "$when": "=roll != null && (!isInteger(roll) || roll < 1 || roll > selectedClass.hitPointDie)",
+      "$value": "=`The level ${level} Hit Point roll must be from 1 through ${selectedClass.hitPointDie}.`"
     }
   ],
+  "rollableLevels": "=range(isLaterClass ? 1 : 2, draft.level)",
+  "hitPointRoll(level)": "=level in rollableLevels ? (draft.hitPointRolls ?? {})[`${level}`] : null",
   "characterDocument": {
     "schemaVersion": "0.1.0",
     "id": "=options.id",
@@ -378,9 +389,12 @@
         {
           "$each": "=range(1, draft.level)",
           "$as": "level",
+          "$let": {
+            "roll": "=hitPointRoll(level)"
+          },
+          "$spread": "=roll == null ? {hitPointChoice: 'fixed'} : {hitPointChoice: 'rolled', hitPointRoll: roll}",
           "characterLevel": "=level",
           "classId": "=draft.classId",
-          "hitPointChoice": "fixed",
           "selectedFeatureChoices": [
             {
               "$each": "=activeFeatureChoices",

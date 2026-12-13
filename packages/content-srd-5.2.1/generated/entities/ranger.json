@@ -677,6 +677,9 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer’s Pack, and 7 GP; or (B) 150 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",

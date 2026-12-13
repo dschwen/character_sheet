@@ -483,6 +483,7 @@ def _class_entity(
                 **traits["skillProficiencyChoice"],
                 "countByLevel": {str(level): 2 for level in range(1, 10)},
             },
+            "weaponMasteryChange": {"event": "long-rest"},
             "weaponMasteryChoice": {
                 "categories": ["simple", "martial"],
                 "attackTypes": ["melee", "ranged"],

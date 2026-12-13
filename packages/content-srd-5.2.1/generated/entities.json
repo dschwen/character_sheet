@@ -402,6 +402,10 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Greataxe, 4 Handaxes, Explorer’s Pack, and 15 GP; or (B) 75 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee"
@@ -2348,6 +2352,10 @@
         ]
       },
       "startingEquipmentText": "Choose A, B, or C: (A) Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer’s Pack, and 4 GP; (B) Studded Leather Armor, Scimitar, Short­sword, Longbow, 20 Arrows, Quiver, Dungeoneer’s Pack, and 11 GP; or (C) 155 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "weaponProficiencies": [
         "simple",
         "martial"
@@ -3687,6 +3695,10 @@
         },
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
+      },
+      "cantripChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
       },
       "hitPointDie": 6,
       "primaryAbilities": [
@@ -7063,6 +7075,10 @@
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
       },
+      "cantripChange": {
+        "event": "level-up",
+        "replacementMaximum": 1
+      },
       "divineOrderChoice": {
         "id": "srd521.choice.cleric.divine-order",
         "level": 1,
@@ -9523,6 +9539,10 @@
         "defaultGrantedFeatIds": [],
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
+      },
+      "cantripChange": {
+        "event": "level-up",
+        "replacementMaximum": 1
       },
       "elementalFuryChoice": {
         "defaultOptionIds": [
@@ -14867,6 +14887,9 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest’s Pack, and 9 GP; or (B) 150 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",
@@ -16990,6 +17013,9 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer’s Pack, and 7 GP; or (B) 150 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",
@@ -19028,6 +19054,9 @@
       "toolProficiencies": [
         "Thieves’ Tools"
       ],
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",
@@ -20229,6 +20258,10 @@
         "defaultGrantedFeatIds": [],
         "supportedLevelMaximum": 9,
         "supportedLevelMinimum": 1
+      },
+      "cantripChange": {
+        "event": "level-up",
+        "replacementMaximum": 1
       },
       "hitPointDie": 6,
       "metamagicChoice": {

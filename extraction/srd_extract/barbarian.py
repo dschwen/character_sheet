@@ -455,6 +455,7 @@ def _class_entity(
                 "countByLevel": {str(level): 2 if level < 3 else 3 for level in range(1, 11)},
             },
             "weaponProficiencies": list(traits.weapon_proficiencies),
+            "weaponMasteryChange": {"event": "long-rest", "replacementMaximum": 1},
             "weaponMasteryChoice": {
                 "categories": ["simple", "martial"],
                 "attackTypes": ["melee"],

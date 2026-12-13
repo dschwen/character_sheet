@@ -509,6 +509,9 @@
       "toolProficiencies": [
         "Thieves’ Tools"
       ],
+      "weaponMasteryChange": {
+        "event": "long-rest"
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee",

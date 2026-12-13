@@ -427,6 +427,15 @@
         }
       },
       {
+        "$each": "=levelClasses.filter(found => found.index > 0 && found.class.kind == 'class' && found.level.hitPointChoice == 'rolled' && found.level.hitPointRoll > found.class.body.hitPointDie)",
+        "$as": "found",
+        "issue": {
+          "code": "HIT_POINT_ROLL_INVALID",
+          "message": "=`Character level ${found.level.characterLevel} cannot roll more than ${found.class.body.hitPointDie} Hit Points.`",
+          "paths": "=[`build.levels.${found.index}.hitPointRoll`]"
+        }
+      },
+      {
         "$each": "=hitPointRules(partial).flatMap(found => [found.applies, found.trace]).filter(trace => trace != null)",
         "$as": "trace",
         "traces": "={[trace.id]: trace}"

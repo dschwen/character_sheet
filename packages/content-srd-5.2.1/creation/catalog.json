@@ -21,7 +21,6 @@
     "srd521.skill.survival"
   ],
   "asiFeatId": "srd521.feat.general.ability-score-improvement",
-
   "name(id)": "=entity(id).name.en ?? 'Unknown'",
   "body(id)": "=entity(id).body",
   "lastPart(id)": "=let parts = id.split('.'); parts[parts.length - 1]",
@@ -37,7 +36,6 @@
     },
     "$value": "=[content.description, content.traitsText, content.equipmentText, content.text, paragraph].find(text => isText(text)) ?? 'Reviewed SRD character option.'"
   },
-
   "classIds": "=kind('class').sortBy(item => name(item.id)).map(item => item.id)",
   "progression(classId)": "=body(classId).progression",
   "row(classId, level)": "=progression(classId).find(row => row.level == level)",
@@ -46,10 +44,15 @@
   "grantedThrough(grants, level)": "=entries(grants).filter(grant => number(grant.key) <= level).flatMap(grant => grant.value)",
   "isFeatLevel(row)": "=(row.features ?? []).some(feature => feature.name == 'Ability Score Improvement')",
   "grantedFeatureIds(classId, level)": "=[...progression(classId), ...(subclass(classId).body.progression ?? [])].filter(row => row.level <= level).flatMap(row => row.features ?? []).map(feature => isText(feature) ? feature : feature.entityId).filter(id => id != null)",
-
   "optionBenefits(content)": [
-    { "$each": "=content.armorTraining ?? []", "$value": "=`${shortName(item)} armor`" },
-    { "$each": "=content.weaponProficiencies ?? []", "$value": "=`${shortName(item)} weapons`" },
+    {
+      "$each": "=content.armorTraining ?? []",
+      "$value": "=`${shortName(item)} armor`"
+    },
+    {
+      "$each": "=content.weaponProficiencies ?? []",
+      "$value": "=`${shortName(item)} weapons`"
+    },
     {
       "$when": "=(content.additionalCantrips ?? 0) > 0",
       "$value": "=`+${content.additionalCantrips} cantrip`"
@@ -66,11 +69,20 @@
       "$when": "=content.extraDamage != null",
       "$value": "=`${content.extraDamage.diceCount}d${content.extraDamage.diceSize} extra damage`"
     },
-    { "$when": "=(content.grantsAttack ?? 0) > 0", "$value": "=`+${content.grantsAttack} attack`" },
-    { "$when": "=content.frequency != null", "$value": "=shortName(content.frequency)" }
+    {
+      "$when": "=(content.grantsAttack ?? 0) > 0",
+      "$value": "=`+${content.grantsAttack} attack`"
+    },
+    {
+      "$when": "=content.frequency != null",
+      "$value": "=shortName(content.frequency)"
+    }
   ],
   "optionDescription(id)": {
-    "$let": { "content": "=body(id)", "benefits": "=optionBenefits(content)" },
+    "$let": {
+      "content": "=body(id)",
+      "benefits": "=optionBenefits(content)"
+    },
     "$value": "=`${content.automationLevel == 'assisted' ? 'Assisted · ' : ''}${benefits.length > 0 ? benefits.join(' · ') : describe(id)}`"
   },
   "spellOptionLevel(classId, choice, spell)": {
@@ -82,7 +94,10 @@
   },
   "spellOptionDescription(choice, spell)": "=`${spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`} · ${choice.spellSelection.alwaysPrepared ? 'Always prepared' : 'Added to spellbook; prepare normally'} · ${choice.spellSelection.sourceClassIds.map(id => shortName(id)).join(' / ')}`",
   "featureOption(classId, choice, id)": {
-    "$let": { "content": "=body(id)", "spells": "=choice.spellSelection != null" },
+    "$let": {
+      "content": "=body(id)",
+      "spells": "=choice.spellSelection != null"
+    },
     "id": "=entity(id) == null ? fail(`${shortName(classId)} feature-choice option ${id} is missing.`) : id",
     "name": "=name(id)",
     "description": "=spells ? spellOptionDescription(choice, content) : optionDescription(id)",
@@ -94,10 +109,8 @@
     "grantedFeatId": "=entity(id).kind == 'feat' ? id : null"
   },
   "featureChoices(classId)": "=[body(classId), subclass(classId).body].flatMap(content => values(content)).filter(value => value.id != null && value.level != null && isList(value.options)).map(choice => {...choice, options: choice.options.map(id => featureOption(classId, choice, id))}).sortBy(choice => choice.level, choice => choice.requiredOption != null, choice => choice.id)",
-
   "weaponIds": "=kind('equipment-weapon').sortBy(item => name(item.id)).map(item => item.id)",
   "canMaster(rule, weapon)": "=((rule.categories ?? []).length == 0 || weapon.category in rule.categories) && ((rule.attackTypes ?? []).length == 0 || weapon.attackType in rule.attackTypes) || (rule.conditionalCategories ?? []).some(entry => entry.category == weapon.category && entry.attackType == weapon.attackType && (entry.requiredProperties ?? []).every(property => property in (weapon.properties ?? [])))",
-
   "preparedLists(classId, level)": {
     "$let": {
       "content": "=body(classId)",
@@ -109,7 +122,10 @@
     "offListMaximum": "=expanded ? max(0, (row(classId, level).preparedSpells ?? 0) - before) + (level - expansion.minimumLevel + 1) * (content.spellPreparationChange.replacementMaximum ?? 0) : 0"
   },
   "baseSpellCounts(classId, level)": {
-    "$let": { "content": "=body(classId)", "current": "=row(classId, level)" },
+    "$let": {
+      "content": "=body(classId)",
+      "current": "=row(classId, level)"
+    },
     "cantrips": "=current.cantrips ?? 0",
     "learnedLeveledSpells": "=content.spellPreparation == 'spellbook' ? content.spellbookStartingSpells + content.spellbookSpellsPerLevel * max(0, level - 1) : 0",
     "preparedSpells": "=current.preparedSpells ?? 0",
@@ -139,7 +155,6 @@
     "baseSpellIds": "=content.spellList",
     "countsByLevel": "=object(levels.map(level => [`${level}`, baseSpellCounts(classId, level)]))"
   },
-
   "classFocus(classId)": {
     "$let": {
       "preparation": "=body(classId).spellPreparation",
@@ -171,12 +186,18 @@
     "weaponMasteryIds": "=kind('equipment-weapon').filter(weapon => canMaster(content.weaponMasteryChoice, weapon.body)).map(weapon => weapon.id)",
     "weaponMasteryCountByLevel": "=object(rows.map(row => [`${row.level}`, row.weaponMastery ?? 0]))",
     "startingEquipment": "=content.startingEquipment",
-    "spellcasting": "=content.spellPreparation == null ? null : spellcasting(id)"
+    "spellcasting": "=content.spellPreparation == null ? null : spellcasting(id)",
+    "hitPointDie": "=content.hitPointDie"
   },
-
   "speciesOptionDetails(option)": [
-    { "$when": "=option.summary != null", "$value": "=option.summary" },
-    { "$when": "=option.damageType != null", "$value": "=`${option.damageType.title()} damage`" },
+    {
+      "$when": "=option.summary != null",
+      "$value": "=option.summary"
+    },
+    {
+      "$when": "=option.damageType != null",
+      "$value": "=`${option.damageType.title()} damage`"
+    },
     {
       "$when": "=option.darkvisionRange != null",
       "$value": "=`${option.darkvisionRange}-foot Darkvision`"
@@ -185,7 +206,10 @@
       "$when": "=option.walkingSpeed != null",
       "$value": "=`${option.walkingSpeed}-foot speed`"
     },
-    { "$when": "=option.ability != null", "$value": "=`${option.ability.title()} spellcasting`" },
+    {
+      "$when": "=option.ability != null",
+      "$value": "=`${option.ability.title()} spellcasting`"
+    },
     {
       "$when": "=(option.spellGrants ?? []).length > 0",
       "$value": "=`Magic: ${option.spellGrants.map(grant => name(grant.spellId)).join(', ')}`"
@@ -203,7 +227,9 @@
         {
           "$each": "=choice.options",
           "$as": "option",
-          "$let": { "details": "=speciesOptionDetails(option)" },
+          "$let": {
+            "details": "=speciesOptionDetails(option)"
+          },
           "id": "=option.id",
           "label": "=option.name",
           "description": "=details.length == 0 ? null : details.join(' · ')"
@@ -244,11 +270,12 @@
     "choices": "=speciesChoices(id)"
   },
   "speciesIds": "=kind('species').map(item => item.id)",
-
   "allocations(patterns, from)": "=patterns.flatMap(pattern => pattern.reduce((found, amount) => found.flatMap(increases => from.filter(ability => increases[ability] == null).map(ability => {...increases, [ability]: amount})), [{}])).map(increases => object(abilities.filter(ability => increases[ability] != null).map(ability => [ability, increases[ability]]))).unique()",
   "increaseText(increases)": "=entries(increases).map(entry => `+${entry.value} ${shortName(entry.key)}`).join(', ')",
   "backgroundInfo(id)": {
-    "$let": { "content": "=body(id)" },
+    "$let": {
+      "content": "=body(id)"
+    },
     "id": "=id",
     "name": "=name(id)",
     "description": "=`Grants ${[...content.skillProficiencies.map(skill => shortName(skill)), name(content.featId)].join(', ')}, and background ability increases.`",
@@ -258,7 +285,6 @@
     "featId": "=content.featId"
   },
   "backgroundIds": "=kind('background').map(item => item.id)",
-
   "ritualSpells(ids)": "=ids.filter(id => body(id).ritual == true && body(id).level >= 1).map(id => spellOption(id))",
   "ritualInfo(rules)": {
     "edition": "=rules.edition",
@@ -303,9 +329,12 @@
   },
   "featIds": "=kind('feat').filter(feat => feat.review.status != 'AUTHORED' || isRitualFeat(feat.body)).map(feat => feat.id)",
   "originFeatIds": "=featIds.filter(id => featInfo(id).category == 'origin')",
-
   "toolIds": "=kind('tool').map(tool => tool.id)",
-  "toolInfo(id)": { "id": "=id", "name": "=name(id)", "category": "=body(id).category" },
+  "toolInfo(id)": {
+    "id": "=id",
+    "name": "=name(id)",
+    "category": "=body(id).category"
+  },
   "toolChoice(id)": "=toolChoiceOf(body(id).toolProficiencyChoice)",
   "toolChoiceOf(rules)": {
     "$let": {

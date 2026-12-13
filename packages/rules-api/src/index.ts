@@ -389,6 +389,8 @@ export interface RestRequest {
   event: RestEvent;
   featureChoiceReplacements?: { choiceId: string; optionIds: string[] }[];
   hitDice?: HitDieSpend[];
+  /** Picks to change, such as a cantrip or the weapon of a Weapon Mastery. */
+  selectionReplacements?: { selectionId: string; from: string; to: string }[];
   spellSlotRecoveries?: { sourceId: string; slots: { level: number; count: number }[] }[];
 }
 

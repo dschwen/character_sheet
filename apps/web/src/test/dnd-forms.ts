@@ -53,6 +53,8 @@ export type AdvancementFeatSelection = NonNullable<
 
 export interface CharacterBuilderDraft {
   classId: BuilderClassId;
+  /** Recorded Hit Point rolls by class level. The other levels use the fixed value. */
+  hitPointRolls?: Record<string, number>;
   speciesId: string;
   speciesSize: SpeciesSize;
   backgroundId: string;

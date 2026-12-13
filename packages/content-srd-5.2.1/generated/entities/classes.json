@@ -402,6 +402,10 @@
         ]
       },
       "startingEquipmentText": "Choose A or B: (A) Greataxe, 4 Handaxes, Explorer’s Pack, and 15 GP; or (B) 75 GP",
+      "weaponMasteryChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "weaponMasteryChoice": {
         "attackTypes": [
           "melee"
