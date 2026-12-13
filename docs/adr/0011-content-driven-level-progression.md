@@ -24,6 +24,4 @@ Leveling and de-leveling reproduce feature grants without storing derived featur
 character. Illegal early subclass or feat selections remain loadable but produce stable validation
 messages.
 
-The current `subclassId` and feat-increase map are sufficient for the single-class level-5 slice.
-Multiclassing and repeated ability-increase feats will require source-instance-aware selections
-before those scopes are enabled.
+Saves hold one subclass for each class in `subclassIds`, and each level records the feats it grants.

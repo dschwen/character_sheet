@@ -239,8 +239,8 @@ Speeds. Bard advancement permits one cantrip and one prepared-spell
 replacement; Sorcerer advancement permits its one prepared-spell and Metamagic
 replacement; Warlock advancement supports growing and replacing Eldritch Invocations plus its
 one prepared-spell and cantrip replacement when gaining a level. Magic Initiate permits one
-same-level feat spell replacement while preserving its original casting ability. Multiclassing,
-levels 8–20 for Fighter, Barbarian, Monk, Rogue, Ranger, Paladin, and Bard, and levels 7–20 for the other
+same-level feat spell replacement while preserving its original casting ability.
+Levels 8–20 for Fighter, Barbarian, Monk, Rogue, Ranger, Paladin, and Bard, and levels 7–20 for the other
 classes remain future work.
 
 The CLI remains useful for automation and does not require the web interface. Build once, then pass
@@ -274,7 +274,8 @@ name, and edit its choices and play-state. The schemas reject malformed document
 reports rules-invalid choices without changing the input. The implemented builder/advancement caps
 are Bard 11, Barbarian/Fighter 10, and the other nine classes 9; see
 [coverage](docs/coverage/README.md). Lower-level choice gaps remain, and repairing them is the
-next priority before extending progression. Multiclass creation is not implemented.
+next priority before extending progression. Characters start in one class and
+gain [other classes](docs/rules-engine/multiclassing.md) by leveling up.
 Direct JSON import remains available in the meantime.
 
 ## Requirements

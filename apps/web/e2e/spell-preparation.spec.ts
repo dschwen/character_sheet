@@ -50,10 +50,12 @@ test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable an
   const after = await savedCharacter(page);
   expect(after.loadout).toEqual({
     ...before.loadout,
-    preparedSpellIds: [
-      ...preparedSpells(before).filter((id) => id !== "srd521.spell.detect-magic"),
-      "srd521.spell.lightning-bolt",
-    ],
+    preparedSpells: {
+      "srd521.class.wizard": [
+        ...preparedSpells(before).filter((id) => id !== "srd521.spell.detect-magic"),
+        "srd521.spell.lightning-bolt",
+      ],
+    },
   });
   expect({ ...after, loadout: before.loadout, metadata: before.metadata }).toEqual(before);
   expect(after.metadata.revision).toBe(before.metadata.revision + 1);

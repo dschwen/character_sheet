@@ -23,12 +23,13 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 
 ### 0.1 Delivered versus verified
 
-- The Next.js web frontend includes creation, same-class advancement,
+- The Next.js web frontend includes creation, advancement in one or more classes,
   sheet inspection, inventory, spell preparation, fullscreen dice and reversible play-state changes.
   It exports a static site. An optional campaign host adds accounts, invitations, a shared roster,
   a SQLite-backed character library and automatic revision-checked saving by the owner or GM.
   Signed-in players can switch, create, rename and delete characters from the sheet header.
-  Browser drafts sync on reconnect. Multiclass creation is open.
+  Browser drafts sync on reconnect. Characters are created in one class and gain other classes
+  by leveling up.
 - Implemented creation/advancement caps: Bard 11; Barbarian and Fighter 10; the other nine classes 9.
   See the generated [coverage report](docs/coverage/README.md) for exact per-class limits.
   Level-20 content tables do not establish level-20 workflow or mechanic support.
@@ -56,7 +57,7 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 4. **F6–F8 — remaining recorded choices:** languages, rolled/fixed HP controls, then Long Rest
    weapon-mastery reselection, each with source-linked records and legacy-save handling.
 5. Re-audit levels 1–5 and obtain independent review; resume higher-level progression against
-   the remaining milestone gates. Multiclassing, magic items and beta hardening remain in scope.
+   the remaining milestone gates. Magic items and beta hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,
 dependencies and acceptance criteria. Deliver each slice through source generators, shared schemas
@@ -93,7 +94,8 @@ engines interpret it.
 | 3. D&D creation, level-up and tool choice forms as data | Done |
 | 4. D&D character sheet, rolls and spell preparation as data | Done |
 | 5. D&D rules engine (`packages/rules-core`) as data | Done |
-| 6. Release digest for the rules, and removal of support for old saves and releases | Next |
+| 6. Multiclassing as data ([rules and limits](docs/rules-engine/multiclassing.md)) | Done |
+| 7. Release digest for the rules, and removal of support for old saves and releases | Next |
 
 Stage 5 proceeds in slices. Each one is compared with the code it replaces on random characters and requests.
 
@@ -116,7 +118,7 @@ Stage 5 proceeds in slices. Each one is compared with the code it replaces on ra
 | Casting Bless in a campaign, and its timer | Done |
 
 The [multi-system plan](docs/multi-system-plan.md#after-the-dd-conversion) describes the package format
-and what remains for stage 6.
+and what remains for stage 7.
 
 ---
 
@@ -1602,6 +1604,9 @@ Exit criteria:
 
 - reviewed multiclass matrix covers every pair of casting models and representative martial combinations;
 - leveling history remains reproducible.
+
+Status: implemented, with the limits listed in [Multiclassing](docs/rules-engine/multiclassing.md). Tests level every ordered
+pair of classes through five levels. Independent rules review is open.
 
 ### Milestone 9 — magic items and complete play-state (3–5 weeks)
 

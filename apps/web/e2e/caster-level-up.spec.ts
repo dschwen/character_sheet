@@ -3,7 +3,7 @@ import { CHARACTER_NAME, expect, openApp, test, walkBuilderSteps } from "./suppo
 /**
  * Renders the spellcaster level-up path end to end: create a Bard at the builder's
  * reviewed maximum, open the level-up dialog, confirm the prepared-spell growth and
- * sixth-level options are offered, apply the level, and confirm advancement closes.
+ * sixth-level options are offered, apply the level, and confirm only other classes remain.
  */
 test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }) => {
   await openApp(page);
@@ -40,6 +40,9 @@ test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }
   await apply.click();
   await expect(dialog).toBeHidden();
 
-  await expect(levelUpButton).toBeDisabled();
-  await expect(levelUpButton).toHaveAttribute("title", /reviewed through level 11/);
+  // Bard is complete at level 11. The next level has to be in another class.
+  await levelUpButton.click();
+  const classes = dialog.getByLabel("Class to advance");
+  await expect(classes.getByRole("option", { name: /Bard/ })).toHaveCount(0);
+  await expect(dialog.getByText(/Bard advancement is currently reviewed through/)).toBeVisible();
 });

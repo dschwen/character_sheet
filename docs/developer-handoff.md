@@ -38,8 +38,7 @@ See the [campaign plan](multiplayer-plan.md) for deployment and the shared-spell
 These are workflow limits, not independent semantic approval. Nine species, four backgrounds,
 twelve classes and their twelve SRD subclasses are loaded. All 339 spell descriptions are present;
 displayed spells and feature options are not necessarily fully automated. Target sheets, many
-effect outcomes, positions, turn timing and Reaction use remain assisted/manual. Multiclassing,
-full levels 1–20, magic-item activation/attunement and the beta hardening gates remain unfinished.
+effect outcomes, positions, turn timing and Reaction use remain assisted/manual. Full levels 1–20, magic-item activation/attunement and the beta hardening gates remain unfinished.
 Ranger/Paladin ordinary preparation replacement timing/limits also remain known work outside the
 completed Scholar/land slice. Consult each `docs/rules-engine/` slice for exact boundaries.
 
@@ -203,7 +202,7 @@ Short Rest/ineligible/over-count choices without mutation. Verify Undo, reload, 
 and preservation of class/feat history and unrelated rest recovery in core and browser tests.
 
 After F3–F8, re-run the audit matrix rather than declaring all of levels 1–5 done. Independently
-review the source semantics and tests, then return to the original progression, multiclass,
+review the source semantics and tests, then return to the original progression,
 magic-item and beta gates. Do not extend caps merely to make the roadmap appear complete.
 
 ## Source, review and transfer checklist

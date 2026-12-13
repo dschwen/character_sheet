@@ -265,7 +265,7 @@ remains outside the UI: the builder and level-up read the research record but ne
 | 5: Spellcasting slice            | Wizard spellbook/preparation, slots, attacks, saves, concentration, spell descriptions, and tests exist. The full source-link/trace and representative-spell gates still need a recorded audit.                                                                                                                                                 |
 | 6: All single classes through 5  | All twelve builders and class fixtures exist. Assisted features remain; review coverage, relevant feats/equipment completeness, and visible unsupported-mechanic labeling need verification.                                                                                                                                                    |
 | 7: Levels 6–20                   | In progress. Bard reaches level 11; Fighter and Barbarian reach 10; the other nine builders reach 9. Finish remaining levels through 20, General feats, Epic Boons, higher-level features, interactions, and twelve reviewed level-20 fixtures.                                                                                                 |
-| 8: Multiclassing                 | Prerequisites, proficiency rules, separate class preparation/casting, combined slots, Pact Magic interactions, builder flow, and the reviewed interaction matrix remain.                                                                                                                                                                        |
+| 8: Multiclassing                 | Ability requirements, reduced proficiencies, spells and preparation for each class, combined slots, Pact Magic and the level-up form are implemented. Tests cover every ordered pair of classes. Independent review and the [listed limits](rules-engine/multiclassing.md#limits) remain.                                                       |
 | 9: Items and complete play-state | Magic items support per-instance ownership, equipment, attunement, passive effects, item spells, a charged saving-throw reaction, dawn recharge, timed effects, and four healing potion potencies. The complete item catalog and broader item mechanics remain.                                                                                 |
 | 10: Beta hardening               | A critical/serious axe gate over the initial sheet and the builder runs in the CI `browser` job. The complete accessibility/mobile/print audit, migrations, profiling, threat model/CSP, backup and diagnostic bundle, clean reproducible generation in CI, and the public-beta completion audit remain.                                        |
 
@@ -280,7 +280,7 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    F1/F2 are already addressed. Use the [handoff acceptance criteria](developer-handoff.md#next-work-and-acceptance-criteria).
 2. Re-audit levels 1–5, obtain independent review, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
-3. Implement multiclassing and magic items; close extraction, provenance, reproducibility and
+3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
 4. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.
