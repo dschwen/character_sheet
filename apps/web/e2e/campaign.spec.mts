@@ -372,69 +372,6 @@ test("two accounts join a persistent campaign and share an independent character
   }
 });
 
-test("upgrades legacy rows and preserves campaign rules across restarts", async () => {
-  const testInfo = test.info();
-  await mkdir(testInfo.outputDir, { recursive: true });
-  const file = testInfo.outputPath("legacy.sqlite");
-  const old = openDatabase(file);
-  old.exec(`ALTER TABLE characters DROP COLUMN revision;
-  ALTER TABLE campaign_rules DROP COLUMN system_id;
-  ALTER TABLE campaign_rules DROP COLUMN edition;
-  ALTER TABLE campaign_rules DROP COLUMN package_version;
-  INSERT INTO users VALUES ('owner','River','key-hash');
-  INSERT INTO campaigns VALUES ('campaign','Moonwater');
-  INSERT INTO campaigns VALUES ('previously-pinned','Starwater');
-  INSERT INTO campaign_rules VALUES ('previously-pinned','previous-version','${"a".repeat(64)}');
-  INSERT INTO members VALUES ('campaign','owner','gm');
-  INSERT INTO characters VALUES ('old','campaign','owner','source','Old','{"id":"old"}');`);
-  old.close();
-  const upgraded = openDatabase(file);
-  try {
-    expect(upgraded.prepare("SELECT revision,document FROM characters").get()).toEqual({
-      revision: 1,
-      document: '{"id":"old"}',
-    });
-    campaignServer(upgraded, { root: resolve("out"), origin: undefined });
-    expect(
-      upgraded
-        .prepare(
-          "SELECT system_id,edition,bundle_digest FROM campaign_rules WHERE campaign_id='campaign'",
-        )
-        .get(),
-    ).toMatchObject({
-      bundle_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
-      system_id: "dnd5e",
-      edition: "2024",
-    });
-    expect(
-      upgraded
-        .prepare(
-          "SELECT system_id,edition,package_version,engine_version,bundle_digest FROM campaign_rules WHERE campaign_id='previously-pinned'",
-        )
-        .get(),
-    ).toEqual({
-      system_id: "dnd5e",
-      edition: "2024",
-      package_version: null,
-      engine_version: "previous-version",
-      bundle_digest: "a".repeat(64),
-    });
-    upgraded
-      .prepare("UPDATE campaign_rules SET bundle_digest=? WHERE campaign_id='campaign'")
-      .run("b".repeat(64));
-    campaignServer(upgraded, { root: resolve("out"), origin: undefined });
-    expect(
-      upgraded
-        .prepare("SELECT bundle_digest FROM campaign_rules WHERE campaign_id='campaign'")
-        .get(),
-    ).toEqual({
-      bundle_digest: "b".repeat(64),
-    });
-  } finally {
-    upgraded.close();
-  }
-});
-
 test("Bless spends one slot, applies to another player, and ends by casting source", async ({
   page,
   browser,
@@ -463,7 +400,10 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
       );
     await post(page.request, "/api/login", { key: gmKey });
     await post(context.request, "/api/login", { key: playerKey });
-    const { id } = await post(page.request, "/api/campaigns", { name: "Moonwater" });
+    const { id } = await post(page.request, "/api/campaigns", {
+      name: "Moonwater",
+      systemId: "dnd5e",
+    });
     const path = "/api/campaigns/" + id;
     await post(context.request, "/api/join", await post(page.request, path + "/invite", {}));
     const cleric = await fixture("cleric-5.json");
@@ -476,7 +416,10 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     const { id: targetId } = await post(context.request, path + "/characters", {
       character: fighter,
     });
-    const { id: otherCampaign } = await post(page.request, "/api/campaigns", { name: "Elsewhere" });
+    const { id: otherCampaign } = await post(page.request, "/api/campaigns", {
+      name: "Elsewhere",
+      systemId: "dnd5e",
+    });
     const { id: outsider } = await post(
       page.request,
       `/api/campaigns/${otherCampaign}/characters`,
@@ -641,15 +584,22 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
       const state = (await (await page.request.get(origin + encounterPath)).json()) as {
         revision: number;
       };
-      return post(page.request, encounterPath, {
-        expectedRevision: state.revision,
-        operation: { action },
+      return post(page.request, path + "/commands", {
+        actionId: "update-encounter",
+        requestId: randomUUID(),
+        encounterRevision: state.revision,
+        inputs: { operation: { action } },
       });
     }
     expect(
       (
-        await context.request.post(origin + encounterPath, {
-          data: { expectedRevision: 0, operation: { action: "pass-round" } },
+        await context.request.post(origin + path + "/commands", {
+          data: {
+            actionId: "update-encounter",
+            requestId: randomUUID(),
+            encounterRevision: 0,
+            inputs: { operation: { action: "pass-round" } },
+          },
         })
       ).status(),
     ).toBe(403);
@@ -789,13 +739,11 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     await expect(playerTracker.getByRole("listitem")).toHaveCount(0);
     expect(
       await (
-        await context.request.post(origin + path + "/rolls", {
+        await context.request.post(origin + path + "/commands", {
           data: {
-            ...rerollRequest.inputs,
-            kind: "initiative",
-            characterId: targetId,
+            ...rerollRequest,
             requestId: randomUUID(),
-            total: 17,
+            inputs: { ...rerollRequest.inputs, total: 17 },
           },
         })
       ).json(),

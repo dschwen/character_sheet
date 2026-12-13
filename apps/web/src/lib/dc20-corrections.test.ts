@@ -39,7 +39,6 @@ describe("DC20 Adept skills", () => {
     expect(modifier(character, "awareness")).toBe(5);
     expect(modifier(character, "stealth")).toBe(1);
     expect(current.schema.parse(character)).toEqual(character);
-    expect(installedSystem("dc20").rules("9").schema.safeParse(character).success).toBe(false);
   });
 
   it("enforces the skill budget and requires mastery first", () => {

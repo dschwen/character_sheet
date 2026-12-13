@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { evaluateSheet, proposeSheetAction } from "../../../packages/system-workflows/sheet.mjs";
 import { applySharedCast } from "./campaign-casting.mjs";
@@ -46,43 +45,6 @@ const commandSchema = z
 const initiativeInputs = rollInputsSchema.extend({ total: initiativeScore });
 const encounterInputs = z.object({ operation: encounterOperationSchema }).strict();
 
-const legacyInitiative = z
-  .object({
-    requestId: id,
-    characterId: id,
-    kind: z.literal("initiative"),
-    ...initiativeInputs.shape,
-  })
-  .strict();
-const legacyEncounter = z.object({
-  expectedRevision: encounterRevision,
-  operation: encounterOperationSchema,
-});
-
-export function adaptInitiativeCommand(body) {
-  const parsed = legacyInitiative.safeParse(body);
-  if (!parsed.success)
-    throw new RequestError(400, "Initiative requires a campaign character and a valid score.");
-  const { requestId, characterId, label, expression, detail, total } = parsed.data;
-  return {
-    actionId: "record-initiative",
-    requestId,
-    actor: { id: characterId },
-    inputs: { label, expression, detail, total },
-  };
-}
-
-export function adaptEncounterCommand(body) {
-  const parsed = legacyEncounter.safeParse(body);
-  if (!parsed.success) throw new RequestError(400, "Invalid encounter command.");
-  return {
-    actionId: "update-encounter",
-    requestId: randomUUID(),
-    encounterRevision: parsed.data.expectedRevision,
-    inputs: { operation: parsed.data.operation },
-  };
-}
-
 /** Casts a spell of the package on campaign characters. */
 function sharedCastCommand({ rulesPackage }, presentation) {
   const { entity: spellId, resource, confirmation } = presentation;
@@ -114,15 +76,6 @@ const dndCommands = new Map([
     {
       actor: "character",
       inputs: initiativeInputs,
-      legacyPayload: ({ requestId, actor, inputs }) =>
-        actor.revision === undefined
-          ? {
-              requestId,
-              characterId: actor.id,
-              kind: "initiative",
-              ...inputs,
-            }
-          : undefined,
       apply({ db, campaignId, user, command, actor, inputs }) {
         const initiative = recordInitiative(db, campaignId, actor.id, actor.name, inputs.total);
         if (!initiative.recorded) return { initiative };
@@ -263,8 +216,7 @@ export function runCampaignCommand({ db, rules, definitions, campaignId, user, r
     )
     .get(campaignId, user.id, command.requestId);
   if (receipt) {
-    const legacy = definition.legacyPayload && JSON.stringify(definition.legacyPayload(normalized));
-    if (receipt.payload !== payload && receipt.payload !== legacy)
+    if (receipt.payload !== payload)
       throw new RequestError(
         409,
         "This request ID was already used for a different campaign action.",

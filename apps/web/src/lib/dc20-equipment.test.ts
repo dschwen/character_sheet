@@ -3,7 +3,7 @@ import { evaluateSheet, proposeSheetAction } from "../../../../packages/system-w
 import { proposeAttack, resolveAttack } from "../../../../packages/system-workflows/attacks.mjs";
 import { installedSystem, type SystemCharacter } from "./system-packages.mjs";
 
-const rules = installedSystem("dc20").rules("8");
+const rules = installedSystem("dc20").rules();
 const { sheetDefinition, attack } = rules;
 if (!attack) throw new Error("Missing the weapon attack.");
 const build = { ...rules.creation.defaults, className: "Cleric" };
@@ -39,8 +39,8 @@ describe("DC20 equipment", () => {
     );
     expect(evaluate(switchHands).read("facts.precision")).toBe(13);
     expect(proposeSheetAction(evaluate(switchHands), spell)).toMatchObject({ modifier: 4 });
-    const old = installedSystem("dc20").rules("1").makeCharacter("Legacy", build);
-    expect(rules.schema.parse(old)).toEqual(old);
+    const unequipped = rules.makeCharacter("Rook", build);
+    expect(rules.schema.parse(unequipped)).toEqual(unequipped);
   });
 
   it("rejects invalid gear and duplicate held slots", () => {

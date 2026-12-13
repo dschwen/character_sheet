@@ -5,7 +5,6 @@ const destination = z.enum(["party-turn", "after-opposition"]);
 export const delayedInitiativeSchema = z
   .object({
     schemaVersion: z.literal(1),
-    packageVersion: z.string().min(1),
     label: z.string().min(1),
     destinations: z
       .array(destination)

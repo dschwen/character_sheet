@@ -7,7 +7,7 @@ import type { CampaignCommand } from "../src/lib/campaign-command";
 import { installedSystem } from "../src/lib/system-packages.mjs";
 import { expect, openSection, test } from "./support";
 
-const legacy = installedSystem("dc20").rules("1");
+const rules = installedSystem("dc20").rules();
 
 test("runs DC20 initiative, one-use benefits and alternating turns across three accounts", async ({
   page,
@@ -45,7 +45,7 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
         await post(context.request, "/api/login", { key: createUser(db, name) });
         const { code } = await post(page.request, base + "/invite", {});
         await post(context.request, "/api/join", { code });
-        const character = legacy.makeCharacter(name, legacy.creation.defaults);
+        const character = rules.makeCharacter(name, rules.creation.defaults);
         character.state.action = action;
         const { id } = await post(context.request, base + "/characters", { character });
         const sheet = await context.newPage();
@@ -252,7 +252,7 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
           teamEncounter: { id: string };
         };
       const actionPoints = async (id: string) =>
-        legacy.schema.parse(
+        rules.schema.parse(
           await (await page.request.get(origin + base + "/characters/" + id)).json(),
         ).state.action;
       const nextTurn = tracker.getByRole("button", { name: "Next turn" });

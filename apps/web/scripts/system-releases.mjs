@@ -24,8 +24,6 @@ const systemSchema = z
           .array()
           .min(1),
         contentDigest: sha256,
-        // The pin stored by campaigns that predate content digests.
-        bundleDigest: sha256.optional(),
       })
       .strict()
       .array()
@@ -71,19 +69,12 @@ export function loadSystemReleases(root = repositoryRoot) {
       return {
         ...system,
         directory,
-        releases: releases.map(({ version, files, contentDigest: recorded, bundleDigest }) => {
+        releases: releases.map(({ version, files, contentDigest: recorded }) => {
           const contentDigest = createHash("sha256")
             .update(JSON.stringify([previous, version, readContent(directory, files)]))
             .digest("hex");
           previous = contentDigest;
-          const released = contentDigest === recorded;
-          return {
-            version,
-            files,
-            released,
-            contentDigest,
-            bundleDigest: released ? (bundleDigest ?? contentDigest) : contentDigest,
-          };
+          return { version, files, released: contentDigest === recorded, contentDigest };
         }),
       };
     });
@@ -111,6 +102,6 @@ export function systemRelease(systems, systemId, version) {
     label,
     engineVersion,
     packageVersion: release.version,
-    bundleDigest: release.bundleDigest,
+    bundleDigest: release.contentDigest,
   };
 }

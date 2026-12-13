@@ -8,8 +8,7 @@ import {
 import { buildSchema } from "../../../../packages/system-workflows/document.mjs";
 import { installedSystem } from "./system-packages.mjs";
 
-const rules = installedSystem("dc20").rules("1");
-const loadouts = installedSystem("dc20").rules("7");
+const rules = installedSystem("dc20").rules();
 const { sheetDefinition, sheetInputs, creation } = rules;
 const builds = buildSchema(creation);
 
@@ -27,32 +26,32 @@ const build = {
 } as const;
 
 describe("DC20 Beta 0.10", () => {
-  it("accepts four distinct Divine spells for a Cleric and preserves legacy builds", () => {
-    const legacy = {
+  it("accepts four distinct Divine spells for a Cleric and allows a Cleric without any", () => {
+    const cleric = {
       ...creation.defaults,
       className: "Cleric",
     };
     const spells = ["heal", "mass-heal", "bless", "light"].map((id) => `dc20.spell.${id}`);
-    const character = loadouts.makeCharacter("Aster", { ...legacy, spells });
+    const character = rules.makeCharacter("Aster", { ...cleric, spells });
     expect(character.build.spells).toEqual(spells);
     expect(
-      loadouts.schema.safeParse({
+      rules.schema.safeParse({
         ...character,
         build: { ...character.build, spells: spells.slice(1) },
       }).success,
     ).toBe(false);
     for (const illegal of [spells[0], "dc20.spell.fireball"]) {
       expect(
-        loadouts.schema.safeParse({
+        rules.schema.safeParse({
           ...character,
           build: { ...character.build, spells: [...spells.slice(0, 3), illegal] },
         }).success,
       ).toBe(false);
     }
-    const older = loadouts.makeCharacter("Aster", legacy, character);
-    expect(older.build).not.toHaveProperty("spells");
-    expect(rules.schema.parse(older)).toEqual(older);
-    expect(older.state).toEqual(character.state);
+    const unprepared = rules.makeCharacter("Aster", cleric, character);
+    expect(unprepared.build).not.toHaveProperty("spells");
+    expect(rules.schema.parse(unprepared)).toEqual(unprepared);
+    expect(unprepared.state).toEqual(character.state);
   });
 
   it("uses the class table and core formulas for a starting Champion", () => {

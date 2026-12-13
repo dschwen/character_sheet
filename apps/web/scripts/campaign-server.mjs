@@ -3,17 +3,10 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { campaignEffects, endLapsedCast } from "./campaign-casting.mjs";
-import {
-  adaptEncounterCommand,
-  adaptInitiativeCommand,
-  campaignCommandDefinitions,
-  runCampaignCommand,
-} from "./campaign-commands.mjs";
+import { campaignCommandDefinitions, runCampaignCommand } from "./campaign-commands.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import {
-  backfillCampaignPins,
   campaignRuleVersions,
-  legacySystem,
   loadCampaignSystems,
   parseRulesCharacter,
   pinColumns,
@@ -63,7 +56,7 @@ export function openDatabase(filename) {
     CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS campaign_rules (
       campaign_id TEXT PRIMARY KEY REFERENCES campaigns, engine_version TEXT NOT NULL, bundle_digest TEXT NOT NULL,
-      system_id TEXT NOT NULL DEFAULT 'dnd5e', edition TEXT NOT NULL DEFAULT '2024', package_version TEXT
+      system_id TEXT NOT NULL, edition TEXT NOT NULL, package_version TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS campaign_encounters (
       campaign_id TEXT PRIMARY KEY REFERENCES campaigns, revision INTEGER NOT NULL, state TEXT NOT NULL
@@ -86,6 +79,7 @@ export function openDatabase(filename) {
     CREATE TABLE IF NOT EXISTS characters (
       id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL, owner_id TEXT NOT NULL,
       source_id TEXT NOT NULL, name TEXT NOT NULL, document TEXT NOT NULL,
+      revision INTEGER NOT NULL DEFAULT 1 CHECK(revision >= 1),
       UNIQUE(campaign_id,owner_id,source_id),
       FOREIGN KEY(campaign_id,owner_id) REFERENCES members(campaign_id,user_id)
     );
@@ -128,30 +122,6 @@ export function openDatabase(filename) {
   `);
   initAccounts(db);
   initPersonalCharacters(db);
-  // Existing campaign databases acquire the same starting revision as newly imported sheets.
-  transaction(db, () => {
-    if (
-      !db
-        .prepare("PRAGMA table_info(characters)")
-        .all()
-        .some((column) => column.name === "revision")
-    )
-      db.exec(
-        "ALTER TABLE characters ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision >= 1)",
-      );
-    const columns = new Set(
-      db
-        .prepare("PRAGMA table_info(campaign_rules)")
-        .all()
-        .map(({ name }) => name),
-    );
-    if (!columns.has("system_id"))
-      db.exec("ALTER TABLE campaign_rules ADD COLUMN system_id TEXT NOT NULL DEFAULT 'dnd5e'");
-    if (!columns.has("edition"))
-      db.exec("ALTER TABLE campaign_rules ADD COLUMN edition TEXT NOT NULL DEFAULT '2024'");
-    if (!columns.has("package_version"))
-      db.exec("ALTER TABLE campaign_rules ADD COLUMN package_version TEXT");
-  });
   return db;
 }
 
@@ -228,7 +198,6 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       .map((rules) => [rules.bundleDigest, campaignCommandDefinitions(rules)]),
   );
   const events = campaignSheetEvents();
-  backfillCampaignPins(db, systems.dnd5e);
   const publicOrigin = () => configuredOrigin ?? "http://127.0.0.1:" + server.address().port;
   const cookie = (value, seconds) =>
     `campaign_session=${value}; HttpOnly; SameSite=Strict; Path=/api/; Max-Age=${seconds}${publicOrigin().startsWith("https:") ? "; Secure" : ""}`;
@@ -363,7 +332,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       };
     }
     if (path === "/api/campaigns" && method === "POST") {
-      const systemId = body.systemId === undefined ? legacySystem : body.systemId;
+      const { systemId } = body;
       if (typeof systemId !== "string" || !Object.hasOwn(systems, systemId))
         throw new RequestError(400, "Choose an installed game system.");
       const rules = systems[systemId];
@@ -481,10 +450,6 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     if (action === "rolls" && !characterAction) {
       if (!characterId && method === "GET") return listCampaignRolls(db, id);
       if (!characterId && method === "POST") {
-        if (body.kind === "initiative") {
-          requireLegacyCombat();
-          return executeCommand(adaptInitiativeCommand(body));
-        }
         const result = transaction(db, () =>
           recordCampaignRoll(db, id, user, membership.role, body),
         );
@@ -506,7 +471,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     const rulesAvailable = !!installedRules;
     if (action === "encounter" && !characterAction) {
       const team = installedRules?.encounter;
-      if (!team || method === "POST") requireLegacyCombat();
+      if (!team) requireLegacyCombat();
       const includePermissions = (state) => ({
         ...state,
         canManage: membership.role === "gm",
@@ -537,9 +502,6 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
             : [],
       });
       if (!characterId && method === "GET") return includePermissions(loadEncounter(db, id));
-      if (!characterId && method === "POST") {
-        return includePermissions(executeCommand(adaptEncounterCommand(body)).encounter);
-      }
       if (characterId === "events" && method === "GET") {
         const sessionHash = digest(session);
         const readCursor = db.prepare(

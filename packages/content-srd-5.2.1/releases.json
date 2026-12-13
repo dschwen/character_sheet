@@ -5,16 +5,17 @@
   "engineVersion": "0.1.0",
   "releases": [
     {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "files": [
         "generated/manifest.json",
         "generated/entities.json",
         "generated/authoring-ir/",
         "familiar-stat-blocks.json",
-        "targeted-actions.json"
+        "targeted-actions.json",
+        "multiclassing.json",
+        "rules/"
       ],
-      "contentDigest": "9d8d2533b44aabdcb7a2657bde9cc99f63ec7203d890fe9c0cce1d0e66c5a844",
-      "bundleDigest": "321aa3e3d2dedb6b296034acdb7a5dff5bf93a3ca21ef3456b5318975bf55d9f"
+      "contentDigest": "73f4ea09c9b0b24b61819218b053d1c12aeedee0ca8ea6b430ee2bae3faf35d5"
     }
   ]
 }

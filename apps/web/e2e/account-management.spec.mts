@@ -253,7 +253,7 @@ test("invite-only accounts manage private and campaign characters, reset passwor
     await library.getByRole("button", { name: "Refresh characters" }).click();
 
     const hidden = await page.request.post(origin + "/api/campaigns", {
-      data: { name: "Elsewhere" },
+      data: { name: "Elsewhere", systemId: "dnd5e" },
     });
     const { id: hiddenId } = (await hidden.json()) as { id: string };
     expect(

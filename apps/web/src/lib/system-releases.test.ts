@@ -1,4 +1,15 @@
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   campaignRuleVersions,
@@ -12,25 +23,9 @@ import { evaluateCharacter, proposeRest } from "@dnd/rules-core";
 import { loadWebData } from "./server-data";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
 
-// Campaign databases hold these digests. Append new ones; never change an existing one.
-const releasedDigests = {
-  dc20: {
-    "1": "0744a63041bb9361f32c7aba1b0d632ef8d40cc06d2fd128f2821d537adfac51",
-    "2": "3739e32ff309f3ead8fd49a181e05cd267a06cc17d82baa5122b630011e0ba6c",
-    "3": "b8d350c1237d31b17b7089eb4ceff9d1706f296d1fa298eee48cc949a8a854f3",
-    "4": "3929736d80e48a7d71baf9f513c7ce845e04345e50e3129ae5bc674af3f5bd9b",
-    "5": "f11c61690b3606a78a76e18e68348d8e8d91b671fcaa0001ff62eb24a99bd6af",
-    "6": "d9a1621cb0a4e8feb9f20aca326de35a5f0d5b533fb8cc1e712ed9349ff27b0c",
-    "7": "73362a0c9eb0fa54744c302fc24e25c726698881e6aeae255e2f50eec8893f18",
-    "8": "4e296656a95e390fd113d1da3a190b5e0263fbea21456a0fb8972178d7101620",
-    "9": "5561fc1681c43885a52fee2c713b863e96db9b52e86aa7d1171b7961d2d2fab9",
-    "10": "2a4e907ff748a2a52539aaf4d874ac350d303954f5c5b6f0528333ae8fdf75eb",
-  },
-  dnd5e: {
-    "0.1.0": "321aa3e3d2dedb6b296034acdb7a5dff5bf93a3ca21ef3456b5318975bf55d9f",
-  },
-};
-
+interface Release {
+  files: string[];
+}
 interface Pin {
   systemId: string;
   edition: string;
@@ -39,19 +34,44 @@ interface Pin {
   bundleDigest: string;
 }
 const systems = loadCampaignSystems() as unknown as Record<string, Pin & { previous?: Pin[] }>;
+const packages = fileURLToPath(new URL("../../../../packages/", import.meta.url));
+
+/** The JSON files of a package that no release covers. */
+function unreleasedFiles({ directory, releases }: { directory: string; releases: Release[] }) {
+  const released = releases.flatMap(({ files }) => files);
+  return readdirSync(directory, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".json") && !file.startsWith("node_modules"))
+    .filter((file) => !released.some((name) => name === file || name === dirname(file) + "/"))
+    .sort();
+}
 
 describe("released game systems", () => {
-  it("keeps every digest that campaigns are pinned to", () => {
-    const declared = [...loadSystemReleases().values()].map(({ systemId, releases }) => [
-      systemId,
-      Object.fromEntries(releases.map(({ version, bundleDigest }) => [version, bundleDigest])),
+  it("records the digest of the installed data", () => {
+    // A failure means that released data changed. Give the changed data a new version and digest.
+    for (const { systemId, releases } of loadSystemReleases().values())
+      for (const { version, released, contentDigest } of releases)
+        expect({ systemId, version, released, contentDigest }).toMatchObject({ released: true });
+  });
+
+  it("covers every file that can change a result", () => {
+    const unreleased = [...loadSystemReleases().values()].map((system) => [
+      system.systemId,
+      [...new Set(unreleasedFiles(system).map((file) => file.replace(/\/.*/, "/")))],
     ]);
-    expect(Object.fromEntries(declared)).toEqual(releasedDigests);
-    expect(
-      [...loadSystemReleases().values()].flatMap(({ releases }) =>
-        releases.filter(({ released }) => !released),
-      ),
-    ).toEqual([]);
+    expect(Object.fromEntries(unreleased)).toEqual({
+      dc20: ["presentation.json", "releases.json"],
+      // The forms and the sheet only prepare a character, and the rules check every saved one.
+      // `generated` also holds extraction reports and copies split by type.
+      dnd5e: [
+        "creation/",
+        "generated/",
+        "package.json",
+        "presentation.json",
+        "releases.json",
+        "sheet.json",
+        "sheet/",
+      ],
+    });
   });
 
   it("installs rules for every declared release and resolves their pins", () => {
@@ -63,8 +83,43 @@ describe("released game systems", () => {
         releases.map(({ version }) => version).reverse(),
       );
       for (const pin of installed) expect(resolveCampaignPin(systems, pin)).toBe(pin);
-      // Campaigns created before package versions were stored.
-      expect(resolveCampaignPin(systems, { ...rules, packageVersion: null })).toBe(rules);
+    }
+  });
+
+  it("keeps a campaign on its release until released data changes", () => {
+    const root = mkdtempSync(join(tmpdir(), "releases-"));
+    try {
+      mkdirSync(join(root, "packages"));
+      for (const name of ["content-dc20-0.10", "content-srd-5.2.1"])
+        cpSync(join(packages, name), join(root, "packages", name), {
+          recursive: true,
+          filter: (file) => basename(file) !== "node_modules",
+        });
+      const dc20 = join(root, "packages/content-dc20-0.10");
+      const write = (file: string, value: unknown) => {
+        writeFileSync(join(dc20, file), JSON.stringify(value));
+      };
+      const read = (file: string) =>
+        JSON.parse(readFileSync(join(dc20, file), "utf8")) as Record<string, unknown>;
+      const load = () =>
+        loadCampaignSystems(root) as unknown as Record<string, Pin & { previous: Pin[] }>;
+      const pin = load().dc20;
+      if (!pin) throw new Error("DC20 is missing.");
+
+      const { releases, ...system } = read("releases.json");
+      write("next.json", { sheet: { summary: { subtitle: "Next" } } });
+      const next = { version: "next", files: ["next.json"], contentDigest: "0".repeat(64) };
+      write("releases.json", { ...system, releases: [...(releases as object[]), next] });
+      expect(load().dc20?.packageVersion).toBe("next");
+      expect(resolveCampaignPin(load(), pin)).toMatchObject({
+        packageVersion: pin.packageVersion,
+        bundleDigest: pin.bundleDigest,
+      });
+
+      write("campaign.json", { ...read("campaign.json"), timing: undefined });
+      expect(resolveCampaignPin(load(), pin)).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true });
     }
   });
 });

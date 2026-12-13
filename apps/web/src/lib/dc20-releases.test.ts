@@ -190,7 +190,7 @@ const { dc20 } = loadCampaignSystems() as unknown as { dc20: Rules };
 const versions = campaignRuleVersions<Rules>(dc20);
 
 describe("released DC20 packages", () => {
-  // A campaign keeps its package after a deployment. Add a package instead of updating a snapshot.
+  // A campaign keeps its package after a deployment. Add a release instead of updating a snapshot.
   it.each(versions.map((rules) => [rules.packageVersion, rules] as const))(
     "package %s keeps its released behavior",
     async (version, rules) => {

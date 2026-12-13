@@ -11,7 +11,7 @@ import { CreationForm } from "../components/creation-form";
 import { describeCreation } from "./declared-creation";
 import { installedSystem } from "./system-packages.mjs";
 
-const dc20 = installedSystem("dc20").rules("1");
+const dc20 = installedSystem("dc20").rules();
 
 describe("generated character creation", () => {
   it("renders D&D and DC20 definitions through the same form", () => {

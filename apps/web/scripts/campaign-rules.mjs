@@ -88,20 +88,12 @@ export function writeCampaignPin(db, id, rules) {
   );
 }
 
-export function backfillCampaignPins(db, dnd) {
-  // Pre-pin campaigns were all D&D. Existing digests remain authoritative.
-  db.prepare(
-    `INSERT INTO campaign_rules (campaign_id,system_id,edition,package_version,engine_version,bundle_digest)
-     SELECT id,?,?,?,?,? FROM campaigns WHERE id NOT IN (SELECT campaign_id FROM campaign_rules)`,
-  ).run(dnd.systemId, dnd.edition, dnd.packageVersion, dnd.engineVersion, dnd.bundleDigest);
-}
-
 export function resolveCampaignPin(systems, pin) {
   if (!pin || !Object.hasOwn(systems, pin.systemId)) return undefined;
   return campaignRuleVersions(systems[pin.systemId]).find(
     (rules) =>
       rules.edition === pin.edition &&
-      (pin.packageVersion === null || rules.packageVersion === pin.packageVersion) &&
+      rules.packageVersion === pin.packageVersion &&
       rules.engineVersion === pin.engineVersion &&
       rules.bundleDigest === pin.bundleDigest,
   );
@@ -114,15 +106,12 @@ export function campaignRuleVersions(rules) {
 }
 
 export function documentSystem(input) {
-  return input?.system ?? input?.ruleset?.system ?? legacySystem;
+  return input?.system ?? input?.ruleset?.system;
 }
 
 export function parseRulesCharacter(rules, input) {
   const edition = input?.edition ?? input?.ruleset?.edition;
-  if (
-    documentSystem(input) !== rules.systemId ||
-    (edition !== undefined && edition !== rules.edition)
-  )
+  if (documentSystem(input) !== rules.systemId || edition !== rules.edition)
     throw new RequestError(409, `Choose a character for ${rules.label}.`);
   const parsed = rules.schema.safeParse(input);
   if (!parsed.success)

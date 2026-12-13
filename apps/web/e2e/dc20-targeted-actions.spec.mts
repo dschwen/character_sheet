@@ -4,14 +4,11 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
-import { campaignRuleVersions, loadCampaignSystems } from "../scripts/campaign-rules.mjs";
 import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { expect, openSection, test } from "./support";
 
-// Characters saved with the first package stay valid in later ones.
-const legacy = installedSystem("dc20").rules("1");
-const ordered = installedSystem("dc20").rules("9");
+const rules = installedSystem("dc20").rules();
 
 test("Heal and Mass Heal use the shared target dialog and refresh recipients' sheets", async ({
   page,
@@ -69,7 +66,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await expect(draftPage.getByRole("heading", { name: "Aster", exact: true })).toBeVisible();
         const download = draftPage.waitForEvent("download");
         await draftPage.getByRole("button", { name: "Export", exact: true }).click();
-        return ordered.schema.parse(
+        return rules.schema.parse(
           JSON.parse(await readFile(await (await download).path(), "utf8")) as unknown,
         );
       } finally {
@@ -95,10 +92,10 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       await send<{ code: string }>(page.request, path + "/invite", {}),
     );
 
-    const defaults = legacy.creation.defaults;
-    const target = legacy.makeCharacter("Rush", defaults);
+    const defaults = rules.creation.defaults;
+    const target = rules.makeCharacter("Rush", defaults);
     target.state.health = 1;
-    const other = legacy.makeCharacter("Vale", defaults);
+    const other = rules.makeCharacter("Vale", defaults);
     const maximumHealth = other.state.health ?? 0;
     other.state.health = maximumHealth - 1;
     const { id: casterId } = await send<{ id: string }>(page.request, path + "/characters", {
@@ -110,17 +107,17 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     const { id: allyId } = await send<{ id: string }>(ally.request, path + "/characters", {
       character: other,
     });
-    const { id: legacyId } = await send<{ id: string }>(page.request, path + "/characters", {
-      character: legacy.makeCharacter("Legacy Cleric", { ...defaults, className: "Cleric" }),
+    const { id: unlearnedId } = await send<{ id: string }>(page.request, path + "/characters", {
+      character: rules.makeCharacter("Unlearned Cleric", { ...defaults, className: "Cleric" }),
     });
     const unavailable = await page.request.get(
-      `${origin}${path}/characters/${legacyId}/action-options?action=sheet.heal-target`,
+      `${origin}${path}/characters/${unlearnedId}/action-options?action=sheet.heal-target`,
     );
     expect(await unavailable.json()).toMatchObject({ choices: [] });
     const unlearned: CampaignCommand = {
       actionId: "sheet.heal-target",
       requestId: randomUUID(),
-      actor: { id: legacyId, revision: 1 },
+      actor: { id: unlearnedId, revision: 1 },
       targets: [{ id: targetId, revision: 1 }],
       inputs: { cast: 1, eligibleConfirmed: true },
     };
@@ -174,7 +171,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await post(page.request, path + "/commands", { ...command, requestId: randomUUID() })
       ).status(),
     ).toBe(409);
-    const saved = ordered.schema.parse(
+    const saved = rules.schema.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
     expect(saved.state).toEqual({
@@ -231,7 +228,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
       String((caster.state.mana ?? 0) - 2),
     );
-    const afterMass = ordered.schema.parse(
+    const afterMass = rules.schema.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
     expect(afterMass.state.action).toBe((caster.state.action ?? 0) - 3);
@@ -344,40 +341,6 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       await expect(page.getByRole("button", { name: /^Recover Stamina/ })).toHaveCount(0);
       await teamCommand("team.control", { operation: "end" });
       await expect(page.getByRole("button", { name: /^Recover Stamina/ })).toBeVisible();
-    });
-
-    interface Pin {
-      packageVersion: string;
-      bundleDigest: string;
-    }
-    const { dc20 } = loadCampaignSystems() as unknown as { dc20: Pin & { previous: Pin[] } };
-    const rules = campaignRuleVersions<Pin>(dc20);
-    const withHeal = rules.find(({ packageVersion }) => packageVersion === "5");
-    const older = rules.find(({ packageVersion }) => packageVersion === "4");
-    if (!withHeal || !older) throw new Error("Missing previous DC20 bundles.");
-    db.prepare(
-      "UPDATE campaign_rules SET bundle_digest=?,package_version=? WHERE campaign_id=?",
-    ).run(withHeal.bundleDigest, withHeal.packageVersion, campaign);
-    const oldMass = await page.request.get(
-      `${origin}${path}/characters/${legacyId}/action-options?action=sheet.mass-heal`,
-    );
-    expect(oldMass.status()).toBe(404);
-    const oldHeal = await page.request.get(
-      `${origin}${path}/characters/${legacyId}/action-options?action=sheet.heal-target`,
-    );
-    expect(oldHeal.ok()).toBe(true);
-    db.prepare(
-      "UPDATE campaign_rules SET bundle_digest=?,package_version=? WHERE campaign_id=?",
-    ).run(older.bundleDigest, older.packageVersion, campaign);
-    const olderOptions = await page.request.get(
-      `${origin}${path}/characters/${legacyId}/action-options?action=sheet.heal-target`,
-    );
-    expect(olderOptions.status()).toBe(404);
-    const oldSheet = await page.request.get(`${origin}${path}/characters/${legacyId}/edit`);
-    expect(oldSheet.ok()).toBe(true);
-    expect(await oldSheet.json()).toMatchObject({
-      targetedActions: [],
-      bundleDigest: older.bundleDigest,
     });
   } finally {
     await page.close();

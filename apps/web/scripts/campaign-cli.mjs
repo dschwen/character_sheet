@@ -43,11 +43,10 @@ if (process.argv[2] === "create-user" || process.argv[2] === "rotate-key") {
     if (process.argv[4] && !apply) throw new Error("Use upgrade-rules CAMPAIGN_ID [--apply].");
     const systems = loadCampaignSystems();
     const prior = campaignPin(db, id);
-    if (!db.prepare("SELECT id FROM campaigns WHERE id=?").get(id))
-      throw new Error("Campaign not found.");
-    const systemId = prior?.systemId ?? "dnd5e";
+    if (!prior) throw new Error("Campaign not found.");
+    const { systemId, edition } = prior;
     const rules = Object.hasOwn(systems, systemId) ? systems[systemId] : undefined;
-    if (!rules || (prior && rules.edition !== prior.edition))
+    if (rules?.edition !== edition)
       throw new Error("Install the campaign's game system and edition before upgrading its rules.");
     if (resolveCampaignPin(systems, prior) === rules) {
       console.log("The campaign already uses the installed rules build.");

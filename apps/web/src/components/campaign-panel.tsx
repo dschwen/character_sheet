@@ -36,7 +36,7 @@ const rosterSchema = z.object({
   viewerRole: z.enum(["gm", "player"]),
   rules: z.object({
     available: z.boolean(),
-    packageVersion: z.string().nullable(),
+    packageVersion: z.string(),
     automatedCombat: z.boolean(),
     teamEncounter: z.boolean(),
   }),
@@ -276,7 +276,7 @@ export function CampaignPanel({
                     (entry) =>
                       entry.systemId === campaign.systemId && entry.edition === campaign.edition,
                   )?.label ?? `${campaign.systemId} ${campaign.edition}`}
-                  {roster.rules.packageVersion && ` · Rules package ${roster.rules.packageVersion}`}
+                  {` · Rules package ${roster.rules.packageVersion}`}
                 </p>
                 {campaign.role === "gm" &&
                   roster.members.some((member) => member.id !== home.user.id) && (

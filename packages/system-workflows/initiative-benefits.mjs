@@ -10,7 +10,6 @@ const effect = z.discriminatedUnion("type", [
 export const initiativeBenefitsSchema = z
   .object({
     schemaVersion: z.literal(1),
-    packageVersion: z.string().min(1),
     grants: z
       .array(
         z

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateSheet, proposeSheetAction } from "../../../../packages/system-workflows/sheet.mjs";
 import { installedSystem } from "./system-packages.mjs";
 
-const rules = installedSystem("dc20").rules("9");
+const rules = installedSystem("dc20").rules();
 const { schema, sheetDefinition } = rules;
 const build = { ...rules.creation.defaults, className: "Cleric" };
 const kit = {
@@ -20,7 +20,7 @@ const spells = ["mass-heal", "bless", "light", "fire-bolt"].map((id) => "dc20.sp
 
 describe("DC20 Cleric Order", () => {
   it("learns two distinct tagged spells from repeatable Magic domains and preserves spent Mana", () => {
-    const older = installedSystem("dc20").rules("8").makeCharacter("Aster", build);
+    const older = rules.makeCharacter("Aster", build);
     expect(schema.parse(older)).toEqual(older);
     older.state.mana = 4;
     const character = rules.makeCharacter("Aster", { ...build, spells, order }, older);

@@ -91,6 +91,34 @@
           {
             "kind": "ref",
             "path": "build.bonuses.precision"
+          },
+          {
+            "kind": "items",
+            "from": "armor",
+            "property": "precision",
+            "reduce": "first"
+          },
+          {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "precision",
+            "reduce": "first",
+            "where": {
+              "property": "kind",
+              "equals": "shield"
+            },
+            "selected": true
+          },
+          {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "precision",
+            "reduce": "max",
+            "where": {
+              "property": "kind",
+              "equals": "weapon"
+            },
+            "selected": true
           }
         ]
       },
@@ -113,6 +141,34 @@
           {
             "kind": "ref",
             "path": "build.bonuses.area"
+          },
+          {
+            "kind": "items",
+            "from": "armor",
+            "property": "area",
+            "reduce": "first"
+          },
+          {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "area",
+            "reduce": "first",
+            "where": {
+              "property": "kind",
+              "equals": "shield"
+            },
+            "selected": true
+          },
+          {
+            "kind": "items",
+            "from": "arsenal",
+            "property": "area",
+            "reduce": "max",
+            "where": {
+              "property": "kind",
+              "equals": "focus"
+            },
+            "selected": true
           }
         ]
       },
@@ -160,6 +216,35 @@
               {
                 "kind": "ref",
                 "path": "build.bonuses.speed"
+              },
+              {
+                "kind": "multiply",
+                "args": [
+                  -1,
+                  {
+                    "kind": "items",
+                    "from": "armor",
+                    "property": "speedPenalty",
+                    "reduce": "first"
+                  }
+                ]
+              },
+              {
+                "kind": "multiply",
+                "args": [
+                  -1,
+                  {
+                    "kind": "items",
+                    "from": "arsenal",
+                    "property": "speedPenalty",
+                    "reduce": "first",
+                    "where": {
+                      "property": "kind",
+                      "equals": "shield"
+                    },
+                    "selected": true
+                  }
+                ]
               }
             ]
           }
@@ -194,12 +279,18 @@
         "max": {
           "kind": "ref",
           "path": "facts.maximumHealth"
+        },
+        "carry": {
+          "keep": 1
         }
       },
       "action": {
         "label": "Action points",
         "min": 0,
-        "max": 4
+        "max": 4,
+        "carry": {
+          "keep": 1
+        }
       },
       "stamina": {
         "label": "Stamina points",
@@ -222,6 +313,9 @@
               ]
             }
           ]
+        },
+        "carry": {
+          "keep": 1
         }
       },
       "mana": {
@@ -241,10 +335,19 @@
                 {
                   "kind": "ref",
                   "path": "build.bonuses.mana"
+                },
+                {
+                  "kind": "items",
+                  "from": "domains",
+                  "property": "mana",
+                  "reduce": "sum"
                 }
               ]
             }
           ]
+        },
+        "carry": {
+          "keep": 1
         }
       },
       "grit": {
@@ -265,6 +368,9 @@
               ]
             }
           ]
+        },
+        "carry": {
+          "keep": 1
         }
       },
       "rest": {
@@ -273,6 +379,9 @@
         "max": {
           "kind": "ref",
           "path": "facts.maximumHealth"
+        },
+        "carry": {
+          "keep": 1
         }
       }
     },
@@ -373,6 +482,12 @@
                   {
                     "kind": "ref",
                     "path": "build.bonuses.mana"
+                  },
+                  {
+                    "kind": "items",
+                    "from": "domains",
+                    "property": "mana",
+                    "reduce": "sum"
                   }
                 ]
               }
@@ -389,6 +504,25 @@
                   {
                     "kind": "ref",
                     "path": "build.attributes.Charisma"
+                  }
+                ]
+              }
+            ]
+          },
+          "stamina": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "path": "profile.stamina"
+                  },
+                  {
+                    "kind": "ref",
+                    "path": "build.bonuses.stamina"
                   }
                 ]
               }
@@ -442,8 +576,24 @@
         "label": "Spell check",
         "diceSize": 20,
         "modifier": {
-          "kind": "ref",
-          "path": "facts.combatCheck"
+          "kind": "add",
+          "args": [
+            {
+              "kind": "ref",
+              "path": "facts.combatCheck"
+            },
+            {
+              "kind": "items",
+              "from": "arsenal",
+              "property": "spellCheck",
+              "reduce": "max",
+              "where": {
+                "property": "kind",
+                "equals": "focus"
+              },
+              "selected": true
+            }
+          ]
         },
         "critical": {
           "success": 20,
@@ -615,6 +765,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Athletics"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -640,6 +800,16 @@
               "when": {
                 "kind": "includes",
                 "path": "build.skills",
+                "value": "Intimidation"
+              },
+              "then": 2,
+              "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
                 "value": "Intimidation"
               },
               "then": 2,
@@ -673,6 +843,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Acrobatics"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -698,6 +878,16 @@
               "when": {
                 "kind": "includes",
                 "path": "build.skills",
+                "value": "Trickery"
+              },
+              "then": 2,
+              "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
                 "value": "Trickery"
               },
               "then": 2,
@@ -731,6 +921,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Stealth"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -756,6 +956,16 @@
               "when": {
                 "kind": "includes",
                 "path": "build.skills",
+                "value": "Investigation"
+              },
+              "then": 2,
+              "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
                 "value": "Investigation"
               },
               "then": 2,
@@ -789,6 +999,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Medicine"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -814,6 +1034,16 @@
               "when": {
                 "kind": "includes",
                 "path": "build.skills",
+                "value": "Survival"
+              },
+              "then": 2,
+              "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
                 "value": "Survival"
               },
               "then": 2,
@@ -847,6 +1077,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Animal"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -872,6 +1112,16 @@
               "when": {
                 "kind": "includes",
                 "path": "build.skills",
+                "value": "Insight"
+              },
+              "then": 2,
+              "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
                 "value": "Insight"
               },
               "then": 2,
@@ -905,6 +1155,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Influence"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -934,6 +1194,16 @@
               },
               "then": 2,
               "else": 0
+            },
+            {
+              "kind": "if",
+              "when": {
+                "kind": "includes",
+                "path": "build.adeptSkills",
+                "value": "Awareness"
+              },
+              "then": 2,
+              "else": 0
             }
           ]
         },
@@ -942,6 +1212,31 @@
           "failure": 1
         },
         "showModifier": "signed"
+      },
+      "recover-stamina": {
+        "type": "update",
+        "label": "Recover Stamina after combat or a Short Rest",
+        "changes": {
+          "stamina": {
+            "kind": "max",
+            "args": [
+              0,
+              {
+                "kind": "add",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "path": "profile.stamina"
+                  },
+                  {
+                    "kind": "ref",
+                    "path": "build.bonuses.stamina"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     },
     "advantage": {
@@ -1107,7 +1402,8 @@
               "refresh-action-points",
               "heal-from-rest",
               "recover-rest-points",
-              "finish-long-rest"
+              "finish-long-rest",
+              "recover-stamina"
             ]
           }
         ]
@@ -1184,5 +1480,165 @@
         ]
       }
     ]
+  },
+  "tables": {
+    "profile": {
+      "by": "className",
+      "rows": {
+        "Barbarian": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Bard": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Champion": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Cleric": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Commander": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Druid": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Hunter": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Monk": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Rogue": {
+          "health": 8,
+          "stamina": 2,
+          "mana": 0,
+          "maneuvers": 2,
+          "spells": 0
+        },
+        "Sorcerer": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Spellblade": {
+          "health": 8,
+          "stamina": 1,
+          "mana": 2,
+          "maneuvers": 1,
+          "spells": 2
+        },
+        "Warlock": {
+          "health": 8,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        },
+        "Wizard": {
+          "health": 7,
+          "stamina": 0,
+          "mana": 6,
+          "maneuvers": 0,
+          "spells": 4
+        }
+      }
+    }
+  },
+  "items": {
+    "arsenal": {
+      "catalog": "orderArsenal",
+      "slots": [
+        {
+          "id": "first",
+          "path": "equipment.arsenal.first"
+        },
+        {
+          "id": "second",
+          "path": "equipment.arsenal.second"
+        },
+        {
+          "id": "third",
+          "path": "equipment.arsenal.third"
+        }
+      ],
+      "selectedIn": "equipment.held"
+    },
+    "armor": {
+      "catalog": "orderArmor",
+      "slots": [
+        {
+          "id": "armor",
+          "path": "equipment.armor"
+        }
+      ]
+    },
+    "tools": {
+      "catalog": "tools",
+      "slots": [
+        {
+          "id": "tools",
+          "path": "equipment.tools"
+        }
+      ]
+    },
+    "domains": {
+      "catalog": "domains",
+      "slots": [
+        {
+          "id": "first",
+          "path": "order.first.domain",
+          "choices": {
+            "tag": "order.first.tag",
+            "maneuver": "order.first.maneuver"
+          }
+        },
+        {
+          "id": "second",
+          "path": "order.second.domain",
+          "choices": {
+            "tag": "order.second.tag",
+            "maneuver": "order.second.maneuver"
+          }
+        }
+      ]
+    }
+  },
+  "lists": {
+    "spells": ["spells", "order.first.spell", "order.second.spell"]
   }
 }

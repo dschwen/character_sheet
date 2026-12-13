@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import encounterData from "../../../../packages/content-dc20-0.10/encounter.json";
+import encounterData from "../../../../packages/content-dc20-0.10/campaign.json";
 import {
   advanceTeamTurn,
   beginTeamTurns,

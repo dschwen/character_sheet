@@ -1,6 +1,16 @@
 {
   "document": {
-    "schemaVersion": "0.1.0"
+    "schemaVersion": "0.1.0",
+    "buildOrder": ["order", "spells", "equipment"]
+  },
+  "sources": {
+    "spells": [187],
+    "equipment": [187],
+    "order": [188],
+    "stamina": [42],
+    "healingTarget": [35],
+    "timing": [46, 47],
+    "adeptSkills": [21]
   },
   "creation": {
     "title": "Create a DC20 character",
@@ -292,7 +302,548 @@
         {
           "id": "Deep Speech"
         }
-      ]
+      ],
+      "armor": [
+        {
+          "id": "defensive",
+          "label": "Defensive Light Armor",
+          "precision": 1,
+          "area": 1,
+          "sourcePage": 139
+        },
+        {
+          "id": "deflecting",
+          "label": "Deflecting Light Armor",
+          "precision": 2,
+          "area": 0,
+          "sourcePage": 139
+        },
+        {
+          "id": "fortified",
+          "label": "Fortified Light Armor",
+          "precision": 0,
+          "area": 2,
+          "sourcePage": 139
+        }
+      ],
+      "arsenal": [
+        {
+          "id": "club",
+          "label": "Club",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "bludgeoning",
+          "reach": 1,
+          "detail": "Concealable · Toss 5/10",
+          "sourcePage": 135
+        },
+        {
+          "id": "light-hammer",
+          "label": "Light Hammer",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "bludgeoning",
+          "reach": 1,
+          "impact": 1,
+          "detail": "Impact · Toss 5/10",
+          "sourcePage": 135
+        },
+        {
+          "id": "short-sword",
+          "label": "Short Sword",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "slashing",
+          "reach": 1,
+          "impact": 1,
+          "precision": 1,
+          "detail": "Guard · Impact",
+          "sourcePage": 135
+        },
+        {
+          "id": "javelin",
+          "label": "Javelin",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "piercing",
+          "reach": 1,
+          "detail": "Thrown 10/20",
+          "sourcePage": 135
+        },
+        {
+          "id": "chain-whip",
+          "label": "Chain Whip",
+          "kind": "weapon",
+          "damage": 1,
+          "damageType": "slashing",
+          "reach": 2,
+          "impact": 1,
+          "detail": "Reach · Impact",
+          "sourcePage": 135
+        },
+        {
+          "id": "orb",
+          "label": "Orb",
+          "kind": "focus",
+          "spellCheck": 1,
+          "detail": "Channeling · +1 Spell Checks",
+          "sourcePage": 138
+        },
+        {
+          "id": "totem",
+          "label": "Totem",
+          "kind": "focus",
+          "area": 1,
+          "detail": "Protective · +1 AD",
+          "sourcePage": 138
+        },
+        {
+          "id": "buckler",
+          "label": "Buckler",
+          "kind": "shield",
+          "precision": 1,
+          "detail": "Grasp · +1 PD",
+          "sourcePage": 140
+        },
+        {
+          "id": "round-shield",
+          "label": "Round Shield",
+          "kind": "shield",
+          "area": 1,
+          "detail": "Toss · +1 AD",
+          "sourcePage": 140
+        },
+        {
+          "id": "heater-shield",
+          "label": "Heater Shield",
+          "kind": "shield",
+          "precision": 1,
+          "area": 1,
+          "detail": "+1 PD · +1 AD",
+          "sourcePage": 140
+        }
+      ],
+      "tools": [
+        {
+          "id": "brewer",
+          "label": "Brewer’s Supplies"
+        },
+        {
+          "id": "calligrapher",
+          "label": "Calligrapher’s Supplies"
+        },
+        {
+          "id": "herbalist",
+          "label": "Herbalist’s Supplies"
+        },
+        {
+          "id": "instrument",
+          "label": "Musical Instrument"
+        },
+        {
+          "id": "sculptor",
+          "label": "Sculptor’s Tools"
+        }
+      ],
+      "held": {
+        "named": [
+          {
+            "id": "first",
+            "label": "Arsenal item 1",
+            "path": "equipment.arsenal.first",
+            "catalog": "orderArsenal",
+            "text": "{label} · item 1"
+          },
+          {
+            "id": "second",
+            "label": "Arsenal item 2",
+            "path": "equipment.arsenal.second",
+            "catalog": "orderArsenal",
+            "text": "{label} · item 2"
+          },
+          {
+            "id": "third",
+            "label": "Arsenal item 3",
+            "path": "equipment.arsenal.third",
+            "catalog": "orderArsenal",
+            "text": "{label} · item 3"
+          }
+        ]
+      },
+      "divineDamage": [
+        {
+          "id": "Cold"
+        },
+        {
+          "id": "Corrosion"
+        },
+        {
+          "id": "Fire"
+        },
+        {
+          "id": "Lightning"
+        },
+        {
+          "id": "Poison"
+        },
+        {
+          "id": "Psychic"
+        },
+        {
+          "id": "Radiant"
+        },
+        {
+          "id": "Umbral"
+        }
+      ],
+      "domains": [
+        {
+          "id": "ancestral",
+          "label": "Ancestral",
+          "ancestryPoints": 2,
+          "detail": "Spend these points on traits from any ancestry at the table."
+        },
+        {
+          "id": "chaos",
+          "label": "Chaos",
+          "detail": "Take advantage on a Spell Check or Spell Attack and roll on the Wild Magic Table. This recharges on a Long Rest or when you roll initiative."
+        },
+        {
+          "id": "dark",
+          "label": "Dark",
+          "darkvision": 10,
+          "detail": "Increase existing Darkvision by 5 spaces instead. A successful Hide in Dim Light lasts until you move or enter Bright Light."
+        },
+        {
+          "id": "death",
+          "label": "Death",
+          "detail": "Well-Bloodied enemies within 10 spaces take 1 additional damage from attacks."
+        },
+        {
+          "id": "divine-damage-expansion",
+          "label": "Divine Damage Expansion",
+          "divineResistance": 1,
+          "detail": "You can convert spell damage to your chosen Divine Damage type."
+        },
+        {
+          "id": "divination",
+          "label": "Divination",
+          "detail": "You cannot be Flanked. Spending Mana lets you see invisible creatures and objects until your next turn starts."
+        },
+        {
+          "id": "grave",
+          "label": "Grave",
+          "detail": "Well-Bloodied allies within 10 spaces take 1 less damage from attacks."
+        },
+        {
+          "id": "knowledge",
+          "label": "Knowledge",
+          "skillPoints": 2,
+          "knowledgeRankDiscount": 1,
+          "detail": "Increases the Knowledge Trade mastery limit to Adept at level 1 without spending the point normally required to raise it."
+        },
+        {
+          "id": "life",
+          "label": "Life",
+          "detail": "When a Mana effect restores HP, you can restore 1 HP to yourself or another creature within 1 space on the turn you use it."
+        },
+        {
+          "id": "light",
+          "label": "Light",
+          "detail": "When a Mana effect targets a creature, it can attempt a Might or Charisma Save. On failure it sheds Bright Light in a 1-space aura and is Hindered on its next attack before the end of its next turn."
+        },
+        {
+          "id": "magic",
+          "label": "Magic",
+          "repeatable": true,
+          "spellTag": true,
+          "mana": 1,
+          "detail": "Learn an extra spell with the chosen tag. You can also select spells with that tag for your regular spell choices."
+        },
+        {
+          "id": "order",
+          "label": "Order",
+          "detail": "Once per turn, spend 1 AP as a reaction to remove all advantage and disadvantage from a visible creature’s check within 10 spaces."
+        },
+        {
+          "id": "peace",
+          "label": "Peace",
+          "training": ["Heavy Armor", "Heavy Shields"],
+          "heavyEquipment": true,
+          "maneuvers": "defense",
+          "detail": "Learn a Defense Maneuver and unlock heavy options for your starting equipment."
+        },
+        {
+          "id": "trickery",
+          "label": "Trickery",
+          "detail": "A Mana effect can give a target a duplicate until your next turn starts. Their next incoming attack has disadvantage and removes the duplicate."
+        },
+        {
+          "id": "war",
+          "label": "War",
+          "training": ["Weapons"],
+          "maneuvers": "attack",
+          "detail": "Learn an Attack Maneuver. Weapon Training also grants access to weapon enhancements."
+        }
+      ],
+      "attackManeuvers": [
+        {
+          "id": "heroic-bash",
+          "label": "Heroic Bash",
+          "sourcePage": 52
+        },
+        {
+          "id": "savage-strike",
+          "label": "Savage Strike",
+          "sourcePage": 52
+        },
+        {
+          "id": "sunder-strike",
+          "label": "Sunder Strike",
+          "sourcePage": 52
+        },
+        {
+          "id": "swift-strike",
+          "label": "Swift Strike",
+          "sourcePage": 52
+        },
+        {
+          "id": "meteor-strike",
+          "label": "Meteor Strike",
+          "sourcePage": 53
+        },
+        {
+          "id": "cleave",
+          "label": "Cleave",
+          "sourcePage": 53
+        },
+        {
+          "id": "whirlwind",
+          "label": "Whirlwind",
+          "sourcePage": 53
+        },
+        {
+          "id": "pathcarver",
+          "label": "Pathcarver",
+          "sourcePage": 53
+        },
+        {
+          "id": "piercing-shot",
+          "label": "Piercing Shot",
+          "sourcePage": 54
+        },
+        {
+          "id": "volley",
+          "label": "Volley",
+          "sourcePage": 54
+        }
+      ],
+      "defenseManeuvers": [
+        {
+          "id": "parry",
+          "label": "Parry",
+          "sourcePage": 54
+        },
+        {
+          "id": "brace",
+          "label": "Brace",
+          "sourcePage": 54
+        },
+        {
+          "id": "side-step",
+          "label": "Side Step",
+          "sourcePage": 55
+        },
+        {
+          "id": "protect",
+          "label": "Protect",
+          "sourcePage": 55
+        },
+        {
+          "id": "endure",
+          "label": "Endure",
+          "sourcePage": 55
+        },
+        {
+          "id": "resolve",
+          "label": "Resolve",
+          "sourcePage": 55
+        },
+        {
+          "id": "swap",
+          "label": "Swap",
+          "sourcePage": 55
+        }
+      ],
+      "maneuvers": {
+        "union": [
+          {
+            "catalog": "attackManeuvers"
+          },
+          {
+            "catalog": "defenseManeuvers"
+          }
+        ]
+      },
+      "tagged-first": {
+        "union": [
+          {
+            "catalog": "taggedSpells",
+            "filter": {
+              "property": "tags",
+              "paths": ["order.first.tag"]
+            }
+          }
+        ]
+      },
+      "tagged-second": {
+        "union": [
+          {
+            "catalog": "taggedSpells",
+            "filter": {
+              "property": "tags",
+              "paths": ["order.second.tag"]
+            }
+          }
+        ]
+      },
+      "orderSpells": {
+        "union": [
+          {
+            "catalog": "divineSpells"
+          },
+          {
+            "catalog": "tagged-first",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.first.domain",
+              "value": "magic"
+            }
+          },
+          {
+            "catalog": "tagged-second",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.second.domain",
+              "value": "magic"
+            }
+          }
+        ],
+        "sort": true
+      },
+      "heavyArmor": [
+        {
+          "id": "defensive-heavy",
+          "label": "Defensive Heavy Armor",
+          "precision": 1,
+          "area": 1,
+          "physicalReductionHalf": true,
+          "speedPenalty": 1,
+          "sourcePage": 139
+        },
+        {
+          "id": "deflecting-heavy",
+          "label": "Deflecting Heavy Armor",
+          "precision": 2,
+          "area": 0,
+          "physicalReductionHalf": true,
+          "speedPenalty": 1,
+          "sourcePage": 139
+        },
+        {
+          "id": "fortified-heavy",
+          "label": "Fortified Heavy Armor",
+          "precision": 0,
+          "area": 2,
+          "physicalReductionHalf": true,
+          "speedPenalty": 1,
+          "sourcePage": 139
+        },
+        {
+          "id": "highly-defensive-heavy",
+          "label": "Highly Defensive Heavy Armor",
+          "precision": 2,
+          "area": 2,
+          "speedPenalty": 1,
+          "sourcePage": 139
+        }
+      ],
+      "heavyShields": [
+        {
+          "id": "kite-shield",
+          "label": "Kite Shield",
+          "kind": "shield",
+          "precision": 1,
+          "area": 2,
+          "speedPenalty": 1,
+          "detail": "Mounted · +1 PD · +2 AD",
+          "sourcePage": 140
+        },
+        {
+          "id": "tower-shield",
+          "label": "Tower Shield",
+          "kind": "shield",
+          "precision": 2,
+          "area": 2,
+          "speedPenalty": 1,
+          "detail": "+2 PD · +2 AD",
+          "sourcePage": 140
+        }
+      ],
+      "orderArmor": {
+        "union": [
+          {
+            "catalog": "armor"
+          },
+          {
+            "catalog": "heavyArmor",
+            "when": {
+              "kind": "any",
+              "of": [
+                {
+                  "kind": "equals",
+                  "path": "build.order.first.domain",
+                  "value": "peace"
+                },
+                {
+                  "kind": "equals",
+                  "path": "build.order.second.domain",
+                  "value": "peace"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "orderArsenal": {
+        "union": [
+          {
+            "catalog": "arsenal"
+          },
+          {
+            "catalog": "heavyShields",
+            "when": {
+              "kind": "any",
+              "of": [
+                {
+                  "kind": "equals",
+                  "path": "build.order.first.domain",
+                  "value": "peace"
+                },
+                {
+                  "kind": "equals",
+                  "path": "build.order.second.domain",
+                  "value": "peace"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "adeptSkills": {
+        "selectedIn": "skills",
+        "catalog": "skills"
+      }
     },
     "sections": [
       {
@@ -387,21 +938,91 @@
             "type": "multiple",
             "catalog": "skills",
             "min": 0,
-            "max": 8
+            "max": {
+              "kind": "add",
+              "args": [
+                8,
+                {
+                  "kind": "multiply",
+                  "args": [
+                    2,
+                    {
+                      "kind": "matches",
+                      "paths": ["build.order.first.domain", "build.order.second.domain"],
+                      "equals": "knowledge"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "path": "adeptSkills",
+            "type": "multiple",
+            "label": "Adept skills (2 more points each)",
+            "catalog": "adeptSkills",
+            "min": 0,
+            "max": {
+              "kind": "count",
+              "path": "build.skills"
+            },
+            "optional": true,
+            "prune": true,
+            "when": {
+              "kind": "compare",
+              "op": "gt",
+              "left": {
+                "kind": "count",
+                "path": "build.skills"
+              },
+              "right": 0
+            }
           },
           {
             "path": "skillConversions",
             "label": "Skill points converted to trades",
             "type": "integer",
             "min": 0,
-            "max": 8
+            "max": {
+              "kind": "add",
+              "args": [
+                8,
+                {
+                  "kind": "multiply",
+                  "args": [
+                    2,
+                    {
+                      "kind": "matches",
+                      "paths": ["build.order.first.domain", "build.order.second.domain"],
+                      "equals": "knowledge"
+                    }
+                  ]
+                }
+              ]
+            }
           },
           {
             "path": "tradeConversions",
             "label": "Trade points converted to languages",
             "type": "integer",
             "min": 0,
-            "max": 19
+            "max": {
+              "kind": "add",
+              "args": [
+                19,
+                {
+                  "kind": "multiply",
+                  "args": [
+                    4,
+                    {
+                      "kind": "matches",
+                      "paths": ["build.order.first.domain", "build.order.second.domain"],
+                      "equals": "knowledge"
+                    }
+                  ]
+                }
+              ]
+            }
           }
         ]
       },
@@ -424,10 +1045,48 @@
               {
                 "value": 2,
                 "label": "Adept (3 points)",
-                "cost": 3
+                "cost": 3,
+                "variant": {
+                  "when": {
+                    "kind": "any",
+                    "of": [
+                      {
+                        "kind": "equals",
+                        "path": "build.order.first.domain",
+                        "value": "knowledge"
+                      },
+                      {
+                        "kind": "equals",
+                        "path": "build.order.second.domain",
+                        "value": "knowledge"
+                      }
+                    ]
+                  },
+                  "label": "Adept (2–3 points)"
+                }
               }
             ],
             "fallback": []
+          }
+        ],
+        "help": [
+          {
+            "text": "Adept costs 2 points for Knowledge Trades and 3 points for other trades.",
+            "when": {
+              "kind": "any",
+              "of": [
+                {
+                  "kind": "equals",
+                  "path": "build.order.first.domain",
+                  "value": "knowledge"
+                },
+                {
+                  "kind": "equals",
+                  "path": "build.order.second.domain",
+                  "value": "knowledge"
+                }
+              ]
+            }
           }
         ]
       },
@@ -551,6 +1210,239 @@
             "maxLength": 12000
           }
         ]
+      },
+      {
+        "id": "spells",
+        "label": "Known spells",
+        "group": "spells",
+        "help": [
+          {
+            "text": "Choose 4 spells from your class spell list."
+          }
+        ],
+        "fields": [
+          {
+            "path": "spells",
+            "type": "multiple",
+            "label": "Spells",
+            "catalog": "orderSpells",
+            "min": 4,
+            "max": 4
+          }
+        ]
+      },
+      {
+        "id": "starting-equipment",
+        "label": "Starting equipment",
+        "group": "equipment",
+        "help": [
+          {
+            "text": "Choose three arsenal items, a set of light armor, and trade tools."
+          },
+          {
+            "text": "Choose which items you hold. Your armor and held items contribute to your defenses."
+          }
+        ],
+        "fields": [
+          {
+            "path": "equipment.arsenal.first",
+            "label": "Arsenal item 1",
+            "type": "choice",
+            "catalog": "orderArsenal"
+          },
+          {
+            "path": "equipment.arsenal.second",
+            "label": "Arsenal item 2",
+            "type": "choice",
+            "catalog": "orderArsenal"
+          },
+          {
+            "path": "equipment.arsenal.third",
+            "label": "Arsenal item 3",
+            "type": "choice",
+            "catalog": "orderArsenal"
+          },
+          {
+            "path": "equipment.armor",
+            "label": "Armor",
+            "type": "choice",
+            "catalog": "orderArmor"
+          },
+          {
+            "path": "equipment.tools",
+            "label": "Trade tools",
+            "type": "choice",
+            "catalog": "tools"
+          },
+          {
+            "path": "equipment.held",
+            "label": "Held items",
+            "type": "multiple",
+            "catalog": "held",
+            "min": 0,
+            "max": 2,
+            "slots": ["Main hand", "Off hand"]
+          }
+        ]
+      },
+      {
+        "id": "cleric-order",
+        "label": "Cleric Order",
+        "group": "order",
+        "unexpected": "Review the choices granted by this domain.",
+        "help": [
+          {
+            "text": "Choose two domains. You can choose Magic twice."
+          },
+          {
+            "text": "{build.order.first.domain|domains}. {build.order.first.domain|domains.detail}",
+            "when": {
+              "kind": "present",
+              "path": "build.order.first.domain"
+            }
+          },
+          {
+            "text": "{build.order.second.domain|domains}. {build.order.second.domain|domains.detail}",
+            "when": {
+              "kind": "present",
+              "path": "build.order.second.domain"
+            }
+          }
+        ],
+        "fields": [
+          {
+            "path": "order.divineDamage",
+            "type": "choice",
+            "label": "Divine Damage type",
+            "catalog": "divineDamage"
+          },
+          {
+            "path": "order.first.domain",
+            "type": "choice",
+            "label": "Domain 1",
+            "catalog": "domains",
+            "exclude": {
+              "path": "order.second.domain",
+              "except": ["magic"]
+            }
+          },
+          {
+            "path": "order.first.tag",
+            "type": "choice",
+            "label": "Spell tag 1",
+            "catalog": "spellTags",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.first.domain",
+              "value": "magic"
+            }
+          },
+          {
+            "path": "order.first.spell",
+            "type": "choice",
+            "label": "Granted spell 1",
+            "catalog": "tagged-first",
+            "when": {
+              "kind": "all",
+              "of": [
+                {
+                  "kind": "equals",
+                  "path": "build.order.first.domain",
+                  "value": "magic"
+                },
+                {
+                  "kind": "present",
+                  "path": "build.order.first.tag"
+                }
+              ]
+            }
+          },
+          {
+            "path": "order.first.maneuver",
+            "type": "choice",
+            "label": "Granted attack maneuver",
+            "catalog": "attackManeuvers",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.first.domain",
+              "value": "war"
+            }
+          },
+          {
+            "path": "order.first.maneuver",
+            "type": "choice",
+            "label": "Granted defense maneuver",
+            "catalog": "defenseManeuvers",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.first.domain",
+              "value": "peace"
+            }
+          },
+          {
+            "path": "order.second.domain",
+            "type": "choice",
+            "label": "Domain 2",
+            "catalog": "domains",
+            "exclude": {
+              "path": "order.first.domain",
+              "except": ["magic"]
+            }
+          },
+          {
+            "path": "order.second.tag",
+            "type": "choice",
+            "label": "Spell tag 2",
+            "catalog": "spellTags",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.second.domain",
+              "value": "magic"
+            }
+          },
+          {
+            "path": "order.second.spell",
+            "type": "choice",
+            "label": "Granted spell 2",
+            "catalog": "tagged-second",
+            "when": {
+              "kind": "all",
+              "of": [
+                {
+                  "kind": "equals",
+                  "path": "build.order.second.domain",
+                  "value": "magic"
+                },
+                {
+                  "kind": "present",
+                  "path": "build.order.second.tag"
+                }
+              ]
+            }
+          },
+          {
+            "path": "order.second.maneuver",
+            "type": "choice",
+            "label": "Granted attack maneuver",
+            "catalog": "attackManeuvers",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.second.domain",
+              "value": "war"
+            }
+          },
+          {
+            "path": "order.second.maneuver",
+            "type": "choice",
+            "label": "Granted defense maneuver",
+            "catalog": "defenseManeuvers",
+            "when": {
+              "kind": "equals",
+              "path": "build.order.second.domain",
+              "value": "peace"
+            }
+          }
+        ]
       }
     ],
     "budgets": [
@@ -582,7 +1474,23 @@
       {
         "id": "skills",
         "label": "skill points",
-        "amount": 5,
+        "amount": {
+          "kind": "add",
+          "args": [
+            5,
+            {
+              "kind": "multiply",
+              "args": [
+                2,
+                {
+                  "kind": "matches",
+                  "paths": ["build.order.first.domain", "build.order.second.domain"],
+                  "equals": "knowledge"
+                }
+              ]
+            }
+          ]
+        },
         "message": "Background skill choices and conversions exceed the starting skill budget.",
         "gains": [
           {
@@ -598,13 +1506,48 @@
           {
             "path": "skillConversions",
             "measure": "value"
+          },
+          {
+            "path": "adeptSkills",
+            "measure": "count",
+            "factor": 2
           }
         ]
       },
       {
         "id": "trades",
         "label": "trade points",
-        "amount": 3,
+        "amount": {
+          "kind": "add",
+          "args": [
+            3,
+            {
+              "kind": "if",
+              "when": {
+                "kind": "any",
+                "of": [
+                  {
+                    "kind": "equals",
+                    "path": "build.order.first.domain",
+                    "value": "knowledge"
+                  },
+                  {
+                    "kind": "equals",
+                    "path": "build.order.second.domain",
+                    "value": "knowledge"
+                  }
+                ]
+              },
+              "then": {
+                "kind": "count",
+                "path": "build.trades",
+                "names": ["Arcana", "Engineering", "History", "Nature", "Occultism", "Religion"],
+                "rank": 2
+              },
+              "else": 0
+            }
+          ]
+        },
         "message": "Trade mastery and conversions exceed the starting trade budget.",
         "gains": [
           {
@@ -658,6 +1601,61 @@
         ],
         "minimums": [3, 1, 0, -2],
         "message": "Assign 3, 1, 0 and −2, then add exactly two points without exceeding 3."
+      }
+    ],
+    "groups": {
+      "spells": {
+        "when": {
+          "kind": "equals",
+          "path": "build.className",
+          "value": "Cleric"
+        },
+        "unavailable": "This class has no supported spell loadout.",
+        "defaults": [],
+        "adopt": "offer"
+      },
+      "equipment": {
+        "when": {
+          "kind": "equals",
+          "path": "build.className",
+          "value": "Cleric"
+        },
+        "unavailable": "This class has no starting equipment kit.",
+        "defaults": {
+          "arsenal": {
+            "first": "short-sword",
+            "second": "orb",
+            "third": "buckler"
+          },
+          "armor": "defensive",
+          "tools": "herbalist",
+          "held": ["first", "second"]
+        },
+        "adopt": "setup"
+      },
+      "order": {
+        "when": {
+          "kind": "equals",
+          "path": "build.className",
+          "value": "Cleric"
+        },
+        "unavailable": "This class has no Cleric Order.",
+        "defaults": {
+          "divineDamage": "",
+          "first": {
+            "domain": ""
+          },
+          "second": {
+            "domain": ""
+          }
+        },
+        "adopt": "setup"
+      }
+    },
+    "distinct": [
+      {
+        "paths": ["spells", "order.first.spell", "order.second.spell"],
+        "message": "Choose a different spell for each learned spell."
       }
     ]
   }

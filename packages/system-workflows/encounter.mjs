@@ -10,7 +10,6 @@ export const teamEncounterDefinitionSchema = z
   .object({
     schemaVersion: z.literal(1),
     type: z.literal("alternating-teams"),
-    packageVersion: name,
     title: name,
     difficulty: fieldSchema,
     teams: z.object({ party: name, opposition: name }).strict(),

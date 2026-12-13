@@ -37,8 +37,8 @@ export function listCharacters(db, owner) {
       .prepare(
         `
       SELECT id,name,revision,NULL AS campaignId,NULL AS campaignName,
-        coalesce(json_extract(document, '$.system'), 'dnd5e') AS system,
-        coalesce(json_extract(document, '$.edition'), json_extract(document, '$.ruleset.edition'), '2024') AS edition
+        coalesce(json_extract(document, '$.system'), json_extract(document, '$.ruleset.system')) AS system,
+        coalesce(json_extract(document, '$.edition'), json_extract(document, '$.ruleset.edition')) AS edition
       FROM personal_characters WHERE owner_id=?
       UNION ALL
       SELECT ch.id,ch.name,ch.revision,c.id,c.name,r.system_id,r.edition FROM characters ch

@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { proposeSheetTargetedAction } from "../../../../packages/system-workflows/targeted-actions.mjs";
 import { installedSystem } from "./system-packages.mjs";
 
-const rules = installedSystem("dc20").rules("6");
+const rules = installedSystem("dc20").rules();
 const { sheetDefinition: definition, sheetInputs } = rules;
 const { defaults } = rules.creation;
 const [heal, massHeal] = rules.sheetTargetedActions ?? [];
-const caster = rules.makeCharacter("Angel", { ...defaults, className: "Cleric" });
+const caster = rules.makeCharacter("Angel", {
+  ...defaults,
+  className: "Cleric",
+  spells: ["heal", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id),
+});
 const patient = rules.makeCharacter("River", defaults);
 
 function propose(die: number, action = 4, health = 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import data from "../../../../packages/content-dc20-0.10/initiative-benefits.json";
+import data from "../../../../packages/content-dc20-0.10/campaign.json";
 import {
   emptyTeamEncounter,
   type TeamEncounterState,

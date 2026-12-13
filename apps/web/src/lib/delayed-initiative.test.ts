@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import content from "../../../../packages/content-dc20-0.10/delayed-initiative.json";
+import content from "../../../../packages/content-dc20-0.10/campaign.json";
 import {
   activeTurnNeedsParty,
   delayOptions,

@@ -134,7 +134,7 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     expect(invalid.status()).toBe(400);
     expect(await invalid.text()).toContain("Trade mastery and conversions exceed");
     const campaign = await page.request.post(origin + "/api/campaigns", {
-      data: { name: "D&D table" },
+      data: { name: "D&D table", systemId: "dnd5e" },
     });
     const { id: campaignId } = (await campaign.json()) as { id: string };
     expect(
@@ -180,14 +180,14 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
       return (await response.json()) as { id: string; code: string };
     };
     await post("/api/login", { key: gmKey });
-    await post("/api/campaigns", { name: "D&D table" });
+    await post("/api/campaigns", { name: "D&D table", systemId: "dnd5e" });
     await page.goto(origin);
     await openSection(page, "Campaigns");
     await page.getByLabel("Campaign name").fill("Moonwater");
     await page.getByRole("combobox", { name: "Game system", exact: true }).selectOption("dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 10")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 11")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(

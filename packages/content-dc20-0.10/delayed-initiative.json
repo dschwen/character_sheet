@@ -1,9 +1,0 @@
-{
-  "delayedInitiative": {
-    "schemaVersion": 1,
-    "packageVersion": "4",
-    "label": "Delay turn",
-    "destinations": ["party-turn", "after-opposition"],
-    "visibilityConfirmation": "I can see an enemy taking that turn."
-  }
-}
