@@ -39,7 +39,6 @@
           "label": "Track spell components",
           "type": "checkbox",
           "checked": "=character.settings.spellComponentTracking != false",
-          "disabled": false,
           "action": ["trackComponents"]
         }
       ],

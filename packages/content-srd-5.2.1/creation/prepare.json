@@ -1,0 +1,69 @@
+{
+  "definitions": {
+    "preparationOptions": "=rules.spellPreparationEditor(options.character)"
+  },
+  "actions": {
+    "choosePrepared": [
+      {
+        "spellIds": "=value"
+      }
+    ]
+  },
+  "form": {
+    "start": [
+      {
+        "spellIds": "=preparationOptions.selectedSpellIds"
+      }
+    ],
+    "issues": [
+      {
+        "$when": "=draft.spellIds.length != preparationOptions.requiredSelections",
+        "$value": "=`Prepare ${preparationOptions.requiredSelections} spells.`"
+      }
+    ],
+    "resultIssues": [],
+    "document": {
+      "$let": {
+        "proposal": "=rules.proposePreparedSpellLoadout(options.character, draft.spellIds)"
+      },
+      "$value": "=proposal.applicable && proposal.nextCharacter != null ? proposal.nextCharacter : fail(proposal.issues[0] ?? 'Invalid preparation.')"
+    },
+    "form": {
+      "$let": {
+        "fixed": "=preparationOptions.options.filter(spell => spell.alwaysPrepared)"
+      },
+      "title": "Change preparation",
+      "subtitle": "=`${draft.spellIds.length} / ${preparationOptions.requiredSelections} chosen.`",
+      "submitLabel": "Save preparation",
+      "issues": "=issues",
+      "submitDisabled": "=issues.length > 0",
+      "steps": [
+        {
+          "id": "preparation",
+          "label": "Prepared spells",
+          "fields": [
+            {
+              "$when": "=fixed.length > 0",
+              "id": "always",
+              "label": "Always prepared",
+              "type": "choices",
+              "showLabel": true,
+              "selected": "=fixed.map(spell => spell.id)",
+              "options": "=fixed.map(spell => {id: spell.id, label: spell.name, unavailable: 'Always prepared'})"
+            },
+            {
+              "id": "prepared",
+              "label": "Prepared spells",
+              "type": "choices",
+              "layout": "rows",
+              "selected": "=draft.spellIds",
+              "max": "=preparationOptions.requiredSelections",
+              "options": "=preparationOptions.options.filter(spell => !spell.alwaysPrepared).map(spell => {id: spell.id, label: spell.name, detail: `Level ${spell.level}`})",
+              "action": ["choosePrepared"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

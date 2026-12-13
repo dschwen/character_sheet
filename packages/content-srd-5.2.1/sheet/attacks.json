@@ -1,0 +1,443 @@
+{
+  "definitions": {
+    "canAct": "=evaluation.facts['actions.disabled'] != true && evaluation.facts['deathSave.dead'] != true",
+    "damageText(damage)": "=`${damage.diceCount != null && damage.diceSize != null ? `${damage.diceCount}d${damage.diceSize}` : ''}${damage.bonus == 0 ? '' : signed(damage.bonus)}${damage.flat ?? ''} ${damage.type.title()}`.trim()",
+    "findAttack(id)": "=evaluation.attacks.find(attack => attack.id == id)",
+    "attackKey(id, name)": "=`attack:${id}:${name}`",
+    "rollModes": ["normal", "advantage", "disadvantage"],
+    "attackState(id)": {
+      "$let": {
+        "attack": "=findAttack(id)",
+        "modes": "=attack.damageModes ?? []",
+        "choice": "=controls[`damage-${id}`] ?? ''",
+        "damageMode": "=choice != '' ? modes.find(mode => mode.id == choice) : ('two-handed' in attack.properties ? modes.find(mode => mode.id == 'two-handed') : null) ?? modes.find(mode => mode.id == 'normal')",
+        "damage": "=damageMode.damage ?? attack.damage",
+        "mode": "=controls[`mode-${id}`] in rollModes ? controls[`mode-${id}`] : null",
+        "mastery": "=attack.mastery.enabled ?? false ? attack.mastery : null",
+        "replacement": "=let chosen = controls[`mastery-${id}`]; chosen != null && chosen in (mastery.replacements ?? []) ? chosen : null",
+        "type": "=controls[`damage-type-${id}`]"
+      },
+      "attack": "=attack",
+      "choice": "=choice",
+      "damageMode": "=damageMode",
+      "damage": "=damage",
+      "chosenMode": "=mode",
+      "mode": "=mode ?? attackRollMode(attack)",
+      "modeMissing": "=choice != '' && damageMode == null",
+      "mastery": "=mastery",
+      "replacement": "=replacement",
+      "property": "=replacement ?? mastery.property",
+      "critical": "=isChecked(`critical-${id}`)",
+      "damageType": "=type != null && type in (damage.alternativeTypes ?? []) ? type : damage.type"
+    },
+    "attackDeclaration(id)": {
+      "$let": {
+        "choices": "=findAttack(id).rollOptions ?? []",
+        "benefits": "=choices.filter(option => option.kind == 'advantage')",
+        "tradeoffs": "=choices.filter(option => option.kind == 'forgo-advantage')",
+        "tradeoff": "=tradeoffs.find(option => option.sourceId == controls[attackKey(id, 'tradeoff')])"
+      },
+      "choices": "=choices",
+      "benefits": "=benefits",
+      "tradeoffs": "=tradeoffs",
+      "tradeoff": "=tradeoff",
+      "effect": "=(tradeoff.effects ?? []).find(effect => effect.id == controls[attackKey(id, 'effect')])"
+    },
+    "attackOptionsCard(id)": {
+      "$let": {
+        "declared": "=attackDeclaration(id)",
+        "tradeoff": "=declared.tradeoff"
+      },
+      "id": "options",
+      "title": "Attack options",
+      "groupLabel": "=`Attack options for ${findAttack(id).name}`",
+      "lines": "=declared.choices.map(option => option.instructions)",
+      "fields": [
+        {
+          "$each": "=declared.benefits",
+          "$value": "=confirmField(attackKey(id, item.sourceId), item.sourceName)"
+        },
+        {
+          "$when": "=declared.benefits.some(option => option.requiresFirstAttackDeclaration == true)",
+          "$value": "=confirmField(attackKey(id, 'first'), 'I declared this benefit on my first attack roll this turn.')"
+        },
+        {
+          "$when": "=declared.tradeoffs.length > 0",
+          "id": "=attackKey(id, 'tradeoff')",
+          "type": "select",
+          "label": "Trade Advantage for an effect",
+          "value": "=tradeoff.sourceId ?? ''",
+          "options": "=[{id: '', label: 'Keep Advantage'}, ...declared.tradeoffs.map(option => {id: option.sourceId, label: option.sourceName})]",
+          "action": ["chooseTradeoff", "=id"]
+        },
+        {
+          "$when": "=tradeoff.onceOnYourTurn == true",
+          "$value": "=confirmField(attackKey(id, 'turn'), 'This is my turn')"
+        },
+        {
+          "$when": "=tradeoff.onceOnYourTurn == true",
+          "$value": "=confirmField(attackKey(id, 'unused'), 'This benefit is unused this turn')"
+        },
+        {
+          "$when": "=(tradeoff.effects ?? []).length > 0",
+          "id": "=attackKey(id, 'effect')",
+          "type": "select",
+          "label": "Attack effect",
+          "value": "=declared.effect.id ?? ''",
+          "options": "=[{id: '', label: 'Choose an effect'}, ...tradeoff.effects.map(effect => {id: effect.id, label: effect.name})]"
+        }
+      ],
+      "commands": "=declared.choices.map(option => explainButton(option.sourceId, option.sourceName, option.traceId))"
+    },
+    "poolDeclaration": "=controls['damage-declaration'] ?? 0",
+    "poolKey(id, sourceId, name)": "=`${poolDeclaration}:${id}:${sourceId}:${name}`",
+    "damageChoiceCard(id, choice)": {
+      "$let": {
+        "attack": "=findAttack(id)",
+        "sourceId": "=choice.sourceId"
+      },
+      "id": "=sourceId",
+      "title": "=choice.sourceName",
+      "groupLabel": "=`${choice.sourceName} for ${attack.name}`",
+      "lines": [
+        "Choose a complete damage pool for the hit. Roll any additional damage separately."
+      ],
+      "fields": [
+        "=confirmField(poolKey(id, sourceId, 'hit'), 'This weapon hit a target')",
+        "=confirmField(poolKey(id, sourceId, 'unused'), 'This benefit is unused this turn')",
+        "=confirmField(poolKey(id, sourceId, 'critical'), 'Critical hit (double weapon dice only)')"
+      ],
+      "commands": [
+        {
+          "id": "roll",
+          "label": "=`${choice.sourceName}: roll ${choice.rollCount} damage pools`",
+          "disabled": "=!isChecked(poolKey(id, sourceId, 'hit')) || !isChecked(poolKey(id, sourceId, 'unused')) || !canAct || attackState(id).damageMode.available == false",
+          "action": ["rollDamageChoice", "=id", "=sourceId"]
+        },
+        "=explainButton('explain', choice.sourceName, choice.traceId)"
+      ]
+    },
+    "tradeoffDamage(id, tradeoff, critical)": {
+      "$let": {
+        "state": "=attackState(id)",
+        "mode": "=state.damageMode"
+      },
+      "label": "=mode.available == false ? fail(mode.reasons.join(' ')) : `${tradeoff.sourceName} · ${state.attack.name}${critical ? ' critical' : ''} extra damage · ${state.damage.type}`",
+      "diceCount": "=tradeoff.damage.diceCount * (critical ? 2 : 1)",
+      "diceSize": "=tradeoff.damage.diceSize",
+      "modifier": 0,
+      "dieMinimum": "=state.damage.dieMinimum"
+    },
+    "declaredAttack(id, resolved)": {
+      "$let": {
+        "attack": "=findAttack(id)",
+        "property": "=attackState(id).property",
+        "tradeoff": "=resolved.tradeoff",
+        "effect": "=resolved.effect",
+        "notes": "=[...resolved.benefits.map(option => option.sourceName), ...(tradeoff == null ? [] : [`${tradeoff.sourceName}: all Advantage forgone`]), ...(effect == null ? [] : [`${effect.name} on a hit (target effects manual)`]), ...(property == null ? [] : [`${property} mastery (target effects manual)`])]"
+      },
+      "$value": "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), dieMinimum: null, testId: id, label: `${attack.name} attack${notes.map(note => ` · ${note}`).join('')}`, modifier: attack.attackBonus, mode: resolved.mode, criticalThreshold: attack.criticalHitThreshold}"
+    },
+    "damageProblem(id)": "=let state = attackState(id); state.modeMissing ? 'That weapon damage mode is not available.' : state.damageMode.available == false ? state.damageMode.reasons.join(' ') : state.damage.diceCount == null || state.damage.diceSize == null ? `${state.attack.name} has no structured damage dice to roll.` : null",
+    "weaponDamage(id, critical, type)": {
+      "$let": {
+        "state": "=attackState(id)",
+        "mode": "=state.damageMode",
+        "damage": "=state.damage"
+      },
+      "label": "=damageProblem(id) != null ? fail(damageProblem(id)) : `${state.attack.name}${mode == null || mode.id == 'normal' ? '' : ` · ${mode.name}`}${critical ? ' critical' : ''} damage · ${type ?? damage.type}`",
+      "diceCount": "=damage.diceCount * (critical ? 2 : 1)",
+      "diceSize": "=damage.diceSize",
+      "modifier": "=damage.bonus + (damage.flat ?? 0)",
+      "minimumTotal": 0,
+      "dieMinimum": "=damage.dieMinimum"
+    }
+  },
+  "commands": {
+    "rollWeaponDamage": {
+      "parameters": ["id", "critical"],
+      "steps": [
+        {
+          "$let": {
+            "state": "=attackState(id)",
+            "damage": "=state.damage",
+            "hasDice": "=(damage.diceSize ?? 0) != 0"
+          },
+          "$when": "=!hasDice",
+          "$message": "=`${state.attack.name} deals ${max(0, (damage.flat ?? 0) + damage.bonus)} ${state.damageType} damage.`"
+        },
+        {
+          "$require": "=hasDice"
+        },
+        {
+          "$rollPool": "=weaponDamage(id, critical, state.damageType)"
+        }
+      ]
+    },
+    "rollDamageChoice": {
+      "parameters": ["id", "sourceId"],
+      "steps": [
+        {
+          "$let": {
+            "choice": "=findAttack(id).damageRollChoices.find(entry => entry.sourceId == sourceId)",
+            "pool": "=weaponDamage(id, isChecked(poolKey(id, sourceId, 'critical')), null)"
+          },
+          "$require": "=pool != null"
+        },
+        {
+          "$set": {
+            "damage-declaration": "=poolDeclaration + 1"
+          }
+        },
+        {
+          "$rollAlternatives": "={name: choice.sourceName, request: {...pool, label: `${choice.sourceName} · ${pool.label}`}, count: choice.rollCount}"
+        }
+      ]
+    },
+    "chooseTradeoff": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[attackKey(id, 'tradeoff')]: value, [attackKey(id, 'effect')]: ''}"
+        }
+      ]
+    },
+    "rollAttack": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "state": "=attackState(id)",
+            "attack": "=state.attack",
+            "property": "=state.property",
+            "declares": "=(attack.rollOptions ?? []).length > 0"
+          },
+          "$when": "=declares",
+          "$run": "rollDeclaredAttack",
+          "$with": ["=id"]
+        },
+        {
+          "$when": "=!declares",
+          "$present": {
+            "id": "attackFeedback"
+          }
+        },
+        {
+          "$when": "=!declares",
+          "$rollCheck": {
+            "request": "={label: `${attack.name} attack${property == null ? '' : ` · ${property.title()} mastery`}`, testId: id, modifier: attack.attackBonus, mode: state.mode, criticalThreshold: attack.criticalHitThreshold, bonusDice: evaluation.attackRollBonusDice}"
+          }
+        },
+        {
+          "$set": "={[`mastery-${id}`]: ''}"
+        }
+      ]
+    },
+    "rollDeclaredAttack": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "state": "=attackState(id)",
+            "attack": "=state.attack",
+            "declared": "=attackDeclaration(id)",
+            "resolved": "=rules.resolveAttackRollOptions(evaluation, id, {benefitSourceIds: declared.benefits.map(option => option.sourceId).filter(source => isChecked(attackKey(id, source))), firstAttackDeclarationConfirmed: isChecked(attackKey(id, 'first')), ownTurnConfirmed: isChecked(attackKey(id, 'turn')), unusedThisTurnConfirmed: isChecked(attackKey(id, 'unused')), additionalAdvantage: state.chosenMode == 'advantage', additionalDisadvantage: state.chosenMode == 'disadvantage', tradeoffSourceId: declared.tradeoff.sourceId, effectId: declared.effect.id})",
+            "tradeoff": "=resolved.tradeoff"
+          },
+          "$rollCheck": {
+            "request": "=declaredAttack(id, resolved)"
+          },
+          "$as": "result"
+        },
+        {
+          "$when": "=tradeoff == null",
+          "$present": {
+            "id": "attackFeedback"
+          }
+        },
+        {
+          "$when": "=tradeoff != null",
+          "$set": "={[attackKey(id, 'tradeoff')]: '', [attackKey(id, 'effect')]: '', [attackKey(id, 'unused')]: false}"
+        },
+        {
+          "$let": {
+            "instructions": "=resolved.effect.instructions ?? tradeoff.instructions"
+          },
+          "$when": "=tradeoff != null",
+          "$present": {
+            "id": "attackFeedback",
+            "block": {
+              "type": "cards",
+              "cards": [
+                {
+                  "id": "=id",
+                  "title": "=`${tradeoff.sourceName} · ${attack.name}`",
+                  "lines": ["=instructions"],
+                  "commands": [
+                    {
+                      "$when": "=tradeoff.damage != null",
+                      "id": "apply",
+                      "label": "Confirm hit and roll extra damage",
+                      "action": [
+                        "rollTradeoffDamage",
+                        "=id",
+                        "=tradeoff",
+                        "=result.kept >= (result.criticalThreshold ?? 20)",
+                        "=instructions"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "rollTradeoffDamage": {
+      "parameters": ["id", "tradeoff", "critical", "instructions"],
+      "steps": [
+        {
+          "$rollPool": "=tradeoffDamage(id, tradeoff, critical)"
+        },
+        {
+          "$present": {
+            "id": "attackFeedback",
+            "block": {
+              "type": "paragraphs",
+              "lines": ["=instructions"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "defenses": {
+      "type": "cards",
+      "cards": [
+        {
+          "id": "vitals",
+          "title": "Initiative",
+          "commands": [
+            {
+              "$let": {
+                "test": "=evaluation.d20Tests.initiative"
+              },
+              "$when": "=test != null",
+              "id": "initiative",
+              "label": "=`Initiative ${signed(test.modifier)}`",
+              "action": ["rollCheck", "=testRoll(test, 'Initiative')", true]
+            }
+          ]
+        }
+      ]
+    },
+    "attacks": {
+      "type": "cards",
+      "cards": [
+        {
+          "$each": "=evaluation.attacks",
+          "$as": "attack",
+          "$let": {
+            "id": "=attack.id",
+            "state": "=attackState(id)",
+            "property": "=state.property ?? ''",
+            "replacements": "=state.mastery.replacements ?? []",
+            "types": "=state.damage.alternativeTypes ?? []"
+          },
+          "id": "=id",
+          "title": "=attack.name",
+          "detail": "=`${signed(attack.attackBonus)} to hit · ${damageText(attack.damage)}`",
+          "lines": [
+            {
+              "$when": "=attack.properties.length > 0",
+              "$value": "=attack.properties.join(' · ')"
+            },
+            {
+              "$when": "=property != ''",
+              "$value": "=`Weapon Mastery: ${property.title()}`"
+            },
+            {
+              "$when": "=attack.grapple != null",
+              "$value": "=`Grapple DC ${attack.grapple.difficultyClass}`"
+            },
+            {
+              "$each": "=[...(attack.advantageSources ?? []), ...(attack.disadvantageSources ?? [])]",
+              "$value": "=item"
+            }
+          ],
+          "fields": [
+            {
+              "id": "=`mode-${id}`",
+              "type": "select",
+              "label": "=`${attack.name} roll mode`",
+              "value": "=state.mode",
+              "options": "=options(rollModes)"
+            },
+            {
+              "$when": "=(attack.damageModes ?? []).length > 1",
+              "id": "=`damage-${id}`",
+              "type": "select",
+              "label": "=`${attack.name} damage mode`",
+              "value": "=state.choice",
+              "options": "=[{id: '', label: 'Default'}, ...attack.damageModes.map(mode => {id: mode.id, label: mode.name, unavailable: mode.available ? null : 'Unavailable'})]"
+            },
+            "=confirmField(`critical-${id}`, 'Critical hit')",
+            {
+              "$when": "=replacements.length > 0",
+              "id": "=`mastery-${id}`",
+              "type": "select",
+              "label": "=`Mastery for ${attack.name}`",
+              "value": "=state.replacement ?? ''",
+              "options": "=[{id: '', label: `${state.mastery.property.title()} (original)`}, ...replacements.filter(option => option != state.mastery.property).map(option => {id: option, label: `${option.title()} (replacement)`})]"
+            },
+            {
+              "$when": "=types.length > 0",
+              "id": "=`damage-type-${id}`",
+              "type": "select",
+              "label": "=`${attack.name} damage type`",
+              "value": "=state.damageType",
+              "options": "=[state.damage.type, ...types].map(type => {id: type, label: type})"
+            }
+          ],
+          "commands": [
+            {
+              "id": "attack",
+              "label": "=`Attack ${signed(attack.attackBonus)}`",
+              "disabled": "=!canAct",
+              "action": ["rollAttack", "=id"]
+            },
+            {
+              "id": "damage",
+              "label": "Roll damage",
+              "disabled": "=!canAct",
+              "action": ["rollWeaponDamage", "=id", "=state.critical"]
+            },
+            {
+              "id": "crit",
+              "label": "Crit",
+              "disabled": "=!canAct",
+              "action": ["rollWeaponDamage", "=id", true]
+            },
+            {
+              "id": "inspect",
+              "label": "Explain attack",
+              "action": ["inspect", "=attack.traceId"]
+            }
+          ],
+          "groups": [
+            {
+              "$when": "=(attack.rollOptions ?? []).length > 0",
+              "$value": "=attackOptionsCard(id)"
+            },
+            {
+              "$each": "=attack.damageRollChoices ?? []",
+              "$value": "=damageChoiceCard(id, item)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "definitions": {
+    "creatureSizes": ["tiny", "small", "medium", "large", "huge", "gargantuan"],
+    "hitConfirmations": [
+      {
+        "id": "hit",
+        "label": "This Unarmed Strike hit a creature"
+      },
+      {
+        "id": "action",
+        "label": "The hit was part of the Attack action, not a Bonus Action or Reaction"
+      },
+      {
+        "id": "turn",
+        "label": "This is my turn"
+      },
+      {
+        "id": "unused",
+        "label": "This benefit is unused this turn"
+      },
+      {
+        "id": "hand",
+        "label": "I have a free hand to grab this creature"
+      },
+      {
+        "id": "reach",
+        "label": "The target is within my Unarmed Strike reach"
+      },
+      {
+        "id": "eligible",
+        "label": "The DM confirms this target can be grappled"
+      }
+    ],
+    "clearedHit(sourceId)": "=object(hitConfirmations.map(entry => [`${sourceId}:${entry.id}`, false]))",
+    "findGrapple(sourceId)": "=evaluation.grappleBenefits.find(entry => entry.sourceId == sourceId)",
+    "grappleState(sourceId)": {
+      "$let": {
+        "benefit": "=findGrapple(sourceId)",
+        "strike": "=benefit.damageAndGrapple",
+        "size": "=controls[`${sourceId}:size`]",
+        "targetSize": "=controls[`${sourceId}:target-size`]",
+        "ownSize": "=evaluation.facts['species.size']",
+        "casters": "=[...(evaluation.spellcasting == null ? [] : [evaluation.spellcasting.classId]), ...evaluation.spells.flatMap(spell => (spell.castingOptions ?? []).map(option => option.sourceId))].unique()",
+        "attacks": "=[...evaluation.attacks.map(attack => {id: attack.id, label: attack.name, attack: {kind: 'weapon', attackId: attack.id}}), ...casters.map(id => {id: `spell:${id}`, label: `Spell attack · ${label(id)}`, attack: {kind: 'spell', castingSourceId: id}})]",
+        "unarmed": "=strike == null ? null : evaluation.attacks.find(attack => strike.attackProperty in attack.properties)"
+      },
+      "attacks": "=attacks",
+      "choice": "=attacks.find(entry => entry.id == controls[`${sourceId}:attack`]) ?? attacks[0]",
+      "unarmed": "=unarmed",
+      "targetName": "=controls[`${sourceId}:target`] ?? ''",
+      "size": "=size in creatureSizes ? size : ownSize in creatureSizes ? ownSize : 'medium'",
+      "targetSize": "=targetSize in creatureSizes ? targetSize : 'medium'",
+      "distance": "=controls[`${sourceId}:distance`] ?? 5",
+      "damageType": "=controls[`${sourceId}:type`] ?? unarmed.damage.type ?? ''"
+    },
+    "grappleSizes(sourceId)": "=let state = grappleState(sourceId); {sourceId: sourceId, targetName: state.targetName, currentSize: state.size, targetSize: state.targetSize, sizesConfirmed: true}",
+    "grappledRoll(sourceId)": {
+      "$let": {
+        "state": "=grappleState(sourceId)",
+        "choice": "=state.choice",
+        "result": "=rules.resolveGrappledTargetAttack(evaluation, {sourceId: sourceId, targetName: state.targetName, targetGrappledByYouConfirmed: true, attack: choice.attack, additionalAdvantage: isChecked(`${sourceId}:advantage`), additionalDisadvantage: isChecked(`${sourceId}:disadvantage`)})"
+      },
+      "$value": "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), dieMinimum: null, label: `${choice.label}${choice.attack.kind == 'spell' ? '' : ' attack'} · ${result.sourceName} · target ${result.targetName} (Grappled by you)`, modifier: result.modifier, mode: result.mode, criticalThreshold: result.criticalThreshold}"
+    },
+    "punchResult(sourceId)": {
+      "$let": {
+        "state": "=grappleState(sourceId)",
+        "result": "=rules.resolvePunchAndGrab(evaluation, {...grappleSizes(sourceId), attackId: state.unarmed.id, critical: isChecked(`${sourceId}:critical`), damageType: state.damageType, hitCreatureConfirmed: true, attackActionConfirmed: true, ownTurnConfirmed: true, unusedThisTurnConfirmed: true, freeHandConfirmed: true, withinReachConfirmed: true, targetEligibleConfirmed: true})",
+        "damage": "=result.damage",
+        "bonus": "=(damage.flat ?? 0) + damage.bonus"
+      },
+      "result": "=result",
+      "fixedDamage": "=max(0, bonus)",
+      "pool": "=damage.diceCount == null || damage.diceSize == null ? null : {label: `${result.sourceName} · Damage and Grapple · ${result.targetName} · ${damage.type}${result.critical ? ' critical' : ''} damage`, diceCount: damage.diceCount * (result.critical ? 2 : 1), diceSize: damage.diceSize, modifier: bonus, minimumTotal: 0}"
+    },
+    "canGrapple(sourceId)": "=grappleState(sourceId).targetName.trim() != '' && canAct && !evaluation.validations.some(entry => entry.severity == 'error')",
+    "sizeField(sourceId, name, label, size)": {
+      "id": "=`${sourceId}:${name}`",
+      "type": "select",
+      "label": "=label",
+      "value": "=size",
+      "options": "=options(creatureSizes)",
+      "action": ["chooseGrappleSize", "=sourceId", "=name"]
+    }
+  },
+  "commands": {
+    "nameGrappleTarget": {
+      "parameters": ["sourceId"],
+      "steps": [
+        {
+          "$set": "={[`${sourceId}:target`]: value, [`${sourceId}:sizes`]: false, [`${sourceId}:held`]: false, [`${sourceId}:status`]: '', ...clearedHit(sourceId)}"
+        }
+      ]
+    },
+    "chooseGrappleSize": {
+      "parameters": ["sourceId", "name"],
+      "steps": [
+        {
+          "$set": "={[`${sourceId}:${name}`]: value, [`${sourceId}:sizes`]: false, ...clearedHit(sourceId)}"
+        }
+      ]
+    },
+    "attackGrappled": {
+      "parameters": ["sourceId"],
+      "steps": [
+        {
+          "$let": {
+            "request": "=grappledRoll(sourceId)"
+          },
+          "$require": "=request != null"
+        },
+        {
+          "$set": "={[`${sourceId}:held`]: false, [`${sourceId}:advantage`]: false, [`${sourceId}:disadvantage`]: false}"
+        },
+        {
+          "$rollCheck": {
+            "request": "=request"
+          }
+        }
+      ]
+    },
+    "punchAndGrab": {
+      "parameters": ["sourceId"],
+      "steps": [
+        {
+          "$let": {
+            "punch": "=punchResult(sourceId)"
+          },
+          "$when": "=punch.pool != null",
+          "$rollPool": "=punch.pool",
+          "$as": "roll"
+        },
+        {
+          "$set": "={[`${sourceId}:status`]: `${findGrapple(sourceId).sourceName}: ${roll.total ?? punch.fixedDamage} Unarmed Strike ${punch.result.damage.type} damage. ${punch.result.instructions}${punch.pool == null && punch.result.critical ? ' Fixed damage has no damage dice to double.' : ''} Do not apply a second ordinary damage roll for this same hit.`, [`${sourceId}:sizes`]: false, [`${sourceId}:critical`]: false, ...clearedHit(sourceId)}"
+        }
+      ]
+    },
+    "moveGrappled": {
+      "parameters": ["sourceId"],
+      "steps": [
+        {
+          "$set": "={[`${sourceId}:status`]: rules.resolveGrappleMovement(evaluation, {...grappleSizes(sourceId), targetGrappledByYouConfirmed: true, distanceFeet: grappleState(sourceId).distance}).instructions}"
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "grapple": {
+      "type": "cards",
+      "cards": [
+        {
+          "$each": "=evaluation.grappleBenefits ?? []",
+          "$as": "benefit",
+          "$let": {
+            "id": "=benefit.sourceId",
+            "state": "=grappleState(id)",
+            "unarmed": "=state.unarmed",
+            "attacksTarget": "=benefit.targetAdvantage != null && state.choice != null",
+            "moves": "=benefit.movement != null",
+            "types": "=unarmed.damage.alternativeTypes ?? []",
+            "usable": "=canGrapple(id)"
+          },
+          "id": "=id",
+          "title": "=benefit.sourceName",
+          "groupLabel": "=`${benefit.sourceName} declared combat benefits`",
+          "status": "=controls[`${id}:status`] ?? ''",
+          "lines": "=[benefit.targetAdvantage.instructions, benefit.movement.instructions].filter(line => (line ?? '') != '')",
+          "fields": [
+            {
+              "id": "=`${id}:target`",
+              "type": "text",
+              "label": "Target creature",
+              "value": "=state.targetName",
+              "action": ["nameGrappleTarget", "=id"]
+            },
+            "=confirmField(`${id}:held`, 'This specific creature is currently Grappled by me, not by someone else')",
+            {
+              "$when": "=attacksTarget",
+              "id": "=`${id}:attack`",
+              "type": "select",
+              "label": "Declared attack",
+              "value": "=state.choice.id",
+              "options": "=state.attacks.map(entry => {id: entry.id, label: entry.label})"
+            },
+            {
+              "$when": "=attacksTarget",
+              "$value": "=confirmField(`${id}:advantage`, 'Any additional situational Advantage applies')"
+            },
+            {
+              "$when": "=attacksTarget",
+              "$value": "=confirmField(`${id}:disadvantage`, 'Any additional situational Disadvantage applies')"
+            },
+            {
+              "$when": "=moves || benefit.damageAndGrapple != null",
+              "$value": "=sizeField(id, 'size', 'My current size', state.size)"
+            },
+            {
+              "$when": "=moves || benefit.damageAndGrapple != null",
+              "$value": "=sizeField(id, 'target-size', 'Target current size', state.targetSize)"
+            },
+            {
+              "$when": "=moves || benefit.damageAndGrapple != null",
+              "$value": "=confirmField(`${id}:sizes`, 'I confirm both current sizes, including transformations')"
+            },
+            {
+              "$each": "=unarmed == null ? [] : hitConfirmations",
+              "$value": "=confirmField(`${id}:${item.id}`, item.label)"
+            },
+            {
+              "$when": "=types.length > 0",
+              "id": "=`${id}:type`",
+              "type": "select",
+              "label": "Unarmed damage type",
+              "value": "=state.damageType",
+              "options": "=options([unarmed.damage.type, ...types])"
+            },
+            {
+              "$when": "=unarmed != null",
+              "$value": "=confirmField(`${id}:critical`, 'Critical hit (double damage dice only)')"
+            },
+            {
+              "$when": "=moves",
+              "id": "=`${id}:distance`",
+              "type": "integer",
+              "label": "Distance to move (feet)",
+              "value": "=state.distance",
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ],
+          "commands": [
+            "=explainButton('explain', `${benefit.sourceName} benefits`, benefit.traceId)",
+            {
+              "$when": "=unarmed.grapple != null",
+              "id": "explain-save",
+              "label": "=`Grapple save DC ${unarmed.grapple.difficultyClass} · Explain`",
+              "action": [
+                "inspect",
+                "=unarmed.grapple.traceId",
+                "=[{label: 'Ability', value: unarmed.grapple.ability}]"
+              ]
+            },
+            {
+              "$when": "=attacksTarget",
+              "id": "target-attack",
+              "label": "Roll attack against declared grappled target",
+              "disabled": "=!usable || !isChecked(`${id}:held`)",
+              "action": ["attackGrappled", "=id"]
+            },
+            {
+              "$when": "=unarmed != null",
+              "id": "punch",
+              "label": "Resolve Damage and Grapple",
+              "disabled": "=!usable || !isChecked(`${id}:sizes`) || hitConfirmations.some(entry => !isChecked(`${id}:${entry.id}`))",
+              "action": ["punchAndGrab", "=id"]
+            },
+            {
+              "$when": "=moves",
+              "id": "move",
+              "label": "Show grapple movement cost",
+              "disabled": "=!usable || !isChecked(`${id}:held`) || !isChecked(`${id}:sizes`)",
+              "action": ["moveGrappled", "=id"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

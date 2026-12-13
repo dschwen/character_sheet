@@ -1,0 +1,272 @@
+{
+  "definitions": {
+    "amount": "=controls['health-amount'] ?? 1",
+    "validAmount": "=isInteger(amount) && amount > 0",
+    "temporaryAmount": "=controls.temporary ?? character.state.temporaryHitPoints",
+    "lifeStatus": "=rules.deathSaveStatus(character.state)",
+    "isDying": "=lifeStatus == 'dying'",
+    "turnConfirmed": "=controls['death-turn'] ?? false",
+    "resolvesSave": "=controls['resolve-save'] ?? false",
+    "incomingAbility": "=controls['incoming-ability'] in abilities ? controls['incoming-ability'] : 'dexterity'",
+    "incomingOutcome": "=controls['incoming-outcome'] == 'success' ? 'success' : 'failure'",
+    "damageOnSuccess": "=controls['incoming-success'] ?? 'half'",
+    "saveReactions": "=resolvesSave && incomingOutcome == 'failure' && evaluation.facts['actions.disabled'] != true ? evaluation.inventory.filter(item => item.power.kind == 'saving-throw-reaction' && item.power.available && item.power.ability == incomingAbility) : []",
+    "saveReaction": "=saveReactions.find(item => item.id == controls['incoming-reaction'])",
+    "reactionMessage": "=saveReaction == null ? '' : `${saveReaction.name} spent 1 charge. The saving throw succeeds.`",
+    "saveDamage": "=resolvesSave && validAmount ? rules.resolveSavingThrowDamage(evaluation, {damage: amount, ability: incomingAbility, outcome: saveReaction == null ? incomingOutcome : 'success', damageOnSuccess: damageOnSuccess == 'none' ? 'none' : 'half'}) : null",
+    "resistanceType": "=controls['incoming-resistance'] ?? ''",
+    "resistsDamage": "=resistanceType in evaluation.resistances",
+    "incomingDamage": "=let damage = saveDamage.damage ?? amount; resistsDamage ? floor(damage / 2) : damage",
+    "sharesDamage": "=statuses.some(status => status.body.sharesIncomingDamage == true && isActive(status.id))",
+    "options(ids)": "=ids.map(id => {id: id, label: id.title()})",
+    "itemReaction": "=rules.proposeMagicItemUse(character, {mode: 'saving-throw-reaction', itemId: saveReaction.id, ability: incomingAbility, outcome: incomingOutcome})"
+  },
+  "commands": {
+    "undo": [
+      {
+        "$undo": true
+      }
+    ],
+    "changeIncoming": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[id]: value, 'incoming-reaction': ''}"
+        }
+      ]
+    },
+    "useSaveReaction": [
+      {
+        "$when": "=saveReaction != null && !itemReaction.applicable",
+        "$fail": "=itemReaction.reason"
+      },
+      {
+        "$when": "=saveReaction != null",
+        "$set": {
+          "incoming-reaction": ""
+        }
+      }
+    ],
+    "damage": [
+      {
+        "$when": "=!validAmount",
+        "$message": "Enter a safe whole-number damage amount."
+      },
+      {
+        "$require": "=validAmount"
+      },
+      {
+        "$run": "useSaveReaction"
+      },
+      {
+        "$let": {
+          "next": "=rules.applyDamage(saveReaction == null ? character : itemReaction.nextCharacter, incomingDamage, null, {maximumHitPoints: maximumHitPoints, critical: controls.critical ?? false, concentrationEffectIds: linkedStatuses(character.state.concentrationSpellId), dropToOneEffectId: droppingId})",
+          "prevented": "=droppingId != null && !(droppingId in next.state.activeEffectIds)"
+        },
+        "$run": "save",
+        "$with": [
+          "=next",
+          "=joined([reactionMessage, `${character.name} took ${incomingDamage} damage.`, saveDamage.explanation, prevented ? `${label(droppingId)} kept ${character.name} at 1 HP.` : '', sharesDamage && incomingDamage > 0 ? `Apply ${incomingDamage} damage to the caster’s sheet.` : ''], ' ')"
+        ]
+      },
+      {
+        "$set": {
+          "critical": false,
+          "incoming-resistance": ""
+        }
+      }
+    ],
+    "saveOnly": [
+      {
+        "$run": "useSaveReaction"
+      },
+      {
+        "$set": {
+          "incoming-outcome": "success"
+        }
+      },
+      {
+        "$run": "save",
+        "$with": [
+          "=itemReaction.nextCharacter",
+          "=reactionMessage",
+          false,
+          {
+            "incoming-outcome": "=incomingOutcome"
+          }
+        ]
+      }
+    ],
+    "heal": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.applyHealing(character, amount, maximumHitPoints)",
+          "=`${character.name} recovered up to ${amount} Hit Points.`"
+        ]
+      }
+    ],
+    "setTemporary": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.setTemporaryHitPoints(character, temporaryAmount)",
+          "Temporary Hit Points updated."
+        ]
+      }
+    ],
+    "rollDeathSave": [
+      {
+        "$rollCheck": {
+          "request": {
+            "label": "Death saving throw",
+            "testId": "deathSavingThrow",
+            "modifier": 0,
+            "mode": "normal"
+          }
+        },
+        "$as": "roll"
+      },
+      {
+        "$let": {
+          "proposal": "=rules.proposeDeathSavingThrow(character, {kind: 'roll', naturalRoll: roll.kept, total: roll.total, startOfTurnConfirmed: turnConfirmed})"
+        },
+        "$when": "=!proposal.applicable",
+        "$message": "=proposal.validations[0].message.en ?? 'Death saving throw is unavailable.'"
+      },
+      {
+        "$require": "=proposal.applicable"
+      },
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.commitCharacterState(character, proposal.nextState)",
+          "Death saving throw applied."
+        ]
+      }
+    ]
+  },
+  "blocks": {
+    "health": {
+      "type": "commands",
+      "help": "=`${character.state.currentHitPoints} / ${maximumHitPoints} HP · ${character.state.temporaryHitPoints} temporary HP`",
+      "fields": [
+        {
+          "id": "health-amount",
+          "type": "integer",
+          "label": "=resolvesSave ? 'Damage before saving throw (or healing amount)' : 'Damage or healing amount'",
+          "value": "=amount",
+          "min": 1,
+          "max": 9999
+        },
+        {
+          "id": "critical",
+          "type": "checkbox",
+          "label": "Critical damage",
+          "checked": "=controls.critical ?? false"
+        },
+        {
+          "id": "resolve-save",
+          "type": "checkbox",
+          "label": "Resolve damage from a saving throw",
+          "checked": "=resolvesSave"
+        },
+        {
+          "$when": "=resolvesSave",
+          "id": "incoming-ability",
+          "type": "select",
+          "label": "Saving throw ability",
+          "value": "=incomingAbility",
+          "options": "=options(abilities)",
+          "action": ["changeIncoming", "incoming-ability"]
+        },
+        {
+          "$when": "=resolvesSave",
+          "id": "incoming-outcome",
+          "type": "select",
+          "label": "Saving throw outcome",
+          "value": "=incomingOutcome",
+          "options": "=options(['failure', 'success'])",
+          "action": ["changeIncoming", "incoming-outcome"]
+        },
+        {
+          "$when": "=resolvesSave",
+          "id": "incoming-success",
+          "type": "select",
+          "label": "Damage on a successful saving throw",
+          "value": "=damageOnSuccess",
+          "options": "=options(['none', 'half'])"
+        },
+        {
+          "$when": "=saveReactions.length > 0",
+          "id": "incoming-reaction",
+          "type": "select",
+          "label": "Saving throw reaction",
+          "value": "=saveReaction.id ?? ''",
+          "options": "=[{id: '', label: 'No reaction'}, ...saveReactions.map(item => {id: item.id, label: item.name})]"
+        },
+        {
+          "$when": "=evaluation.resistances.length > 0",
+          "id": "incoming-resistance",
+          "type": "select",
+          "label": "Apply resistance to incoming damage",
+          "value": "=resistanceType",
+          "options": "=[{id: '', label: 'Unspecified'}, ...options(evaluation.resistances)]"
+        },
+        {
+          "$when": "=isDying",
+          "id": "death-turn",
+          "type": "checkbox",
+          "label": "Confirm start of turn",
+          "checked": "=turnConfirmed"
+        },
+        {
+          "id": "temporary",
+          "type": "integer",
+          "label": "Temporary Hit Points",
+          "value": "=temporaryAmount",
+          "min": 0,
+          "max": 9999
+        }
+      ],
+      "commands": [
+        {
+          "id": "damage",
+          "label": "=validAmount && (resolvesSave || resistsDamage) ? `Apply ${incomingDamage} damage` : 'Apply damage'",
+          "action": ["damage"]
+        },
+        {
+          "$when": "=saveReaction != null",
+          "id": "save-only",
+          "label": "Use reaction for save only",
+          "action": ["saveOnly"]
+        },
+        {
+          "id": "heal",
+          "label": "Heal",
+          "disabled": "=!validAmount || lifeStatus == 'dead'",
+          "action": ["heal"]
+        },
+        {
+          "id": "temporary",
+          "label": "Set Temporary HP",
+          "disabled": "=!isInteger(temporaryAmount) || temporaryAmount < 0",
+          "action": ["setTemporary"]
+        },
+        {
+          "$when": "=isDying",
+          "id": "death-save",
+          "label": "Roll death saving throw",
+          "disabled": "=!turnConfirmed",
+          "action": ["rollDeathSave"]
+        },
+        {
+          "id": "undo",
+          "label": "Undo last state change",
+          "disabled": "=!canUndo",
+          "action": ["undo"]
+        }
+      ]
+    }
+  }
+}

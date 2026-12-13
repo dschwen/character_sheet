@@ -1,0 +1,96 @@
+{
+  "definitions": {
+    "familiar": "=character.state.familiar",
+    "familiarCurrent": "=controls['familiar-current'] ?? familiar.currentHitPoints"
+  },
+  "commands": {
+    "saveFamiliar": {
+      "parameters": ["next", "message"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.commitCharacterState(character, {...character.state, familiar: next})",
+            "=message"
+          ]
+        }
+      ]
+    },
+    "setFamiliarHitPoints": [
+      {
+        "$run": "saveFamiliar",
+        "$with": [
+          "={...familiar, currentHitPoints: familiarCurrent, presence: familiarCurrent == 0 ? 'vanished' : 'present'}",
+          "Familiar HP updated."
+        ]
+      }
+    ],
+    "toggleFamiliar": [
+      {
+        "$run": "saveFamiliar",
+        "$with": [
+          "={...familiar, presence: familiar.presence == 'present' ? 'dismissed' : 'present'}",
+          "Familiar presence updated."
+        ]
+      }
+    ],
+    "dismissFamiliar": [
+      {
+        "$run": "saveFamiliar",
+        "$with": ["=null", "Familiar dismissed forever."]
+      }
+    ]
+  },
+  "blocks": {
+    "companions": {
+      "$let": {
+        "stats": "=rules.familiarStatBlock(familiar.form)",
+        "present": "=familiar.presence == 'present'",
+        "card": {
+          "id": "familiar",
+          "title": "=familiar.form",
+          "detail": "=familiar.presence == 'vanished' ? 'Vanished at 0 HP' : familiar.presence",
+          "lines": [
+            "=`${familiar.currentHitPoints} / ${familiar.maximumHitPoints} HP`",
+            {
+              "$each": "=stats == null ? [] : [`${stats.armorClass} AC · Speed ${stats.speed}`, stats.senses, ...(stats.traits ?? []), ...stats.actions]",
+              "$value": "=item"
+            }
+          ],
+          "fields": [
+            {
+              "$when": "=present",
+              "id": "familiar-current",
+              "type": "integer",
+              "label": "Familiar current HP",
+              "value": "=familiarCurrent",
+              "min": 0,
+              "max": "=familiar.maximumHitPoints"
+            }
+          ],
+          "commands": [
+            {
+              "$when": "=present",
+              "id": "hp",
+              "label": "Set familiar HP",
+              "disabled": "=!isInteger(familiarCurrent) || familiarCurrent < 0 || familiarCurrent > familiar.maximumHitPoints",
+              "action": ["setFamiliarHitPoints"]
+            },
+            {
+              "$when": "=familiar.presence != 'vanished'",
+              "id": "presence",
+              "label": "=present ? 'Temporarily dismiss' : 'Recall within 30 feet'",
+              "action": ["toggleFamiliar"]
+            },
+            {
+              "id": "dismiss",
+              "label": "Dismiss forever",
+              "action": ["dismissFamiliar"]
+            }
+          ]
+        }
+      },
+      "$value": "=familiar == null ? {type: 'paragraphs', lines: []} : {type: 'cards', cards: [card]}"
+    }
+  }
+}

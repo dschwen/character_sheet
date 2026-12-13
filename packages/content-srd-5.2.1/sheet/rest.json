@@ -1,0 +1,166 @@
+{
+  "definitions": {
+    "restOptions": "=readForm('restChoices', {character})",
+    "slotRecoveries": [
+      {
+        "$each": "=evaluation.spellSlotRecoveries ?? []",
+        "$as": "recovery",
+        "$let": {
+          "spent": "=(evaluation.spellcasting.slots ?? []).filter(slot => slot.level <= recovery.maximumSlotLevel && slot.expended > 0).map(slot => {level: slot.level, expended: slot.expended, fieldId: `${recovery.sourceId}:${slot.level}`, count: number(controls[`${recovery.sourceId}:${slot.level}`] ?? 0)})",
+          "total": "=spent.map(slot => slot.level * max(0, slot.count)).sum()"
+        },
+        "id": "=recovery.sourceId",
+        "name": "=recovery.name",
+        "available": "=recovery.available",
+        "limit": "=recovery.maximumCombinedLevel",
+        "spent": "=spent",
+        "total": "=total",
+        "slots": "=spent.filter(slot => slot.count > 0).map(slot => {level: slot.level, count: slot.count})"
+      }
+    ],
+    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
+    "restName(event)": "=event == 'short-rest' ? 'Short Rest' : 'Long Rest'",
+    "cleared(ids)": "=object(ids.map(id => [id, '']))"
+  },
+  "commands": {
+    "rest": {
+      "parameters": ["event", "recoveries", "fieldIds"],
+      "steps": [
+        {
+          "$run": "transition",
+          "$with": ["=restProposal(event, recoveries)", "=`${restName(event)} applied.`", true]
+        },
+        {
+          "$set": "=cleared([...restOptions.map(choice => choice.id), ...(fieldIds ?? [])])"
+        }
+      ]
+    },
+    "recoverSlots": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "recovery": "=slotRecoveries.find(entry => entry.id == id)"
+          },
+          "$run": "rest",
+          "$with": [
+            "short-rest",
+            "=[{sourceId: id, slots: recovery.slots}]",
+            "=recovery.spent.map(slot => slot.fieldId)"
+          ]
+        }
+      ]
+    },
+    "chooseSlotCount": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[id]: number(value)}"
+        }
+      ]
+    },
+    "toggleInspiration": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.setHeroicInspiration(character, !character.state.heroicInspiration)",
+          "Heroic inspiration updated."
+        ]
+      }
+    ],
+    "endConcentration": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.clearConcentrationAndEffects(character, linkedStatuses(character.state.concentrationSpellId))",
+          "Concentration ended."
+        ]
+      }
+    ],
+    "useWard": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.endActiveEffects(character, [droppingId])",
+          "=`${label(droppingId)} negated instant death.`"
+        ]
+      }
+    ]
+  },
+  "blocks": {
+    "recovery": {
+      "type": "commands",
+      "fields": [
+        {
+          "$each": "=restOptions",
+          "$as": "choice",
+          "$let": {
+            "chosen": "=controls[choice.id] ?? ''"
+          },
+          "id": "=choice.id",
+          "type": "select",
+          "label": "=choice.label",
+          "value": "=chosen == '' ? choice.selected : chosen",
+          "options": "=choice.options"
+        },
+        {
+          "$each": "=slotRecoveries",
+          "$as": "recovery",
+          "id": "=recovery.id",
+          "type": "group",
+          "label": "=recovery.name",
+          "appearance": "fieldset",
+          "help": [
+            "=recovery.available ? `Selected ${recovery.total} of ${recovery.limit} slot levels.` : 'Spent until Long Rest.'"
+          ],
+          "fields": [
+            {
+              "$each": "=recovery.spent",
+              "$as": "slot",
+              "id": "=slot.fieldId",
+              "type": "select",
+              "label": "=`${recovery.name} level ${slot.level} slots`",
+              "value": "=`${slot.count}`",
+              "options": "=range(0, slot.expended).map(count => {id: `${count}`, label: `${count}`})",
+              "action": ["chooseSlotCount", "=slot.fieldId"]
+            }
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "$each": "=['short-rest', 'long-rest']",
+          "$as": "event",
+          "id": "=event",
+          "label": "=`Take a ${restName(event)}`",
+          "action": ["rest", "=event"]
+        },
+        {
+          "$each": "=slotRecoveries",
+          "$as": "recovery",
+          "id": "=recovery.id",
+          "label": "=`Short Rest & ${recovery.name}`",
+          "disabled": "=!recovery.available || recovery.total < 1 || recovery.total > recovery.limit",
+          "action": ["recoverSlots", "=recovery.id"]
+        },
+        {
+          "id": "inspiration",
+          "label": "Heroic inspiration",
+          "action": ["toggleInspiration"]
+        },
+        {
+          "$when": "=(character.state.concentrationSpellId ?? '') != ''",
+          "id": "concentration",
+          "label": "End",
+          "action": ["endConcentration"]
+        },
+        {
+          "$when": "=droppingId != null",
+          "id": "ward",
+          "label": "Use against instant death",
+          "action": ["useWard"]
+        }
+      ]
+    }
+  }
+}

@@ -173,7 +173,6 @@
             {
               "id": "inspect",
               "label": "Explain",
-              "disabled": false,
               "action": ["inspect", "=item.traceId"]
             }
           ]

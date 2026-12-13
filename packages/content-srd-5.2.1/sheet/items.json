@@ -1,0 +1,236 @@
+{
+  "definitions": {
+    "powerSpend(id)": "=controls[`charges-${id}`] ?? 1",
+    "elapsedRounds(id)": "=controls[`duration-${id}`] ?? 1"
+  },
+  "commands": {
+    "applyItem": {
+      "parameters": ["request", "message"],
+      "steps": [
+        {
+          "$let": {
+            "proposal": "=rules.proposeMagicItemUse(character, request)"
+          },
+          "$when": "=!proposal.applicable",
+          "$message": "=proposal.reason"
+        },
+        {
+          "$require": "=proposal.applicable"
+        },
+        {
+          "$let": {
+            "next": "=proposal.nextCharacter",
+            "gained": "=next.state.currentHitPoints - character.state.currentHitPoints"
+          },
+          "$run": "save",
+          "$with": [
+            "=rules.commitCharacterState(next, next.state)",
+            "=gained > 0 ? `${message} ${character.name} regained ${gained} HP.` : message"
+          ]
+        }
+      ]
+    },
+    "chooseCharges": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[`charges-${id}`]: number(value)}"
+        }
+      ]
+    },
+    "castFromItem": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "item": "=ownedItem(id)",
+            "power": "=item.power",
+            "charges": "=power.charges",
+            "spend": "=powerSpend(id)",
+            "size": "=charges != null && spend == charges.current ? charges.lastChargeDieSize : null"
+          },
+          "$when": "=size != null",
+          "$rollPool": "={label: `${item.name} last charge`, diceCount: 1, diceSize: size, modifier: 0}",
+          "$as": "roll"
+        },
+        {
+          "$run": "applyItem",
+          "$with": [
+            "={mode: 'cast', itemId: id, charges: charges == null ? null : spend, lastChargeRoll: roll.dice[0]}",
+            "=`Cast ${power.spellName} from ${item.name}.${power.baseDarts == null ? '' : ` ${power.baseDarts + spend - 1} darts.`}`"
+          ]
+        }
+      ]
+    },
+    "recordDawn": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "item": "=ownedItem(id)",
+            "size": "=item.power.charges.dawnDieSize"
+          },
+          "$require": "=size != null"
+        },
+        {
+          "$rollPool": "={label: `${item.name} dawn recharge`, diceCount: 1, diceSize: size, modifier: 0}",
+          "$as": "roll"
+        },
+        {
+          "$run": "applyItem",
+          "$with": [
+            "={mode: 'dawn', itemId: id, roll: roll.dice[0]}",
+            "=`${item.name} recharged at dawn.`"
+          ]
+        }
+      ]
+    },
+    "toggleItemPower": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "applyItem",
+          "$with": ["={mode: 'toggle', itemId: id}", "=`Updated ${ownedItem(id).name}.`"]
+        }
+      ]
+    },
+    "recordRounds": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "applyItem",
+          "$with": [
+            "={mode: 'elapse', itemId: id, rounds: elapsedRounds(id)}",
+            "=`Recorded ${elapsedRounds(id)} rounds.`"
+          ]
+        }
+      ]
+    },
+    "consumeItem": {
+      "parameters": ["id", "target"],
+      "steps": [
+        {
+          "$let": {
+            "item": "=ownedItem(id)",
+            "potion": "=item.healingPotion"
+          },
+          "$when": "=potion != null",
+          "$rollPool": "={label: `${item.name} healing`, diceCount: potion.diceCount, diceSize: potion.diceSize, modifier: potion.bonus}",
+          "$as": "roll"
+        },
+        {
+          "$run": "applyItem",
+          "$with": [
+            "={mode: 'consume', itemId: id, target: target, rolls: roll.dice ?? []}",
+            "=`${item.name} consumed.${target == 'other' && roll != null ? ` Apply ${roll.total} healing to the recipient’s sheet.` : ''}`"
+          ]
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "itemEffects": {
+      "type": "cards",
+      "cards": "=evaluation.inventory.filter(item => item.magicActive && item.power == null && item.timedPower == null).map(item => {id: item.id, title: item.name, detail: catalogItem(item.entityId).description})"
+    },
+    "items": {
+      "type": "cards",
+      "empty": "No magic item actions are available.",
+      "cards": [
+        {
+          "$each": "=evaluation.inventory.filter(item => item.power != null || item.timedPower != null || item.healingPotion != null || item.statusPotionId != null)",
+          "$let": {
+            "id": "=item.id",
+            "power": "=item.power",
+            "charges": "=power.charges",
+            "timed": "=item.timedPower",
+            "potion": "=item.healingPotion",
+            "casts": "=power.kind == 'spell'"
+          },
+          "id": "=id",
+          "title": "=item.name",
+          "lines": [
+            {
+              "$when": "=potion != null",
+              "$value": "=`${item.quantity} ${item.quantity == 1 ? 'dose' : 'doses'} · ${potion.diceCount}d${potion.diceSize} + ${potion.bonus} HP`"
+            },
+            {
+              "$when": "=charges != null",
+              "$value": "=`${charges.current} / ${charges.maximum} charges`"
+            },
+            {
+              "$when": "=timed != null",
+              "$value": "=`${timed.remainingRounds} / ${timed.maximumRounds} rounds remaining`"
+            },
+            {
+              "$when": "=timed.active == true",
+              "$value": "=timed.activeDescription"
+            }
+          ],
+          "fields": [
+            {
+              "$when": "=charges != null && casts",
+              "id": "=`charges-${id}`",
+              "type": "select",
+              "label": "Charges to spend",
+              "value": "=`${powerSpend(id)}`",
+              "options": "=range(1, min(charges.maximumSpend, charges.current)).map(count => {id: `${count}`, label: `${count}`})",
+              "action": ["chooseCharges", "=id"]
+            },
+            {
+              "$when": "=timed != null",
+              "id": "=`duration-${id}`",
+              "type": "integer",
+              "label": "Elapsed rounds",
+              "value": "=elapsedRounds(id)",
+              "min": 1,
+              "max": "=timed.maximumRounds"
+            }
+          ],
+          "commands": [
+            {
+              "$when": "=casts",
+              "id": "cast",
+              "label": "=`Cast ${power.spellName}`",
+              "disabled": "=!power.available",
+              "action": ["castFromItem", "=id"]
+            },
+            {
+              "$when": "=charges != null",
+              "id": "dawn",
+              "label": "Record dawn",
+              "disabled": "=charges.current >= charges.maximum",
+              "action": ["recordDawn", "=id"]
+            },
+            {
+              "$when": "=timed != null",
+              "id": "activate",
+              "label": "=`${timed.active ? 'Deactivate' : 'Activate'} · Bonus Action`",
+              "disabled": "=!timed.available",
+              "action": ["toggleItemPower", "=id"]
+            },
+            {
+              "$when": "=timed != null",
+              "id": "elapsed",
+              "label": "Record rounds",
+              "disabled": "=!timed.active",
+              "action": ["recordRounds", "=id"]
+            },
+            {
+              "$when": "=potion != null || item.statusPotionId != null",
+              "id": "self",
+              "label": "Drink · Bonus Action",
+              "action": ["consumeItem", "=id", "self"]
+            },
+            {
+              "$when": "=potion != null || item.statusPotionId != null",
+              "id": "other",
+              "label": "Administer · Bonus Action",
+              "action": ["consumeItem", "=id", "other"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "definitions": {
+    "equipmentCatalog": "=rules.inventoryCatalog()",
+    "equipmentOptions": "=equipmentCatalog.map(item => {id: item.id, label: `${item.name} · ${rules.formatEquipmentCost(item)}`})",
+    "catalogItem(id)": "=equipmentCatalog.find(item => item.id == id)",
+    "lootItem": "=catalogItem(controls.loot ?? equipmentCatalog[0].id)",
+    "lots": "=controls.lots ?? 1",
+    "ownedItem(id)": "=evaluation.inventory.find(item => item.id == id)"
+  },
+  "commands": {
+    "saveInventory": {
+      "parameters": ["proposal", "description"],
+      "steps": [
+        {
+          "$let": {
+            "next": "=proposal.nextCharacter",
+            "allowed": "=proposal.applicable && next != null"
+          },
+          "$when": "=!allowed",
+          "$message": "=proposal.issues[0] ?? 'The inventory could not be updated.'"
+        },
+        {
+          "$require": "=allowed"
+        },
+        {
+          "$let": {
+            "armored": "=next.loadout.inventory.some(item => item.id in next.loadout.equippedItemIds && catalogItem(item.entityId).kind == 'equipment-armor')",
+            "ended": "=armored ? statuses.filter(status => status.id in next.state.activeEffectIds && status.body.armorClassCandidate.requiresUnarmored == true).map(status => status.id) : []"
+          },
+          "$run": "save",
+          "$with": [
+            "=ended.length > 0 ? rules.endActiveEffects(next, ended) : next",
+            "=ended.length > 0 ? `${description} Ended ${ended.map(id => label(id)).join(', ')} because armor was worn.` : description"
+          ]
+        }
+      ]
+    },
+    "addLoot": [
+      {
+        "$run": "saveInventory",
+        "$with": [
+          "=rules.addInventoryItem(character, lootItem, lots)",
+          "=`Added ${lootItem.name}.`"
+        ]
+      }
+    ],
+    "buyItem": [
+      {
+        "$run": "saveInventory",
+        "$with": [
+          "=rules.purchaseInventoryItem(character, lootItem, lots)",
+          "=`Purchased ${lootItem.name}.`"
+        ]
+      }
+    ],
+    "toggleEquipped": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "item": "=ownedItem(id)"
+          },
+          "$run": "saveInventory",
+          "$with": [
+            "=rules.toggleEquippedItem(character, id, equipmentCatalog)",
+            "=`${item.equipped ? 'Unequipped' : 'Equipped'} ${item.name}.`"
+          ]
+        }
+      ]
+    },
+    "toggleAttuned": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "saveInventory",
+          "$with": [
+            "=rules.toggleAttunedItem(character, id, equipmentCatalog)",
+            "=`Updated attunement to ${ownedItem(id).name}.`"
+          ]
+        }
+      ]
+    },
+    "changeQuantity": {
+      "parameters": ["id", "amount"],
+      "steps": [
+        {
+          "$run": "saveInventory",
+          "$with": [
+            "=rules.adjustInventoryQuantity(character, id, amount)",
+            "=`${amount > 0 ? 'Added' : 'Removed'} one ${ownedItem(id).name}.`"
+          ]
+        }
+      ]
+    },
+    "removeItem": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "saveInventory",
+          "$with": [
+            "=rules.removeInventoryItem(character, id)",
+            "=`Removed ${ownedItem(id).name}.`"
+          ]
+        }
+      ]
+    },
+    "setCoins": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$require": "=isInteger(value) && value >= 0"
+        },
+        {
+          "$run": "save",
+          "$with": ["=rules.setCurrency(character, id, value)", "=`Updated ${id.upper()}.`"]
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "inventory": {
+      "type": "cards",
+      "cards": [
+        {
+          "id": "acquire",
+          "title": "Equipment",
+          "lines": [
+            "=`Attunement ${evaluation.inventory.filter(item => item.attuned).length} / ${rules.attunementLimit}`"
+          ],
+          "fields": [
+            {
+              "id": "loot",
+              "type": "select",
+              "label": "Equipment catalog",
+              "value": "=lootItem.id ?? ''",
+              "options": "=equipmentOptions"
+            },
+            {
+              "id": "lots",
+              "type": "integer",
+              "label": "Lots",
+              "value": "=lots",
+              "min": 1,
+              "max": 999
+            }
+          ],
+          "commands": [
+            {
+              "id": "loot",
+              "label": "Add loot",
+              "disabled": "=lootItem == null",
+              "action": ["addLoot"]
+            },
+            {
+              "id": "buy",
+              "label": "Buy",
+              "disabled": "=lootItem == null",
+              "action": ["buyItem"]
+            }
+          ]
+        },
+        {
+          "$each": "=evaluation.inventory",
+          "id": "=item.id",
+          "title": "=item.name",
+          "detail": "=`Quantity ${item.quantity}`",
+          "lines": [
+            {
+              "$when": "=item.attuned",
+              "$value": "Attuned"
+            },
+            {
+              "$when": "=item.magicActive",
+              "$value": "Magic active"
+            }
+          ],
+          "commands": [
+            {
+              "id": "equip",
+              "label": "=item.equipped ? 'Unequip' : 'Equip'",
+              "action": ["toggleEquipped", "=item.id"]
+            },
+            {
+              "$when": "=item.requiresAttunement",
+              "id": "attune",
+              "label": "=item.attuned ? 'End attunement' : 'Attune'",
+              "action": ["toggleAttuned", "=item.id"]
+            },
+            {
+              "id": "more",
+              "label": "=`Add one ${item.name}`",
+              "action": ["changeQuantity", "=item.id", 1]
+            },
+            {
+              "$when": "=item.quantity > 1",
+              "id": "less",
+              "label": "=`Remove one ${item.name}`",
+              "action": ["changeQuantity", "=item.id", -1]
+            },
+            {
+              "id": "remove",
+              "label": "=`Remove ${item.name}`",
+              "action": ["removeItem", "=item.id"]
+            }
+          ]
+        }
+      ]
+    },
+    "currency": {
+      "type": "commands",
+      "fields": "=['pp', 'gp', 'ep', 'sp', 'cp'].map(id => {id: id, type: 'integer', label: id.upper(), value: character.loadout.currency[id], min: 0, max: 999999, action: ['setCoins', id]})",
+      "commands": []
+    }
+  }
+}

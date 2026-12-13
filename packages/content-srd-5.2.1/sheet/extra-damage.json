@@ -1,0 +1,177 @@
+{
+  "definitions": {
+    "hitKey(id, name)": "=`extra-damage:${id}:${name}`",
+    "hitFields(id)": [
+      "=confirmField(hitKey(id, 'hit'), 'This attack hit a creature')",
+      "=confirmField(hitKey(id, 'unused'), 'This benefit is unused this turn')",
+      "=confirmField(hitKey(id, 'critical'), 'Critical hit')"
+    ],
+    "hitReset(id)": "=object(['hit', 'unused', 'critical', 'turn'].map(name => [hitKey(id, name), false]))",
+    "riderChoice(rider)": {
+      "$let": {
+        "kind": "=controls[hitKey(rider.sourceId, 'kind')]"
+      },
+      "kind": "=kind in rider.attackKinds ? kind : rider.attackKinds[0]",
+      "type": "=controls[hitKey(rider.sourceId, 'type')] ?? rider.damageTypes[0]"
+    },
+    "canHitWith(action, attack)": "=let eligible = action.parameters.extraDamage.weaponEligibility; !('unarmed-strike' in attack.properties) && (eligible == null || attack.attackType in (eligible.anyAttackTypes ?? []) || (eligible.anyProperties ?? []).some(property => property in attack.properties))",
+    "extraDamage(action)": {
+      "$let": {
+        "id": "=action.id",
+        "rule": "=action.parameters.extraDamage",
+        "weapons": "=evaluation.attacks.filter(attack => canHitWith(action, attack))",
+        "effects": "=rule.optionActionEconomy == null ? [] : evaluation.actions.filter(option => option.actionEconomy == rule.optionActionEconomy && isNumber(option.parameters.sneakAttackDiceCost) && option.available)",
+        "selected": "=effects.filter(option => isChecked(hitKey(id, option.id)))"
+      },
+      "weapons": "=weapons",
+      "weapon": "=weapons.find(attack => attack.id == controls[hitKey(id, 'weapon')]) ?? weapons[0]",
+      "effects": "=effects",
+      "selected": "=selected",
+      "requirements": "=[action, ...selected].flatMap(option => option.parameters.requirements ?? []).unique()",
+      "cost": "=selected.map(option => option.parameters.sneakAttackDiceCost).sum()"
+    },
+    "extraDamageRoll(action)": {
+      "$let": {
+        "rule": "=action.parameters.extraDamage",
+        "settings": "=extraDamage(action)",
+        "critical": "=isChecked(hitKey(action.id, 'critical'))"
+      },
+      "label": "=`${actionTitle(action)}${critical ? ' critical' : ''} · ${rule.type == 'weapon-damage-type' ? settings.weapon.damage.type : rule.type}${settings.cost == 0 ? '' : ` · ${settings.cost}d${rule.diceSize} forgone`}`",
+      "diceCount": "=(rule.diceCount - settings.cost) * (critical ? 2 : 1)",
+      "diceSize": "=rule.diceSize",
+      "modifier": 0,
+      "minimumTotal": 0
+    },
+    "riderRoll(rider)": {
+      "$let": {
+        "critical": "=isChecked(hitKey(rider.sourceId, 'critical'))"
+      },
+      "label": "=`${rider.sourceName}${critical ? ' critical' : ''} rider · ${riderChoice(rider).type}`",
+      "diceCount": "=rider.diceCount * (critical ? 2 : 1)",
+      "diceSize": "=rider.diceSize",
+      "modifier": 0,
+      "minimumTotal": 0
+    },
+    "extraDamageCard(action)": {
+      "$let": {
+        "id": "=action.id",
+        "rule": "=action.parameters.extraDamage",
+        "settings": "=extraDamage(action)"
+      },
+      "id": "=id",
+      "title": "=actionTitle(action)",
+      "detail": "=`${rule.diceCount - settings.cost}d${rule.diceSize} extra damage`",
+      "lines": "=action.reasons",
+      "fields": [
+        {
+          "id": "=hitKey(id, 'weapon')",
+          "type": "select",
+          "label": "Weapon that hit",
+          "value": "=settings.weapon.id ?? ''",
+          "options": "=settings.weapons.map(attack => {id: attack.id, label: attack.name})"
+        },
+        {
+          "$each": "=hitFields(id)",
+          "$value": "=item"
+        },
+        {
+          "$each": "=settings.effects",
+          "$value": "=confirmField(hitKey(id, item.id), label(item.id))"
+        },
+        {
+          "$each": "=settings.requirements",
+          "$value": "=confirmField(hitKey(id, item), item)"
+        }
+      ],
+      "commands": [
+        {
+          "id": "roll",
+          "label": "Roll extra damage",
+          "disabled": "=!action.available || settings.weapon == null || !isChecked(hitKey(id, 'hit')) || !isChecked(hitKey(id, 'unused')) || settings.selected.length > (rule.maximumOptions ?? 0) || settings.cost >= rule.diceCount || settings.requirements.some(requirement => !isChecked(hitKey(id, requirement)))",
+          "action": ["rollExtraDamage", "=id"]
+        },
+        "=explainButton('explain', actionTitle(action), action.traceId)"
+      ]
+    },
+    "riderCard(rider)": {
+      "$let": {
+        "id": "=rider.sourceId",
+        "chosen": "=riderChoice(rider)"
+      },
+      "id": "=id",
+      "title": "=rider.sourceName",
+      "detail": "=`${rider.diceCount}d${rider.diceSize} extra damage`",
+      "fields": [
+        {
+          "id": "=hitKey(id, 'kind')",
+          "type": "select",
+          "label": "Attack kind",
+          "value": "=chosen.kind ?? ''",
+          "options": "=options(rider.attackKinds)"
+        },
+        {
+          "id": "=hitKey(id, 'type')",
+          "type": "select",
+          "label": "Extra damage type",
+          "value": "=chosen.type",
+          "options": "=options(rider.damageTypes)"
+        },
+        {
+          "$each": "=hitFields(id)",
+          "$value": "=item"
+        },
+        "=confirmField(hitKey(id, 'turn'), 'This hit was on my turn')"
+      ],
+      "commands": [
+        {
+          "id": "roll",
+          "label": "Roll extra damage",
+          "disabled": "=chosen.kind == null || ['turn', 'hit', 'unused'].some(name => !isChecked(hitKey(id, name))) || evaluation.facts['actions.disabled'] == true",
+          "action": ["rollDamageRider", "=id"]
+        },
+        "=explainButton('explain', rider.sourceName, rider.traceId)"
+      ]
+    }
+  },
+  "commands": {
+    "rollExtraDamage": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "action": "=findAction(id)",
+            "settings": "=extraDamage(action)"
+          },
+          "$set": "={...hitReset(id), ...object([...settings.selected.map(option => option.id), ...settings.requirements].map(name => [hitKey(id, name), false]))}"
+        },
+        {
+          "$rollPool": "=extraDamageRoll(action)"
+        },
+        {
+          "$when": "=settings.selected.length > 0",
+          "$message": "=settings.selected.map(option => let save = option.parameters.savingThrow; `${label(option.id)}${save == null ? '' : ` · DC ${save.difficultyClass} ${save.ability.title()} saving throw`}`).join(' · ')"
+        }
+      ]
+    },
+    "rollDamageRider": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "rider": "=evaluation.attackDamageRiders.find(entry => entry.sourceId == id)"
+          },
+          "$set": "=hitReset(id)"
+        },
+        {
+          "$rollPool": "=riderRoll(rider)"
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "extraDamage": {
+      "type": "cards",
+      "cards": "=(evaluation.attackDamageRiders ?? []).map(rider => riderCard(rider))"
+    }
+  }
+}

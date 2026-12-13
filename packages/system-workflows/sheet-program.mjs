@@ -22,6 +22,8 @@ const directivesSchema = z
     $when: formula.optional(),
     // Ends the command, and any command that runs it, unless the formula holds.
     $require: formula.optional(),
+    // Stops with an error that tells the player why.
+    $fail: z.string().optional(),
     // Runs another command. `$with` gives its arguments.
     $run: name.optional(),
     $with: z.unknown().array().default([]),
@@ -123,13 +125,14 @@ export function loadSheetProgram(data, { definitions = {}, inputs, functions = {
           parameters,
           extra,
           steps: parsed.map(
-            ({ directives: { $let, $when, $require, $run, $with, $as }, effect }) => ({
+            ({ directives: { $let, $when, $require, $fail, $run, $with, $as }, effect }) => ({
               values: Object.entries($let).map(([key, source]) => ({
                 key,
                 run: compile(source, key),
               })),
               when: $when === undefined ? undefined : compile($when, "$when"),
               require: $require === undefined ? undefined : compile($require, "$require"),
+              fail: $fail === undefined ? undefined : compile($fail, "$fail"),
               run: $run,
               args: $with.map((source, index) => compile(source, `$with ${String(index)}`)),
               as: $as,
@@ -154,6 +157,7 @@ export function loadSheetProgram(data, { definitions = {}, inputs, functions = {
       for (const { key, run } of step.values) defineLazily(scope, key, () => run(scope));
       if (step.when && !step.when(scope)) continue;
       if (step.require && !step.require(scope)) return false;
+      if (step.fail) throw new Error(String(step.fail(scope)));
       if (step.run) {
         const given = step.args.map((run) => run(scope));
         if (!(await perform(bound, host, step.run, given, {}))) return false;

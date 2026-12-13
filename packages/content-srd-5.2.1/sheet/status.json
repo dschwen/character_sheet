@@ -1,0 +1,200 @@
+{
+  "definitions": {
+    "conditions": "=kind('condition')",
+    "breaksConcentration(id)": "=entity(id).body.breaksConcentration == true || (entity(id).body.grantsConditions ?? []).some(child => breaksConcentration(child))",
+    "followUpIds": "=statuses.map(status => status.body.onEndStatusId).filter(id => id != null)",
+    "slotBenefit(status, selection)": "=let bonus = status.body.hitPointBonus; bonus.base + (number(selection) - (bonus.minimumSelection ?? 1)) * (bonus.perSelectedLevel ?? 0)",
+    "statusChoice(status)": {
+      "$let": {
+        "body": "=status.body",
+        "bonus": "=body.hitPointBonus",
+        "first": "=bonus.minimumSelection ?? 1",
+        "last": "=bonus.maximumSelection ?? first",
+        "changesHitPoints": "=isNumber(bonus.base)",
+        "needsSkill": "=!changesHitPoints && (body.d20BonusDice ?? []).some(dice => dice.selection == 'skill')",
+        "ids": "=changesHitPoints ? range(first, last).map(level => `${level}`) : needsSkill ? keys(evaluation.d20Tests).filter(id => id.startsWith('skill.')) : body.abilityCheckAdvantageChoices ?? body.damageResistanceChoices ?? []",
+        "saved": "=character.state.activeEffectSelections[status.id]"
+      },
+      "changesHitPoints": "=changesHitPoints",
+      "subject": "=changesHitPoints ? 'slot level' : needsSkill ? 'skill' : body.abilityCheckAdvantageChoices != null ? 'ability' : 'damage type'",
+      "options": "=[...(needsSkill ? [{id: '', label: 'Choose a skill'}] : []), ...ids.map(id => {id: id, label: changesHitPoints ? `Level ${id}` : needsSkill ? evaluation.d20Tests[id].name ?? label(id) : id.title()})]",
+      "offered": "=ids.length > 0",
+      "selected": "=saved ?? (isActive(status.id) && needsSkill ? '' : controls[status.id] ?? (needsSkill ? '' : ids[0]) ?? '')"
+    },
+    "turnStart(status)": "=let given = status.body.turnStartTemporaryHitPoints; isActive(status.id) && isNumber(given.minimum) && isNumber(given.maximum) && isText(given.selectionLabel) ? given : null",
+    "turnStartAmount(status)": "=controls[`${status.id}-temporary`] ?? turnStart(status).minimum ?? 0"
+  },
+  "commands": {
+    "setExhaustion": [
+      {
+        "$require": "=isInteger(value) && value >= 0 && value <= 6"
+      },
+      {
+        "$run": "save",
+        "$with": ["=rules.setExhaustion(character, value)", "Exhaustion updated."]
+      }
+    ],
+    "toggleCondition": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "active": "=id in character.state.conditionIds"
+          },
+          "$run": "save",
+          "$with": [
+            "=rules.setConditionActive(character, id, !active, null, breaksConcentration(id))",
+            "=`${label(id)} ${active ? 'ended' : 'applied'}.`"
+          ]
+        }
+      ]
+    },
+    "chooseForStatus": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$when": "=!isActive(id)",
+          "$set": "={[id]: value}"
+        },
+        {
+          "$require": "=isActive(id)"
+        },
+        {
+          "$let": {
+            "status": "=entity(id)",
+            "choice": "=statusChoice(status)",
+            "next": "=value == '' ? {...character, state: {...character.state, activeEffectSelections: object(entries(character.state.activeEffectSelections).filter(entry => entry.key != id).map(entry => [entry.key, entry.value]))}} : choice.changesHitPoints ? rules.setActiveEffectSelectionWithHitPointAdjustment(character, id, value, slotBenefit(status, value) - slotBenefit(status, choice.selected), null, droppingId) : rules.setActiveEffectSelection(character, id, value)"
+          },
+          "$run": "save",
+          "$with": ["=next", "=`${label(id)} updated.`"]
+        }
+      ]
+    },
+    "chooseTurnStart": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[`${id}-temporary`]: number(value)}"
+        }
+      ]
+    },
+    "toggleStatus": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "status": "=entity(id)",
+            "active": "=isActive(id)",
+            "choice": "=statusChoice(status)",
+            "toggled": "=choice.changesHitPoints ? rules.setActiveEffectWithHitPointBonus(character, id, !active, slotBenefit(status, choice.selected), choice.selected, null, droppingId) : rules.setActiveEffectActive(character, id, !active)"
+          },
+          "$run": "save",
+          "$with": [
+            "=!active && choice.selected != '' && !choice.changesHitPoints ? rules.setActiveEffectSelection(toggled, id, choice.selected) : toggled",
+            "=`${label(id)} ${active ? 'ended' : 'applied'}.`"
+          ]
+        }
+      ]
+    },
+    "applyTurnStart": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.setTemporaryHitPoints(character, max(turnStartAmount(entity(id)), character.state.temporaryHitPoints))",
+            "=`${label(id)} turn-start Temporary HP applied.`"
+          ]
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "conditions": {
+      "type": "commands",
+      "fields": [
+        {
+          "id": "exhaustion",
+          "type": "integer",
+          "label": "Exhaustion",
+          "value": "=character.state.exhaustion",
+          "min": 0,
+          "max": 6,
+          "action": ["setExhaustion"]
+        }
+      ],
+      "commands": [
+        {
+          "$each": "=conditions.filter(condition => condition.id != 'srd521.condition.exhaustion').map(condition => condition.id)",
+          "$as": "id",
+          "$let": {
+            "active": "=id in character.state.conditionIds",
+            "suppressed": "=active && evaluation.traces[`condition.${lastPart(id)}.suppressed`] != null"
+          },
+          "id": "=id",
+          "label": "=suppressed ? `${label(id)} · suppressed` : label(id)",
+          "pressed": "=active",
+          "action": ["toggleCondition", "=id"]
+        }
+      ]
+    },
+    "effects": {
+      "type": "cards",
+      "cards": [
+        {
+          "$each": "=statuses.filter(status => isActive(status.id) || !(status.id in followUpIds))",
+          "$as": "status",
+          "$let": {
+            "id": "=status.id",
+            "body": "=status.body",
+            "name": "=label(id)",
+            "active": "=isActive(id)",
+            "choice": "=statusChoice(status)",
+            "given": "=turnStart(status)",
+            "blocked": "=!active && body.armorClassCandidate.requiresUnarmored == true && evaluation.facts['equipment.wearingArmor'] == true"
+          },
+          "id": "=id",
+          "title": "=name",
+          "detail": "=active ? 'Active' : null",
+          "lines": "=active ? [...(isText(body.description) ? [body.description] : []), ...(body.assistedInstructions ?? []), ...((body.situationalProtection.creatureTypes ?? []).length > 0 ? ['Incoming attacks have Disadvantage.'] : [])] : []",
+          "fields": [
+            {
+              "$when": "=choice.offered",
+              "id": "=id",
+              "type": "select",
+              "label": "=`${name} ${choice.subject}`",
+              "value": "=choice.selected",
+              "options": "=choice.options",
+              "action": ["chooseForStatus", "=id"]
+            },
+            {
+              "$when": "=given != null",
+              "id": "=`${id}-temporary`",
+              "type": "select",
+              "label": "=`${name} ${given.selectionLabel}`",
+              "value": "=`${turnStartAmount(status)}`",
+              "options": "=range(given.minimum, given.maximum).map(amount => {id: `${amount}`, label: `${amount}`})",
+              "action": ["chooseTurnStart", "=id"]
+            }
+          ],
+          "commands": [
+            {
+              "id": "=id",
+              "label": "=id in followUpIds ? `${name} ×` : name",
+              "disabled": "=blocked",
+              "title": "=blocked ? `${name} requires an unarmored recipient.` : null",
+              "pressed": "=active",
+              "action": ["toggleStatus", "=id"]
+            },
+            {
+              "$when": "=given != null",
+              "id": "turn-start",
+              "label": "Apply turn start",
+              "action": ["applyTurnStart", "=id"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

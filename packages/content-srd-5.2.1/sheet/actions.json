@@ -1,0 +1,163 @@
+{
+  "definitions": {
+    "confirmField(id, label)": {
+      "id": "=id",
+      "type": "checkbox",
+      "label": "=label",
+      "checked": "=controls[id] ?? false"
+    },
+    "isChecked(id)": "=controls[id] == true",
+    "actionTitle(action)": "=isText(action.parameters.label) ? action.parameters.label : label(action.id)",
+    "findAction(id)": "=evaluation.actions.find(action => action.id == id)",
+    "actionDice(action)": {
+      "$let": {
+        "title": "=actionTitle(action)",
+        "healing": "=action.parameters.healing",
+        "bonus": "=action.parameters.checkBonus",
+        "fact": "=healing.bonusFact",
+        "modifier": "=isText(fact) ? evaluation.facts[fact] ?? fail(`${action.id} is missing its ${fact} roll modifier.`) : 0"
+      },
+      "$value": "=bonus.afterRoll == true && isNumber(bonus.diceCount) && isNumber(bonus.diceSize) ? {label: `${title} · ${bonus.mode == 'subtract' ? 'Subtract' : 'Add'} to roll`, diceCount: bonus.diceCount, diceSize: bonus.diceSize, modifier: 0} : isNumber(healing.diceCount) && isNumber(healing.diceSize) ? {label: `${title} · Healing${isNumber(healing.minimum) ? ` (minimum ${healing.minimum} HP)` : ''}`, diceCount: healing.diceCount, diceSize: healing.diceSize, modifier: modifier} : null"
+    },
+    "needsCompletedTest(action)": "=action.parameters.checkBonus.afterRoll == true",
+    "completedTestKind": "=let test = previousRoll.testId ?? ''; test.startsWith('savingThrow.') ? 'saving-throw' : test == 'initiative' || test.startsWith('abilityCheck.') || test.startsWith('skill.') || test.startsWith('tool.') ? 'ability-check' : null",
+    "canApplyBonus(action)": "=let bonus = action.parameters.checkBonus; needsCompletedTest(action) && previousRoll.kind == 'd20' && previousRoll.testId != null && !(action.id in (previousRoll.appliedActionIds ?? [])) && bonus.mode == 'add' && completedTestKind != null && completedTestKind in (bonus.appliesTo ?? [])",
+    "rollWithBonus(action, dice)": "=let bonus = action.parameters.checkBonus; canApplyBonus(action) ? {...previousRoll, total: previousRoll.total + dice.sum(), appliedActionIds: [...(previousRoll.appliedActionIds ?? []), action.id], bonusDiceRolls: [...(previousRoll.bonusDiceRolls ?? []), {diceCount: bonus.diceCount, diceSize: bonus.diceSize, dice: dice, source: actionTitle(action)}]} : fail('This bonus cannot be applied to this roll.')",
+    "actionTargets(action)": {
+      "$let": {
+        "settings": "=actionSettings(action)",
+        "limit": "=settings.targeting.maximum"
+      },
+      "$value": "=limit == null ? null : !isInteger(settings.count) || settings.count < 1 || settings.count > limit ? fail(`Choose between 1 and ${limit} targets.`) : !settings.confirmed ? fail('Confirm the targets meet the displayed range and sight requirements.') : {count: settings.count, eligibilityConfirmed: true}"
+    },
+    "completedTest": "=previousRoll.kind == 'd20' && (previousRoll.testId ?? '') != '' ? {testId: previousRoll.testId, appliedActionIds: previousRoll.appliedActionIds ?? []} : null",
+    "movementMessage(action)": "=let movement = action.parameters.movement; isNumber(movement.maximumFeet) ? `You may move up to ${movement.maximumFeet} ft. as part of this action. ${movement.provokesOpportunityAttacks == false ? 'This movement does not provoke Opportunity Attacks.' : 'Normal Opportunity Attack rules apply.'} Resolve movement manually.` : ''",
+    "actionSettings(action)": {
+      "$let": {
+        "key": "=`action-${action.id}`"
+      },
+      "adjustable": "=isNumber(action.parameters.variableSpend.minimum)",
+      "amount": "=controls[`${key}-amount`] ?? 1",
+      "targeting": "=isNumber(action.parameters.targeting.maximum) ? action.parameters.targeting : null",
+      "count": "=controls[`${key}-count`] ?? 1",
+      "confirmed": "=isChecked(`${key}-targets`)"
+    },
+    "genericAction(action)": {
+      "$let": {
+        "key": "=`action-${action.id}`",
+        "settings": "=actionSettings(action)",
+        "dice": "=actionDice(action)",
+        "needsTest": "=needsCompletedTest(action)",
+        "modifier": "=dice.modifier ?? 0"
+      },
+      "id": "=action.id",
+      "title": "=actionTitle(action)",
+      "detail": "=(action.actionEconomy ?? '') == '' ? null : action.actionEconomy.title()",
+      "lines": [
+        {
+          "$each": "=[...action.reasons, ...(action.parameters.assistedInstructions ?? [])]",
+          "$value": "=item"
+        },
+        {
+          "$when": "=dice != null",
+          "$value": "=`${needsTest ? 'Rolls' : 'Heals'} ${dice.diceCount}d${dice.diceSize}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`"
+        }
+      ],
+      "fields": [
+        {
+          "$when": "=settings.adjustable",
+          "id": "=`${key}-amount`",
+          "type": "integer",
+          "label": "Amount",
+          "value": "=settings.amount",
+          "min": 0,
+          "max": 9999
+        },
+        {
+          "$when": "=settings.targeting != null",
+          "id": "=`${key}-count`",
+          "type": "integer",
+          "label": "Number of targets",
+          "value": "=settings.count",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "$when": "=settings.targeting != null",
+          "$value": "=confirmField(`${key}-targets`, 'Confirm eligible targets')"
+        }
+      ],
+      "commands": [
+        {
+          "id": "use",
+          "label": "=dice == null ? 'Use' : 'Use & roll'",
+          "disabled": "=!action.available || (needsTest && !canApplyBonus(action))",
+          "action": ["useAction", "=action.id"]
+        }
+      ]
+    },
+    "actionCard(action)": "=responseCard(action) ?? (action.parameters.extraDamage.diceCount == null ? genericAction(action) : extraDamageCard(action))"
+  },
+  "commands": {
+    "useAction": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "action": "=findAction(id)",
+            "title": "=actionTitle(action)",
+            "settings": "=actionSettings(action)",
+            "dice": "=actionDice(action)",
+            "needsTest": "=needsCompletedTest(action)",
+            "validSpend": "=!settings.adjustable || (isInteger(settings.amount) && settings.amount >= 1)"
+          },
+          "$when": "=!validSpend",
+          "$message": "The resource amount must be a positive whole number."
+        },
+        {
+          "$require": "=validSpend"
+        },
+        {
+          "$let": {
+            "targets": "=actionTargets(action)"
+          },
+          "$require": "=targets == null || targets.eligibilityConfirmed"
+        },
+        {
+          "$when": "=dice != null",
+          "$rollPool": "=dice",
+          "$as": "roll"
+        },
+        {
+          "$let": {
+            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
+            "gain": "=proposal.nextState.currentHitPoints - character.state.currentHitPoints"
+          },
+          "$run": "transition",
+          "$with": [
+            "=proposal",
+            "=joined([`${title} applied.`, gain > 0 ? `Restored ${gain} HP.` : '', movementMessage(action), ...(proposal.guidance ?? [])], ' ')"
+          ]
+        },
+        {
+          "$require": "=needsTest && roll != null && previousRoll != null"
+        },
+        {
+          "$let": {
+            "improved": "=rollWithBonus(action, roll.dice)"
+          },
+          "$showRoll": "=improved"
+        },
+        {
+          "$message": "=`${improved.label} totals ${improved.total} after ${title}.`"
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "actions": {
+      "type": "cards",
+      "cards": "=evaluation.actions.filter(action => !isNumber(action.parameters.sneakAttackDiceCost)).map(action => actionCard(action))"
+    }
+  }
+}

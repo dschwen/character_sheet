@@ -1,0 +1,346 @@
+{
+  "definitions": {
+    "findFamiliarId": "srd521.spell.find-familiar",
+    "pactOfTheChainId": "srd521.option.warlock.invocation.pact-of-the-chain",
+    "tracksComponents": "=character.settings.spellComponentTracking != false",
+    "trackedComponents": "=kind('equipment-gear').filter(item => 'spell-component' in item.tags && item.body.spellComponent.spellId != null).map(item => {itemId: item.id, spellId: item.body.spellComponent.spellId})",
+    "carriedComponent(spellId)": "=let component = trackedComponents.find(item => item.spellId == spellId); component == null ? null : {itemId: component.itemId, count: character.loadout.inventory.filter(item => item.entityId == component.itemId).map(item => item.quantity).sum()}",
+    "findSpell(id)": "=evaluation.spells.find(spell => spell.id == id)",
+    "spellSources(id)": "=findSpell(id).castingOptions ?? []",
+    "spellSourceId(id)": "=controls[`casting-${id}`] ?? spellSources(id)[0].sourceId ?? ''",
+    "spellSource(id)": "=spellSources(id).find(source => source.sourceId == spellSourceId(id))",
+    "spellSlots(id)": "=(evaluation.spellcasting.slots ?? []).filter(slot => slot.level >= findSpell(id).level)",
+    "baseSlot(id)": "=let level = findSpell(id).level; level == 0 ? null : evaluation.spellcasting.model == 'pact-magic' ? spellSlots(id)[0] : spellSlots(id).find(slot => slot.level == level)",
+    "higherSlots(id)": "=let level = findSpell(id).level; level == 0 ? [] : spellSlots(id).filter(slot => slot.level > level && slot.level != baseSlot(id).level)",
+    "targetedSpell(id)": "=targetedActions.find(action => action.entity == id && action.placement == 'entity')",
+    "materialText(id)": {
+      "$let": {
+        "source": "=spellSourceId(id)",
+        "component": "=rules.resolveMaterialComponent(findSpell(id), evaluation.inventory, source == '' ? null : source)",
+        "material": "=component.material"
+      },
+      "$value": "=component == null ? null : component.requiresSpecifiedComponent ? `Material: ${material}. Provide the specified component.` : component.equippedSubstitutes.length > 0 ? `Material: ${material}. Equipped substitute: ${component.equippedSubstitutes.join(', ')}.` : `Material: ${material}. You can provide it or equip a compatible focus or Component Pouch.`"
+    },
+    "spellStatusText(spell)": "=spell.appliedStatuses.map(status => `Set \"${status.statusName}\" on the target's sheet.`).join(' ')",
+    "protectionText(protection)": "=protection == null ? '' : `${protection.sourceName}: choose ${protection.creatureCount} other affected creatures you can see (maximum ${protection.maximumCreatures}). They automatically succeed on saving throws against this spell and take no damage only where a successful save would normally deal half damage. This does not prevent attack-roll or automatic damage. Confirm eligibility and apply results on the target sheets; target HP and saves are not changed automatically.`",
+    "familiarForm": "=controls['familiar-form'] ?? ''",
+    "familiarType": "=controls['familiar-type'] ?? ''",
+    "familiarTypes": ["celestial", "fey", "fiend"],
+    "familiarHitPoints": "=rules.familiarStatBlock(familiarForm).hitPoints ?? controls['familiar-hp'] ?? 1",
+    "familiarName": "=(familiarForm == 'other' ? controls['familiar-name'] ?? '' : familiarForm).trim()",
+    "chosenFamiliar": "=familiarName.length > 0 && familiarName.length <= 80 && familiarType in familiarTypes && isInteger(familiarHitPoints) && familiarHitPoints > 0 ? {form: familiarName, creatureType: familiarType, maximumHitPoints: familiarHitPoints} : null",
+    "familiarFields": {
+      "$let": {
+        "pact": "=spellSources(findFamiliarId).some(source => source.sourceId == pactOfTheChainId)",
+        "forms": "=pact ? [...rules.ordinaryFamiliarForms, ...rules.pactFamiliarForms] : rules.ordinaryFamiliarForms"
+      },
+      "$value": [
+        {
+          "id": "familiar-form",
+          "type": "select",
+          "label": "Familiar form",
+          "value": "=familiarForm",
+          "options": "=[{id: '', label: 'Choose a form'}, ...forms.map(form => {id: form, label: form}), {id: 'other', label: 'Other CR 0 Beast'}]"
+        },
+        {
+          "id": "familiar-type",
+          "type": "select",
+          "label": "Familiar creature type",
+          "value": "=familiarType",
+          "options": "=[{id: '', label: 'Choose a creature type'}, ...options(familiarTypes)]"
+        },
+        {
+          "id": "familiar-hp",
+          "type": "integer",
+          "label": "Familiar maximum HP",
+          "value": "=familiarHitPoints",
+          "min": 1,
+          "max": 200,
+          "readOnly": "=rules.familiarStatBlock(familiarForm) == null ? null : true"
+        },
+        {
+          "$when": "=familiarForm == 'other'",
+          "id": "familiar-name",
+          "type": "text",
+          "label": "Other CR 0 Beast",
+          "value": "=controls['familiar-name'] ?? ''"
+        }
+      ]
+    },
+    "spellFields(id)": {
+      "$let": {
+        "spell": "=findSpell(id)",
+        "component": "=carriedComponent(id)"
+      },
+      "$value": [
+        {
+          "$when": "=spellSources(id).length > 1",
+          "id": "=`casting-${id}`",
+          "type": "select",
+          "label": "Casting source",
+          "value": "=spellSourceId(id)",
+          "options": "=spellSources(id).map(source => {id: source.sourceId, label: label(source.sourceId)})"
+        },
+        {
+          "$when": "=tracksComponents && component != null",
+          "id": "=`component-${id}`",
+          "type": "checkbox",
+          "label": "=`Use tracked ${label(component.itemId)} (${component.count} carried)`",
+          "checked": "=isChecked(`component-${id}`) && component.count > 0",
+          "disabled": "=component.count == 0"
+        },
+        {
+          "$each": "=id == findFamiliarId ? familiarFields : []",
+          "$value": "=item"
+        },
+        {
+          "$when": "=(evaluation.spellProtections ?? []).some(entry => entry.school == spell.school)",
+          "id": "=`protected-${id}`",
+          "type": "integer",
+          "label": "Protected creatures",
+          "value": "=controls[`protected-${id}`] ?? 0",
+          "min": 0,
+          "max": 12
+        },
+        {
+          "$when": "=(spell.healing ?? []).length > 0 && (evaluation.spellHealingEffects ?? []).some(effect => effect.target == 'caster-after-healing-other')",
+          "$value": "=confirmField(`heal-other-${id}`, 'Restores Hit Points to another creature')"
+        }
+      ]
+    },
+    "castRequest(id, asRitual, freeSource, slotLevel)": {
+      "$let": {
+        "source": "=freeSource ?? spellSourceId(id)"
+      },
+      "spellId": "=id",
+      "asRitual": "=asRitual",
+      "useFreeCast": "=freeSource != null",
+      "castingSourceId": "=source == '' ? null : source",
+      "slotLevel": "=slotLevel",
+      "useTrackedComponent": "=tracksComponents && (carriedComponent(id).count ?? 0) > 0 && isChecked(`component-${id}`)",
+      "protectedCreatureCount": "=controls[`protected-${id}`] ?? 0",
+      "restoresHitPointsToOther": "=isChecked(`heal-other-${id}`)",
+      "familiar": "=id == findFamiliarId ? chosenFamiliar : null"
+    },
+    "spellHealing(id, slotLevel, source)": "=rules.spellHealingRolls(findSpell(id), evaluation, slotLevel, source).map(roll => {diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: roll.modifier, label: `${findSpell(id).name} · Healing${slotLevel == null ? ' (base/free casting)' : ` (level ${slotLevel} slot)`}${roll.spellHealingBonus > 0 ? ' · includes spell healing bonus' : ''}`})",
+    "spellDamage(id, damage)": {
+      "$let": {
+        "spell": "=findSpell(id)",
+        "bonuses": "=spell.level == 0 ? (spellSource(id) ?? spellSources(id)[0]).cantripDamageBonuses ?? [] : []"
+      },
+      "label": "=`${spell.name} · ${damage.type} damage${bonuses.length == 0 ? '' : ` · ${bonuses.map(bonus => bonus.sourceName).join(', ')}`}`",
+      "diceCount": "=damage.diceCount",
+      "diceSize": "=damage.diceSize",
+      "modifier": "=(damage.bonus ?? 0) + bonuses.map(bonus => bonus.amount).sum()",
+      "minimumTotal": 0
+    },
+    "spellCard(id)": {
+      "$let": {
+        "spell": "=findSpell(id)",
+        "source": "=spellSource(id)",
+        "base": "=baseSlot(id)",
+        "higher": "=higherSlots(id)",
+        "material": "=materialText(id)"
+      },
+      "id": "=id",
+      "title": "=spell.name",
+      "detail": "=spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`",
+      "tags": [
+        {
+          "$when": "=spell.level > 0",
+          "$value": "=spell.prepared ? 'Prepared' : 'Not prepared'"
+        },
+        {
+          "$when": "=spell.ritual",
+          "$value": "Ritual"
+        },
+        {
+          "$when": "=spell.concentration",
+          "$value": "Concentration"
+        }
+      ],
+      "lines": [
+        "=`${spell.castingTime} · ${spell.range} · ${spell.duration}`",
+        {
+          "$each": "=spellSources(id).map(entry => label(entry.sourceId)).unique()",
+          "$value": "=item"
+        },
+        {
+          "$when": "=material != null",
+          "$value": "=material"
+        },
+        {
+          "$when": "=source != null && spell.savingThrows.length > 0",
+          "$value": "=`Save DC ${source.saveDifficultyClass}`"
+        },
+        {
+          "$each": "=spell.appliedStatuses",
+          "$value": "=`Recipient effect: ${item.statusName}`"
+        }
+      ],
+      "fields": "=spellFields(id)",
+      "primaryAction": {
+        "id": "cast",
+        "label": "=targetedSpell(id).title ?? 'Cast'",
+        "importance": "primary",
+        "disabled": "=spell.level > 0 && (!spell.prepared || (base.current ?? 0) == 0)",
+        "detail": "=base == null ? null : `Level ${base.level} · ${base.current} left`",
+        "menu": "=higher.length == 0 ? null : {label: `Upcast ${spell.name}`, disabled: !spell.prepared, options: higher.map(slot => let increase = slot.level - spell.level; {id: `${slot.level}`, label: `Cast +${increase} ${increase == 1 ? 'level' : 'levels'}`, detail: `Level ${slot.level} · ${slot.current} left`, disabled: slot.current == 0, action: ['cast', id, false, null, slot.level]})}",
+        "action": ["cast", "=id", false, "=null", "=base.level"]
+      },
+      "commands": [
+        {
+          "$when": "=spell.ritual",
+          "id": "ritual",
+          "label": "Ritual",
+          "action": ["cast", "=id", true]
+        },
+        {
+          "$each": "=spellSources(id).filter(entry => entry.freeCastAtWill == true || entry.freeCastResourceId != null)",
+          "$as": "entry",
+          "id": "=entry.sourceId",
+          "label": "=`${entry.freeCastAtWill == true ? 'Cast at will' : 'Free cast'} · ${label(entry.sourceId)}`",
+          "disabled": "=entry.freeCastAvailable != true && entry.freeCastAtWill != true",
+          "action": ["cast", "=id", false, "=entry.sourceId"]
+        },
+        {
+          "$when": "=(spell.attackType ?? '') != '' && source != null",
+          "id": "attack",
+          "label": "=`Attack ${spell.name}`",
+          "action": [
+            "rollCheck",
+            "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), label: `${spell.name} attack`, modifier: source.attackBonus, mode: source.attackRollMode ?? 'normal'}"
+          ]
+        },
+        {
+          "$each": "=spell.damage.map((damage, index) => {damage: damage, index: index})",
+          "id": "=`damage-${item.index}`",
+          "label": "=`Roll ${item.damage.type} damage`",
+          "action": ["rollPool", "=spellDamage(id, item.damage)"]
+        }
+      ]
+    },
+    "spellCards": {
+      "type": "cards",
+      "layout": "action-rows",
+      "empty": "No spells on this character.",
+      "cards": "=evaluation.spells.sortBy(spell => spell.level, spell => spell.name).map(spell => spellCard(spell.id))"
+    },
+    "preparation": "=rules.spellPreparationEditor(character)"
+  },
+  "commands": {
+    "rollPool": {
+      "parameters": ["request"],
+      "steps": [
+        {
+          "$rollPool": "=request"
+        }
+      ]
+    },
+    "prepareSpells": [
+      {
+        "$openForm": {
+          "id": "prepareSpells",
+          "options": "={character}"
+        }
+      }
+    ],
+    "cast": {
+      "parameters": ["id", "asRitual", "freeSource", "slotLevel"],
+      "steps": [
+        {
+          "$let": {
+            "spell": "=findSpell(id)",
+            "targeted": "=asRitual || freeSource != null ? null : targetedSpell(id)"
+          },
+          "$when": "=targeted != null",
+          "$openTargetedAction": {
+            "id": "=targeted.action",
+            "level": "=slotLevel ?? spell.level"
+          }
+        },
+        {
+          "$require": "=targeted == null"
+        },
+        {
+          "$let": {
+            "missingFamiliar": "=id == findFamiliarId && chosenFamiliar == null"
+          },
+          "$when": "=missingFamiliar",
+          "$message": "Choose a familiar form, creature type, and maximum Hit Points."
+        },
+        {
+          "$require": "=!missingFamiliar"
+        },
+        {
+          "$let": {
+            "request": "=castRequest(id, asRitual, freeSource, slotLevel)",
+            "ended": "=spell.concentration ? linkedStatuses(character.state.concentrationSpellId) : []",
+            "proposal": "=rules.proposeSpellCast(ended.length > 0 ? rules.endActiveEffects(character, ended) : character, request)",
+            "guidance": "=proposal.guidance ?? []",
+            "manner": "=asRitual ? ' as a ritual' : slotLevel == null ? '' : ` with a level ${slotLevel} slot`"
+          },
+          "$run": "transition",
+          "$with": [
+            "=proposal",
+            "=joined([`${spell.name} was cast${manner}.`, spellStatusText(spell), ...guidance, protectionText(proposal.protection)], ' ')"
+          ]
+        },
+        {
+          "$set": "={[`component-${id}`]: false}"
+        },
+        {
+          "$let": {
+            "slot": "=slotLevel == null ? null : spellSlots(id).find(entry => entry.level == slotLevel)"
+          },
+          "$present": {
+            "id": "castFeedback",
+            "block": {
+              "type": "cards",
+              "cards": [
+                {
+                  "id": "=id",
+                  "title": "=spell.name",
+                  "detail": "=slot == null ? null : `Level ${slot.level} slot spent · ${max(0, slot.current - 1)} remaining`",
+                  "lines": "=[spell.concentration ? 'Concentration started' : '', spellStatusText(spell), ...guidance].filter(line => line != '')",
+                  "commands": "=spellHealing(id, slotLevel, request.castingSourceId).map((roll, index) => {id: `heal-${index}`, label: `Heal ${roll.diceCount}d${roll.diceSize}${roll.modifier == 0 ? '' : signed(roll.modifier)}`, action: ['rollPool', roll]})"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "casting": "=spellCards",
+    "spellList": "=spellCards",
+    "preparation": {
+      "$let": {
+        "help": "=joined([`${preparation.selectedSpellIds.length} / ${preparation.requiredSelections} chosen.`, preparation.alwaysPreparedSpellIds.length > 0 ? `${preparation.alwaysPreparedSpellIds.length} additional always prepared.` : '', preparation.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${preparation.changeDescription}.`], ' ')"
+      },
+      "$value": "=preparation == null ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: help, commands: preparation.editable ? [{id: 'prepare', label: 'Change preparation', action: ['prepareSpells']}] : []}"
+    },
+    "slots": {
+      "$let": {
+        "casting": "=evaluation.spellcasting"
+      },
+      "type": "facts",
+      "values": [
+        {
+          "$when": "=casting != null",
+          "label": "Spell save DC",
+          "value": "=`${casting.saveDifficultyClass}`",
+          "action": ["inspect", "=casting.saveTraceId"]
+        },
+        {
+          "$each": "=casting.slots ?? []",
+          "$as": "slot",
+          "label": "=`Level ${slot.level} slots`",
+          "value": "=`${slot.current} / ${slot.maximum}`",
+          "action": ["inspect", "=slot.traceId"]
+        }
+      ]
+    }
+  }
+}

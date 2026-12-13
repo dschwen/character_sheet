@@ -8,7 +8,6 @@
       "$when": "=test != null",
       "id": "initiative",
       "label": "=`Initiative ${signed(test.modifier)} · click to roll`",
-      "disabled": false,
       "action": ["rollCheck", "=testRoll(test, 'Initiative')", true]
     },
     {

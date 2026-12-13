@@ -132,20 +132,25 @@ const inputs = [
 ];
 const loaded = new WeakMap<LoadedRulesPackage, SheetProgram>();
 
-/** The sheet of a rules package, with the rules engine's functions as `rules.name(…)`. */
-function packageSheet(rulesPackage: LoadedRulesPackage): SheetProgram {
-  const known = loaded.get(rulesPackage);
-  if (known) return known;
-  const program = loadSheetProgram(dnd.program, {
+/** Loads the sheet of a rules package. Formulas call the rules engine as `rules.name(…)`. */
+export function loadPackageSheet(
+  rulesPackage: LoadedRulesPackage,
+  rules: Readonly<Record<string, unknown>> = rulesFunctions(rulesPackage),
+): SheetProgram {
+  return loadSheetProgram(dnd.program, {
     inputs,
     functions: {
       ...entityLookup(rulesPackage),
-      rules: rulesFunctions(rulesPackage),
+      rules,
       readForm: (id: string, options: Record<string, unknown>) =>
         packageForms(rulesPackage).read(id, { options }),
     },
     effects,
   });
+}
+
+function packageSheet(rulesPackage: LoadedRulesPackage): SheetProgram {
+  const program = loaded.get(rulesPackage) ?? loadPackageSheet(rulesPackage);
   loaded.set(rulesPackage, program);
   return program;
 }

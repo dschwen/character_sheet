@@ -10,6 +10,7 @@ import {
 import { bindCreation, type CreationSession } from "./creation-session";
 import { entityLookup } from "./entity-lookup";
 import { guidedFormModel } from "./guided-form-model";
+import { rulesFunctions } from "./rules-functions";
 
 /** Choices that a form starts from, such as the character it edits. */
 export type FormOptions = Readonly<Record<string, unknown>>;
@@ -20,7 +21,9 @@ const loaded = new WeakMap<LoadedRulesPackage, GuidedForms>();
 export function packageForms(rulesPackage: LoadedRulesPackage): GuidedForms {
   const known = loaded.get(rulesPackage);
   if (known) return known;
-  const forms = loadGuidedForms(dnd, { functions: entityLookup(rulesPackage) });
+  const forms = loadGuidedForms(dnd, {
+    functions: { ...entityLookup(rulesPackage), rules: rulesFunctions(rulesPackage) },
+  });
   loaded.set(rulesPackage, forms);
   return forms;
 }

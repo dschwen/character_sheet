@@ -1,0 +1,288 @@
+{
+  "definitions": {
+    "responseKey(id, name)": "=`response:${id}:${name}`",
+    "previousSave(action)": "=previousRoll.kind == 'd20' && (previousRoll.testId ?? '').startsWith('savingThrow.') && !(action.id in (previousRoll.appliedActionIds ?? [])) ? previousRoll : null",
+    "explainButton(id, title, traceId)": {
+      "id": "=id",
+      "label": "=`Explain ${title}`",
+      "action": ["inspect", "=traceId"]
+    },
+    "reactionAttack(action)": {
+      "$let": {
+        "id": "=action.id",
+        "attacks": "=evaluation.attacks.filter(attack => rules.eligibleReactionAttack(action, attack))"
+      },
+      "attacks": "=attacks",
+      "attack": "=attacks.find(attack => attack.id == controls[responseKey(id, 'attack')]) ?? attacks[0]",
+      "damageTaken": "=controls[responseKey(id, 'damage')] ?? 0",
+      "distanceFeet": "=controls[responseKey(id, 'distance')] ?? action.parameters.reactionAttack.rangeFeet",
+      "sourceIsCreature": "=isChecked(responseKey(id, 'creature'))",
+      "reactionAvailable": "=isChecked(responseKey(id, 'reaction'))"
+    },
+    "reactionAttackCard(action)": {
+      "$let": {
+        "id": "=action.id",
+        "settings": "=reactionAttack(action)",
+        "range": "=action.parameters.reactionAttack.rangeFeet"
+      },
+      "id": "=id",
+      "title": "=actionTitle(action)",
+      "lines": "=action.reasons",
+      "detail": "Reaction",
+      "fields": [
+        {
+          "id": "=responseKey(id, 'damage')",
+          "type": "integer",
+          "label": "Damage already taken",
+          "value": "=settings.damageTaken",
+          "min": 0,
+          "max": 9007199254740991
+        },
+        {
+          "id": "=responseKey(id, 'distance')",
+          "type": "integer",
+          "label": "Distance to damaging creature (feet)",
+          "value": "=settings.distanceFeet",
+          "min": 0,
+          "max": "=range"
+        },
+        "=confirmField(responseKey(id, 'creature'), 'Damage came from the creature I will attack')",
+        "=confirmField(responseKey(id, 'reaction'), 'My Reaction is available')",
+        {
+          "id": "=responseKey(id, 'attack')",
+          "type": "select",
+          "label": "Reaction attack",
+          "value": "=settings.attack.id ?? ''",
+          "options": "=settings.attacks.map(attack => {id: attack.id, label: attack.name})"
+        }
+      ],
+      "commands": [
+        "=explainButton('explain', actionTitle(action), action.traceId)",
+        {
+          "id": "attack",
+          "label": "Use Reaction & roll attack",
+          "disabled": "=!action.available || settings.attack == null || !settings.sourceIsCreature || !settings.reactionAvailable || settings.damageTaken < 1",
+          "action": ["rollReactionAttack", "=id"]
+        }
+      ]
+    },
+    "failedSaveCard(action)": {
+      "$let": {
+        "id": "=action.id",
+        "key": "=responseKey(id, 'failed')"
+      },
+      "id": "=id",
+      "title": "=actionTitle(action)",
+      "lines": "=action.reasons",
+      "detail": "=previousSave(action).label ?? 'Roll a saving throw first'",
+      "fields": ["=confirmField(key, 'Confirm the latest saving throw failed')"],
+      "commands": [
+        "=explainButton('explain', actionTitle(action), action.traceId)",
+        {
+          "id": "reroll",
+          "label": "Spend use & reroll failed save",
+          "disabled": "=!action.available || !isChecked(key) || previousSave(action) == null",
+          "action": ["rerollFailedSave", "=id"]
+        }
+      ]
+    },
+    "failedSaveRoll(action)": {
+      "$let": {
+        "previous": "=previousSave(action) ?? fail('Choose a completed saving throw that has not used this feature.')",
+        "test": "=evaluation.d20Tests[previous.testId] ?? fail('The completed saving throw is not on this sheet.')",
+        "bonus": "=evaluation.facts[action.parameters.failedSaveReroll.bonusFact] ?? fail('The reroll bonus is unavailable.')"
+      },
+      "$value": "={...d20Features(test, previous.bonusDice), testId: test.id, label: `${previous.label} · ${lastPart(action.id)} (+${bonus})`, modifier: previous.modifier + bonus, mode: previous.mode}"
+    },
+    "saveRerollRoll(action)": {
+      "$let": {
+        "previous": "=previousSave(action) ?? fail('Choose a completed saving throw that has not used this reroll feature.')",
+        "test": "=evaluation.d20Tests[previous.testId] ?? fail('The completed saving throw is not on this sheet.')"
+      },
+      "$value": "={...d20Features(test, previous.bonusDice), testId: previous.testId, label: `${previous.label} · ${lastPart(action.id)} reroll`, modifier: previous.modifier, mode: saveReroll(action).disadvantage || test.disadvantageSources.length > 0 || previous.mode == 'disadvantage' ? 'normal' : 'advantage'}"
+    },
+    "saveReroll(action)": {
+      "$let": {
+        "id": "=action.id",
+        "target": "=controls[responseKey(id, 'target')] == 'other' ? 'other' : 'self'",
+        "chosen": "=controls[responseKey(id, 'ability')]"
+      },
+      "target": "=target",
+      "ability": "=target == 'self' ? abilities.find(ability => previousSave(action).testId == `savingThrow.${ability}`) : chosen in abilities ? chosen : 'wisdom'",
+      "distanceFeet": "=controls[responseKey(id, 'distance')] ?? 0",
+      "conditionId": "=controls[responseKey(id, 'condition')] ?? action.parameters.savingThrowReroll.conditionIds[0]",
+      "failed": "=isChecked(responseKey(id, 'failed'))",
+      "reactionAvailable": "=isChecked(responseKey(id, 'reaction'))",
+      "disadvantage": "=isChecked(responseKey(id, 'disadvantage'))"
+    },
+    "saveRerollCard(action)": {
+      "$let": {
+        "id": "=action.id",
+        "settings": "=saveReroll(action)",
+        "rule": "=action.parameters.savingThrowReroll",
+        "other": "=settings.target == 'other'"
+      },
+      "id": "=id",
+      "title": "=actionTitle(action)",
+      "lines": "=action.reasons",
+      "detail": "Reaction",
+      "fields": [
+        {
+          "id": "=responseKey(id, 'target')",
+          "type": "select",
+          "label": "Target",
+          "value": "=settings.target",
+          "options": [
+            {
+              "id": "self",
+              "label": "My latest saving throw"
+            },
+            {
+              "id": "other",
+              "label": "Another creature"
+            }
+          ]
+        },
+        {
+          "$when": "=other",
+          "id": "=responseKey(id, 'ability')",
+          "type": "select",
+          "label": "Saving throw",
+          "value": "=settings.ability",
+          "options": "=options(abilities)"
+        },
+        {
+          "$when": "=other",
+          "id": "=responseKey(id, 'distance')",
+          "type": "integer",
+          "label": "Distance (feet)",
+          "value": "=settings.distanceFeet",
+          "min": 0,
+          "max": "=rule.rangeFeet"
+        },
+        {
+          "$when": "=!other",
+          "$value": "=confirmField(responseKey(id, 'disadvantage'), 'Additional Disadvantage applies')"
+        },
+        {
+          "id": "=responseKey(id, 'condition')",
+          "type": "select",
+          "label": "Effect applies",
+          "value": "=settings.conditionId",
+          "options": "=rule.conditionIds.map(condition => {id: condition, label: label(condition)})"
+        },
+        "=confirmField(responseKey(id, 'failed'), 'The selected save failed against this effect')",
+        "=confirmField(responseKey(id, 'reaction'), 'My Reaction is available')"
+      ],
+      "commands": [
+        "=explainButton('explain', actionTitle(action), action.traceId)",
+        {
+          "id": "reroll",
+          "label": "=other ? 'Use Reaction & instruct target' : 'Use Reaction & reroll'",
+          "disabled": "=!action.available || settings.ability == null || !settings.reactionAvailable || !settings.failed",
+          "action": ["rerollSave", "=id"]
+        }
+      ]
+    },
+    "responseCard(action)": "=let given = action.parameters; given.reactionAttack != null ? reactionAttackCard(action) : given.failedSaveReroll != null ? failedSaveCard(action) : given.savingThrowReroll != null ? saveRerollCard(action) : null",
+    "attackRollMode(attack)": "=let helped = (attack.advantageSources ?? []).length > 0; let hindered = (attack.disadvantageSources ?? []).length > 0; helped == hindered ? 'normal' : helped ? 'advantage' : 'disadvantage'",
+    "afterReroll(result, id)": "={...result, appliedActionIds: [...(completedTest.appliedActionIds ?? []), id]}"
+  },
+  "commands": {
+    "rollReactionAttack": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "action": "=findAction(id)",
+            "settings": "=reactionAttack(action)",
+            "attack": "=settings.attack"
+          },
+          "$require": "=rules.resolveReactionAttack(evaluation, id, {attackId: attack.id, damageTaken: settings.damageTaken, sourceIsCreature: settings.sourceIsCreature, distanceFeet: settings.distanceFeet, reactionAvailable: settings.reactionAvailable}) != null"
+        },
+        {
+          "$set": "={[responseKey(id, 'reaction')]: false, [responseKey(id, 'creature')]: false}"
+        },
+        {
+          "$rollCheck": {
+            "request": "={...d20Features(null, evaluation.attackRollBonusDice), label: `${actionTitle(action)} · ${attack.name} attack`, testId: attack.id, modifier: attack.attackBonus, mode: attackRollMode(attack), criticalThreshold: attack.criticalHitThreshold}"
+          }
+        },
+        {
+          "$message": "Reaction used. If the attack hit, roll its damage in Combat."
+        }
+      ]
+    },
+    "rerollFailedSave": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "action": "=findAction(id)",
+            "proposal": "=rules.proposeAction(character, {actionId: id, failedSave: isChecked(responseKey(id, 'failed')), completedD20Test: completedTest})"
+          },
+          "$when": "=!proposal.applicable",
+          "$run": "transition",
+          "$with": ["=proposal", "Reroll unavailable."]
+        },
+        {
+          "$rollCheck": {
+            "request": "=failedSaveRoll(action)"
+          },
+          "$as": "result"
+        },
+        {
+          "$showRoll": "=afterReroll(result, id)"
+        },
+        {
+          "$set": "={[responseKey(id, 'failed')]: false}"
+        },
+        {
+          "$run": "transition",
+          "$with": [
+            "=proposal",
+            "=`${actionTitle(action)}: ${result.total} replaces the failed save. One use spent.`"
+          ]
+        }
+      ]
+    },
+    "rerollSave": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "action": "=findAction(id)",
+            "settings": "=saveReroll(action)",
+            "other": "=settings.target == 'other'",
+            "proposal": "=rules.proposeAction(character, {actionId: id, failedSavingThrow: {target: settings.target, ability: settings.ability, conditionId: settings.conditionId, failed: settings.failed, reactionAvailable: settings.reactionAvailable, distanceFeet: other ? settings.distanceFeet : null}, completedD20Test: other ? null : completedTest})"
+          },
+          "$when": "=!proposal.applicable",
+          "$run": "transition",
+          "$with": ["=proposal", "Reroll unavailable."]
+        },
+        {
+          "$set": "={[responseKey(id, 'failed')]: false, [responseKey(id, 'reaction')]: false}"
+        },
+        {
+          "$when": "=other",
+          "$message": "=`Ask the target to reroll its ${settings.ability} saving throw with Advantage and use the new result.`"
+        },
+        {
+          "$require": "=!other"
+        },
+        {
+          "$rollCheck": {
+            "request": "=saveRerollRoll(action)"
+          },
+          "$as": "result"
+        },
+        {
+          "$showRoll": "=afterReroll(result, id)"
+        },
+        {
+          "$message": "=`${result.total} replaces the failed saving throw. Reaction used.`"
+        }
+      ]
+    }
+  }
+}
