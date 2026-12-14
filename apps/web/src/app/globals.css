@@ -3526,7 +3526,7 @@ button.builder-choice:disabled {
   padding: 0.2rem;
 }
 .campaign-dice-actions .campaign-die-face {
-  width: 7rem;
+  width: 10rem;
 }
 .campaign-rolls {
   display: grid;

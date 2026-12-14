@@ -1,31 +1,30 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
+import { layoutLabel } from './label-layout.js';
 import { getDieDefinition, defaultLabels, DICE_TYPES } from './polyhedra.js';
 
-const LABEL_FONT_SHARE = 0.45;
-const LABEL_WIDTH_SHARE = 0.9;
-const WIDE_LABEL_SCALE = 1.4;
-
-function labelFont(size, share = LABEL_FONT_SHARE) {
-  return `700 ${Math.floor(size * share)}px system-ui, sans-serif`;
+function labelFont(pixels) {
+  return `700 ${pixels}px system-ui, sans-serif`;
 }
 
-/** The width of a label as a share of its texture at the normal font size. */
-function labelWidthShare(text) {
-  const size = 256;
+function labelLayout(text, opts) {
+  if (opts.font) return { lines: [String(text)], lineHeight: 0, scale: 1 };
   const ctx = document.createElement('canvas').getContext('2d');
-  ctx.font = labelFont(size);
-  return ctx.measureText(String(text)).width / size;
+  ctx.font = labelFont(100);
+  return layoutLabel(text, line => ctx.measureText(line).width / 100);
 }
 
-/** Shrinks the font of a long label until the label fits its texture. */
-function fittedFont(text, size, opts) {
-  if (opts.font) return opts.font;
-  const fit = Math.min(1, LABEL_WIDTH_SHARE / labelWidthShare(text));
-  return labelFont(size, LABEL_FONT_SHARE * fit);
+/** Draws centered lines, with the middle of their visible letters at the middle of the texture. */
+function drawLines(ctx, lines, size, lineHeight) {
+  const first = ctx.measureText(lines[0]);
+  const last = ctx.measureText(lines.at(-1));
+  const top = -first.actualBoundingBoxAscent;
+  const bottom = (lines.length - 1) * lineHeight + last.actualBoundingBoxDescent;
+  const baseline = size / 2 - (top + bottom) / 2;
+  lines.forEach((line, i) => ctx.fillText(line, size / 2, baseline + i * lineHeight));
 }
 
-function makeLabelMaps(text, opts = {}) {
+function makeLabelMaps(layout, opts = {}) {
   const size = opts.textureSize ?? 256;
   const visible = document.createElement('canvas');
   const height = document.createElement('canvas');
@@ -34,16 +33,15 @@ function makeLabelMaps(text, opts = {}) {
 
   const vctx = visible.getContext('2d');
   const hctx = height.getContext('2d');
-  const x = size / 2;
-  const y = size / 2;
   const labelColor = opts.labelColor ?? '#171717';
-  const font = fittedFont(text, size, opts);
+  const font = opts.font ?? labelFont(Math.floor(size * layout.font));
+  const draw = ctx => drawLines(ctx, layout.lines, size, size * layout.lineHeight);
   const bevel = opts.embossBevel ?? Math.max(2, Math.round(size * 0.018));
 
   for (const ctx of [vctx, hctx]) {
     ctx.clearRect(0, 0, size, size);
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'alphabetic';
     ctx.font = font;
     ctx.lineJoin = 'round';
   }
@@ -51,7 +49,7 @@ function makeLabelMaps(text, opts = {}) {
   // Visible glyph. Lighting comes from MeshStandardMaterial; there are no
   // painted highlight/shadow offsets in this texture.
   vctx.fillStyle = labelColor;
-  vctx.fillText(String(text), x, y);
+  draw(vctx);
 
   // Build a smooth grayscale height field. A blurred copy creates the bevel
   // ramp and a sharp glyph core creates a flatter plateau/floor. Three.js
@@ -61,10 +59,10 @@ function makeLabelMaps(text, opts = {}) {
   hctx.save();
   hctx.filter = `blur(${bevel}px)`;
   hctx.fillStyle = '#b0b0b0';
-  hctx.fillText(String(text), x, y);
+  draw(hctx);
   hctx.restore();
   hctx.fillStyle = '#fff';
-  hctx.fillText(String(text), x, y);
+  draw(hctx);
 
   const colorMap = new THREE.CanvasTexture(visible);
   colorMap.colorSpace = THREE.SRGBColorSpace;
@@ -78,8 +76,9 @@ function makeLabelMaps(text, opts = {}) {
 
   return { colorMap, heightMap };
 }
-function orientedLabelPlane(text, position, normal, radius, opts, scaleMultiplier = 1) {
-  const { colorMap, heightMap } = makeLabelMaps(text, opts);
+function orientedLabelPlane(text, position, normal, radius, opts) {
+  const layout = labelLayout(text, opts);
+  const { colorMap, heightMap } = makeLabelMaps(layout, opts);
   const emboss = opts.emboss ?? 'recessed'; // false | 'recessed' | 'raised'
   const strength = opts.embossStrength ?? opts.embossDepth ?? 0.16;
   const bumpScale = emboss === false ? 0 : (emboss === 'raised' ? strength : -strength);
@@ -97,7 +96,7 @@ function orientedLabelPlane(text, position, normal, radius, opts, scaleMultiplie
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2
   });
-  const scale = radius * (opts.labelScale ?? 0.48) * scaleMultiplier;
+  const scale = radius * (opts.labelScale ?? 0.48) * layout.scale;
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(scale, scale), mat);
   const n = normal.clone().normalize();
   plane.position.copy(position).addScaledVector(n, radius * (opts.labelLift ?? 0.012));
@@ -106,9 +105,7 @@ function orientedLabelPlane(text, position, normal, radius, opts, scaleMultiplie
 }
 
 function faceOverlay(face, text, radius, opts) {
-  // A long label is flat, so its plane can be larger and still stay on the face.
-  const scale = Math.min(WIDE_LABEL_SCALE, Math.max(1, labelWidthShare(text) / LABEL_WIDTH_SHARE));
-  return orientedLabelPlane(text, face.center, face.normal, radius, opts, scale);
+  return orientedLabelPlane(text, face.center, face.normal, radius, opts);
 }
 
 function d4VertexOverlays(vertices, faces, labels, radius, opts) {
@@ -131,8 +128,7 @@ function d4VertexOverlays(vertices, faces, labels, radius, opts) {
         position,
         face.normal,
         radius,
-        { ...opts, labelScale: scale },
-        1
+        { ...opts, labelScale: scale }
       ));
     }
   });

@@ -108,7 +108,7 @@ Open **Campaign dice** from the roster or a campaign sheet. Rolls made from eith
 
 In **Roll expression**, enter a single die like `d6` or a sum like `2d20+2d8`. Add or subtract a modifier with notation like `4d4+6` or `d20-2`. Commas submit separate totals and feed entries, as in `2d20, 3d8+2`. Choose a die from **Quick roll** to roll it immediately, including percentile dice.
 
-Set **My dice color** and the text for the 1 and 20 of the d20, then select **Save dice settings**. The settings belong to the account. The color applies to the player's 3D dice and new results in the feed. The d20 texts have up to 8 characters, default to "1" and "20", and appear only on the 3D die; results and rules still use the numbers. Older results retain the color used at the time. The feed displays completed rolls reported by the roller's browser. If the campaign cannot confirm receipt, the app shows the result locally.
+Set **My dice color** and the text for the 1 and 20 of the d20, then select **Save dice settings**. The settings belong to the account. The color applies to the player's 3D dice and new results in the feed. The d20 texts have up to 24 characters, wrap between words, default to "1" and "20", and appear only on the 3D die; results and rules still use the numbers. Older results retain the color used at the time. The feed displays completed rolls reported by the roller's browser. If the campaign cannot confirm receipt, the app shows the result locally.
 
 ### Upgrade an existing campaign to the installed build
 

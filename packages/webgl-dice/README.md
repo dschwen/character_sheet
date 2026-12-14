@@ -121,7 +121,7 @@ roller.addDie('d8', {
 Options include:
 
 - `labels`: strings for every face
-- `faceText`: other text to paint for a label, such as `{ '20': 'CRIT' }`; results still return the label, and long text is made to fit
+- `faceText`: other text to paint for a label, such as `{ '20': 'CRIT' }`; results still return the label, and long text wraps between words and shrinks to fit the face
 - `radius`: die size
 - `color`: body color
 - `font`: complete canvas font declaration, e.g. `700 110px Georgia`

@@ -3,7 +3,7 @@ import { RequestError } from "./campaign-errors.mjs";
 
 const palette = ["#214f42", "#22568a", "#773a86", "#973c36", "#815010", "#304e94", "#854366"];
 const defaultFaces = { lowFace: "1", highFace: "20" };
-const maximumFaceLength = 8;
+const maximumFaceLength = 24;
 const faceSchema = z.string().trim().max(maximumFaceLength);
 const styleSchema = z
   .object({

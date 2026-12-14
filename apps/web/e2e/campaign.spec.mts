@@ -125,17 +125,17 @@ test("two accounts join a persistent campaign and share an independent character
     await expect(ownerDice.getByLabel("d20 text for 1", { exact: true })).toHaveValue("1");
     await expect(ownerDice.getByLabel("d20 text for 20", { exact: true })).toHaveValue("20");
     await ownerDice.getByLabel("d20 text for 1", { exact: true }).fill("");
-    await ownerDice.getByLabel("d20 text for 20", { exact: true }).fill("CRIT!");
+    await ownerDice.getByLabel("d20 text for 20", { exact: true }).fill("CRITICAL HIT");
     await ownerDice.getByRole("button", { name: "Save dice settings" }).click();
     await expect(ownerDice.getByText("Dice settings saved.")).toBeVisible();
     // An empty text returns to the number, and the settings belong to the account.
     await expect(ownerDice.getByLabel("d20 text for 1", { exact: true })).toHaveValue("1");
     const preferences = new URL("/api/dice-preferences", ownerEditor.url()).href;
-    const ownStyle = { color: "#124b8b", lowFace: "1", highFace: "CRIT!" };
+    const ownStyle = { color: "#124b8b", lowFace: "1", highFace: "CRITICAL HIT" };
     expect(await (await player.request.get(preferences)).json()).toEqual(ownStyle);
     expect(await (await page.request.get(preferences)).json()).toMatchObject({ highFace: "20" });
     const tooLong = await player.request.post(preferences, {
-      data: { ...ownStyle, highFace: "123456789" },
+      data: { ...ownStyle, highFace: "x".repeat(25) },
     });
     expect(tooLong.status()).toBe(400);
     await ownerEditor.evaluate(() => {
@@ -243,7 +243,7 @@ test("two accounts join a persistent campaign and share an independent character
     const painted = await ownerEditor.evaluate(() => [
       ...(window as unknown as { painted: Set<string> }).painted,
     ]);
-    expect(painted).toEqual(expect.arrayContaining(["1", "19", "CRIT!"]));
+    expect(painted).toEqual(expect.arrayContaining(["1", "19", "CRITICAL", "HIT"]));
     expect(painted).not.toContain("20");
     const rollsUrl = campaignUrl + "/rolls";
     expect((await player.request.post(rollsUrl, { data: rollPayload })).ok()).toBe(true);

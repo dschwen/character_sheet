@@ -18,7 +18,7 @@ import {
 } from "../lib/fullscreen-dice";
 import { CampaignQuickRoll } from "./campaign-quick-roll";
 
-const maximumFaceLength = 8;
+const maximumFaceLength = 24;
 const dieFaces = [
   { key: "lowFace", value: "1" },
   { key: "highFace", value: "20" },
