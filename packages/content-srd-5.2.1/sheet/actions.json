@@ -43,8 +43,18 @@
       "count": "=controls[`${key}-count`] ?? 1",
       "confirmed": "=isChecked(`${key}-targets`)"
     },
+    "slotChoices(action)": {
+      "$let": {
+        "slots": "=evaluation.spellcasting.slots ?? []",
+        "given": "=action.parameters",
+        "points": "=evaluation.resources.find(resource => resource.id == given.resourceId).current ?? 0"
+      },
+      "$value": "=given.spendsSpellSlot == true ? slots.filter(slot => slot.current > 0).map(slot => {id: slot.id, label: `${slot.id == 'pact' ? 'Pact Magic level' : 'Level'} ${slot.level} · ${slot.current} left${given.restoresResource.perSlotLevel == null ? '' : ` · regain ${slot.level * given.restoresResource.perSlotLevel}`}`}) : given.createsSpellSlot != null ? given.createsSpellSlot.options.filter(option => option.cost <= points).map(option => {id: `${option.slotLevel}`, label: `Level ${option.slotLevel} · costs ${option.cost}`}) : null"
+    },
+    "slotChoice(action)": "=let choices = slotChoices(action); choices == null ? null : (choices.find(choice => choice.id == controls[`action-${action.id}-slot`]) ?? choices[0]).id",
     "genericAction(action)": {
       "$let": {
+        "slots": "=slotChoices(action)",
         "key": "=`action-${action.id}`",
         "settings": "=actionSettings(action)",
         "dice": "=actionDice(action)",
@@ -75,6 +85,14 @@
           "max": 9999
         },
         {
+          "$when": "=slots != null && slots.length > 0",
+          "id": "=`${key}-slot`",
+          "type": "select",
+          "label": "Spell slot",
+          "value": "=slotChoice(action)",
+          "options": "=slots"
+        },
+        {
           "$when": "=settings.targeting != null",
           "id": "=`${key}-count`",
           "type": "integer",
@@ -92,7 +110,7 @@
         {
           "id": "use",
           "label": "=dice == null ? 'Use' : 'Use & roll'",
-          "disabled": "=!action.available || (needsTest && !canApplyBonus(action))",
+          "disabled": "=!action.available || (needsTest && !canApplyBonus(action)) || slots != null && slots.length == 0",
           "action": ["useAction", "=action.id"]
         },
         {
@@ -152,7 +170,7 @@
         },
         {
           "$let": {
-            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
+            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, slotId: slotChoice(action), completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
             "gain": "=proposal.nextState.currentHitPoints - character.state.currentHitPoints"
           },
           "$run": "transition",

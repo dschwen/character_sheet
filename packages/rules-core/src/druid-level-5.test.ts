@@ -21,7 +21,7 @@ const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.ur
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);
 const authoringIrFiles = [
   "druid.wild-shape.json",
-  "druid.wild-companion.json",
+  "druid.wild-resurgence.json",
   "circle-of-the-land.lands-aid.json",
 ] as const;
 
@@ -68,7 +68,8 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
         { level: 3, maximum: 2, expended: 1, current: 1 },
       ],
     });
-    expect(evaluation.spells).toHaveLength(17);
+    // Nine prepared, five always prepared, three cantrips and Find Familiar from Wild Companion.
+    expect(evaluation.spells).toHaveLength(18);
     expect(evaluation.spells.filter((spell) => spell.prepared)).toHaveLength(14);
     expect(
       evaluation.spells.find((spell) => spell.id === "srd521.spell.speak-with-animals"),
@@ -87,7 +88,11 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
       ]),
     );
     expect(evaluation.actions.map((action) => action.id)).toEqual(
-      expect.arrayContaining(["action.wild-shape", "action.wild-companion", "action.lands-aid"]),
+      expect.arrayContaining([
+        "action.wild-shape",
+        "action.wild-resurgence-spell-slot",
+        "action.lands-aid",
+      ]),
     );
   });
 

@@ -262,6 +262,7 @@ const familiarStateSchema = familiarConfigurationSchema
   .extend({
     currentHitPoints: z.number().int().nonnegative().safe(),
     presence: z.enum(["present", "dismissed", "vanished"]),
+    endsOnLongRest: z.boolean().optional(),
   })
   .strict()
   .refine((familiar) => familiar.currentHitPoints <= familiar.maximumHitPoints);
@@ -272,8 +273,11 @@ const characterStateSchema = z
     temporaryHitPoints: z.number().int().min(0).default(0),
     expendedResources: z.record(entityIdSchema, z.number().int().min(0)).default({}),
     expendedHitDice: z.record(entityIdSchema, z.number().int().min(0)).default({}),
-    /** By spell level, with the slots of Pact Magic under `pact`. */
-    expendedSpellSlots: z.record(z.string(), z.number().int().min(0)).default({}),
+    /**
+     * By spell level, with the slots of Pact Magic under `pact`. A feature that creates a slot lowers
+     * the number, so it is negative while the character has more slots than the class table gives.
+     */
+    expendedSpellSlots: z.record(z.string(), z.number().int()).default({}),
     conditionIds: z.array(entityIdSchema).default([]),
     activeEffectIds: z.array(entityIdSchema).default([]),
     activeEffectSelections: z.record(entityIdSchema, z.string().min(1)).default({}),

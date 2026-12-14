@@ -53,6 +53,7 @@
       "speciesSpellcasting",
       "speciesActions",
       "resources",
+      "featureCastings",
       "spellRecovery",
       "armorClass",
       "ruleActions",

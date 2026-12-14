@@ -1,6 +1,7 @@
 {
   "authoringIr": [
     "bard.bardic-inspiration.json",
+    "bard.font-of-inspiration.json",
     "bard.jack-of-all-trades.json",
     "bard.countercharm.json",
     "college-of-lore.cutting-words.json"

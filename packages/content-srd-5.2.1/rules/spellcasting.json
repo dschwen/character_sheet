@@ -321,7 +321,9 @@
         "pool": "=found.casting.recharge == null ? null : {id: `${found.option.id}.free-cast`, entry: found.option, maximum: 1, recharge: [{event: found.casting.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [found.option.id]}}"
       }
     ],
-    "slotlessCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.option.id, found.caster.ability), prepared: false, freeCastGuidance: found.guidance, ...(found.pool == null ? {freeCastAtWill: true, freeCastAvailable: true} : freeCast(found.pool))}",
+    "featureCastings": "=grantedFeatures.flatMap(entry => (entry.body.grantedCastings ?? []).map(casting => {entry, casting, caster: casterOf(casting.classId)})).filter(found => found.caster != null)",
+    "featureCasting(sheet, found)": "=let casting = found.casting; {...castingOption(sheet, found.caster.slug, found.entry.id, found.caster.ability), prepared: casting.usesSpellSlots == true ? null : false, usesSpellSlots: casting.usesSpellSlots, ritual: false, withoutMaterials: casting.withoutMaterials, familiar: casting.familiar, freeCastLabel: casting.label, freeCastGuidance: casting.guidance, freeCastResourceId: casting.resourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == casting.resourceId).current ?? 0) > 0}",
+    "slotlessCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.option.id, found.caster.ability), prepared: false, ritual: false, freeCastGuidance: found.guidance, ...(found.pool == null ? {freeCastAtWill: true, freeCastAvailable: true} : freeCast(found.pool))}",
     "featCastings": "=[...chosenFeats.filter(feat => feat.body.spellListClassId != null).map(feat => initiateCasting(feat)), ...chosenFeats.filter(feat => feat.body.ritualCaster != null).map(feat => feat.body.ritualCaster.spellListSource == 'chosen-class-list' ? ritualBookCasting(feat) : ritualCasting(feat))].map(casting => {...casting, pool: casting.pool == null ? null : {id: casting.pool.id, entry: casting.entry, maximum: 1, recharge: [{event: casting.pool.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [casting.entry.id]}}})",
     "affinityOption": "=findEntity(chosenFor('srd521.choice.sorcerer.draconic.elemental-affinity')[0])",
     "casterSpells(sheet, caster)": {
@@ -721,6 +723,14 @@
         "$when": "=added.length > 0",
         "set": {
           "spells": "=withSpells(partial, added)"
+        }
+      }
+    ],
+    "featureCastings": [
+      {
+        "$when": "=featureCastings.length > 0 && !partial.validations.some(issue => issue.severity == 'error')",
+        "set": {
+          "spells": "=withSpells(partial, featureCastings.map(found => {id: found.casting.spellId, prepared: false, option: featureCasting(partial, found)}))"
         }
       }
     ],

@@ -31,14 +31,14 @@
     "slotAt(sheet, level)": "=let slots = slotsOf(sheet).filter(slot => slot.level == level).sortBy(slot => slot.recharge != 'short-rest'); slots.find(slot => slot.current > 0) ?? slots[0]",
     "castSlot": "=slotAt(current, request.slotLevel)",
     "castLevel": "=request.useFreeCast || request.asRitual ? cast.level : request.slotLevel ?? cast.level",
-    "castComponent": "=request.useTrackedComponent ? entities.find(entry => entry.kind == 'equipment-gear' && 'spell-component' in entry.tags && entry.body.spellComponent.spellId == request.spellId) : null",
+    "castComponent": "=request.useTrackedComponent && castOption.withoutMaterials != true ? entities.find(entry => entry.kind == 'equipment-gear' && 'spell-component' in entry.tags && entry.body.spellComponent.spellId == request.spellId) : null",
     "carriedComponent": "=castComponent == null ? null : character.loadout.inventory.find(item => item.entityId == castComponent.id)",
     "usesUpComponent": "=castComponent != null && castComponent.body.spellComponent.consumed",
     "protection": "=(current.spellProtections ?? []).find(effect => effect.school == cast.school)",
     "protectedMaximum": "=protection == null ? 0 : castLevel + protection.additionalTargets",
     "protects": "=request.protectedCreatureCount > 0",
     "casterHealing": "=request.restoresHitPointsToOther && (cast.healing ?? []).length > 0 && castManner == 'slot' ? (current.spellHealingEffects ?? []).filter(effect => effect.target == 'caster-after-healing-other').map(effect => {...effect, amount: effect.base + effect.perSlotLevel * request.slotLevel}) : []",
-    "castGuidance": "=[...(request.useFreeCast ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]",
+    "castGuidance": "=[...(request.useFreeCast || castManner == 'slot' && castOption.usesSpellSlots == true ? castOption.freeCastGuidance ?? [] : []), ...(castComponent == null ? [] : usesUpComponent ? [`Spent one ${castComponent.name.en}.`] : [`Used ${castComponent.name.en}. The component remains in inventory.`])]",
     "healingRolls(spell, slotLevel, sourceId)": {
       "$let": {
         "option": "=sourceId == null ? spell.castingOptions[0] : (spell.castingOptions ?? []).find(option => option.sourceId == sourceId)",
@@ -233,6 +233,12 @@
           "paths": ["request.slotLevel"]
         },
         {
+          "$when": "=castManner == 'ritual' && castOption.ritual == false",
+          "code": "RITUAL_SOURCE_UNAVAILABLE",
+          "message": "This casting source cannot cast the spell as a Ritual.",
+          "paths": ["request.asRitual", "request.castingSourceId"]
+        },
+        {
           "$when": "=castManner == 'ritual' && cast.ritual != true",
           "code": "SPELL_IS_NOT_RITUAL",
           "message": "=`${request.spellId} does not have the Ritual tag.`",
@@ -251,7 +257,7 @@
           },
           "$value": [
             {
-              "$when": "=!cast.prepared || castOption.prepared == false",
+              "$when": "=castOption.usesSpellSlots != true && (!cast.prepared || castOption.prepared == false)",
               "code": "SPELL_NOT_PREPARED",
               "message": "=`${request.spellId} is not prepared.`",
               "paths": ["request.spellId"]
@@ -290,7 +296,7 @@
         {
           "$when": "=request.familiar != null",
           "path": ["state", "familiar"],
-          "value": "={...request.familiar, presence: 'present', currentHitPoints: request.familiar.maximumHitPoints}",
+          "value": "={...request.familiar, ...(castOption.familiar ?? {}), presence: 'present', currentHitPoints: request.familiar.maximumHitPoints}",
           "reason": "=`The ${request.familiar.form} familiar appears.`",
           "operation": "summon-familiar",
           "inputs": "=[request.familiar.form]",

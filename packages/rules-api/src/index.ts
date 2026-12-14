@@ -330,6 +330,14 @@ export interface SpellCastingOptionSummary {
   freeCastAtWill?: boolean;
   freeCastGuidance?: string[];
   freeCastAvailable?: boolean;
+  /** Names the cost of a casting that spends a use of another feature. */
+  freeCastLabel?: string;
+  /** The source can pay with a spell slot although the spell is not prepared. */
+  usesSpellSlots?: boolean;
+  /** False when the source cannot cast the spell as a Ritual. */
+  ritual?: boolean;
+  withoutMaterials?: boolean;
+  familiar?: { creatureType: string; endsOnLongRest: boolean };
 }
 
 export interface SpellSummary {
@@ -425,6 +433,8 @@ export interface ActionUseRequest {
   rolls?: number[];
   amount?: number;
   failedSave?: boolean;
+  /** The slot that the action spends or creates: a spell level, or `pact`. */
+  slotId?: string;
   /** Returns the use of an action that costs nothing when its bonus does not turn the check around. */
   checkStillFailed?: boolean;
   completedD20Test?: { testId: string; appliedActionIds: string[] };

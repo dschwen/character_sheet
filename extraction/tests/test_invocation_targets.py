@@ -52,7 +52,7 @@ def test_invocations_grant_castings_without_a_spell_slot() -> None:
     castings = {
         entity["id"].removeprefix(PREFIX): entity["body"]["grantedCastings"][0]
         for entity in entities
-        if "grantedCastings" in entity["body"]
+        if entity["id"].startswith(PREFIX) and "grantedCastings" in entity["body"]
     }
     spells = {slug: casting["spellId"].split(".")[-1] for slug, casting in castings.items()}
     assert spells == {

@@ -6,7 +6,7 @@ prepares nine spells from the complete 124-entry Druid list.
 
 The evaluator derives Wisdom spell attack and save values, level-5 spell slots, five additional
 always-prepared spells (Speak with Animals plus the four available Polar spells), and two Wild
-Shape uses. Wild Shape, Wild Companion, and Land’s Aid expose atomic actions that spend the shared
+Shape uses. Wild Shape and Land’s Aid expose atomic actions that spend the shared
 resource. Short Rest restores one use; Long Rest restores all uses and spell slots.
 
 The generated content retains every Druid and Circle of the Land feature through level 20 as
@@ -44,9 +44,8 @@ These limits remain intentionally roll-assisted:
 
 - Wild Shape form eligibility, stat-block replacement, duration, and temporary Hit Points are not
   applied to the character document.
-- Wild Companion supports spending Wild Shape; its alternative spell-slot payment is not yet an
-  action transition.
-- Wild Resurgence’s conversion between a spell slot and Wild Shape remains descriptive.
+- Wild Companion and Wild Resurgence work as described in [resource exchanges](resource-exchanges.md).
+  Their turn timing is up to the player.
 - Circle land changes now use the shared Play → Rest editor and commit only on a Long Rest.
   An ordinary-preparation collision requires an explicit replacement first; no spell is chosen
   automatically. See [Scholar and land-rest repairs](scholar-and-land-rest.md).

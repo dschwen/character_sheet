@@ -35,7 +35,7 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
   Level-20 content tables do not establish level-20 workflow or mechanic support.
 - All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, and the eight gap
   groups F1–F8 of the choice audit are repaired. The
-  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G8 and lists G9–G13
+  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G10 and lists G11–G13
   as open. The level-1–5 milestone is not complete.
 - At that baseline, 1,262 unit/integration tests, 183 extraction tests and 74 desktop/narrow browser
   checks passed, along with build, lint and type checks. These are scoped engineering evidence,
@@ -46,11 +46,11 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 
 ### 0.2 Character generator and SRD coverage work
 
-1. Done: F1–F8, G1–G6 (D&D release 0.4.0), and G7 and G8 (release 0.5.0).
-2. **G9 and G10:** resource exchanges such as Font of Magic, and Uncanny Metabolism.
-3. **G11:** dice for features such as Divine Spark, Frenzy and Colossus Slayer.
-4. **G12 and G13:** Wild Shape forms and the remaining passive effects.
-5. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
+1. Done: F1–F8, G1–G6 (D&D release 0.4.0), G7 and G8 (release 0.5.0), and
+   G9 and G10 (release 0.6.0).
+2. **G11:** dice for features such as Divine Spark, Frenzy and Colossus Slayer.
+3. **G12 and G13:** Wild Shape forms and the remaining passive effects.
+4. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
    hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,

@@ -5,6 +5,7 @@
     "monk.deflect-attacks.json",
     "monk.extra-attack.json",
     "monk.stunning-strike.json",
+    "monk.uncanny-metabolism.json",
     "monk.wholeness-of-body.json"
   ],
   "classId": "srd521.class.monk",

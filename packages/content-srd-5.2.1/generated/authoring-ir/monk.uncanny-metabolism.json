@@ -1,0 +1,105 @@
+{
+  "id": "srd521.class-feature.monk.uncanny-metabolism",
+  "kind": "class-feature",
+  "level": 2,
+  "parentId": "srd521.class.monk",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "uncanny-metabolism-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.monk.uncanny-metabolism",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "key": {
+          "kind": "ref",
+          "path": "classLevel.monk"
+        },
+        "kind": "tableLookup",
+        "table": "srd521.table.monk.martial-arts-die"
+      },
+      "id": "use-uncanny-metabolism",
+      "parameters": {
+        "actionEconomy": "on-initiative",
+        "assistedInstructions": [
+          "Use this when you roll Initiative."
+        ],
+        "healing": {
+          "bonusFact": "classLevel.monk",
+          "diceCount": 1
+        },
+        "resourceId": "srd521.resource.monk.uncanny-metabolism",
+        "restoresResource": {
+          "amountFact": "srd521.resource.monk.focus-points.maximum",
+          "resourceId": "srd521.resource.monk.focus-points"
+        },
+        "spends": 1
+      },
+      "target": "action.uncanny-metabolism",
+      "type": "grant-action",
+      "when": {
+        "args": [
+          {
+            "kind": "resourceAvailable",
+            "resourceId": "srd521.resource.monk.uncanny-metabolism"
+          },
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "ref",
+              "path": "hitPoints.current"
+            },
+            "op": "gt",
+            "right": {
+              "kind": "literal",
+              "value": 0
+            }
+          }
+        ],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets and applied conditions remain roll-assisted."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0051-b004"
+      ],
+      "page": 51,
+      "quoteHash": "79fddd481fe5175f7ecf34d109ce24dbec5606f63fc15dafaff0319d4dd2ca12",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled. Once you use this feature, you can’t use it again until you finish a Long Rest."
+      }
+    ],
+    "title": "Uncanny Metabolism"
+  }
+}

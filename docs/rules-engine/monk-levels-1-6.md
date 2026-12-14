@@ -52,5 +52,5 @@ These limits remain intentionally assisted:
   rule without applying combat conditions, movement, or target saving throws.
 - Deflect Attacks damage reduction and its reduce-to-zero trigger are resolved manually; the
   redirect action can then spend Focus.
-- Uncanny Metabolism’s initiative trigger, healing roll, and Focus refill remain descriptive until
-  initiative-triggered compound transitions are available.
+- Uncanny Metabolism restores all Focus Points and rolls its healing once for each Long Rest. The
+  player confirms that Initiative was rolled. See [resource exchanges](resource-exchanges.md).

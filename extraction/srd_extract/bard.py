@@ -13,6 +13,7 @@ from typing import Any
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
+from srd_extract.spell_slot_exchange import slot_for_resource_rule
 from srd_extract.wizard import (
     ABILITIES,
     SCHOOLS,
@@ -822,6 +823,14 @@ def generate_bard_content(class_root: Path, spell_root: Path, output: Path) -> d
     authoring = {
         "bard.bardic-inspiration.json": _bardic_inspiration_ir(
             by_name["Bardic Inspiration"], by_name["Font of Inspiration"]
+        ),
+        "bard.font-of-inspiration.json": _ir(
+            by_name["Font of Inspiration"],
+            [
+                slot_for_resource_rule(
+                    "font-of-inspiration", "Font of Inspiration", BARDIC_INSPIRATION_ID, amount=1
+                )
+            ],
         ),
         "bard.jack-of-all-trades.json": _jack_of_all_trades_ir(by_name["Jack of All Trades"]),
         "bard.countercharm.json": _countercharm_ir(by_name["Countercharm"]),

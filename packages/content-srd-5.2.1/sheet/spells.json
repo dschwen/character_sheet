@@ -20,13 +20,15 @@
         "component": "=rules.resolveMaterialComponent(findSpell(id), evaluation.inventory, source == '' ? null : source)",
         "material": "=component.material"
       },
-      "$value": "=component == null ? null : component.requiresSpecifiedComponent ? `Material: ${material}. Provide the specified component.` : component.equippedSubstitutes.length > 0 ? `Material: ${material}. Equipped substitute: ${component.equippedSubstitutes.join(', ')}.` : `Material: ${material}. You can provide it or equip a compatible focus or Component Pouch.`"
+      "$value": "=component == null || spellSource(id).withoutMaterials == true ? null : component.requiresSpecifiedComponent ? `Material: ${material}. Provide the specified component.` : component.equippedSubstitutes.length > 0 ? `Material: ${material}. Equipped substitute: ${component.equippedSubstitutes.join(', ')}.` : `Material: ${material}. You can provide it or equip a compatible focus or Component Pouch.`"
     },
     "spellStatusText(spell)": "=spell.appliedStatuses.map(status => `Set \"${status.statusName}\" on the target's sheet.`).join(' ')",
     "protectionText(protection)": "=protection == null ? '' : `${protection.sourceName}: choose ${protection.creatureCount} other affected creatures you can see (maximum ${protection.maximumCreatures}). They automatically succeed on saving throws against this spell and take no damage only where a successful save would normally deal half damage. This does not prevent attack-roll or automatic damage. Confirm eligibility and apply results on the target sheets; target HP and saves are not changed automatically.`",
     "familiarForm": "=controls['familiar-form'] ?? ''",
-    "familiarType": "=controls['familiar-type'] ?? ''",
-    "familiarTypes": ["celestial", "fey", "fiend"],
+    "fixedFamiliarType": "=spellSource(findFamiliarId).familiar.creatureType",
+    "familiarType": "=fixedFamiliarType ?? controls['familiar-type'] ?? ''",
+    "familiarTypes": "=fixedFamiliarType != null ? [fixedFamiliarType] : ['celestial', 'fey', 'fiend']",
+    "paysWithSlots(id)": "=findSpell(id).prepared || spellSource(id).usesSpellSlots == true",
     "familiarHitPoints": "=rules.familiarStatBlock(familiarForm).hitPoints ?? controls['familiar-hp'] ?? 1",
     "familiarName": "=(familiarForm == 'other' ? controls['familiar-name'] ?? '' : familiarForm).trim()",
     "chosenFamiliar": "=familiarName.length > 0 && familiarName.length <= 80 && familiarType in familiarTypes && isInteger(familiarHitPoints) && familiarHitPoints > 0 ? {form: familiarName, creatureType: familiarType, maximumHitPoints: familiarHitPoints} : null",
@@ -48,7 +50,7 @@
           "type": "select",
           "label": "Familiar creature type",
           "value": "=familiarType",
-          "options": "=[{id: '', label: 'Choose a creature type'}, ...options(familiarTypes)]"
+          "options": "=[...(fixedFamiliarType != null ? [] : [{id: '', label: 'Choose a creature type'}]), ...options(familiarTypes)]"
         },
         {
           "id": "familiar-hp",
@@ -83,7 +85,7 @@
           "options": "=spellSources(id).map(source => {id: source.sourceId, label: label(source.sourceId)})"
         },
         {
-          "$when": "=tracksComponents && component != null",
+          "$when": "=tracksComponents && component != null && spellSource(id).withoutMaterials != true",
           "id": "=`component-${id}`",
           "type": "checkbox",
           "label": "=`Use tracked ${label(component.itemId)} (${component.count} carried)`",
@@ -118,7 +120,7 @@
       "useFreeCast": "=freeSource != null",
       "castingSourceId": "=source == '' ? null : source",
       "slotLevel": "=slotLevel",
-      "useTrackedComponent": "=tracksComponents && (carriedComponent(id).count ?? 0) > 0 && isChecked(`component-${id}`)",
+      "useTrackedComponent": "=tracksComponents && findSpell(id).castingOptions.find(option => option.sourceId == source).withoutMaterials != true && (carriedComponent(id).count ?? 0) > 0 && isChecked(`component-${id}`)",
       "protectedCreatureCount": "=controls[`protected-${id}`] ?? 0",
       "restoresHitPointsToOther": "=isChecked(`heal-other-${id}`)",
       "familiar": "=id == findFamiliarId ? chosenFamiliar : null"
@@ -192,14 +194,14 @@
         "id": "cast",
         "label": "=targetedSpell(id).title ?? 'Cast'",
         "importance": "primary",
-        "disabled": "=spell.level > 0 && (!spell.prepared || (base.current ?? 0) == 0)",
+        "disabled": "=spell.level > 0 && (!paysWithSlots(id) || (base.current ?? 0) == 0)",
         "detail": "=base == null ? null : `Level ${base.level} · ${base.current} left`",
-        "menu": "=higher.length == 0 ? null : {label: `Upcast ${spell.name}`, disabled: !spell.prepared, options: higher.map(slot => let increase = slot.level - spell.level; {id: `${slot.level}`, label: `Cast +${increase} ${increase == 1 ? 'level' : 'levels'}`, detail: `Level ${slot.level} · ${slot.current} left`, disabled: slot.current == 0, action: ['cast', id, false, null, slot.level]})}",
+        "menu": "=higher.length == 0 ? null : {label: `Upcast ${spell.name}`, disabled: !paysWithSlots(id), options: higher.map(slot => let increase = slot.level - spell.level; {id: `${slot.level}`, label: `Cast +${increase} ${increase == 1 ? 'level' : 'levels'}`, detail: `Level ${slot.level} · ${slot.current} left`, disabled: slot.current == 0, action: ['cast', id, false, null, slot.level]})}",
         "action": ["cast", "=id", false, "=null", "=base.level"]
       },
       "commands": [
         {
-          "$when": "=spell.ritual",
+          "$when": "=spell.ritual && source.ritual != false",
           "id": "ritual",
           "label": "Ritual",
           "action": ["cast", "=id", true]
@@ -208,7 +210,7 @@
           "$each": "=spellSources(id).filter(entry => entry.freeCastAtWill == true || entry.freeCastResourceId != null)",
           "$as": "entry",
           "id": "=entry.sourceId",
-          "label": "=`${entry.freeCastAtWill == true ? 'Cast at will' : 'Free cast'} · ${label(entry.sourceId)}`",
+          "label": "=`${entry.freeCastLabel != null ? entry.freeCastLabel : entry.freeCastAtWill == true ? 'Cast at will' : 'Free cast'} · ${label(entry.sourceId)}`",
           "disabled": "=entry.freeCastAvailable != true && entry.freeCastAtWill != true",
           "action": ["cast", "=id", false, "=entry.sourceId"]
         },

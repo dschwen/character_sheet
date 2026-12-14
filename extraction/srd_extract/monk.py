@@ -622,6 +622,65 @@ def _extra_attack_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _uncanny_metabolism_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
+    for phrase in [
+        "When you roll Initiative, you can regain all expended Focus Points",
+        "equal to your Monk level plus the number rolled",
+        "until you finish a Long Rest",
+    ]:
+        if phrase not in text:
+            raise ValueError(f"Uncanny Metabolism source is missing: {phrase}")
+    resource_id = "srd521.resource.monk.uncanny-metabolism"
+    return _feature_ir(
+        feature,
+        [
+            {
+                "id": "uncanny-metabolism-resource",
+                "type": "grant-resource",
+                "target": resource_id,
+                "expression": {"kind": "literal", "value": 1},
+                "parameters": {"recharge": [{"event": "long-rest", "amount": "all"}]},
+                "automationLevel": "state-automated",
+            },
+            {
+                "id": "use-uncanny-metabolism",
+                "type": "grant-action",
+                "target": "action.uncanny-metabolism",
+                "expression": {
+                    "kind": "tableLookup",
+                    "table": "srd521.table.monk.martial-arts-die",
+                    "key": {"kind": "ref", "path": "classLevel.monk"},
+                },
+                "when": {
+                    "kind": "all",
+                    "args": [
+                        {"kind": "resourceAvailable", "resourceId": resource_id},
+                        {
+                            "kind": "compare",
+                            "op": "gt",
+                            "left": {"kind": "ref", "path": "hitPoints.current"},
+                            "right": {"kind": "literal", "value": 0},
+                        },
+                    ],
+                },
+                "parameters": {
+                    "actionEconomy": "on-initiative",
+                    "spends": 1,
+                    "resourceId": resource_id,
+                    "healing": {"diceCount": 1, "bonusFact": "classLevel.monk"},
+                    "restoresResource": {
+                        "resourceId": FOCUS_ID,
+                        "amountFact": f"{FOCUS_ID}.maximum",
+                    },
+                    "assistedInstructions": ["Use this when you roll Initiative."],
+                },
+                "automationLevel": "state-automated",
+            },
+        ],
+    )
+
+
 def _wholeness_ir(feature: dict[str, Any]) -> dict[str, Any]:
     resource_id = "srd521.resource.monk.wholeness-of-body"
     ir = _feature_ir(
@@ -757,6 +816,7 @@ def generate_monk_content(extraction_root: Path, output: Path) -> dict[str, Any]
         "monk.stunning-strike.json": _focus_action_ir(
             by_name["Stunning Strike"], "stunning-strike", "once-per-turn-on-hit"
         ),
+        "monk.uncanny-metabolism.json": _uncanny_metabolism_ir(by_name["Uncanny Metabolism"]),
         "monk.wholeness-of-body.json": _wholeness_ir(
             next(
                 feature for feature in open_hand_features if feature["name"] == "Wholeness of Body"

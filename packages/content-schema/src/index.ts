@@ -8,7 +8,7 @@ export const entityIdSchema = z
 export const factPathSchema = z
   .string()
   .min(1)
-  .regex(/^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)*$/, "Must be a dotted fact path");
+  .regex(/^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)*$/, "Must be a dotted fact path");
 
 export const jsonScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 

@@ -33,7 +33,7 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 
 ## Review evidence
 
-- Authoring IR records: 71.
+- Authoring IR records: 73.
 - Semantics approved: 0.
 - Tests approved: 0.
 

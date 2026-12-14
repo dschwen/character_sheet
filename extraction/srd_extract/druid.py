@@ -15,6 +15,7 @@ from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
 from srd_extract.progression import progression_feature_ids
 from srd_extract.spell_recovery import recovery_resource_ir
+from srd_extract.spell_slot_exchange import resource_for_slot_rule, slot_for_resource_rule
 from srd_extract.wizard import (
     ABILITIES,
     SCHOOLS,
@@ -772,6 +773,86 @@ def _wild_shape_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _require_phrases(feature: dict[str, Any], phrases: list[str]) -> None:
+    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
+    for phrase in phrases:
+        if phrase not in text:
+            raise ValueError(f"{feature['name']} source is missing: {phrase}")
+
+
+def _wild_companion_casting(feature: dict[str, Any]) -> dict[str, Any]:
+    _require_phrases(
+        feature,
+        [
+            "Magic action",
+            "expend a spell slot or a use of Wild Shape",
+            "Find Familiar",
+            "without Material components",
+            "the familiar is Fey and disappears when you finish a Long Rest",
+        ],
+    )
+    return {
+        "spellId": "srd521.spell.find-familiar",
+        "classId": CLASS_ID,
+        "resourceId": WILD_SHAPE_ID,
+        "label": "Spend Wild Shape",
+        "usesSpellSlots": True,
+        "withoutMaterials": True,
+        "familiar": {"creatureType": "fey", "endsOnLongRest": True},
+        "guidance": [
+            "Wild Companion casts this as a Magic action without Material components. "
+            "The familiar is Fey and disappears when you finish a Long Rest."
+        ],
+    }
+
+
+def _wild_resurgence_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    _require_phrases(
+        feature,
+        [
+            "Once on each of your turns, if you have no uses of Wild Shape left",
+            "give yourself one use by expending a spell slot",
+            "expend one use of Wild Shape",
+            "give yourself a level 1 spell slot",
+            "until you finish a Long Rest",
+        ],
+    )
+    limit_id = "srd521.resource.druid.wild-resurgence"
+    return _feature_ir(
+        feature,
+        [
+            {
+                "id": "wild-resurgence-resource",
+                "type": "grant-resource",
+                "target": limit_id,
+                "expression": {"kind": "literal", "value": 1},
+                "parameters": {"recharge": [{"event": "long-rest", "amount": "all"}]},
+                "automationLevel": "state-automated",
+            },
+            slot_for_resource_rule(
+                "wild-resurgence-wild-shape",
+                "Wild Resurgence: spell slot to Wild Shape",
+                WILD_SHAPE_ID,
+                amount=1,
+                when={
+                    "kind": "not",
+                    "arg": {"kind": "resourceAvailable", "resourceId": WILD_SHAPE_ID},
+                },
+                instructions=["Once on each of your turns, when no use of Wild Shape is left."],
+            ),
+            resource_for_slot_rule(
+                "wild-resurgence-spell-slot",
+                "Wild Resurgence: Wild Shape to a level 1 spell slot",
+                WILD_SHAPE_ID,
+                CLASS_ID,
+                [(1, 1, 5)],
+                action_economy="no-action",
+                limit_id=limit_id,
+            ),
+        ],
+    )
+
+
 def _resource_action_ir(
     feature: dict[str, Any], action: str, *, kind: str = "class-feature", parent_id: str = CLASS_ID
 ) -> dict[str, Any]:
@@ -835,6 +916,7 @@ def generate_druid_content(
     primal_order = next(feature for feature in features if feature["name"] == "Primal Order")
     wild_shape = next(feature for feature in features if feature["name"] == "Wild Shape")
     wild_companion = next(feature for feature in features if feature["name"] == "Wild Companion")
+    wild_resurgence = next(feature for feature in features if feature["name"] == "Wild Resurgence")
     lands_aid = next(feature for feature in circle_features if feature["name"] == "Land’s Aid")
     druid_entities = [
         class_entity,
@@ -850,6 +932,9 @@ def generate_druid_content(
     recovery_id = "srd521.resource.druid.natural-recovery"
     free_id = "srd521.resource.druid.natural-recovery-free-cast"
     for entity in druid_entities:
+        if entity["id"] == wild_companion["id"]:
+            entity["body"]["grantedCastings"] = [_wild_companion_casting(wild_companion)]
+            entity["body"]["automationLevel"] = "state-automated"
         if entity["id"] == natural_recovery["id"]:
             entity["body"]["spellSlotRecovery"] = {
                 "classId": CLASS_ID,
@@ -890,8 +975,7 @@ def generate_druid_content(
         ),
     )
     write_json(
-        output / "authoring-ir" / "druid.wild-companion.json",
-        _resource_action_ir(wild_companion, "wild-companion"),
+        output / "authoring-ir" / "druid.wild-resurgence.json", _wild_resurgence_ir(wild_resurgence)
     )
     write_json(
         output / "authoring-ir" / "circle-of-the-land.lands-aid.json",

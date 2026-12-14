@@ -1,0 +1,61 @@
+{
+  "id": "srd521.class-feature.bard.font-of-inspiration",
+  "kind": "class-feature",
+  "level": 5,
+  "parentId": "srd521.class.bard",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "font-of-inspiration",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "label": "Font of Inspiration",
+        "restoresResource": {
+          "amount": 1,
+          "resourceId": "srd521.resource.bard.bardic-inspiration"
+        },
+        "spendsSpellSlot": true
+      },
+      "target": "action.font-of-inspiration",
+      "type": "grant-action",
+      "when": {
+        "kind": "compare",
+        "left": {
+          "kind": "ref",
+          "path": "srd521.resource.bard.bardic-inspiration.current"
+        },
+        "op": "lt",
+        "right": {
+          "kind": "ref",
+          "path": "srd521.resource.bard.bardic-inspiration.maximum"
+        }
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0032-b009"
+      ],
+      "page": 32,
+      "quoteHash": "f352781fb314d02f794d415ff292dc37ad91d12153cdf29b673a97b5c19e2da1",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You now regain all your expended uses of Bardic Inspiration when you finish a Short or Long Rest. In addition, you can expend a spell slot (no action required) to regain one expended use of Bardic Inspiration."
+      }
+    ],
+    "title": "Font of Inspiration"
+  }
+}

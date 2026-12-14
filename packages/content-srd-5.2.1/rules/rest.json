@@ -490,6 +490,15 @@
               "sources": ["=longRestSource"]
             },
             {
+              "$when": "=character.state.familiar.endsOnLongRest == true",
+              "path": ["state", "familiar"],
+              "remove": true,
+              "reason": "The familiar disappears when a Long Rest finishes.",
+              "operation": "end-familiar",
+              "inputs": "=[character.state.familiar.form]",
+              "sources": ["=longRestSource"]
+            },
+            {
               "$when": "=character.state.concentrationSpellId != null",
               "path": ["state", "concentrationSpellId"],
               "remove": true,

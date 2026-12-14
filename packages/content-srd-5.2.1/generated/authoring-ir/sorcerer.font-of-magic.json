@@ -25,6 +25,79 @@
       },
       "target": "srd521.resource.sorcerer.sorcery-points",
       "type": "grant-resource"
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "spell-slot-to-sorcery-points",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "label": "Font of Magic: spell slot to Sorcery Points",
+        "restoresResource": {
+          "perSlotLevel": 1,
+          "resourceId": "srd521.resource.sorcerer.sorcery-points"
+        },
+        "spendsSpellSlot": true
+      },
+      "target": "action.spell-slot-to-sorcery-points",
+      "type": "grant-action",
+      "when": {
+        "kind": "compare",
+        "left": {
+          "kind": "ref",
+          "path": "srd521.resource.sorcerer.sorcery-points.current"
+        },
+        "op": "lt",
+        "right": {
+          "kind": "ref",
+          "path": "srd521.resource.sorcerer.sorcery-points.maximum"
+        }
+      }
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "sorcery-points-to-spell-slot",
+      "parameters": {
+        "actionEconomy": "bonus-action",
+        "createsSpellSlot": {
+          "classId": "srd521.class.sorcerer",
+          "options": [
+            {
+              "cost": 2,
+              "minimumClassLevel": 2,
+              "slotLevel": 1
+            },
+            {
+              "cost": 3,
+              "minimumClassLevel": 3,
+              "slotLevel": 2
+            },
+            {
+              "cost": 5,
+              "minimumClassLevel": 5,
+              "slotLevel": 3
+            },
+            {
+              "cost": 6,
+              "minimumClassLevel": 7,
+              "slotLevel": 4
+            },
+            {
+              "cost": 7,
+              "minimumClassLevel": 9,
+              "slotLevel": 5
+            }
+          ]
+        },
+        "label": "Font of Magic: create a spell slot",
+        "resourceId": "srd521.resource.sorcerer.sorcery-points"
+      },
+      "target": "action.sorcery-points-to-spell-slot",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "minimum": 2,
+        "resourceId": "srd521.resource.sorcerer.sorcery-points"
+      }
     }
   ],
   "review": {

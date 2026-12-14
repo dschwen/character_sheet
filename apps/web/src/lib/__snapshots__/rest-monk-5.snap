@@ -9,3 +9,4 @@ long-rest: true
   state.concentrationSpellId: "srd521.spell.bless" -> null
   state.heroicInspiration: false -> true
   state.expendedResources.srd521.resource.monk.focus-points: 2 -> 0
+  state.expendedResources.srd521.resource.monk.uncanny-metabolism: 1 -> 0

@@ -22,7 +22,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   sheet. G1–G6 are fixed in D&D release 0.4.0: Rage and Danger Sense Advantage, Hand Crossbow
   proficiency, invocations that cast at will, Metamagic costs and a list of all features with their
   rules. Release 0.5.0 fixes G7 and G8: prepared spells change only on a rest, within the limit of the
-  class, and Tactical Mind and Tactical Shift work. G9–G13 are open, so levels 1–5 are not complete.
+  class, and Tactical Mind and Tactical Shift work. Release 0.6.0 fixes G9 and G10 with
+  [resource exchanges](rules-engine/resource-exchanges.md). G11–G13 are open, so levels 1–5 are not complete.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with
@@ -277,8 +278,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
 
 ## Working sequence
 
-1. Done: the level-1–5 audit findings F1–F8 and G1–G8 are addressed.
-2. Close G9–G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
+1. Done: the level-1–5 audit findings F1–F8 and G1–G10 are addressed.
+2. Close G11–G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.

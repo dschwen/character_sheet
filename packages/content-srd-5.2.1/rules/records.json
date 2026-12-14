@@ -40,14 +40,16 @@
         "restored": "=given.restoresResource",
         "slots": "=given.restoresSpellSlots",
         "healing": "=given.healing",
-        "bonus": "=given.checkBonus"
+        "bonus": "=given.checkBonus",
+        "created": "=given.createsSpellSlot"
       },
       "$spread": "={...given, actionEconomy: null}",
       "targeting": "=targeting == null ? null : {maximum: numberFrom(traces.targeting), rangeFeet: targeting.rangeFeet, requiresSight: targeting.requiresSight, traceId: traces.targeting.id}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
-      "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: scaledAmount(sheet, restored)}",
+      "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: restored.amountFact == null ? restored.amount : scaledAmount(sheet, restored), perSlotLevel: restored.perSlotLevel}",
       "restoresSpellSlots": "=slots == null ? null : {amount: scaledAmount(sheet, slots), slotLevel: factOf(sheet, slots.slotLevelFact)}",
+      "createsSpellSlot": "=created == null ? null : {options: created.options.filter(option => classLevels(created.classId) >= option.minimumClassLevel).map(option => {slotLevel: option.slotLevel, cost: option.cost})}",
       "healing": "=healing == null ? null : {...healing, diceSize: traces.healing == null ? healing.diceSize : numberFrom(traces.healing)}",
       "checkBonus": "=bonus == null ? null : {diceCount: bonus.diceCount, diceSize: bonus.diceSize ?? numberFrom(traces.checkBonus), mode: bonus.mode ?? 'add', appliesTo: bonus.appliesTo ?? [], afterRoll: bonus.afterRoll}"
     },

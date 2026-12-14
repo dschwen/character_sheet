@@ -13,6 +13,7 @@ from typing import Any
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
+from srd_extract.spell_slot_exchange import resource_for_slot_rule, slot_for_resource_rule
 from srd_extract.wizard import (
     ABILITIES,
     SCHOOLS,
@@ -708,6 +709,19 @@ def _resource_ir(
     )
 
 
+def _slot_creation_costs(feature: dict[str, Any]) -> list[tuple[int, int, int]]:
+    """Read (slot level, Sorcery Points, minimum Sorcerer level) from Creating Spell Slots."""
+    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
+    match = re.search(r"Sorcery Point Min\. Sorcerer Level Cost Level ((?:\d+ ?){15})$", text)
+    if match is None:
+        raise ValueError("The Creating Spell Slots table is incomplete")
+    numbers = [int(number) for number in match.group(1).split()]
+    rows = [(numbers[i], numbers[i + 1], numbers[i + 2]) for i in range(0, 15, 3)]
+    if [level for level, _, _ in rows] != [1, 2, 3, 4, 5]:
+        raise ValueError("The Creating Spell Slots table must cover slot levels 1-5")
+    return rows
+
+
 def _metamagic_ir(option: dict[str, Any], feature: dict[str, Any]) -> dict[str, Any]:
     action = _slug(option["name"].removesuffix(" Spell"))
     return _ir(
@@ -910,7 +924,21 @@ def generate_sorcerer_content(class_root: Path, spell_root: Path, output: Path) 
                     },
                     "parameters": {"recharge": [{"event": "long-rest", "amount": "all"}]},
                     "automationLevel": "state-automated",
-                }
+                },
+                slot_for_resource_rule(
+                    "spell-slot-to-sorcery-points",
+                    "Font of Magic: spell slot to Sorcery Points",
+                    SORCERY_POINTS_ID,
+                    per_slot_level=1,
+                ),
+                resource_for_slot_rule(
+                    "sorcery-points-to-spell-slot",
+                    "Font of Magic: create a spell slot",
+                    SORCERY_POINTS_ID,
+                    CLASS_ID,
+                    _slot_creation_costs(by_name["Font of Magic"]),
+                    action_economy="bonus-action",
+                ),
             ],
         ),
         "sorcerer.sorcerous-restoration.json": _resource_ir(

@@ -1,0 +1,118 @@
+{
+  "id": "srd521.class-feature.druid.wild-resurgence",
+  "kind": "class-feature",
+  "level": 5,
+  "parentId": "srd521.class.druid",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "wild-resurgence-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.druid.wild-resurgence",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "wild-resurgence-wild-shape",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Once on each of your turns, when no use of Wild Shape is left."
+        ],
+        "label": "Wild Resurgence: spell slot to Wild Shape",
+        "restoresResource": {
+          "amount": 1,
+          "resourceId": "srd521.resource.druid.wild-shape"
+        },
+        "spendsSpellSlot": true
+      },
+      "target": "action.wild-resurgence-wild-shape",
+      "type": "grant-action",
+      "when": {
+        "arg": {
+          "kind": "resourceAvailable",
+          "resourceId": "srd521.resource.druid.wild-shape"
+        },
+        "kind": "not"
+      }
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "wild-resurgence-spell-slot",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "alsoSpends": {
+          "amount": 1,
+          "resourceId": "srd521.resource.druid.wild-resurgence"
+        },
+        "createsSpellSlot": {
+          "classId": "srd521.class.druid",
+          "options": [
+            {
+              "cost": 1,
+              "minimumClassLevel": 5,
+              "slotLevel": 1
+            }
+          ]
+        },
+        "label": "Wild Resurgence: Wild Shape to a level 1 spell slot",
+        "resourceId": "srd521.resource.druid.wild-shape"
+      },
+      "target": "action.wild-resurgence-spell-slot",
+      "type": "grant-action",
+      "when": {
+        "args": [
+          {
+            "kind": "resourceAvailable",
+            "minimum": 1,
+            "resourceId": "srd521.resource.druid.wild-shape"
+          },
+          {
+            "kind": "resourceAvailable",
+            "resourceId": "srd521.resource.druid.wild-resurgence"
+          }
+        ],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Beast forms and targets remain player- or roll-assisted."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0043-b011"
+      ],
+      "page": 43,
+      "quoteHash": "b6b9d145eb2dc78cef9a983b82833fa0d6ecaaad80233644ce8d20e15820c3f0",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Once on each of your turns, if you have no uses of Wild Shape left, you can give yourself one use by expending a spell slot (no action required). In addition, you can expend one use of Wild Shape (no action required) to give yourself a level 1 spell slot, but you can’t do so again until you finish a Long Rest."
+      }
+    ],
+    "title": "Wild Resurgence"
+  }
+}

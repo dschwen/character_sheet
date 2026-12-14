@@ -48,8 +48,8 @@ content. Through level 7, these limits remain intentionally assisted:
 
 - Innate Sorcery duration is manually tracked between rests. The app does not run an encounter
   clock, track Bonus Action budgets, or automatically apply multiple Metamagic options to a cast.
-- Font of Magic supplies and spends Sorcery Points. Converting slots to points and creating spell
-  slots remain descriptive pending a general dynamic spell-slot transition.
+- Font of Magic converts slots to Sorcery Points and creates slots. See
+  [resource exchanges](resource-exchanges.md).
 - Quickened Spell and Subtle Spell spend their points, while changing casting time or suppressing
   Verbal, Somatic, and non-consumed Material components remains part of the spell-casting workflow.
 - Sorcerous Restoration is exposed as an explicit post-Short-Rest action. The generic Short Rest
