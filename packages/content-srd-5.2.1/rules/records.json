@@ -12,7 +12,7 @@
     "testedRules(sheet, rules, suffix)": "=rules.map(found => {...found, applies: found.rule.when == null ? null : condition(sheet, found, `${found.rule.id}.${suffix}`)})",
     "holds(found)": "=found.applies == null || found.applies.result",
     "rollRules(sheet)": "=testedRules(sheet, rulesOf('grant-advantage').filter(found => found.rule.target != null), 'advantage-applicable')",
-    "ruleRollEffects(sheet)": "=rollRules(sheet).filter(found => holds(found)).map(found => {testId: found.rule.target, kind: 'advantage', source: found.record.id})",
+    "ruleRollEffects(sheet)": "=rollRules(sheet).filter(found => holds(found)).flatMap(found => let ability = abilityIds.find(id => found.rule.target == `abilityCheck.${id}`); (ability == null ? [found.rule.target] : abilityTests(ability)).map(testId => {testId, kind: 'advantage', source: found.record.id}))",
     "isTestTarget(target)": "=target in ['unproficient-skill-checks', 'initiative'] || target.startsWith('skill.') || target.startsWith('savingThrow.')",
     "modifierRules(sheet)": "=testedRules(sheet, rulesOf('add-modifier').filter(found => found.rule.expression != null && isTestTarget(found.rule.target ?? '')), 'd20-modifier-applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `${found.rule.id}.d20-modifier`) : null})",
     "ruleTestModifiers(sheet)": "=modifierRules(sheet).filter(found => found.trace != null).map(found => {target: found.rule.target, bonus: numberFrom(found.trace), sourceId: found.record.id, sourceReferences: referencesOf(found.record)})",

@@ -28,6 +28,20 @@
         "requiredProperties": [
           "light"
         ]
+      },
+      {
+        "attackType": "ranged",
+        "category": "martial",
+        "requiredProperties": [
+          "finesse"
+        ]
+      },
+      {
+        "attackType": "ranged",
+        "category": "martial",
+        "requiredProperties": [
+          "light"
+        ]
       }
     ],
     "hitPointDie": 8,

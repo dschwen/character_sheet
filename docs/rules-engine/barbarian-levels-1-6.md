@@ -38,6 +38,10 @@ Unarmored Defense wins over the ordinary `10 + Dexterity modifier` candidate. It
 With Rage active, the evaluation exposes Bludgeoning, Piercing, and Slashing resistance. Enter Rage
 is an available Bonus Action when a use remains and Heavy armor is not equipped.
 
+During a Rage, Strength checks, Strength skills and Strength saves have Advantage unless the character
+wears Heavy armor. From level 2, Danger Sense gives Dexterity saves Advantage unless the character is
+Incapacitated.
+
 At level 6, Mindless Rage derives its Charmed and Frightened immunities from the granted subclass
 feature. Entering Rage removes either condition from persistent state atomically. If imported state
 still contains one while Rage is active, evaluation suppresses it and reports the immunity source.

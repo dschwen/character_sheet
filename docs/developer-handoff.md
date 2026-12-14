@@ -134,7 +134,9 @@ Tests are engineering evidence, not proof of every source rule or human review a
 The findings F1–F8 of the [level 1–5 audit](audits/level-1-5-feats-and-choices.md) are addressed; its
 remediation note links to each slice.
 
-Next, re-run the audit matrix rather than declaring all of levels 1–5 done. Independently
+The [December feature audit](audits/level-1-5-features-2026-12.md) found G1–G13. G1–G6 are fixed.
+Next, close G7 (when prepared spells can change) and G8 (Tactical Mind and Tactical Shift), then
+G9–G13 in the order that the audit gives. Independently
 review the source semantics and tests, then return to the original progression,
 magic-item and beta gates. Do not extend caps merely to make the roadmap appear complete.
 

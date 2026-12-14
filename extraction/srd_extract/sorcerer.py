@@ -926,12 +926,12 @@ def generate_sorcerer_content(class_root: Path, spell_root: Path, output: Path) 
             },
             action_economy="after-short-rest",
         ),
-        "metamagic.quickened.json": _metamagic_ir(
-            option_by_name["Quickened Spell"], by_name["Metamagic"]
-        ),
-        "metamagic.subtle.json": _metamagic_ir(
-            option_by_name["Subtle Spell"], by_name["Metamagic"]
-        ),
+        **{
+            f"metamagic.{_slug(name.removesuffix(' Spell'))}.json": _metamagic_ir(
+                option, by_name["Metamagic"]
+            )
+            for name, option in option_by_name.items()
+        },
         "draconic-sorcery.resilience.json": _resilience_ir(draconic_by_name["Draconic Resilience"]),
     }
     for filename, ir in authoring.items():

@@ -745,6 +745,11 @@ def _equals_fact(path: str, value: bool | str) -> dict[str, Any]:
 
 def _rage_ir(feature: ExtractedFeature) -> dict[str, Any]:
     active = _equals_fact("state.rage.active", True)
+    # Donning Heavy armor ends the Rage, which the character's state may not show yet.
+    unhindered = {
+        "kind": "all",
+        "args": [active, _equals_fact("equipment.wearingHeavyArmor", False)],
+    }
     strength_attack = _equals_fact("attack.ability", "strength")
     return {
         "schemaVersion": "0.1.0",
@@ -819,16 +824,16 @@ def _rage_ir(feature: ExtractedFeature) -> dict[str, Any]:
             {
                 "id": "rage-strength-check-advantage",
                 "type": "grant-advantage",
-                "target": "d20.strength.check",
-                "when": active,
+                "target": "abilityCheck.strength",
+                "when": unhindered,
                 "parameters": {},
                 "automationLevel": "roll-assisted",
             },
             {
                 "id": "rage-strength-save-advantage",
                 "type": "grant-advantage",
-                "target": "d20.strength.saving-throw",
-                "when": active,
+                "target": "savingThrow.strength",
+                "when": unhindered,
                 "parameters": {},
                 "automationLevel": "roll-assisted",
             },
@@ -851,6 +856,39 @@ def _rage_ir(feature: ExtractedFeature) -> dict[str, Any]:
             "notes": [
                 "Duration extension remains structured text pending the combat-turn state model."
             ],
+        },
+    }
+
+
+def _danger_sense_ir(feature: ExtractedFeature) -> dict[str, Any]:
+    if (
+        "Advantage on Dexterity saving throws unless you have the Incapacitated condition"
+        not in " ".join(node["normalizedText"] for node in feature.body_nodes)
+    ):
+        raise ValueError("Danger Sense source has changed")
+    return {
+        "schemaVersion": "0.1.0",
+        "id": feature.id,
+        "kind": "class-feature",
+        "parentId": CLASS_ID,
+        "level": feature.level,
+        "source": list(feature.source_spans),
+        "text": _feature_text(feature),
+        "proposedRules": [
+            {
+                "id": "danger-sense-dexterity-saves",
+                "type": "grant-advantage",
+                "target": "savingThrow.dexterity",
+                "when": _equals_fact("condition.incapacitated.active", False),
+                "parameters": {},
+                "automationLevel": "sheet-automated",
+            }
+        ],
+        "review": {
+            "extraction": "approved",
+            "semantics": "needs-review",
+            "tests": "draft",
+            "notes": [],
         },
     }
 
@@ -1090,6 +1128,11 @@ def generate_barbarian_content(extraction_root: Path, output: Path) -> dict[str,
     write_json(
         output / "authoring-ir" / "barbarian.unarmored-defense.json",
         _unarmored_defense_ir(unarmored_defense),
+    )
+    danger_sense = next(feature for feature in features if feature.name == "Danger Sense")
+    write_json(
+        output / "authoring-ir" / "barbarian.danger-sense.json",
+        _danger_sense_ir(danger_sense),
     )
     extra_attack = next(
         feature for feature in features if feature.name == "Extra Attack" and feature.level == 5

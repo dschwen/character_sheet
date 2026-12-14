@@ -26,7 +26,8 @@ below describe the audited baseline, not the repaired behavior. F3 and F4 are ad
 [invocation choices](../rules-engine/invocation-choices.md), and Pact of the Chain grants Find Familiar. F5 and F8 are addressed by [rest selections](../rules-engine/rest-transitions.md#changing-selections-on-a-rest)
 and the level-up cantrip limit, and F7 by
 [recorded Hit Point rolls](../rules-engine/multiclassing.md#rolled-hit-points). [Languages](../rules-engine/languages.md) address
-F6. This remediation does not create independent human review approvals.
+F6. The [December feature audit](level-1-5-features-2026-12.md) repeats the check at `882e77f` and
+lists what is still open. This remediation does not create independent human review approvals.
 
 ## Scope and evidence
 

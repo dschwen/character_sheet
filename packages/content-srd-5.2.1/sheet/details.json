@@ -1,4 +1,17 @@
 {
+  "definitions": {
+    "reachedFeatures(owner, level)": "=(owner.body.progression ?? []).filter(row => row.level <= level).flatMap(row => (row.features ?? []).map(feature => {id: isText(feature) ? feature : feature.entityId, detail: `${owner.name.en} ${row.level}`})).filter(feature => feature.id != null)",
+    "classFeatures": "=character.build.levels.map(level => level.classId).unique().flatMap(id => let level = character.build.levels.filter(entry => entry.classId == id).length; [entity(id), ...character.build.subclassIds.map(found => entity(found)).filter(found => found.body.parentClassId == id)].flatMap(owner => reachedFeatures(owner, level))).filter(feature => !label(feature.id).endsWith(' Subclass') && label(feature.id) != 'Ability Score Improvement')",
+    "chosenFeatures": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds).filter(id => !(id in character.build.featIds)).map(id => {id, detail: 'Chosen option'})",
+    "featTraits": "=character.build.featIds.map(id => {id, detail: 'Feat'})",
+    "traitEntries": "=[...classFeatures, ...chosenFeatures, ...featTraits, {id: character.build.speciesId, detail: 'Species'}].reduce((kept, entry) => kept.some(found => found.id == entry.id) ? kept : [...kept, entry], [])",
+    "ruleText(id)": {
+      "$let": {
+        "body": "=entity(id).body"
+      },
+      "$value": "=isText(body.text) ? [body.text] : body.text != null ? body.text.nodes.flatMap(node => node.items ?? [node.text]) : [body.description, body.traitsText].filter(text => text != null)"
+    }
+  },
   "commands": {
     "trackComponents": [
       {
@@ -23,8 +36,32 @@
       ]
     },
     "traits": {
-      "type": "paragraphs",
-      "lines": "=[...evaluation.actions.map(action => action.id), ...character.build.featIds, ...character.build.levels.flatMap(level => level.selectedFeatureChoices.flatMap(choice => choice.optionIds))].map(id => label(id))"
+      "type": "cards",
+      "layout": "action-rows",
+      "empty": "No features or traits.",
+      "cards": [
+        {
+          "$each": "=traitEntries",
+          "$as": "entry",
+          "$let": {
+            "key": "=`rules-${entry.id}`",
+            "shown": "=controls[key] == true",
+            "text": "=ruleText(entry.id)"
+          },
+          "id": "=entry.id",
+          "title": "=label(entry.id)",
+          "detail": "=entry.detail",
+          "lines": "=shown ? text : []",
+          "primaryAction": {
+            "id": "rules",
+            "label": "=shown ? 'Hide rules' : 'Show rules'",
+            "title": "=`${shown ? 'Hide' : 'Show'} the rules of ${label(entry.id)}`",
+            "pressed": "=shown",
+            "action": ["set", "={[key]: !shown}"],
+            "disabled": "=text.length == 0"
+          }
+        }
+      ]
     },
     "diagnostics": {
       "type": "cards",

@@ -17,8 +17,11 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   [rest selections](rules-engine/rest-transitions.md#changing-selections-on-a-rest),
   [rolled Hit Points](rules-engine/multiclassing.md#rolled-hit-points),
   [languages](rules-engine/languages.md) and
-  [invocation choices](rules-engine/invocation-choices.md). The audit matrix has not been re-run, and
-  no human review approvals were added.
+  [invocation choices](rules-engine/invocation-choices.md). No human review approvals were added.
+- The [December feature audit](audits/level-1-5-features-2026-12.md) compares every class and subclass feature up to level 5 with the
+  sheet. G1–G6 are fixed in D&D release 0.4.0: Rage and Danger Sense Advantage, Hand Crossbow
+  proficiency, invocations that cast at will, Metamagic costs and a list of all features with their
+  rules. G7–G13 are open, so levels 1–5 are not complete.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with
@@ -273,8 +276,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
 
 ## Working sequence
 
-1. Done: the level-1–5 audit findings F1–F8 are addressed.
-2. Re-audit levels 1–5, obtain independent review, and continue single-class progression with shared
+1. Done: the level-1–5 audit findings F1–F8 and G1–G6 are addressed.
+2. Close G7–G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.

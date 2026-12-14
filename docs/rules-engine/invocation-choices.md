@@ -40,6 +40,15 @@ the normal limits. **Play → Rest & recovery** changes any of them on a Short o
 The book is assumed to be on the character's person. Its use as a Spellcasting Focus and its loss on
 death are resolved at the table.
 
+## Spells cast without a slot
+
+Armor of Shadows, Ascendant Step, Fiendish Vigor, Mask of Many Faces, Master of Myriad Forms, Misty
+Visions, One with Shadows, Otherworldly Leap and Whispers of the Grave add their spell to the sheet
+with a **Cast at will** button. Gift of the Depths gives one free casting for each Long Rest. The
+generator reads the spell and the limit from the invocation's text into `grantedCastings`. The spell
+needs no preparation and cannot be cast this way with a slot. Conditions such as "on yourself"
+appear as guidance after casting.
+
 ## When an invocation was gained
 
 Each Warlock level can replace one invocation. A level 2 Warlock can therefore have three

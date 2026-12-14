@@ -1,0 +1,52 @@
+{
+  "id": "srd521.class-feature.barbarian.danger-sense",
+  "kind": "class-feature",
+  "level": 2,
+  "parentId": "srd521.class.barbarian",
+  "proposedRules": [
+    {
+      "automationLevel": "sheet-automated",
+      "id": "danger-sense-dexterity-saves",
+      "parameters": {},
+      "target": "savingThrow.dexterity",
+      "type": "grant-advantage",
+      "when": {
+        "kind": "equals",
+        "left": {
+          "kind": "ref",
+          "path": "condition.incapacitated.active"
+        },
+        "right": {
+          "kind": "literal",
+          "value": false
+        }
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0029-b007"
+      ],
+      "page": 29,
+      "quoteHash": "f7bd3b694fcdb388615977bfa4a1f618e4d01814320bccbb091a07df8044c34d",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You gain an uncanny sense of when things aren’t as they should be, giving you an edge when you dodge perils. You have Advantage on Dexterity saving throws unless you have the Incapacitated condition."
+      }
+    ],
+    "title": "Danger Sense"
+  }
+}

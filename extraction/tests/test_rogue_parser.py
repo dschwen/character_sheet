@@ -89,7 +89,15 @@ def test_parse_core_rogue_traits() -> None:
     assert traits["skillProficiencyChoice"]["minimum"] == 4
     assert traits["toolProficiencies"] == ["Thieves’ Tools"]
     assert traits["armorTraining"] == ["light"]
-    assert len(traits["conditionalWeaponProficiencies"]) == 2
+    assert [
+        (grant["attackType"], grant["requiredProperties"])
+        for grant in traits["conditionalWeaponProficiencies"]
+    ] == [
+        ("melee", ["finesse"]),
+        ("melee", ["light"]),
+        ("ranged", ["finesse"]),
+        ("ranged", ["light"]),
+    ]
 
 
 def test_rogue_progression_row_accepts_level_five_values() -> None:

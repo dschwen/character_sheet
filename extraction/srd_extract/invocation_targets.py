@@ -117,6 +117,10 @@ def _targeted(base: Entity, target: Entity, fields: Entity) -> Entity:
     return option
 
 
+def spell_ids_by_name(entities: list[Entity]) -> dict[str, str]:
+    return {entity["name"]["en"]: entity["id"] for entity in entities if entity["kind"] == "spell"}
+
+
 def targeted_options(entities: list[Entity]) -> dict[str, list[Entity]]:
     """Expand each repeatable invocation into one option per eligible target."""
     by_id = {entity["id"]: entity for entity in entities}
@@ -176,6 +180,29 @@ def annotate_tome(option: Entity) -> None:
     ]
 
 
+def annotate_granted_casting(option: Entity, spell_ids: dict[str, str]) -> None:
+    """Record the spell that an invocation lets a Warlock cast without a spell slot."""
+    option["body"].pop("grantedCastings", None)
+    if "freeSpellCasting" in option["body"]:
+        return
+    text = option["body"]["text"]
+    match = re.search(
+        r"can (?:also )?cast ([A-Z][\w’ ]*?)( on yourself)?( once)? without expending a spell slot",
+        text,
+    )
+    if match is None:
+        return
+    casting: Entity = {
+        "spellId": spell_ids[match[1]],
+        "classId": CLASS_ID,
+        "guidance": [re.sub(r"^Prerequisite: .*? Warlock(?=[A-Z ])", "", text).strip()],
+    }
+    if match[3]:
+        _require(text, r"regain the ability to cast it in this way .* Long Rest", option["id"])
+        casting["recharge"] = "long-rest"
+    option["body"]["grantedCastings"] = [casting]
+
+
 def _replace_ids(ids: list[str], targets: dict[str, list[Entity]]) -> list[str]:
     return [
         option_id
@@ -186,7 +213,11 @@ def _replace_ids(ids: list[str], targets: dict[str, list[Entity]]) -> list[str]:
     ]
 
 
-def apply_targets(entities: list[Entity], targets: dict[str, list[Entity]]) -> list[Entity]:
+def apply_targets(
+    entities: list[Entity],
+    targets: dict[str, list[Entity]],
+    spell_ids: dict[str, str],
+) -> list[Entity]:
     """Put the targeted options in place of the invocations that they come from."""
     result: list[Entity] = []
     placed: set[str] = set()
@@ -204,6 +235,8 @@ def apply_targets(entities: list[Entity], targets: dict[str, list[Entity]]) -> l
             annotate_eldritch_blast(entity)
         elif entity["id"] == TOME:
             annotate_tome(entity)
+        elif entity["id"].startswith(PREFIX):
+            annotate_granted_casting(entity, spell_ids)
         elif entity["id"] == CLASS_ID:
             for value in entity["body"].values():
                 if isinstance(value, dict) and value.get("id") == CHOICE_ID:
@@ -221,10 +254,11 @@ def main() -> int:
         if entity["id"] == ELDRITCH_BLAST:
             annotate_eldritch_blast(entity)
     targets = targeted_options(entities)
+    spell_ids = spell_ids_by_name(entities)
     # entities/spells.json stays the unannotated spell catalog.
     for path in [output / "entities.json", output / "entities" / "warlock.json"]:
         before = read_json(path)
-        after = apply_targets(before, targets)
+        after = apply_targets(before, targets, spell_ids)
         if after != before:
             write_json(path, after)
     authoring_ir = [read_json(path) for path in sorted((output / "authoring-ir").glob("*.json"))]

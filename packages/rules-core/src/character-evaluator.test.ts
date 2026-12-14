@@ -606,7 +606,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
 
     expect(evaluation.facts["attackRoll.mode"]).toBe("normal");
     expect(evaluation.d20Tests.initiative?.rollMode).toBe("advantage");
-    expect(evaluation.d20Tests["abilityCheck.strength"]?.rollMode).toBe("disadvantage");
+    expect(evaluation.d20Tests["abilityCheck.wisdom"]?.rollMode).toBe("disadvantage");
   });
 
   it("applies data-driven beneficial spell status mechanics", () => {
@@ -1159,7 +1159,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
 
     expect(evaluation.facts["condition.frightened.active"]).toBeUndefined();
     expect(evaluation.facts["attackRoll.mode"]).toBe("normal");
-    expect(evaluation.d20Tests["skill.athletics"]?.rollMode).toBe("normal");
+    expect(evaluation.d20Tests["skill.athletics"]?.disadvantageSources).toEqual([]);
     expect(evaluation.validations).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "CONDITION_BLOCKED_BY_IMMUNITY" })]),
     );

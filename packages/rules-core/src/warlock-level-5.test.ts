@@ -60,7 +60,8 @@ describe("evaluateCharacter Warlock level-5 vertical slice", () => {
       alwaysPreparedSpells: 7,
       slots: [{ level: 3, maximum: 2, current: 0 }],
     });
-    expect(evaluation.spells).toHaveLength(16);
+    // Three of these come from invocations that cast at will.
+    expect(evaluation.spells).toHaveLength(19);
     const familiarSpell = evaluation.spells.find(
       (spell) => spell.id === "srd521.spell.find-familiar",
     );

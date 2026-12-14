@@ -2,7 +2,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from srd_extract.invocation_targets import PREFIX, apply_targets, targeted_options
+from srd_extract.invocation_targets import (
+    PREFIX,
+    apply_targets,
+    spell_ids_by_name,
+    targeted_options,
+)
 
 ENTITIES = Path(__file__).parents[2] / "packages/content-srd-5.2.1/generated/entities.json"
 
@@ -27,7 +32,7 @@ def test_targets_replace_the_invocation_and_an_earlier_run() -> None:
     assert len(options) == 6
     assert all(not option["body"]["repeatable"] for option in options)
 
-    result = apply_targets([*entities, stale, lessons], targets)
+    result = apply_targets([*entities, stale, lessons], targets, spell_ids_by_name(entities))
     ids = [entity["id"] for entity in result]
     assert lessons["id"] not in ids
     assert stale["id"] not in ids
@@ -40,3 +45,31 @@ def test_cantrip_targets_follow_the_source_conditions() -> None:
     assert {"agonizing-blast.eldritch-blast", "repelling-blast.true-strike"} <= ids
     # Chill Touch has a range of Touch, and Prestidigitation deals no damage.
     assert not {"eldritch-spear.chill-touch", "agonizing-blast.prestidigitation"} & ids
+
+
+def test_invocations_grant_castings_without_a_spell_slot() -> None:
+    entities = json.loads(ENTITIES.read_text())
+    castings = {
+        entity["id"].removeprefix(PREFIX): entity["body"]["grantedCastings"][0]
+        for entity in entities
+        if "grantedCastings" in entity["body"]
+    }
+    spells = {slug: casting["spellId"].split(".")[-1] for slug, casting in castings.items()}
+    assert spells == {
+        "armor-of-shadows": "mage-armor",
+        "ascendant-step": "levitate",
+        "fiendish-vigor": "false-life",
+        "gift-of-the-depths": "water-breathing",
+        "mask-of-many-faces": "disguise-self",
+        "master-of-myriad-forms": "alter-self",
+        "misty-visions": "silent-image",
+        "one-with-shadows": "invisibility",
+        "otherworldly-leap": "jump",
+        "whispers-of-the-grave": "speak-with-dead",
+    }
+    limited = {slug: casting.get("recharge") for slug, casting in castings.items()}
+    assert {slug for slug, recharge in limited.items() if recharge} == {"gift-of-the-depths"}
+    assert castings["gift-of-the-depths"]["recharge"] == "long-rest"
+    assert castings["mask-of-many-faces"]["guidance"] == [
+        "You can cast Disguise Self without expending a spell slot."
+    ]

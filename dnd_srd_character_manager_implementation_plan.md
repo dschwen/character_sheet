@@ -33,9 +33,10 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 - Implemented creation/advancement caps: Bard 11; Barbarian and Fighter 10; the other nine classes 9.
   See the generated [coverage report](docs/coverage/README.md) for exact per-class limits.
   Level-20 content tables do not establish level-20 workflow or mechanic support.
-- All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, but the choice audit
-  found eight gap groups. F1 (Scholar eligibility/validation) and F2 (land-rest changes) were repaired
-  in `92e5acf`; F3–F8 remain open. The level-1–5 milestone is not complete.
+- All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, and the eight gap
+  groups F1–F8 of the choice audit are repaired. The
+  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G6 and lists G7–G13
+  as open. The level-1–5 milestone is not complete.
 - At that baseline, 1,262 unit/integration tests, 183 extraction tests and 74 desktop/narrow browser
   checks passed, along with build, lint and type checks. These are scoped engineering evidence,
   not independent human rules approval or a fresh-clone completion audit.
@@ -45,19 +46,14 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 
 ### 0.2 Character generator and SRD coverage work
 
-1. **F5a — ordinary class cantrip replacement on advancement:** emit the existing shared level-up
-   policy for Cleric, Druid and Sorcerer; validate at most one replacement, including count-growth
-   levels, and preserve unrelated spell sources and earlier choices.
-2. **F5b — Wizard Long Rest cantrip replacement:** introduce a shared typed rest-time policy,
-   proposal and editor, with explicit selection, atomic persistence, Undo and reload tests.
-   Daily leveled-spell preparation is not a substitute.
-3. **F3, then F4 — invocation acquisitions:** model nested feat/spell grants before repeatable
-   per-acquisition targets and complete prerequisites. Include Lessons, Chain and Tome; do not
-   treat displaying their option names as implementing their benefits.
-4. **F6–F8 — remaining recorded choices:** languages, rolled/fixed HP controls, then Long Rest
-   weapon-mastery reselection, each with source-linked records and legacy-save handling.
-5. Re-audit levels 1–5 and obtain independent review; resume higher-level progression against
-   the remaining milestone gates. Magic items and beta hardening remain in scope.
+1. Done: F1–F8 and G1–G6 (D&D release 0.4.0).
+2. **G7 and G8:** allow a prepared spell to change only on the rest and in the number that the class
+   gives, and make Tactical Mind and Tactical Shift usable.
+3. **G9 and G10:** resource exchanges such as Font of Magic, and Uncanny Metabolism.
+4. **G11:** dice for features such as Divine Spark, Frenzy and Colossus Slayer.
+5. **G12 and G13:** Wild Shape forms and the remaining passive effects.
+6. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
+   hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,
 dependencies and acceptance criteria. Deliver each slice through source generators, shared schemas

@@ -318,10 +318,14 @@
       {
         "id": "traits",
         "title": "Features & traits",
+        "wide": true,
         "blocks": [
           {
             "type": "projection",
-            "source": "traits"
+            "source": "traits",
+            "presentation": {
+              "listClass": "spell-list"
+            }
           }
         ]
       }

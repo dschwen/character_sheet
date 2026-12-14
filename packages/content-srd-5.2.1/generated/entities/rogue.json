@@ -74,6 +74,20 @@
           "requiredProperties": [
             "light"
           ]
+        },
+        {
+          "attackType": "ranged",
+          "category": "martial",
+          "requiredProperties": [
+            "finesse"
+          ]
+        },
+        {
+          "attackType": "ranged",
+          "category": "martial",
+          "requiredProperties": [
+            "light"
+          ]
         }
       ],
       "featureSaveAbility": "dexterity",
@@ -530,6 +544,20 @@
           },
           {
             "attackType": "melee",
+            "category": "martial",
+            "requiredProperties": [
+              "light"
+            ]
+          },
+          {
+            "attackType": "ranged",
+            "category": "martial",
+            "requiredProperties": [
+              "finesse"
+            ]
+          },
+          {
+            "attackType": "ranged",
             "category": "martial",
             "requiredProperties": [
               "light"

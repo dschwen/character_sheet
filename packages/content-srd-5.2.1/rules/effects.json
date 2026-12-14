@@ -169,7 +169,7 @@
         ]
       },
       {
-        "facts": "=object(activeConditionIds.map(id => [`condition.${slugOf(id)}.active`, true]))"
+        "facts": "={'condition.incapacitated.active': false, ...object(activeConditionIds.map(id => [`condition.${slugOf(id)}.active`, true]))}"
       }
     ],
     "statusResistances": [

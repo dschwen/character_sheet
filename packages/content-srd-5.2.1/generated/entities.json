@@ -12509,6 +12509,13 @@
           "requiredProperties": [
             "light"
           ]
+        },
+        {
+          "attackType": "ranged",
+          "category": "martial",
+          "requiredProperties": [
+            "light"
+          ]
         }
       ],
       "featureSaveAbility": "wisdom",
@@ -18634,6 +18641,20 @@
           "requiredProperties": [
             "light"
           ]
+        },
+        {
+          "attackType": "ranged",
+          "category": "martial",
+          "requiredProperties": [
+            "finesse"
+          ]
+        },
+        {
+          "attackType": "ranged",
+          "category": "martial",
+          "requiredProperties": [
+            "light"
+          ]
         }
       ],
       "featureSaveAbility": "dexterity",
@@ -19090,6 +19111,20 @@
           },
           {
             "attackType": "melee",
+            "category": "martial",
+            "requiredProperties": [
+              "light"
+            ]
+          },
+          {
+            "attackType": "ranged",
+            "category": "martial",
+            "requiredProperties": [
+              "finesse"
+            ]
+          },
+          {
+            "attackType": "ranged",
             "category": "martial",
             "requiredProperties": [
               "light"
@@ -23983,6 +24018,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Mage Armor on yourself without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.mage-armor"
+        }
+      ],
       "minimumWarlockLevel": 1,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "",
@@ -24021,6 +24065,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Levitate on yourself without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.levitate"
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 5+ Warlock",
@@ -24319,6 +24372,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don’t roll the die for the Temporary Hit Points; you automatically get the highest number on the die."
+          ],
+          "spellId": "srd521.spell.false-life"
+        }
+      ],
       "minimumWarlockLevel": 2,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 2+ Warlock",
@@ -24397,6 +24459,16 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can breathe underwater, and you gain a Swim Speed equal to your Speed. You can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest."
+          ],
+          "recharge": "long-rest",
+          "spellId": "srd521.spell.water-breathing"
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 5+ Warlock",
@@ -24800,6 +24872,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Disguise Self without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.disguise-self"
+        }
+      ],
       "minimumWarlockLevel": 2,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 2+ Warlock",
@@ -24839,6 +24920,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Alter Self without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.alter-self"
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 5+ Warlock",
@@ -24878,6 +24968,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Silent Image without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.silent-image"
+        }
+      ],
       "minimumWarlockLevel": 2,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 2+ Warlock",
@@ -24917,6 +25016,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "While you’re in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.invisibility"
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 5+ Warlock",
@@ -24956,6 +25064,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Jump on yourself without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.jump"
+        }
+      ],
       "minimumWarlockLevel": 2,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 2+ Warlock",
@@ -25419,6 +25536,15 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "grantedCastings": [
+        {
+          "classId": "srd521.class.warlock",
+          "guidance": [
+            "You can cast Speak with Dead without expending a spell slot."
+          ],
+          "spellId": "srd521.spell.speak-with-dead"
+        }
+      ],
       "minimumWarlockLevel": 7,
       "prerequisiteInvocationIds": [],
       "prerequisiteText": "Level 7+ Warlock",

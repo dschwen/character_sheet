@@ -148,36 +148,68 @@
       "automationLevel": "roll-assisted",
       "id": "rage-strength-check-advantage",
       "parameters": {},
-      "target": "d20.strength.check",
+      "target": "abilityCheck.strength",
       "type": "grant-advantage",
       "when": {
-        "kind": "equals",
-        "left": {
-          "kind": "ref",
-          "path": "state.rage.active"
-        },
-        "right": {
-          "kind": "literal",
-          "value": true
-        }
+        "args": [
+          {
+            "kind": "equals",
+            "left": {
+              "kind": "ref",
+              "path": "state.rage.active"
+            },
+            "right": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          {
+            "kind": "equals",
+            "left": {
+              "kind": "ref",
+              "path": "equipment.wearingHeavyArmor"
+            },
+            "right": {
+              "kind": "literal",
+              "value": false
+            }
+          }
+        ],
+        "kind": "all"
       }
     },
     {
       "automationLevel": "roll-assisted",
       "id": "rage-strength-save-advantage",
       "parameters": {},
-      "target": "d20.strength.saving-throw",
+      "target": "savingThrow.strength",
       "type": "grant-advantage",
       "when": {
-        "kind": "equals",
-        "left": {
-          "kind": "ref",
-          "path": "state.rage.active"
-        },
-        "right": {
-          "kind": "literal",
-          "value": true
-        }
+        "args": [
+          {
+            "kind": "equals",
+            "left": {
+              "kind": "ref",
+              "path": "state.rage.active"
+            },
+            "right": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          {
+            "kind": "equals",
+            "left": {
+              "kind": "ref",
+              "path": "equipment.wearingHeavyArmor"
+            },
+            "right": {
+              "kind": "literal",
+              "value": false
+            }
+          }
+        ],
+        "kind": "all"
       }
     },
     {

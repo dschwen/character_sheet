@@ -91,14 +91,11 @@ def parse_core_traits(table_text: str, starting_equipment: str) -> dict[str, Any
         "conditionalWeaponProficiencies": [
             {
                 "category": "martial",
-                "attackType": "melee",
-                "requiredProperties": ["finesse"],
-            },
-            {
-                "category": "martial",
-                "attackType": "melee",
-                "requiredProperties": ["light"],
-            },
+                "attackType": attack_type,
+                "requiredProperties": [weapon_property],
+            }
+            for attack_type in ("melee", "ranged")
+            for weapon_property in ("finesse", "light")
         ],
         "toolProficiencies": [match.group("tools")],
         "armorTraining": ["light"],

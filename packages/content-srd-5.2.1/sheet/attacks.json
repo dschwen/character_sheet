@@ -319,6 +319,12 @@
         {
           "id": "vitals",
           "title": "Initiative",
+          "lines": [
+            {
+              "$when": "=fact('attackAction.attacks') > 1",
+              "$value": "=`Attack action: ${fact('attackAction.attacks')} attacks`"
+            }
+          ],
           "commands": [
             {
               "$let": {
