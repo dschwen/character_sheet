@@ -5,6 +5,8 @@
     "inactiveStatusFacts": "=statusFacts(statuses.map(status => status.id), false)",
     "declaredStatuses": "=character.state.activeEffectIds.unique().map(id => findEntity(id)).filter(entry => entry.kind == 'status')",
 
+    "spellcastingPrevented": "=declaredStatuses.some(status => status.body.preventsSpellcasting == true)",
+
     "magicGear": [
       {
         "$each": "=character.loadout.inventory",
@@ -15,7 +17,7 @@
         "item": "=item",
         "entity": "=entity",
         "body": "=entity.body",
-        "equipped": "=item.id in character.loadout.equippedItemIds",
+        "equipped": "=item.id in wornItemIds",
         "isPotion": "=entity.body.statusPotionId != null || entity.body.healingPotion != null"
       }
     ],

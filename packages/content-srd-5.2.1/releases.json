@@ -5,7 +5,7 @@
   "engineVersion": "0.1.0",
   "releases": [
     {
-      "version": "0.7.0",
+      "version": "0.8.0",
       "files": [
         "generated/manifest.json",
         "generated/entities.json",
@@ -15,7 +15,7 @@
         "multiclassing.json",
         "rules/"
       ],
-      "contentDigest": "67b0113bef14ee05afb08be0b3e2c1c396dc1ec657fc6250102b8b0b02764415"
+      "contentDigest": "1ef9859ef90c12c623cbbd69ca436be13e5f565f8230721cfc59ab09827037be"
     }
   ]
 }

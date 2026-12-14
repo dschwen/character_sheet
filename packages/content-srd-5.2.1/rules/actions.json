@@ -83,6 +83,10 @@
             "type": "text",
             "optional": true
           },
+          "effectSelection": {
+            "type": "text",
+            "optional": true
+          },
           "failedSave": {
             "type": "boolean",
             "optional": true
@@ -279,6 +283,18 @@
           "code": "ACTION_SPELL_SLOT_NOT_EXPECTED",
           "message": "This action does not use a spell slot.",
           "paths": ["request.slotId"]
+        },
+        {
+          "$when": "=terms.effectOptions == null ? action != null && request.effectSelection != null : !terms.effectOptions.some(option => option.id == request.effectSelection)",
+          "code": "ACTION_EFFECT_SELECTION_INVALID",
+          "message": "=terms.effectOptions == null ? 'This action does not offer a choice of effect.' : 'Choose one of the options that you know for this action.'",
+          "paths": ["request.effectSelection"]
+        },
+        {
+          "$when": "=actionSpell != null && spellcastingPrevented",
+          "code": "ACTION_SPELL_PREVENTED",
+          "message": "An active effect prevents casting spells.",
+          "paths": ["state.activeEffectIds"]
         },
         {
           "$when": "=supported && terms.targeting != null && !(request.targeting.eligibilityConfirmed == true && request.targeting.count <= terms.targeting.maximum)",
@@ -488,6 +504,16 @@
               "operation": "activate-action-effect",
               "inputs": "=[terms.activatesEffectId]",
               "sources": "=actionSources"
+            },
+            {
+              "$when": "=request.effectSelection != null",
+              "path": ["state", "activeEffectSelections", "=terms.activatesEffectId"],
+              "before": "=character.state.activeEffectSelections[terms.activatesEffectId] ?? ''",
+              "value": "=request.effectSelection",
+              "reason": "=`${action.id} uses ${nameOf(findEntity(request.effectSelection))}.`",
+              "operation": "choose-action-effect",
+              "inputs": "=[terms.activatesEffectId, request.effectSelection]",
+              "sources": "=[...actionSources, ...referencesOf(findEntity(request.effectSelection))]"
             },
             {
               "$when": "=terms.endsConditionIds != null",

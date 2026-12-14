@@ -29,7 +29,18 @@
       {
         "characterLevel": 2,
         "classId": "srd521.class.druid",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [
+          {
+            "choiceId": "srd521.choice.druid.known-forms",
+            "optionIds": [
+              "srd521.creature.rat",
+              "srd521.creature.riding-horse",
+              "srd521.creature.spider",
+              "srd521.creature.wolf"
+            ]
+          }
+        ]
       },
       {
         "characterLevel": 3,
@@ -52,6 +63,12 @@
             "abilityScoreIncreases": {
               "wisdom": 2
             }
+          }
+        ],
+        "selectedFeatureChoices": [
+          {
+            "choiceId": "srd521.choice.druid.known-forms",
+            "optionIds": ["srd521.creature.ape", "srd521.creature.constrictor-snake"]
           }
         ]
       },

@@ -21,7 +21,7 @@
         "properties": "=eligible.anyProperties ?? []",
         "abilities": "=eligible.abilities ?? []"
       },
-      "$value": "=(eligible.unarmedStrike == true || !('unarmed-strike' in attack.properties)) && (abilities.length == 0 || attack.ability in abilities) && (types.length + properties.length == 0 || attack.attackType in types || properties.some(property => property in attack.properties))"
+      "$value": "=(!('beast-form' in attack.properties) || eligible.beastForm == true) && (eligible.unarmedStrike == true || !('unarmed-strike' in attack.properties)) && (abilities.length == 0 || attack.ability in abilities) && (types.length + properties.length == 0 || attack.attackType in types || properties.some(property => property in attack.properties))"
     },
     "extraDamage(action)": {
       "$let": {

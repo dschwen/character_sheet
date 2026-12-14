@@ -369,6 +369,10 @@
               "$value": "=`Grapple DC ${attack.grapple.difficultyClass}`"
             },
             {
+              "$each": "=attack.instructions ?? []",
+              "$value": "=item"
+            },
+            {
               "$each": "=[...(attack.advantageSources ?? []), ...(attack.disadvantageSources ?? [])]",
               "$value": "=item"
             }

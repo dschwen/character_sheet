@@ -8,6 +8,8 @@
     "fact(id)": "=isNumber(evaluation.facts[id]) ? evaluation.facts[id] : 0",
     "maximumHitPoints": "=fact('hitPoints.maximum')",
     "statuses": "=kind('status')",
+    "spellcastingPrevented": "=statuses.some(status => status.body.preventsSpellcasting == true && isActive(status.id))",
+    "endedByCondition(next)": "=let running = statuses.filter(status => (status.body.endsWithConditionIds ?? []).length > 0 && status.id in next.state.activeEffectIds); let facts = running.length == 0 ? {} : rules.evaluate(next).facts; running.filter(status => facts['deathSave.dead'] == true || status.body.endsWithConditionIds.some(id => facts[`condition.${id.split('.').slice(-1)[0]}.active`] == true)).map(status => status.id)",
     "isActive(id)": "=id in character.state.activeEffectIds",
     "linkedStatuses(spellId)": "=spellId == null ? [] : statuses.filter(status => status.body.sourceSpellId == spellId).map(status => status.id)",
     "droppingId": "=statuses.find(status => status.body.preventsDropToZero == true && isActive(status.id)).id",
@@ -70,11 +72,13 @@
             "followUps": "=rested ?? false ? [] : statuses.filter(status => isText(status.body.onEndStatusId) && isActive(status.id) && !(status.id in afterConcentration.activeEffectIds)).map(status => status.body.onEndStatusId)",
             "breaksConcentration": "=followUps.some(id => entity(id).body.breaksConcentration == true)",
             "settled": "=breaksConcentration ? rules.clearConcentrationAndEffects({...next, state: afterConcentration}, linkedStatuses(afterConcentration.concentrationSpellId)).state : afterConcentration",
-            "finalState": "=followUps.length == 0 ? settled : {...settled, activeEffectIds: [...settled.activeEffectIds, ...followUps].unique()}"
+            "applied": "=followUps.length == 0 ? settled : {...settled, activeEffectIds: [...settled.activeEffectIds, ...followUps].unique()}",
+            "halted": "=endedByCondition({...next, state: applied})",
+            "finalState": "=halted.length == 0 ? applied : rules.endActiveEffects({...next, state: applied}, halted).state"
           },
           "$save": {
             "character": "=rules.commitCharacterState({...next, metadata: character.metadata}, finalState)",
-            "message": "=followUps.length > 0 ? `${message} Applied ${followUps.map(id => label(id)).join(', ')}.` : message",
+            "message": "=joined([message, followUps.length > 0 ? `Applied ${followUps.map(id => label(id)).join(', ')}.` : '', halted.length > 0 ? `${halted.map(id => label(id)).join(', ')} ended.` : ''], ' ')",
             "restore": "=restore"
           }
         }

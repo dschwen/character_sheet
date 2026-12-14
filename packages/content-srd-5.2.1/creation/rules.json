@@ -58,7 +58,7 @@
       "slots": "=selectionSlots(choice)",
       "order": "=selectionOrder(choice, selected)",
       "fits": "=levels => levels.length == selected.length && order.length == selected.length && chosen.every(option => option.minimumClassLevel <= levels[order.indexOf(option.id)] && option.prerequisiteOptionIds.every(id => id in order && order.indexOf(id) < order.indexOf(option.id)))",
-      "raised": "=!('level-up' in (choice.changeOn ?? [])) ? slots : range(choice.level + 1, draft.level).reduce((done, level) => let first = done.indexOf(min(...done)); done.map((slot, index) => index == first ? max(slot, level) : slot), slots).sortBy(slot => slot)",
+      "raised": "=choice.restChange != null ? slots.map(slot => draft.level) : !('level-up' in (choice.changeOn ?? [])) ? slots : range(choice.level + 1, draft.level).reduce((done, level) => let first = done.indexOf(min(...done)); done.map((slot, index) => index == first ? max(slot, level) : slot), slots).sortBy(slot => slot)",
       "levels": "=fits(slots) ? slots : fits(raised) ? raised : null"
     },
     "$value": "=chosen.some(option => option == null) ? null : choice.countByLevel == null ? (chosen.every(option => option.minimumClassLevel <= latest && option.prerequisiteOptionIds.every(id => id in selected)) ? object(chosen.map(option => [option.id, choice.spellSelection == null ? choice.level : max(choice.level, option.minimumClassLevel)])) : null) : levels == null ? null : object(order.map((id, index) => [id, levels[index]]))"

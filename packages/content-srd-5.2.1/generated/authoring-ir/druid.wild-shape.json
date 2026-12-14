@@ -31,12 +31,37 @@
       "type": "grant-resource"
     },
     {
-      "automationLevel": "roll-assisted",
+      "automationLevel": "state-automated",
       "id": "use-wild-shape",
       "parameters": {
         "actionEconomy": "bonus-action",
+        "activatesEffectId": "srd521.status.feature.wild-shape",
+        "amount": {
+          "label": "Hours in the form",
+          "value": {
+            "kind": "floor",
+            "value": {
+              "args": [
+                {
+                  "kind": "ref",
+                  "path": "classLevel.druid"
+                },
+                {
+                  "kind": "literal",
+                  "value": 0.5
+                }
+              ],
+              "kind": "multiply"
+            }
+          }
+        },
+        "effectSelectionFrom": "srd521.choice.druid.known-forms",
         "resourceId": "srd521.resource.druid.wild-shape",
-        "spends": 1
+        "spends": 1,
+        "temporaryHitPoints": {
+          "kind": "ref",
+          "path": "classLevel.druid"
+        }
       },
       "target": "action.wild-shape",
       "type": "grant-action",

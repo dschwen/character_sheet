@@ -194,7 +194,7 @@
         "id": "cast",
         "label": "=targetedSpell(id).title ?? 'Cast'",
         "importance": "primary",
-        "disabled": "=spell.level > 0 && (!paysWithSlots(id) || (base.current ?? 0) == 0)",
+        "disabled": "=spellcastingPrevented || spell.level > 0 && (!paysWithSlots(id) || (base.current ?? 0) == 0)",
         "detail": "=base == null ? null : `Level ${base.level} · ${base.current} left`",
         "menu": "=higher.length == 0 ? null : {label: `Upcast ${spell.name}`, disabled: !paysWithSlots(id), options: higher.map(slot => let increase = slot.level - spell.level; {id: `${slot.level}`, label: `Cast +${increase} ${increase == 1 ? 'level' : 'levels'}`, detail: `Level ${slot.level} · ${slot.current} left`, disabled: slot.current == 0, action: ['cast', id, false, null, slot.level]})}",
         "action": ["cast", "=id", false, "=null", "=base.level"]

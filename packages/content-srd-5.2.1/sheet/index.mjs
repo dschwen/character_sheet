@@ -6,6 +6,7 @@ import base from "./base.json" with { type: "json" };
 import details from "./details.json" with { type: "json" };
 import extraDamage from "./extra-damage.json" with { type: "json" };
 import familiar from "./familiar.json" with { type: "json" };
+import forms from "./forms.json" with { type: "json" };
 import frame from "./frame.json" with { type: "json" };
 import grapple from "./grapple.json" with { type: "json" };
 import health from "./health.json" with { type: "json" };
@@ -27,6 +28,7 @@ export default {
       base,
       overview,
       details,
+      forms,
       health,
       status,
       rest,

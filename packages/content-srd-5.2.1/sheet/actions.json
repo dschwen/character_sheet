@@ -52,6 +52,7 @@
       "$value": "=given.spendsSpellSlot == true ? slots.filter(slot => slot.current > 0).map(slot => {id: slot.id, label: `${slot.id == 'pact' ? 'Pact Magic level' : 'Level'} ${slot.level} · ${slot.current} left${given.restoresResource.perSlotLevel == null ? '' : ` · regain ${slot.level * given.restoresResource.perSlotLevel}`}`}) : given.createsSpellSlot != null ? given.createsSpellSlot.options.filter(option => option.cost <= points).map(option => {id: `${option.slotLevel}`, label: `Level ${option.slotLevel} · costs ${option.cost}`}) : null"
     },
     "slotChoice(action)": "=let choices = slotChoices(action); choices == null ? null : (choices.find(choice => choice.id == controls[`action-${action.id}-slot`]) ?? choices[0]).id",
+    "chosenEffect(action)": "=let options = action.parameters.effectOptions; options == null ? null : (options.find(option => option.id == controls[`action-${action.id}-effect`]) ?? options[0]).id",
     "diceText(count, size, modifier)": "=`${count}d${size}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`",
     "saveText(save)": "=save == null ? '' : ` · DC ${save.difficultyClass} ${save.ability.title()} saving throw${save.onSuccess == 'half' ? ', half on a success' : save.onSuccess == 'none' ? ', none on a success' : ''}`",
     "chosenRoll(action)": "=let rolls = action.parameters.rolls; rolls.find(roll => roll.id == controls[`action-${action.id}-roll`]) ?? rolls[0]",
@@ -112,6 +113,14 @@
           "label": "Effect",
           "value": "=chosenRoll(action).id",
           "options": "=action.parameters.rolls.map(roll => {id: roll.id, label: roll.label})"
+        },
+        {
+          "$when": "=action.parameters.effectOptions != null",
+          "id": "=`${key}-effect`",
+          "type": "select",
+          "label": "Form",
+          "value": "=chosenEffect(action)",
+          "options": "=action.parameters.effectOptions"
         },
         {
           "$when": "=slots != null && slots.length > 0",
@@ -226,7 +235,7 @@
         },
         {
           "$let": {
-            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, slotId: slotChoice(action), completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
+            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, slotId: slotChoice(action), effectSelection: chosenEffect(action), completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
             "gain": "=proposal.nextState.currentHitPoints - character.state.currentHitPoints"
           },
           "$run": "transition",

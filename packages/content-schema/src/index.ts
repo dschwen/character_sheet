@@ -498,7 +498,18 @@ export const classFeatureChoiceSchema = z
     options: z.array(entityIdSchema).min(1),
     defaultOptionIds: z.array(entityIdSchema).optional(),
     changeOn: z.array(z.enum(["level-up", "short-rest", "long-rest"])).optional(),
-    replacementMaximum: z.number().int().positive().optional(),
+    /** How many options a level-up may exchange; 0 only adds options when the count grows. */
+    replacementMaximum: z.number().int().nonnegative().optional(),
+    /** Options that a rest may exchange, whatever level recorded them. */
+    restChange: z
+      .object({
+        event: z.enum(["short-rest", "long-rest"]),
+        replacementMaximum: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
+    /** The first class level that can choose an option; level 1 when it is not listed. */
+    optionMinimumLevels: z.record(entityIdSchema, z.number().int().min(1).max(20)).optional(),
     requiredOption: z
       .object({ choiceId: entityIdSchema, optionId: entityIdSchema })
       .strict()
@@ -592,6 +603,13 @@ export const classFeatureChoiceSchema = z
         path: ["defaultOptionIds"],
       });
     }
+    if (Object.keys(choice.optionMinimumLevels ?? {}).some((id) => !choice.options.includes(id))) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Minimum levels must belong to listed options",
+        path: ["optionMinimumLevels"],
+      });
+    }
     if (choice.replacementMaximum !== undefined && !choice.changeOn?.includes("level-up")) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
@@ -672,6 +690,107 @@ export const toolProficiencyChoiceSchema = z
         (value.options?.length ?? 0) > 0),
     "Tool choices require an eligible pool and valid bounds",
   );
+
+const creatureDamageSchema = z
+  .object({
+    diceCount: z.number().int().positive().optional(),
+    diceSize: z.number().int().positive().optional(),
+    flat: z.number().int().nonnegative().optional(),
+    bonus: z.number().int(),
+    type: z.string().min(1),
+    /** When the damage applies, for damage that a hit does not always deal. */
+    condition: z.string().min(1).optional(),
+    /** The damage is dealt in place of the first damage, not added to it. */
+    replacesFirst: z.literal(true).optional(),
+  })
+  .strict()
+  .refine(
+    (damage) => (damage.diceCount === undefined) === (damage.diceSize === undefined),
+    "Damage dice need a count and a size",
+  );
+
+const creatureEntrySchema = z
+  .object({
+    name: z.string().min(1),
+    text: z.string().min(1),
+    attack: z
+      .object({
+        attackType: z.enum(["melee", "ranged"]),
+        attackBonus: z.number().int(),
+        reach: z.number().int().positive().optional(),
+        range: z
+          .object({ normal: z.number().int().positive(), long: z.number().int().positive() })
+          .strict()
+          .optional(),
+        damages: z.array(creatureDamageSchema).min(1),
+      })
+      .strict()
+      .optional(),
+    savingThrow: z
+      .object({
+        ability: characterBuilderAbilitySchema,
+        difficultyClass: z.number().int().positive(),
+        onSuccess: z.enum(["half", "none"]),
+        damages: z.array(creatureDamageSchema),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+const perAbilitySchema = z
+  .object({
+    strength: z.number().int(),
+    dexterity: z.number().int(),
+    constitution: z.number().int(),
+    intelligence: z.number().int(),
+    wisdom: z.number().int(),
+    charisma: z.number().int(),
+  })
+  .strict();
+
+/** A stat block, such as a Beast whose form a character can assume. */
+export const creatureBodySchema = z
+  .object({
+    creatureType: z.string().min(1),
+    subtype: z.string().min(1).optional(),
+    isSwarm: z.boolean(),
+    size: z.enum(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]),
+    alignment: z.string().min(1),
+    armorClass: z.number().int().positive(),
+    initiative: z.number().int(),
+    hitPoints: z
+      .object({
+        average: z.number().int().positive(),
+        diceCount: z.number().int().positive(),
+        diceSize: z.number().int().positive(),
+        bonus: z.number().int(),
+      })
+      .strict(),
+    speeds: z
+      .object({ walking: z.number().int().nonnegative() })
+      .catchall(z.number().int().positive()),
+    speedNote: z.string().min(1).optional(),
+    abilityScores: perAbilitySchema,
+    savingThrows: perAbilitySchema,
+    skills: z.record(z.number().int()),
+    damageVulnerabilities: z.array(z.string().min(1)),
+    damageResistances: z.array(z.string().min(1)),
+    damageImmunities: z.array(z.string().min(1)),
+    conditionImmunities: z.array(entityIdSchema),
+    senses: z.record(z.number().int().positive()),
+    passivePerception: z.number().int().positive(),
+    languages: z.string().min(1),
+    challengeRating: z.number().nonnegative(),
+    challengeRatingLabel: z.string().min(1),
+    experiencePoints: z.number().int().nonnegative(),
+    proficiencyBonus: z.number().int().positive(),
+    traits: z.array(creatureEntrySchema).optional(),
+    actions: z.array(creatureEntrySchema).min(1),
+    bonusActions: z.array(creatureEntrySchema).optional(),
+    reactions: z.array(creatureEntrySchema).optional(),
+  })
+  .strict();
 
 /** Whole weapon-damage pools; never a per-die best-of or extra-damage reroll. */
 export const weaponDamageRollChoiceSchema = z.object({
@@ -965,6 +1084,7 @@ export type StartingEquipmentItem = z.infer<typeof startingEquipmentItemSchema>;
 export type StartingEquipmentOption = z.infer<typeof startingEquipmentOptionSchema>;
 export type StartingEquipmentChoice = z.infer<typeof startingEquipmentChoiceSchema>;
 export type ClassBuilderMetadata = z.infer<typeof classBuilderMetadataSchema>;
+export type CreatureBody = z.infer<typeof creatureBodySchema>;
 export type ClassFeatureChoice = z.infer<typeof classFeatureChoiceSchema>;
 
 /** A conditional child is enabled only by its single selected parent option. */

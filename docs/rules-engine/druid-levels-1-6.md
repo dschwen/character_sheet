@@ -37,13 +37,13 @@ Shift-click the damage button to explain the bonus.
 Primal Strike appears in Play → Damage riders as a separate fullscreen/fallback 1d8 Cold, Fire,
 Lightning, or Thunder roll. Confirm a creature hit with a weapon or a Beast form's attack in Wild
 Shape, your own turn, and that the rider is unused this turn. Declared critical hits double the
-rider dice; successful rolls clear the unused checkbox. Wild Shape eligibility, turn boundaries,
+rider dice; successful rolls clear the unused checkbox. Turn boundaries,
 hit adjudication, and applying damage to the target remain manual.
 
 These limits remain intentionally roll-assisted:
 
-- Wild Shape form eligibility, stat-block replacement, duration, and temporary Hit Points are not
-  applied to the character document.
+- [Wild Shape](wild-shape.md) records the known forms and applies the assumed form. Its duration and the
+  conditions that its attacks impose are up to the player.
 - Wild Companion and Wild Resurgence work as described in [resource exchanges](resource-exchanges.md).
   Their turn timing is up to the player.
 - Circle land changes now use the shared Play → Rest editor and commit only on a Long Rest.

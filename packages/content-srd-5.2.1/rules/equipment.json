@@ -1,6 +1,6 @@
 {
   "definitions": {
-    "carried": "=character.loadout.inventory.map(item => {item, entity: findEntity(item.entityId), equipped: item.id in character.loadout.equippedItemIds})",
+    "carried": "=character.loadout.inventory.map(item => {item, entity: findEntity(item.entityId), equipped: item.id in wornItemIds})",
     "equippedOf(kind)": "=carried.filter(found => found.equipped && found.entity.kind == kind)",
     "wornArmor": "=equippedOf('equipment-armor')",
     "heldShields": "=equippedOf('equipment-shield')",
@@ -25,9 +25,18 @@
           "label": "Unarmored",
           "parts": "=base",
           "shown": true,
-          "reasons": "=wornArmor.length == 0 ? [] : ['An equipped armor suit replaces the unarmored formula.']",
+          "reasons": "=form != null ? ['The assumed form gives its own Armor Class.'] : wornArmor.length == 0 ? [] : ['An equipped armor suit replaces the unarmored formula.']",
           "nodes": [],
           "sources": []
+        },
+        {
+          "$when": "=form != null",
+          "id": "=assumedForm.id",
+          "label": "=nameOf(assumedForm)",
+          "parts": "=[form.armorClass]",
+          "reasons": [],
+          "nodes": [],
+          "sources": "=referencesOf(assumedForm)"
         },
         {
           "$each": "=wornArmor",
@@ -106,7 +115,7 @@
     "equipment": [
       {
         "append": {
-          "inventory": "=carried.map(found => {id: found.item.id, entityId: found.item.entityId, name: found.entity.name.en ?? found.item.entityId, quantity: found.item.quantity, equipped: found.equipped, kind: found.entity.kind ?? 'unknown', ...gearSummaries[found.item.id]})"
+          "inventory": "=carried.map(found => {id: found.item.id, entityId: found.item.entityId, name: found.entity.name.en ?? found.item.entityId, quantity: found.item.quantity, equipped: found.item.id in character.loadout.equippedItemIds, kind: found.entity.kind ?? 'unknown', ...gearSummaries[found.item.id]})"
         }
       },
       {

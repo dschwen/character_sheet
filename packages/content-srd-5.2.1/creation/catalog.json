@@ -62,6 +62,10 @@
       "$value": "=`${shortName(content.knowledgeCheckBonusAbility)} for ${content.knowledgeChecks.map(id => shortName(id)).join(' and ')} checks`"
     },
     {
+      "$when": "=content.challengeRatingLabel != null",
+      "$value": "=`CR ${content.challengeRatingLabel} · AC ${content.armorClass} · ${entries(content.speeds).map(speed => `${speed.key.title()} ${speed.value} ft.`).join(', ')} · ${content.actions.map(action => action.name).join(', ')}`"
+    },
+    {
       "$when": "=content.alwaysPreparedSpells != null",
       "$value": "Always-prepared Circle spells"
     },
@@ -102,7 +106,7 @@
     "name": "=name(id)",
     "description": "=spells ? spellOptionDescription(choice, content) : optionDescription(id)",
     "additionalCantrips": "=content.additionalCantrips ?? 0",
-    "minimumClassLevel": "=spells ? spellOptionLevel(classId, choice, content) : content.minimumWarlockLevel ?? 1",
+    "minimumClassLevel": "=choice.optionMinimumLevels != null ? choice.optionMinimumLevels[id] ?? 1 : spells ? spellOptionLevel(classId, choice, content) : content.minimumWarlockLevel ?? 1",
     "prerequisiteOptionIds": "=content.prerequisiteInvocationIds ?? []",
     "repeatable": "=content.repeatable == true",
     "alwaysPreparedSpellsByLevel": "=content.alwaysPreparedSpells ?? {}",

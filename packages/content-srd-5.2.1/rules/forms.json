@@ -1,0 +1,218 @@
+{
+  "definitions": {
+    "formStatus": "=declaredStatuses.find(status => status.body.assumesFormFrom != null)",
+    "optionsChosenFor(choiceId)": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).filter(choice => choice.choiceId == choiceId).flatMap(choice => choice.optionIds)",
+    "bodilyConditionIds": "=conditionsFrom([], [...character.state.conditionIds, ...declaredStatuses.flatMap(status => status.body.grantsConditions ?? []), ...(character.state.currentHitPoints == 0 ? ['srd521.condition.unconscious'] : [])])",
+    "formEnded": "=lifeStatus(character.state) == 'dead' || (formStatus.body.endsWithConditionIds ?? []).some(id => id in bodilyConditionIds)",
+    "assumedForm": "=let id = character.state.activeEffectSelections[formStatus.id]; formStatus == null || formEnded || !(id in optionsChosenFor(formStatus.body.assumesFormFrom)) ? null : findEntity(id)",
+    "form": "=assumedForm.body",
+    "wearsGear": "=form == null || character.state.activeEffectParameters[formStatus.id].equipment == 'worn'",
+    "wornItemIds": "=wearsGear ? character.loadout.equippedItemIds : []",
+    "speciesTraits": "=form == null ? species : null",
+    "ownAbilityScore(ability)": "=character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + (character.build.featAbilityScoreIncreases[ability] ?? 0)",
+    "abilityScore(ability)": "=form == null || ability in formStatus.body.keepsAbilities ? ownAbilityScore(ability) : form.abilityScores[ability]",
+    "formSaves(ability)": "=form != null && form.savingThrows[ability] > floor((form.abilityScores[ability] - 10) / 2)",
+    "formModifier(testId)": "=form == null ? null : testId == 'initiative' ? form.initiative : testId.startsWith('savingThrow.') ? form.savingThrows[testId.replace('savingThrow.', '')] : testId.startsWith('skill.') ? form.skills[testId.replace('skill.', '')] : null",
+    "formEntries": "=form == null ? [] : [...form.actions, ...(form.bonusActions ?? []).map(entry => {...entry, actionEconomy: 'bonus-action'}), ...(form.reactions ?? []).map(entry => {...entry, actionEconomy: 'reaction'})].map(entry => {...entry, id: entry.name.split(' (')[0].lower().replace(' ', '-')})",
+    "formDamage(damage, traceId)": "={diceCount: damage.diceCount, diceSize: damage.diceSize, flat: damage.flat, bonus: damage.bonus, type: damage.type, traceId}",
+    "formDamageName(damage)": "=`${damage.replacesFirst == true ? 'Other' : 'Extra'} ${damage.type} damage${damage.condition == null ? '' : ` if ${damage.condition}`}`",
+    "formAttackAbility(attack)": "=form.proficiencyBonus + floor((form.abilityScores.strength - 10) / 2) == attack.attackBonus ? 'strength' : 'dexterity'"
+  },
+  "steps": {
+    "assumedForm": [
+      {
+        "$when": "=formStatus != null && !formEnded && assumedForm == null",
+        "issue": {
+          "code": "ASSUMED_FORM_INVALID",
+          "message": "=`${nameOf(formStatus)} requires one of the forms that this character knows.`",
+          "paths": ["state.activeEffectSelections"]
+        }
+      },
+      {
+        "$when": "=form != null",
+        "$value": [
+          {
+            "facts": {
+              "form.active": true,
+              "species.size": "=form.size.lower()"
+            }
+          },
+          {
+            "derive": "speed.walking.base",
+            "result": "=form.speeds.walking",
+            "nodes": [
+              {
+                "id": "form",
+                "operation": "use-form-speed",
+                "inputs": "=[assumedForm.id]"
+              }
+            ],
+            "sources": "=referencesOf(assumedForm)"
+          }
+        ]
+      }
+    ],
+    "formMovement": [
+      {
+        "$each": "=form == null ? [] : entries(form.speeds).filter(speed => speed.key != 'walking')",
+        "$as": "speed",
+        "$let": {
+          "before": "=partial.values[`speed.${speed.key}`].value ?? 0"
+        },
+        "derive": "=`speed.${speed.key}`",
+        "result": "=max(before, speed.value)",
+        "nodes": [
+          {
+            "id": "form",
+            "operation": "use-form-speed",
+            "inputs": "=[assumedForm.id, before, speed.value]"
+          }
+        ],
+        "sources": "=referencesOf(assumedForm)"
+      }
+    ],
+    "formSenses": [
+      {
+        "$each": "=form == null ? [] : entries(form.senses)",
+        "$as": "sense",
+        "derive": "=`sense.${sense.key}.range`",
+        "result": "=sense.value",
+        "nodes": [
+          {
+            "id": "form",
+            "operation": "use-form-sense",
+            "inputs": "=[assumedForm.id]"
+          }
+        ],
+        "sources": "=referencesOf(assumedForm)"
+      },
+      {
+        "$when": "=form != null",
+        "append": {
+          "resistances": "=form.damageResistances"
+        }
+      }
+    ],
+    "formAttacks": [
+      {
+        "$each": "=formEntries.filter(entry => entry.attack != null)",
+        "$as": "entry",
+        "$let": {
+          "id": "=`attack.form.${entry.id}`",
+          "attack": "=entry.attack",
+          "damages": "=attack.damages.map((damage, index) => {...damage, index})",
+          "damage": "=formDamage(damages[0], `${id}.damageBonus`)"
+        },
+        "$value": [
+          {
+            "derive": "=`${id}.bonus`",
+            "result": "=attack.attackBonus",
+            "nodes": [
+              {
+                "id": "form",
+                "operation": "use-form-attack-bonus",
+                "inputs": "=[assumedForm.id, entry.name]"
+              }
+            ],
+            "sources": "=referencesOf(assumedForm)"
+          },
+          {
+            "derive": "=`${id}.damageBonus`",
+            "result": "=damage.bonus",
+            "nodes": [
+              {
+                "id": "form",
+                "operation": "use-form-damage",
+                "inputs": "=[assumedForm.id, entry.name]"
+              }
+            ],
+            "sources": "=referencesOf(assumedForm)"
+          },
+          {
+            "append": {
+              "attacks": [
+                {
+                  "id": "=id",
+                  "itemId": "=id",
+                  "weaponId": "=assumedForm.id",
+                  "name": "=`${nameOf(assumedForm)}: ${entry.name}`",
+                  "ability": "=formAttackAbility(attack)",
+                  "attackBonus": "=attack.attackBonus",
+                  "proficient": true,
+                  "damage": "=damage",
+                  "damageModes": [
+                    {
+                      "id": "normal",
+                      "name": "Normal",
+                      "damage": "=damage",
+                      "available": true,
+                      "reasons": [],
+                      "instructions": "The damage of every hit."
+                    },
+                    {
+                      "$each": "=damages.slice(1)",
+                      "$as": "other",
+                      "id": "=`form-${other.index}`",
+                      "name": "=formDamageName(other)",
+                      "damage": "=formDamage(other, `${id}.damageBonus`)",
+                      "available": true,
+                      "reasons": [],
+                      "instructions": "=other.replacesFirst == true ? 'Roll this in place of the normal damage.' : 'Roll this after the normal damage.'"
+                    }
+                  ],
+                  "attackType": "=attack.attackType",
+                  "properties": "=['beast-form', ...(attack.reach == null || attack.reach == 5 ? [] : ['reach'])]",
+                  "range": "=attack.range",
+                  "instructions": "=[entry.text]",
+                  "criticalHitThreshold": 20,
+                  "criticalHitTraceId": "=`${id}.bonus`",
+                  "traceId": "=`${id}.bonus`"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "formActions": [
+      {
+        "$each": "=formEntries.filter(entry => entry.savingThrow != null && entry.attack == null)",
+        "$as": "entry",
+        "$let": {
+          "id": "=`action.form.${entry.id}`",
+          "save": "=entry.savingThrow",
+          "able": "=partial.facts['condition.incapacitated.active'] != true"
+        },
+        "$value": {
+          "explain": "=`${id}.available`",
+          "result": "=able",
+          "nodes": [
+            {
+              "id": "form",
+              "operation": "grant-form-action",
+              "inputs": "=[assumedForm.id, entry.name]"
+            }
+          ],
+          "sources": "=referencesOf(assumedForm)",
+          "append": {
+            "actions": [
+              {
+                "id": "=id",
+                "available": "=able",
+                "reasons": [],
+                "actionEconomy": "=entry.actionEconomy ?? 'action'",
+                "parameters": {
+                  "label": "=`${nameOf(assumedForm)}: ${entry.name}`",
+                  "assistedInstructions": "=[entry.text]",
+                  "savingThrow": "={ability: save.ability, difficultyClass: save.difficultyClass}",
+                  "rolls": "=save.damages.map((damage, index) => {id: `damage-${index}`, label: `${damage.type.title()} damage`, diceCount: damage.diceCount, diceSize: damage.diceSize, modifier: damage.bonus, savingThrow: {ability: save.ability, difficultyClass: save.difficultyClass, onSuccess: save.onSuccess}})"
+                },
+                "traceId": "=`${id}.available`"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

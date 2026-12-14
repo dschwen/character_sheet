@@ -8,7 +8,7 @@
     "classTraining(key)": "=classes.flatMap(class => (class.id == startingClass.id ? class.body[key] : multiclassRules(class)[key]) ?? []).unique()",
     "subclassIds": "=character.build.subclassIds",
     "subclassOf(classId)": "=subclassIds.map(id => findEntity(id)).find(entry => entry.kind == 'subclass' && entry.body.parentClassId == classId)",
-    "equippedEntityIds": "=character.loadout.inventory.filter(item => item.id in character.loadout.equippedItemIds).map(item => item.entityId)",
+    "equippedEntityIds": "=character.loadout.inventory.filter(item => item.id in wornItemIds).map(item => item.entityId)",
     "chosenOptionIds": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds)",
     "featuresOf(levels)": {
       "$let": {
@@ -18,7 +18,7 @@
       },
       "$value": "=[...classes.flatMap(class => reached(class, class.id)).map(feature => feature.entityId).filter(id => id != null), ...subclasses.flatMap(subclass => [subclass.id, ...reached(subclass, subclass.body.parentClassId)])].unique()"
     },
-    "grantedIds": "=[...featuresOf(object(classIds.map(id => [id, classLevels(id)]))), character.build.speciesId, character.build.backgroundId, ...character.build.featIds, ...chosenOptionIds.filter(id => findEntity(id).kind != 'feat' || id in character.build.featIds)].filter(id => id != null).unique()",
+    "grantedIds": "=[...featuresOf(object(classIds.map(id => [id, classLevels(id)]))), character.build.speciesId, character.build.backgroundId, ...character.build.featIds, ...chosenOptionIds.filter(id => findEntity(id).kind != 'creature' && (findEntity(id).kind != 'feat' || id in character.build.featIds))].filter(id => id != null).unique()",
     "grantedFeatures": "=grantedIds.map(id => findEntity(id)).filter(entry => entry != null)",
     "factOf(sheet, id)": "=let value = sheet.facts[id]; isNumber(value) ? value : fail(`${id} must evaluate to a finite number`)",
     "modifierOf(sheet, ability)": "=factOf(sheet, `ability.${ability}.modifier`)",
@@ -43,7 +43,7 @@
     "characterFacts": [
       {
         "facts": {
-          "$spread": "=object([...classIds.map(id => [`classLevel.${slugOf(id)}`, classLevels(id)]), ...abilityIds.map(ability => [`ability.${ability}.score`, character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + (character.build.featAbilityScoreIncreases[ability] ?? 0)])])",
+          "$spread": "=object([...classIds.map(id => [`classLevel.${slugOf(id)}`, classLevels(id)]), ...abilityIds.map(ability => [`ability.${ability}.score`, abilityScore(ability)])])",
           "character.level": "=character.build.levels.length",
           "state.heroicInspiration": "=character.state.heroicInspiration",
           "state.rage.active": "='srd521.effect.barbarian.rage' in character.state.activeEffectIds",

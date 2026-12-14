@@ -23,7 +23,7 @@
     "takenBefore(index, position)": "=let found = featChoices[index]; [...featChoices.slice(0, index).filter(other => other.group == found.group).flatMap(other => other.picks), ...found.picks.slice(0, position)].map(pick => pick.id)",
     "managedFeats": "=featChoices.filter(found => hasOwner(found)).flatMap(found => found.choice.options).filter(id => isFeat(id))",
     "selectedFeats": "=[...featChoices.flatMap(found => found.picks).map(pick => pick.id), ...recordedFeats.map(selection => selection.featId)]",
-    "optionChoices": "=ownedChoices.filter(found => found.choice.featSelection == null && found.choice.optionSelection == null && found.choice.options.length > 0 && found.choice.options.every(id => findEntity(id).kind == 'class-option'))",
+    "optionChoices": "=ownedChoices.filter(found => found.choice.featSelection == null && found.choice.optionSelection == null && found.choice.options.length > 0 && found.choice.options.every(id => findEntity(id).kind in ['class-option', 'creature']))",
     "optionCounts(found)": {
       "$let": {
         "level": "=classLevels(found.classId)",
@@ -184,7 +184,8 @@
             "$as": "pick",
             "$let": {
               "option": "=pick.id in found.choice.options ? findEntity(pick.id).body : null",
-              "needed": "=option.minimumWarlockLevel ?? 0",
+              "needed": "=found.choice.optionMinimumLevels[pick.id] ?? option.minimumWarlockLevel ?? 0",
+              "reached": "=found.choice.restChange == null ? pick.level : classLevels(found.classId)",
               "missing": "=(option.prerequisiteInvocationIds ?? []).filter(id => !picks.some(other => other.id == id && other.level <= pick.level))",
               "spell": "=option.requiredSpellId == null ? null : findEntity(option.requiredSpellId)"
             },
@@ -198,7 +199,7 @@
                 }
               },
               {
-                "$when": "=pick.level < needed",
+                "$when": "=reached < needed",
                 "issue": {
                   "code": "CLASS_OPTION_LEVEL_REQUIRED",
                   "message": "=`${pick.id} requires ${nameOf(findEntity(found.classId))} level ${needed}.`",

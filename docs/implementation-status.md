@@ -24,7 +24,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   rules. Release 0.5.0 fixes G7 and G8: prepared spells change only on a rest, within the limit of the
   class, and Tactical Mind and Tactical Shift work. Release 0.6.0 fixes G9 and G10 with
   [resource exchanges](rules-engine/resource-exchanges.md). Release 0.7.0 fixes G11 with
-  [feature rolls](rules-engine/feature-rolls.md). G12 and G13 are open, so levels 1–5 are not complete.
+  [feature rolls](rules-engine/feature-rolls.md). Release 0.8.0 fixes G12: [Wild Shape](rules-engine/wild-shape.md)
+  records known forms and applies their statistics. G13 is open, so levels 1–5 are not complete.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with
@@ -109,8 +110,8 @@ queue|inspect|record|apply` flags unreviewed and changed records, pins each appr
   Cleric and Druid also reach level 7 with fourth-level slots, eleven selected prepared spells,
   and new Life Domain/Circle land spells. Blessed Strikes and Elemental Fury offer permanent,
   source-driven choices: Wisdom damage bonuses scoped to class cantrip casting sources, or
-  guided attack riders with damage-type and critical-hit controls. Creature hits, Wild Shape
-  eligibility, turn boundaries, and target HP remain manual. All twelve builders now reach 7.
+  guided attack riders with damage-type and critical-hit controls. Creature hits,
+  turn boundaries, and target HP remain manual. All twelve builders now reach 7.
 - Fighter creation and advancement reach level 8 with a third repeatable Ability Score
   Improvement. All builders support both +2 and split +1/+1 allocations. New documents store
   feat selections and their ability allocations on the acquisition level; engine validation checks
@@ -279,8 +280,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
 
 ## Working sequence
 
-1. Done: the level-1–5 audit findings F1–F8 and G1–G11 are addressed.
-2. Close G12 and G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
+1. Done: the level-1–5 audit findings F1–F8 and G1–G12 are addressed.
+2. Close G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.

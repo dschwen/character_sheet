@@ -185,7 +185,7 @@ Clerics and Druids gain fourth-level slots, eleven selected prepared spells, and
 spells. Blessed Strikes and Elemental Fury offer a permanent choice of class-scoped Wisdom
 cantrip damage bonuses or a guided 1d8 attack rider. In Play → Damage riders, confirm the creature
 hit, attack kind, own turn, and unused rider; choose its damage type and whether the hit was
-critical, then roll. Turn tracking, Wild Shape eligibility, and target HP remain manual.
+critical, then roll. Turn tracking and target HP remain manual.
 Lore Bards select two Magical Discoveries from the Cleric,
 Druid, and Wizard lists, including cantrips, up to their available slot level. These use Charisma
 and remain always prepared outside the normal Bard limit. The builder and advancement flow offer
@@ -442,6 +442,20 @@ Generate Cleric content from pages 36–40 using the already extracted spell des
 The Cleric parser validates all 20 progression rows, the 109-entry class spell list, Divine Order,
 Life Domain and its always-prepared spell table, Channel Divinity scaling, and 17 source-linked
 representative divine spells.
+
+Generate the animal stat blocks from pages 344–364 before the Druid, whose known Wild Shape forms
+refer to them:
+
+```bash
+.venv/bin/python -m srd_extract.pipeline \
+  --source sources/wotc-srd-5.2.1-en/8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87/source.pdf \
+  --out generated/extraction/srd-5.2.1-animals \
+  --pages 344-364
+
+.venv/bin/python -m srd_extract.animals \
+  --extraction generated/extraction/srd-5.2.1-animals \
+  --output packages/content-srd-5.2.1/generated
+```
 
 Generate Druid content from pages 41–46 using the already extracted spell descriptions:
 

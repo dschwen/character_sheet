@@ -38,7 +38,7 @@
       {
         "$let": {
           "lineage": "=speciesOptions.map(option => option.darkvisionRange).find(range => range != null)",
-          "range": "=lineage ?? species.body.darkvisionRange"
+          "range": "=speciesTraits == null ? null : lineage ?? species.body.darkvisionRange"
         },
         "$when": "=range != null",
         "derive": "sense.darkvision.range",
@@ -55,12 +55,12 @@
       },
       {
         "append": {
-          "resistances": "=[...(species.body.damageResistances ?? []), speciesOption(species.body.resistanceFromChoiceId).damageType].filter(type => type != null)"
+          "resistances": "=speciesTraits == null ? [] : [...(species.body.damageResistances ?? []), speciesOption(species.body.resistanceFromChoiceId).damageType].filter(type => type != null)"
         }
       },
       {
         "$let": {
-          "bonus": "=species.body.carryingCapacitySizeCategoryBonus ?? 0"
+          "bonus": "=speciesTraits.body.carryingCapacitySizeCategoryBonus ?? 0"
         },
         "$when": "=bonus > 0",
         "derive": "species.carryingCapacitySizeCategoryBonus",
@@ -75,7 +75,7 @@
         "sources": "=referencesOf(species)"
       },
       {
-        "$each": "=entries(species.body.factGrants)",
+        "$each": "=entries(speciesTraits.body.factGrants)",
         "$as": "grant",
         "explain": "=grant.key",
         "result": "=grant.value",
@@ -191,6 +191,10 @@
           "save": "=action.savingThrow",
           "bonus": "=factOf(partial, 'proficiencyBonus')",
           "reasons": [
+            {
+              "$when": "=speciesTraits == null",
+              "$value": "=`The form of a ${nameOf(assumedForm)} does not have the traits of your species.`"
+            },
             {
               "$when": "=action.resourceId != null && left < spends",
               "$value": "=`${action.resourceId} has no uses remaining.`"

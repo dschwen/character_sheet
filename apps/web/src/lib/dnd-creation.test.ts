@@ -255,6 +255,7 @@ describe("guided character builder", () => {
     const druidChoices = catalog.classes[druidId].featureChoices;
     expect(druidChoices.map((choice) => [choice.id, choice.level])).toEqual([
       ["srd521.choice.druid.primal-order", 1],
+      ["srd521.choice.druid.known-forms", 2],
       ["srd521.choice.druid.circle-of-land", 3],
       ["srd521.choice.druid.elemental-fury", 7],
     ]);
@@ -264,7 +265,7 @@ describe("guided character builder", () => {
       ["srd521.option.druid.primal-order.magician", 1],
       ["srd521.option.druid.primal-order.warden", 0],
     ]);
-    const arid = druidChoices[1]?.options.find(
+    const arid = druidChoices[2]?.options.find(
       (option) => option.id === "srd521.option.druid.land.arid",
     );
     expect(arid?.alwaysPreparedSpellsByLevel["3"]).toContain("srd521.spell.burning-hands");

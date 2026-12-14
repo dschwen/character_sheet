@@ -83,7 +83,8 @@
     "srd521.spell.speak-with-animals",
     "srd521.spell.water-breathing",
     "srd521.option.druid.elemental-fury.potent-spellcasting",
-    "srd521.option.druid.elemental-fury.primal-strike"
+    "srd521.option.druid.elemental-fury.primal-strike",
+    "srd521.status.feature.wild-shape"
   ],
   "progression": [
     {

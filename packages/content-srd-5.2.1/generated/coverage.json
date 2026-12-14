@@ -81,7 +81,7 @@
   "counts": {
     "AUTHORED": 2,
     "EXECUTABLE": 0,
-    "STRUCTURED": 967,
+    "STRUCTURED": 1063,
     "TESTED": 0,
     "TEXT_ONLY": 0,
     "UNCLASSIFIED": 0,
@@ -93,6 +93,7 @@
     "class-feature": 174,
     "class-option": 69,
     "condition": 15,
+    "creature": 95,
     "equipment-ammunition": 5,
     "equipment-armor": 12,
     "equipment-gear": 86,
@@ -105,7 +106,7 @@
     "rule-table": 14,
     "species": 9,
     "spell": 339,
-    "status": 25,
+    "status": 26,
     "subclass": 12,
     "subclass-feature": 58,
     "subclass-option": 8,
@@ -117,7 +118,7 @@
   "package": "srd-5.2.1",
   "provenance": {
     "editionReference": 2,
-    "pinnedSource": 967
+    "pinnedSource": 1063
   },
   "referenceRecords": [
     {

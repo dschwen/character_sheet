@@ -17,6 +17,7 @@ from srd_extract.languages import language_grant
 from srd_extract.progression import progression_feature_ids
 from srd_extract.spell_recovery import recovery_resource_ir
 from srd_extract.spell_slot_exchange import resource_for_slot_rule, slot_for_resource_rule
+from srd_extract.wild_shape import known_forms_choice, wild_shape_action, wild_shape_status
 from srd_extract.wizard import (
     ABILITIES,
     SCHOOLS,
@@ -758,18 +759,7 @@ def _wild_shape_ir(feature: dict[str, Any]) -> dict[str, Any]:
                 },
                 "automationLevel": "state-automated",
             },
-            {
-                "id": "use-wild-shape",
-                "type": "grant-action",
-                "target": "action.wild-shape",
-                "when": {"kind": "resourceAvailable", "resourceId": WILD_SHAPE_ID},
-                "parameters": {
-                    "actionEconomy": "bonus-action",
-                    "spends": 1,
-                    "resourceId": WILD_SHAPE_ID,
-                },
-                "automationLevel": "roll-assisted",
-            },
+            wild_shape_action(feature),
         ],
     )
 
@@ -971,6 +961,12 @@ def generate_druid_content(
     druid_entities[0]["body"]["elementalFuryChoice"] = choice
     druid_entities.extend(options)
     existing = read_json(output / "entities.json")
+    druid_entities[0]["body"]["knownFormsChoice"] = known_forms_choice(wild_shape, existing)
+    druid_entities.append(
+        wild_shape_status(
+            wild_shape, _review("Wild Shape form, with the statistics of a known Beast.")
+        )
+    )
     replacements = {entity["id"]: entity for entity in druid_entities if entity["kind"] != "spell"}
     existing_ids = {entity["id"] for entity in existing}
     all_entities = [replacements.get(entity["id"], entity) for entity in existing]

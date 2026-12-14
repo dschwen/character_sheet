@@ -82,6 +82,16 @@
         ]
       },
       {
+        "id": "form",
+        "title": "Assumed form",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "form"
+          }
+        ]
+      },
+      {
         "id": "effects",
         "title": "Status effects",
         "blocks": [

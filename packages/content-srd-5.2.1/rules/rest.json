@@ -82,6 +82,24 @@
         "source": "=chosenOptions.find(option => (option.body.spellGrants ?? []).some(other => other.id == grant.id))",
         "selected": "=optionsOf(grant.selected.map(id => findEntity(id)))",
         "options": "=optionsOf(grant.optionIds.without(held).map(id => findEntity(id)))"
+      },
+      {
+        "$each": "=ownedChoices.filter(found => hasOwner(found) && found.choice.restChange != null)",
+        "$as": "found",
+        "$let": {
+          "choice": "=found.choice",
+          "parts": "=character.build.levels.flatMap((level, index) => level.selectedFeatureChoices.map((record, position) => {path: ['build', 'levels', index, 'selectedFeatureChoices', position, 'optionIds'], ids: record.optionIds, choiceId: record.choiceId})).filter(part => part.choiceId == choice.id)",
+          "ids": "=parts.flatMap(part => part.ids)"
+        },
+        "$when": "=parts.length > 0",
+        "id": "=choice.id",
+        "label": "=slugOf(choice.id).replace('-', ' ').title()",
+        "limits": "=[{event: choice.restChange.event, maximum: choice.restChange.replacementMaximum}]",
+        "parts": "=parts",
+        "ids": "=ids",
+        "source": "=found.owner",
+        "selected": "=optionsOf(ids.map(id => findEntity(id)))",
+        "options": "=optionsOf(choice.options.filter(id => (choice.optionMinimumLevels[id] ?? 1) <= classLevels(found.classId)).map(id => findEntity(id)))"
       }
     ],
     "optionsOf(entries)": "=entries.filter(entry => entry != null).map(entry => {id: entry.id, label: nameOf(entry)}).sortBy(option => option.label)",
@@ -101,7 +119,7 @@
         "$value": "=maximum == null ? `This choice cannot change on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.length > maximum ? `Replace no more than ${maximum} of your ${selection.label} on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.some(change => !(change.from in before) || !(change.to in offered)) || isRepeated(changes.map(change => change.from)) || isRepeated(reselected(id, before)) ? `Replace known ${selection.label} with different eligible ones.` : null"
       }
     ],
-    "restedBuild": "={...character.build, choices: character.build.choices.map(choice => {...choice, optionIds: reselected(choice.choiceId, choice.optionIds)}), learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
+    "restedBuild": "={...character.build, choices: character.build.choices.map(choice => {...choice, optionIds: reselected(choice.choiceId, choice.optionIds)}), learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? reselected(choice.choiceId, choice.optionIds)})})}",
     "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds), preparedSpells: object(entries(character.loadout.preparedSpells).map(entry => [entry.key, reselected(`${entry.key}.prepared`, entry.value)]))}",
     "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, loadout: restedLoadout}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
@@ -141,7 +159,7 @@
     "canRecover(slot)": "=slot.level <= slot.feature.maximumSlotLevel && restSlot(slot.level) != null && countUpTo(slot) <= restSlot(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
     "namesOf(features)": "=features.map(feature => feature.name).join(' and ')",
     "recharged(resource)": "=resource.recharge.filter(rule => rule.event == request.event).reduce((total, rule) => rule.amount == 'all' ? resource.expended : min(resource.expended, total + rule.amount), 0)",
-    "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && entry.body.endsOnRest == true && entry.id in character.state.activeEffectIds)",
+    "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && (entry.body.endsOnRest == true || !isShortRest && entry.body.endsOnLongRest == true) && entry.id in character.state.activeEffectIds)",
     "restedItems": [
       {
         "$each": "=character.loadout.inventory",
@@ -393,10 +411,10 @@
           "sources": "=sourcesOf(findEntity(entry.sourceId))"
         },
         {
-          "$each": "=restSelections.filter(selection => reselections(selection.id).length > 0)",
+          "$each": "=restSelections.flatMap(selection => (selection.parts ?? [{path: selection.path, ids: selection.ids}]).map(part => {...selection, path: part.path, ids: part.ids})).filter(selection => reselected(selection.id, selection.ids) != selection.ids)",
           "$as": "selection",
           "$let": {
-            "changes": "=reselections(selection.id)"
+            "changes": "=reselections(selection.id).filter(change => change.from in selection.ids)"
           },
           "path": "=selection.path",
           "value": "=reselected(selection.id, selection.ids)",

@@ -152,7 +152,7 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
     );
     const wildShape = proposeAction(
       { character, packages: [loadRulesPackage()] },
-      { actionId: "action.wild-shape" },
+      { actionId: "action.wild-shape", effectSelection: "srd521.creature.wolf" },
     );
     const landsAid = proposeAction(
       { character, packages: [loadRulesPackage()] },

@@ -177,6 +177,12 @@
           "paths": ["character.state.conditionIds"]
         },
         {
+          "$when": "=spellcastingPrevented",
+          "code": "SPELL_CAST_PREVENTED_BY_EFFECT",
+          "message": "=`You can't cast spells while ${declaredStatuses.filter(status => status.body.preventsSpellcasting == true).map(status => nameOf(status)).join(' or ')} is active.`",
+          "paths": ["state.activeEffectIds"]
+        },
+        {
           "$when": "=castManner == 'unknown'",
           "code": "SPELL_NOT_KNOWN",
           "message": "=`${request.spellId} is not known by this character.`",

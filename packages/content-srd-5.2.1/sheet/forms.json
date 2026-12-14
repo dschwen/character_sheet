@@ -1,0 +1,100 @@
+{
+  "definitions": {
+    "formStatus": "=statuses.find(status => status.body.assumesFormFrom != null && isActive(status.id))",
+    "assumedForm": "=evaluation.facts['form.active'] == true ? entity(character.state.activeEffectSelections[formStatus.id]) : null",
+    "signedList(values)": "=entries(values).map(entry => `${entry.key.replace('-', ' ').title()} ${signed(entry.value)}`).join(', ')",
+    "feetList(values)": "=entries(values).map(entry => `${entry.key.title()} ${entry.value} ft.`).join(', ')",
+    "savesOf(body)": "=object(entries(body.savingThrows).filter(save => save.value > floor((body.abilityScores[save.key] - 10) / 2)).map(save => [save.key, save.value]))",
+    "creatureLines(id)": {
+      "$let": {
+        "body": "=entity(id).body",
+        "titled": "=list => list.map(type => type.title()).join(', ')"
+      },
+      "$value": [
+        "=`${body.size} ${body.creatureType.title()}${body.subtype == null ? '' : ` (${body.subtype.title()})`} · CR ${body.challengeRatingLabel}`",
+        "=`AC ${body.armorClass} · ${feetList(body.speeds)}`",
+        "=abilities.map(ability => `${ability.slice(0, 3).title()} ${body.abilityScores[ability]}`).join(', ')",
+        {
+          "$when": "=keys(savesOf(body)).length > 0",
+          "$value": "=`Saving throws: ${signedList(savesOf(body))}`"
+        },
+        {
+          "$when": "=keys(body.skills).length > 0",
+          "$value": "=`Skills: ${signedList(body.skills)}`"
+        },
+        {
+          "$when": "=body.damageResistances.length > 0",
+          "$value": "=`Resistances: ${titled(body.damageResistances)}`"
+        },
+        {
+          "$when": "=keys(body.senses).length > 0",
+          "$value": "=`Senses: ${feetList(body.senses)}`"
+        },
+        {
+          "$each": "=[...(body.traits ?? []), ...body.actions, ...(body.bonusActions ?? []).map(entry => {...entry, name: `${entry.name} · Bonus Action`}), ...(body.reactions ?? []).map(entry => {...entry, name: `${entry.name} · Reaction`})]",
+          "$as": "entry",
+          "$value": "=`${entry.name}. ${entry.text}`"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "setFormEquipment": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.setActiveEffectParameter(character, formStatus.id, 'equipment', value)",
+          "=value == 'worn' ? 'Your equipped items work in this form.' : 'Your equipped items have no effect in this form.'"
+        ]
+      }
+    ],
+    "leaveForm": [
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.endActiveEffects(character, [formStatus.id])",
+          "=`You left the form of the ${label(assumedForm.id)}.`"
+        ]
+      }
+    ]
+  },
+  "blocks": {
+    "form": {
+      "$let": {
+        "card": {
+          "id": "form",
+          "title": "=label(assumedForm.id)",
+          "detail": "=label(formStatus.id)",
+          "lines": "=[...creatureLines(assumedForm.id), 'You keep your Hit Points, Intelligence, Wisdom, Charisma, class features, languages, and feats. You can’t cast spells.']",
+          "fields": [
+            {
+              "id": "form-equipment",
+              "type": "select",
+              "label": "Equipped items",
+              "value": "=character.state.activeEffectParameters[formStatus.id].equipment ?? 'merged'",
+              "options": [
+                {
+                  "id": "merged",
+                  "label": "Merged or dropped: no effect"
+                },
+                {
+                  "id": "worn",
+                  "label": "Worn by the form"
+                }
+              ],
+              "action": ["setFormEquipment"]
+            }
+          ],
+          "commands": [
+            {
+              "id": "leave",
+              "label": "Leave the form (Bonus Action)",
+              "action": ["leaveForm"]
+            }
+          ]
+        }
+      },
+      "$value": "={type: 'cards', cards: assumedForm == null ? [] : [card]}"
+    }
+  }
+}

@@ -196,6 +196,8 @@ export interface AttackSummary {
   damage: DamageSummary;
   attackType: "melee" | "ranged";
   properties: string[];
+  /** The full text of an attack whose effects stay manual. */
+  instructions?: string[];
   range?: {
     normal: number;
     long: number;
@@ -435,6 +437,8 @@ export interface ActionUseRequest {
   failedSave?: boolean;
   /** The slot that the action spends or creates: a spell level, or `pact`. */
   slotId?: string;
+  /** The option of the started effect, such as the form to assume. */
+  effectSelection?: string;
   /** Returns the use of an action that costs nothing when its bonus does not turn the check around. */
   checkStillFailed?: boolean;
   completedD20Test?: { testId: string; appliedActionIds: string[] };

@@ -29,6 +29,5 @@ fifth-level slot starts available. Exhausted and under-level casts fail atomical
 
 This slice provides progression, preparation, and casting-resource support. External
 targets, costly spell components, and unmodeled spell effects still need manual
-adjudication; it does not add full fifth-level effect automation or Wild Shape beast
-stat blocks. Rest timing is declared by the player. Levels 10+, multiclass legality,
+adjudication; it does not add full fifth-level effect automation. Rest timing is declared by the player. Levels 10+, multiclass legality,
 independent semantic review, and rendered browser verification remain unfinished.

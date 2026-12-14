@@ -48,8 +48,8 @@
       }
     ],
     "proficiencyOf(level, bonus, sources)": "={level, bonus: level == 'none' ? 0 : level == 'expertise' ? bonus * 2 : bonus, sources: sources.unique().sortBy(id => id)}",
-    "saveProficiency(sheet, ability)": "=let proficient = ability in (startingClass.body.savingThrowProficiencies ?? []); proficiencyOf(proficient ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), proficient ? [startingClass.id] : [])",
-    "skillProficiency(sheet, skill)": "=let trained = skillGrants.filter(entry => entry.skillId == skillId(skill)); let expert = chosenExpertise.filter(entry => entry.skillId == skillId(skill)); proficiencyOf(expert.length > 0 ? 'expertise' : trained.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), [...trained, ...expert].map(entry => entry.sourceId))",
+    "saveProficiency(sheet, ability)": "=let sources = [...(ability in (startingClass.body.savingThrowProficiencies ?? []) ? [startingClass.id] : []), ...(formSaves(ability) ? [assumedForm.id] : [])]; proficiencyOf(sources.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), sources)",
+    "skillProficiency(sheet, skill)": "=let trained = [...skillGrants.filter(entry => entry.skillId == skillId(skill)), ...(form.skills[skill] == null ? [] : [{sourceId: assumedForm.id}])]; let expert = chosenExpertise.filter(entry => entry.skillId == skillId(skill)); proficiencyOf(expert.length > 0 ? 'expertise' : trained.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), [...trained, ...expert].map(entry => entry.sourceId))",
     "ownTools": "=toolGrants(character.build, entities)",
     "toolCheck(grant)": "=grant.checkId ?? grant.name.lower().replace(' ', '-')",
     "d20TestList(sheet)": {
@@ -116,11 +116,11 @@
       ]
     },
     "situation": "=context.situationalTags ?? []",
-    "speciesRollEffects": "=[...(species.body.savingThrowAdvantages ?? []).map(ability => {testId: `savingThrow.${ability}`, kind: 'advantage', source: species.id}), ...(species.body.conditionalRollEffects ?? []).filter(effect => effect.situationalTag in situation).flatMap(effect => (effect.testIds == 'saving-throws' ? testsIn('saving-throw', null) : effect.testIds).map(testId => {testId, kind: effect.kind, source: species.id}))]",
+    "speciesRollEffects": "=[...(speciesTraits.body.savingThrowAdvantages ?? []).map(ability => {testId: `savingThrow.${ability}`, kind: 'advantage', source: species.id}), ...(speciesTraits.body.conditionalRollEffects ?? []).filter(effect => effect.situationalTag in situation).flatMap(effect => (effect.testIds == 'saving-throws' ? testsIn('saving-throw', null) : effect.testIds).map(testId => {testId, kind: effect.kind, source: species.id}))]",
     "rollEffects(sheet)": "=[...equipmentRollEffects, ...speciesRollEffects, ...ruleRollEffects(sheet), ...activeRollEffects]",
     "testModifiers(sheet)": "=[...ruleTestModifiers(sheet), ...conditionModifiers, ...statusModifiers, ...auraModifiers(sheet)]",
     "modifiesTest(modifier, test)": "=modifier.target in ['all-d20-tests', test.id, test.base] || modifier.target == 'unproficient-skill-checks' && test.id.startsWith('skill.') && test.proficiency.level == 'none'",
-    "rerollValues": "=species.body.d20RerollValues ?? []",
+    "rerollValues": "=speciesTraits.body.d20RerollValues ?? []",
     "rerollSources": "=rerollValues.length == 0 ? [] : [species.body.d20RerollSource ?? nameOf(species)]",
     "d20Test(sheet, test, effects, modifiers)": {
       "$let": {
@@ -130,13 +130,15 @@
         "ability": "=test.ability == 'none' ? 0 : modifierOf(sheet, test.ability)",
         "bonus": "=applied.map(modifier => modifier.bonus).sum()",
         "advantages": "=sourcesOfKind(shown, 'advantage')",
-        "disadvantages": "=sourcesOfKind(shown, 'disadvantage')"
+        "disadvantages": "=sourcesOfKind(shown, 'disadvantage')",
+        "raised": "=max(0, (formModifier(test.id) ?? -99) - ability - test.proficiency.bonus)"
       },
       "test": "=test",
+      "raised": "=raised",
       "abilityModifier": "=ability",
       "applied": "=applied",
       "bonus": "=bonus",
-      "modifier": "=ability + test.proficiency.bonus + bonus",
+      "modifier": "=ability + test.proficiency.bonus + raised + bonus",
       "advantages": "=advantages",
       "disadvantages": "=disadvantages",
       "rollMode": "=rollMode(advantages, disadvantages)",
@@ -149,7 +151,7 @@
     "statusHitPoints(status)": "=let bonus = status.body.hitPointBonus; let selected = number(character.state.activeEffectSelections[status.id] ?? '-'); let level = isInteger(selected) ? max(bonus.minimumSelection, min(bonus.maximumSelection, selected)) : bonus.minimumSelection; bonus.base + (level - bonus.minimumSelection) * bonus.perSelectedLevel",
     "hitPointParts(sheet)": {
       "$let": {
-        "constitution": "=modifierOf(sheet, 'constitution')",
+        "constitution": "=floor((ownAbilityScore('constitution') - 10) / 2)",
         "perLevel": "=species.body.hitPointMaximumPerCharacterLevel ?? 0"
       },
       "$value": [
@@ -345,9 +347,16 @@
                 "output": "=modifier.bonus"
               },
               {
+                "$when": "=found.raised > 0",
+                "id": "form",
+                "operation": "use-higher-form-modifier",
+                "inputs": "=[assumedForm.id, formModifier(test.id)]",
+                "output": "=found.raised"
+              },
+              {
                 "id": "total",
                 "operation": "add",
-                "inputs": "=[found.abilityModifier, test.proficiency.bonus, found.bonus]"
+                "inputs": "=[found.abilityModifier, test.proficiency.bonus, ...(found.raised > 0 ? [found.raised] : []), found.bonus]"
               },
               {
                 "id": "roll-mode",

@@ -56,6 +56,7 @@
       "amount": "=traces.amount == null ? null : {label: given.amount.label, value: numberFrom(traces.amount)}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
+      "effectOptions": "=given.effectSelectionFrom == null ? null : optionsChosenFor(given.effectSelectionFrom).map(id => {id, label: nameOf(findEntity(id))}).sortBy(option => option.label)",
       "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: restored.amountFact == null ? restored.amount : scaledAmount(sheet, restored), perSlotLevel: restored.perSlotLevel}",
       "restoresSpellSlots": "=slots == null ? null : {amount: scaledAmount(sheet, slots), slotLevel: factOf(sheet, slots.slotLevelFact)}",
       "createsSpellSlot": "=created == null ? null : {options: created.options.filter(option => classLevels(created.classId) >= option.minimumClassLevel).map(option => {slotLevel: option.slotLevel, cost: option.cost})}",

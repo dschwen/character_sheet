@@ -147,7 +147,7 @@
     ],
     "weaponAttacks": [
       {
-        "$each": "=weapons",
+        "$each": "=wearsGear ? weapons : []",
         "$as": "weapon",
         "$let": {
           "attack": "=weaponAttack(partial, weapon)",

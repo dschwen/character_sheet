@@ -35,7 +35,7 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
   Level-20 content tables do not establish level-20 workflow or mechanic support.
 - All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, and the eight gap
   groups F1–F8 of the choice audit are repaired. The
-  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G11 and lists G12 and G13
+  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G12 and lists G13
   as open. The level-1–5 milestone is not complete.
 - At that baseline, 1,262 unit/integration tests, 183 extraction tests and 74 desktop/narrow browser
   checks passed, along with build, lint and type checks. These are scoped engineering evidence,
@@ -47,8 +47,9 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 ### 0.2 Character generator and SRD coverage work
 
 1. Done: F1–F8, G1–G6 (D&D release 0.4.0), G7 and G8 (release 0.5.0),
-   G9 and G10 (release 0.6.0), and G11 (release 0.7.0).
-2. **G12 and G13:** Wild Shape forms and the remaining passive effects.
+   G9 and G10 (release 0.6.0), G11 (release 0.7.0), and G12 with
+   [Wild Shape](docs/rules-engine/wild-shape.md) forms from the SRD Animals section (release 0.8.0).
+2. **G13:** the remaining passive effects.
 3. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
    hardening remain in scope.
 

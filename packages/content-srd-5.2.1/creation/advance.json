@@ -143,7 +143,7 @@
           "growth": "=max(0, featureChoiceCount(choice, targetLevel) - featureChoiceCount(choice, savedLevel))"
         },
         "$when": "=before.without(after).length > replacementLimit(choice) || after.without(before).length > growth + replacementLimit(choice)",
-        "$value": "=`Replace no more than ${replacementLimit(choice)} ${savedClass.name} feature option during level up.`"
+        "$value": "=replacementLimit(choice) == 0 ? `Earlier ${savedClass.name} picks for ${choice.name ?? shortName(choice.id)} cannot change during level up.` : `Replace no more than ${replacementLimit(choice)} ${savedClass.name} feature option during level up.`"
       },
       {
         "$when": "=replacedCantripIds.length > cantripReplacementLimit",
@@ -294,7 +294,7 @@
       "help": "=let closed = classIds.filter(id => !(id in advancement.classIds)); closed.length == 0 ? [] : [`Unavailable: ${closed.map(id => levelReason(id)).join(' ')}`]",
       "action": ["chooseLevelUpClass"]
     },
-    "levelUpFieldIds": "=[...(savedLevel == 0 ? [draft.classId] : []), ...selectedClass.featureChoices.filter(choice => choice.level == targetLevel || changedAtLevelUp(choice)).map(choice => choice.id), ...keys(savedRitualChoices), ...magicFeatIds.filter(id => savedMagicChoices[id] == null), ...(skillFeatMaximum == savedSkillFeatMaximum ? [] : [skillFeat.id]), ...spellGrants.map(grant => grant.id).filter(id => savedSpellGrant(id) == null), 'classSkillIds', 'expertiseSkillIds', ...languageSourceIds.without(whole.build.languageChoices.map(choice => choice.sourceId)), 'mastery', 'cantrips', 'spellbook', 'prepared-spells', ...(newFeatIndex < 0 ? [] : [`feat-${newFeatIndex}`, `feat-proficiencies-${newFeatIndex}`, draft.advancementFeats[newFeatIndex].featId])]",
+    "levelUpFieldIds": "=[...(savedLevel == 0 ? [draft.classId] : []), ...selectedClass.featureChoices.filter(choice => choice.level == targetLevel || changedAtLevelUp(choice) && (replacementLimit(choice) > 0 || featureChoiceCount(choice, targetLevel) > featureChoiceCount(choice, savedLevel))).map(choice => choice.id), ...keys(savedRitualChoices), ...magicFeatIds.filter(id => savedMagicChoices[id] == null), ...(skillFeatMaximum == savedSkillFeatMaximum ? [] : [skillFeat.id]), ...spellGrants.map(grant => grant.id).filter(id => savedSpellGrant(id) == null), 'classSkillIds', 'expertiseSkillIds', ...languageSourceIds.without(whole.build.languageChoices.map(choice => choice.sourceId)), 'mastery', 'cantrips', 'spellbook', 'prepared-spells', ...(newFeatIndex < 0 ? [] : [`feat-${newFeatIndex}`, `feat-proficiencies-${newFeatIndex}`, draft.advancementFeats[newFeatIndex].featId])]",
     "levelUpField(field)": "=let choice = selectedClass.featureChoices.find(choice => choice.id == field.id); savedRitualChoices[field.id] != null ? levelUpRitualField(field) : lockedAtLevelUp[field.id] != null ? lockField(field, lockedAtLevelUp[field.id]) : choice != null && changedAtLevelUp(choice) && choice.level < draft.level ? levelUpFeatureField(field, choice) : skillFeat != null && field.id == skillFeat.id && skillFeatMaximum > savedSkillFeatMaximum ? lockField(field, savedSkillFeatPicks) : field.id == 'prepared-spells' ? levelUpPreparedField(field) : field",
     "levelUpFields": "=[levelUpClassField, hitPointField(targetLevel), ...[...identityFields, ...abilityFields, ...proficiencyFields, ...equipmentFields].filter(field => field.id in levelUpFieldIds).map(field => levelUpField(field))]",
     "restChoices": [

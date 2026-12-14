@@ -142,7 +142,7 @@
       "type": "cards",
       "cards": [
         {
-          "$each": "=statuses.filter(status => isActive(status.id) || !(status.id in followUpIds))",
+          "$each": "=statuses.filter(status => isActive(status.id) || !(status.id in followUpIds) && status.body.assumesFormFrom == null)",
           "$as": "status",
           "$let": {
             "id": "=status.id",

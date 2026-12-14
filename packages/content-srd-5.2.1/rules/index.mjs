@@ -10,6 +10,7 @@ import effects from "./effects.json" with { type: "json" };
 import equipment from "./equipment.json" with { type: "json" };
 import evaluation from "./evaluation.json" with { type: "json" };
 import features from "./features.json" with { type: "json" };
+import forms from "./forms.json" with { type: "json" };
 import grappling from "./grappling.json" with { type: "json" };
 import inventory from "./inventory.json" with { type: "json" };
 import items from "./items.json" with { type: "json" };
@@ -38,6 +39,7 @@ export default {
     equipment,
     evaluation,
     features,
+    forms,
     grappling,
     inventory,
     items,

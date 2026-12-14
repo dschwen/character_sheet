@@ -57,7 +57,5 @@ increase to eight; unchanged resources retain their spent counts. Bard and Rogue
 and four Expertise choices respectively. No class receives a level-8 subclass grant.
 
 Druid's source table on page 42 permits eight known Beast forms, CR up to 1, and flying forms at
-level 8. These are assisted limits, not a Beast catalog or stat-block transformation. Wild Shape
-continues to spend its resource atomically, while form eligibility, temporary HP, equipment,
-duration, and transformed statistics remain manual. This slice does not add a fifth-level spell
+level 8. See [Wild Shape](wild-shape.md). This slice does not add a fifth-level spell
 tier, grant later class features, or restore expended resources as part of advancement.
