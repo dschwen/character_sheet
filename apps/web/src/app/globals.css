@@ -3525,6 +3525,9 @@ button.builder-choice:disabled {
   height: 2.25rem;
   padding: 0.2rem;
 }
+.campaign-dice-actions .campaign-die-face {
+  width: 7rem;
+}
 .campaign-rolls {
   display: grid;
   gap: 0.5rem;

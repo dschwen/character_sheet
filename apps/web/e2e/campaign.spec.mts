@@ -119,11 +119,35 @@ test("two accounts join a persistent campaign and share an independent character
     const ownerDice = ownerEditor.locator(".campaign-dice");
     await ownerDice.getByText("Campaign dice", { exact: true }).click();
     await gmDice.getByLabel("My dice color").fill("#8b1234");
-    await gmDice.getByRole("button", { name: "Save color", exact: true }).click();
-    await expect(gmDice.getByText("Dice color saved.")).toBeVisible();
+    await gmDice.getByRole("button", { name: "Save dice settings" }).click();
+    await expect(gmDice.getByText("Dice settings saved.")).toBeVisible();
     await ownerDice.getByLabel("My dice color").fill("#124b8b");
-    await ownerDice.getByRole("button", { name: "Save color", exact: true }).click();
-    await expect(ownerDice.getByText("Dice color saved.")).toBeVisible();
+    await expect(ownerDice.getByLabel("d20 text for 1", { exact: true })).toHaveValue("1");
+    await expect(ownerDice.getByLabel("d20 text for 20", { exact: true })).toHaveValue("20");
+    await ownerDice.getByLabel("d20 text for 1", { exact: true }).fill("");
+    await ownerDice.getByLabel("d20 text for 20", { exact: true }).fill("CRIT!");
+    await ownerDice.getByRole("button", { name: "Save dice settings" }).click();
+    await expect(ownerDice.getByText("Dice settings saved.")).toBeVisible();
+    // An empty text returns to the number, and the settings belong to the account.
+    await expect(ownerDice.getByLabel("d20 text for 1", { exact: true })).toHaveValue("1");
+    const preferences = new URL("/api/dice-preferences", ownerEditor.url()).href;
+    const ownStyle = { color: "#124b8b", lowFace: "1", highFace: "CRIT!" };
+    expect(await (await player.request.get(preferences)).json()).toEqual(ownStyle);
+    expect(await (await page.request.get(preferences)).json()).toMatchObject({ highFace: "20" });
+    const tooLong = await player.request.post(preferences, {
+      data: { ...ownStyle, highFace: "123456789" },
+    });
+    expect(tooLong.status()).toBe(400);
+    await ownerEditor.evaluate(() => {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- The wrapper calls it with the drawing context.
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      const painted = new Set<string>();
+      Object.assign(window, { painted });
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...position) {
+        painted.add(text);
+        draw.call(this, text, ...position);
+      };
+    });
     await page.evaluate(() => {
       // eslint-disable-next-line @typescript-eslint/unbound-method -- The wrapper calls it with the drawing context.
       const draw = CanvasRenderingContext2D.prototype.fillText;
@@ -216,6 +240,11 @@ test("two accounts join a persistent campaign and share an independent character
       "background-color",
       "rgb(18, 75, 139)",
     );
+    const painted = await ownerEditor.evaluate(() => [
+      ...(window as unknown as { painted: Set<string> }).painted,
+    ]);
+    expect(painted).toEqual(expect.arrayContaining(["1", "19", "CRIT!"]));
+    expect(painted).not.toContain("20");
     const rollsUrl = campaignUrl + "/rolls";
     expect((await player.request.post(rollsUrl, { data: rollPayload })).ok()).toBe(true);
     await expect(ownerRoll).toHaveCount(1);

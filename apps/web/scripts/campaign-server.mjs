@@ -18,10 +18,10 @@ import { campaignSheetEvents } from "./campaign-events.mjs";
 import { loadEncounter, touchEncounter } from "./campaign-encounters.mjs";
 import { syncCharacterTimers } from "./campaign-status-timers.mjs";
 import {
-  diceColor,
+  diceStyle,
   listCampaignRolls,
   recordCampaignRoll,
-  saveDiceColor,
+  saveDiceStyle,
 } from "./campaign-rolls.mjs";
 import { serveExport } from "./serve-export.mjs";
 import {
@@ -109,6 +109,9 @@ export function openDatabase(filename) {
     );
     CREATE TABLE IF NOT EXISTS dice_preferences (
       user_id TEXT PRIMARY KEY REFERENCES users, color TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS dice_faces (
+      user_id TEXT PRIMARY KEY REFERENCES users, low TEXT NOT NULL, high TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS campaign_rolls (
       sequence INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id TEXT NOT NULL REFERENCES campaigns,
@@ -300,8 +303,8 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     }
     if (path === "/api/dice-preferences") {
       return method === "GET"
-        ? { color: diceColor(db, user.id) }
-        : saveDiceColor(db, user.id, body.color);
+        ? diceStyle(db, user.id)
+        : atomic(() => saveDiceStyle(db, user.id, body));
     }
     if (path === "/api/logout" && method === "POST") {
       db.prepare("DELETE FROM sessions WHERE hash=?").run(digest(session));

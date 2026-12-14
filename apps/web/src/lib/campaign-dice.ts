@@ -4,7 +4,12 @@ import { rollDetail, rollExpression, type DiceRollResult } from "./dice-roll";
 import type { DiceExpressionResult } from "./dice-expression";
 import { submitCampaignCommand } from "./campaign-command";
 
-export const diceColorSchema = z.object({ color: z.string().regex(/^#[0-9a-f]{6}$/i) });
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const diceStyleSchema = z.object({
+  color: colorSchema,
+  lowFace: z.string(),
+  highFace: z.string(),
+});
 
 export const rollFeedSchema = z.object({
   revision: z.number().int().nonnegative(),
@@ -13,7 +18,7 @@ export const rollFeedSchema = z.object({
       sequence: z.number().int().positive(),
       actor: z.string(),
       character: z.string().nullable(),
-      color: diceColorSchema.shape.color,
+      color: colorSchema,
       label: z.string(),
       expression: z.string(),
       detail: z.string(),

@@ -22,7 +22,7 @@ import { SheetNavigation } from "./sheet-navigation";
 import { signed } from "../lib/presentation";
 import { rollDice } from "../lib/dice-roll";
 import type { DiceExpressionResult } from "../lib/dice-expression";
-import { rollDiceFullscreen } from "../lib/fullscreen-dice";
+import { rollDiceFullscreen, type DiceStyle } from "../lib/fullscreen-dice";
 
 function sheetList(value: unknown, ranks?: Record<string, string>) {
   const entries: unknown[] = Array.isArray(value) ? value : [];
@@ -70,7 +70,7 @@ export function GeneratedSheet({
   rollBenefits = noBenefits,
   selectedBenefits = noSelection,
   onBenefitsChange,
-  diceColor,
+  diceStyle,
   stateLocked = false,
   hiddenActions = [],
 }: {
@@ -92,7 +92,7 @@ export function GeneratedSheet({
   rollBenefits?: readonly { id: string; label: string }[];
   selectedBenefits?: readonly string[];
   onBenefitsChange?: ((ids: string[]) => void) | undefined;
-  diceColor?: string;
+  diceStyle?: DiceStyle;
   stateLocked?: boolean;
   hiddenActions?: readonly string[] | undefined;
 }) {
@@ -174,7 +174,7 @@ export function GeneratedSheet({
     setRolling(true);
     try {
       const { request } = proposal;
-      const { dice } = await rollDiceFullscreen(request, undefined, diceColor).catch(() =>
+      const { dice } = await rollDiceFullscreen(request, undefined, diceStyle).catch(() =>
         rollDice(request),
       );
       const result = resolveSheetRoll(proposal, dice);

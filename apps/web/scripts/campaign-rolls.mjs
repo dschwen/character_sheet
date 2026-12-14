@@ -2,7 +2,16 @@ import { z } from "zod";
 import { RequestError } from "./campaign-errors.mjs";
 
 const palette = ["#214f42", "#22568a", "#773a86", "#973c36", "#815010", "#304e94", "#854366"];
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+const defaultFaces = { lowFace: "1", highFace: "20" };
+const maximumFaceLength = 8;
+const faceSchema = z.string().trim().max(maximumFaceLength);
+const styleSchema = z
+  .object({
+    color: z.string().regex(/^#[0-9a-f]{6}$/i),
+    lowFace: faceSchema,
+    highFace: faceSchema,
+  })
+  .strict();
 export const rollInputsSchema = z
   .object({
     label: z.string().trim().min(1).max(240),
@@ -28,14 +37,30 @@ export function diceColor(db, userId) {
   );
 }
 
-export function saveDiceColor(db, userId, value) {
-  const parsed = colorSchema.safeParse(value);
-  if (!parsed.success) throw new RequestError(400, "Choose a six-digit hex dice color.");
-  const color = parsed.data.toLowerCase();
+export function diceStyle(db, userId) {
+  const faces = db.prepare("SELECT low,high FROM dice_faces WHERE user_id=?").get(userId);
+  return {
+    color: diceColor(db, userId),
+    lowFace: faces?.low ?? defaultFaces.lowFace,
+    highFace: faces?.high ?? defaultFaces.highFace,
+  };
+}
+
+export function saveDiceStyle(db, userId, body) {
+  const parsed = styleSchema.safeParse(body);
+  if (!parsed.success)
+    throw new RequestError(
+      400,
+      `Choose a six-digit hex dice color and up to ${String(maximumFaceLength)} characters for each face.`,
+    );
+  const { color, lowFace, highFace } = parsed.data;
   db.prepare(
     "INSERT INTO dice_preferences VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET color=excluded.color",
-  ).run(userId, color);
-  return { color };
+  ).run(userId, color.toLowerCase());
+  db.prepare(
+    "INSERT INTO dice_faces VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET low=excluded.low,high=excluded.high",
+  ).run(userId, lowFace || defaultFaces.lowFace, highFace || defaultFaces.highFace);
+  return diceStyle(db, userId);
 }
 
 export function listCampaignRolls(db, campaignId) {

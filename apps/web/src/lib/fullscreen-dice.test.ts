@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DiceRoller } from "@dnd/webgl-dice";
 
-import { rollD20Fullscreen, rollDiceFullscreen, type PhysicalDiceThrow } from "./fullscreen-dice";
+import {
+  defaultDiceStyle,
+  rollD20Fullscreen,
+  rollDiceFullscreen,
+  type PhysicalDiceThrow,
+} from "./fullscreen-dice";
 
 const throwAndWait = vi.hoisted(() => vi.fn<DiceRoller["throwAndWait"]>());
 
@@ -102,6 +107,34 @@ describe("fullscreen physical dice result mapping", () => {
     });
   });
 
+  it("paints custom text on the 1 and 20 of a d20 and still reads numbers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {});
+    throwAndWait.mockReset().mockResolvedValueOnce(["20", "4"]);
+    try {
+      const result = await rollD20Fullscreen(
+        {
+          label: "Custom faces",
+          mode: "normal",
+          modifier: 0,
+          bonusDice: [{ diceSize: 4, diceCount: 1, source: "Bless" }],
+        },
+        undefined,
+        { ...defaultDiceStyle, lowFace: "FAIL", highFace: "CRIT" },
+      );
+      expect(result).toMatchObject({ kept: 20, total: 24 });
+      expect(throwAndWait.mock.calls[0]?.[0].map(({ faceText }) => faceText)).toEqual([
+        { "1": "FAIL", "20": "CRIT" },
+        undefined,
+      ]);
+    } finally {
+      await vi.runAllTimersAsync();
+      throwAndWait.mockReset();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it("throws labeled d10 pairs and reads each pair as one percentile result", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("window", {});
@@ -112,7 +145,7 @@ describe("fullscreen physical dice result mapping", () => {
       const pool = await rollDiceFullscreen(
         { label: "Percentile pool", diceCount: 4, diceSize: 100 },
         undefined,
-        "#ffffcc",
+        { ...defaultDiceStyle, color: "#ffffcc" },
       );
       expect(pool).toMatchObject({ dice: [100, 7, 99, 20], total: 226 });
       const specs = throwAndWait.mock.calls[0]?.[0];

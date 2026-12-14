@@ -2,6 +2,29 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { getDieDefinition, defaultLabels, DICE_TYPES } from './polyhedra.js';
 
+const LABEL_FONT_SHARE = 0.45;
+const LABEL_WIDTH_SHARE = 0.9;
+const WIDE_LABEL_SCALE = 1.4;
+
+function labelFont(size, share = LABEL_FONT_SHARE) {
+  return `700 ${Math.floor(size * share)}px system-ui, sans-serif`;
+}
+
+/** The width of a label as a share of its texture at the normal font size. */
+function labelWidthShare(text) {
+  const size = 256;
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = labelFont(size);
+  return ctx.measureText(String(text)).width / size;
+}
+
+/** Shrinks the font of a long label until the label fits its texture. */
+function fittedFont(text, size, opts) {
+  if (opts.font) return opts.font;
+  const fit = Math.min(1, LABEL_WIDTH_SHARE / labelWidthShare(text));
+  return labelFont(size, LABEL_FONT_SHARE * fit);
+}
+
 function makeLabelMaps(text, opts = {}) {
   const size = opts.textureSize ?? 256;
   const visible = document.createElement('canvas');
@@ -13,8 +36,8 @@ function makeLabelMaps(text, opts = {}) {
   const hctx = height.getContext('2d');
   const x = size / 2;
   const y = size / 2;
-  const font = opts.font ?? `700 ${Math.floor(size * 0.45)}px system-ui, sans-serif`;
   const labelColor = opts.labelColor ?? '#171717';
+  const font = fittedFont(text, size, opts);
   const bevel = opts.embossBevel ?? Math.max(2, Math.round(size * 0.018));
 
   for (const ctx of [vctx, hctx]) {
@@ -83,7 +106,9 @@ function orientedLabelPlane(text, position, normal, radius, opts, scaleMultiplie
 }
 
 function faceOverlay(face, text, radius, opts) {
-  return orientedLabelPlane(text, face.center, face.normal, radius, opts);
+  // A long label is flat, so its plane can be larger and still stay on the face.
+  const scale = Math.min(WIDE_LABEL_SCALE, Math.max(1, labelWidthShare(text) / LABEL_WIDTH_SHARE));
+  return orientedLabelPlane(text, face.center, face.normal, radius, opts, scale);
 }
 
 function d4VertexOverlays(vertices, faces, labels, radius, opts) {
@@ -320,7 +345,7 @@ export class DiceRoller {
       d4VertexOverlays(vertices, faces, labels, radius, options).forEach(label => group.add(label));
     } else {
       faces.slice(0, labels.length).forEach((face, i) => {
-        group.add(faceOverlay(face, labels[i], radius, options));
+        group.add(faceOverlay(face, options.faceText?.[labels[i]] ?? labels[i], radius, options));
       });
     }
 

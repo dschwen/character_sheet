@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { campaignRequest } from "../lib/campaign-api";
-import { diceColorSchema, publishCampaignRoll, rollFeedSchema } from "../lib/campaign-dice";
+import { diceStyleSchema, publishCampaignRoll, rollFeedSchema } from "../lib/campaign-dice";
 import { useCampaignUpdates } from "../lib/campaign-updates";
 import {
   parseDiceExpressions,
@@ -10,21 +10,31 @@ import {
   rollDiceExpression,
   type DiceExpressionResult,
 } from "../lib/dice-expression";
-import { defaultDiceColor, diceLabelColor, rollDiceGroupsFullscreen } from "../lib/fullscreen-dice";
+import {
+  defaultDiceStyle,
+  diceLabelColor,
+  rollDiceGroupsFullscreen,
+  type DiceStyle,
+} from "../lib/fullscreen-dice";
 import { CampaignQuickRoll } from "./campaign-quick-roll";
 
+const maximumFaceLength = 8;
+const dieFaces = [
+  { key: "lowFace", value: "1" },
+  { key: "highFace", value: "20" },
+] as const;
 const dicePreferencesChannel = "dnd-campaign-dice-preferences";
 
 export function CampaignDicePanel({
   path,
   characterId,
-  onColorChanged,
-  syncColor = path !== undefined,
+  onStyleChanged,
+  syncStyle = path !== undefined,
 }: {
   path: string | undefined;
-  syncColor?: boolean;
+  syncStyle?: boolean;
   characterId?: string;
-  onColorChanged?: (color: string) => void;
+  onStyleChanged?: (style: DiceStyle) => void;
 }) {
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -34,42 +44,44 @@ export function CampaignDicePanel({
     [path],
   );
   const { latest, connection } = useCampaignUpdates(path, -1, load);
-  const [color, setColor] = useState(defaultDiceColor);
-  const [choice, setChoice] = useState(defaultDiceColor);
+  const [style, setStyle] = useState(defaultDiceStyle);
+  const [choice, setChoice] = useState(defaultDiceStyle);
   const [expression, setExpression] = useState("d20");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const roll = latest?.rolls[0];
+  const changed =
+    choice.color !== style.color || dieFaces.some(({ key }) => choice[key] !== style[key]);
   const reachable = connection !== "offline" && connection !== "unavailable";
 
   useEffect(() => {
-    if (!syncColor) return;
+    if (!syncStyle) return;
     const controller = new AbortController();
     const channel =
       typeof BroadcastChannel === "undefined"
         ? undefined
         : new BroadcastChannel(dicePreferencesChannel);
-    function loadColor() {
+    function loadStyle() {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
       void campaignRequest("/api/dice-preferences", undefined, signal)
         .then((result) => {
           if (controller.signal.aborted) return;
-          const saved = diceColorSchema.parse(result).color;
-          setColor(saved);
+          const saved = diceStyleSchema.parse(result);
+          setStyle(saved);
           setChoice(saved);
-          onColorChanged?.(saved);
+          onStyleChanged?.(saved);
         })
         .catch(() => {
-          if (!controller.signal.aborted) setMessage("Could not load your dice color.");
+          if (!controller.signal.aborted) setMessage("Could not load your dice settings.");
         });
     }
-    loadColor();
-    channel?.addEventListener("message", loadColor);
+    loadStyle();
+    channel?.addEventListener("message", loadStyle);
     return () => {
       controller.abort();
       channel?.close();
     };
-  }, [onColorChanged, syncColor]);
+  }, [onStyleChanged, syncStyle]);
 
   async function useDice(input: string) {
     if (busy) return;
@@ -80,7 +92,7 @@ export function CampaignDicePanel({
       const results: DiceExpressionResult[] = [];
       for (const request of requests) {
         results.push(
-          await rollDiceGroupsFullscreen(request.groups, color)
+          await rollDiceGroupsFullscreen(request.groups, style)
             .then((dice) => resolveDiceExpression(request, dice))
             .catch(() => rollDiceExpression(request)),
         );
@@ -112,27 +124,24 @@ export function CampaignDicePanel({
     }
   }
 
-  async function saveColor() {
+  async function saveStyle() {
     setBusy(true);
     setMessage("");
     try {
-      const saved = diceColorSchema.parse(
-        await campaignRequest(
-          "/api/dice-preferences",
-          { color: choice },
-          AbortSignal.timeout(5000),
-        ),
-      ).color;
-      setColor(saved);
-      onColorChanged?.(saved);
+      const saved = diceStyleSchema.parse(
+        await campaignRequest("/api/dice-preferences", { ...choice }, AbortSignal.timeout(5000)),
+      );
+      setStyle(saved);
+      setChoice(saved);
+      onStyleChanged?.(saved);
       if (typeof BroadcastChannel !== "undefined") {
         const channel = new BroadcastChannel(dicePreferencesChannel);
         channel.postMessage("changed");
         channel.close();
       }
-      setMessage("Dice color saved.");
+      setMessage("Dice settings saved.");
     } catch {
-      setMessage("Could not save your dice color.");
+      setMessage("Could not save your dice settings.");
     } finally {
       setBusy(false);
     }
@@ -190,29 +199,46 @@ export function CampaignDicePanel({
             />
           </div>
         </form>
-        {syncColor && (
+        {syncStyle && (
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void saveColor();
+              void saveStyle();
             }}
           >
             <label>
               My dice color
               <input
                 type="color"
-                value={choice}
+                value={choice.color}
                 onChange={(event) => {
-                  setChoice(event.target.value);
+                  setChoice({ ...choice, color: event.target.value });
                 }}
               />
             </label>
+            {dieFaces.map(({ key, value }) => (
+              <label key={key}>
+                d20 text for {value}
+                <input
+                  type="text"
+                  className="campaign-die-face"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={maximumFaceLength}
+                  placeholder={value}
+                  value={choice[key]}
+                  onChange={(event) => {
+                    setChoice({ ...choice, [key]: event.target.value });
+                  }}
+                />
+              </label>
+            ))}
             <button
               className="button secondary"
               type="submit"
-              disabled={busy || choice === color || !reachable}
+              disabled={busy || !changed || !reachable}
             >
-              Save color
+              Save dice settings
             </button>
           </form>
         )}

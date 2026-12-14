@@ -5,6 +5,8 @@ export interface DieSpec {
   radius?: number;
   color?: number;
   labels?: readonly string[];
+  /** Text to paint for a label, for example `{ "20": "CRIT" }`. Results still return the label. */
+  faceText?: Readonly<Record<string, string>>;
   labelColor?: string;
   emboss?: "recessed" | "raised" | false;
   embossStrength?: number;

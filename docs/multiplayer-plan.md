@@ -102,13 +102,13 @@ Use **Delay turn** during a PC's turn. Choose a later PC slot or confirm that th
 
 This workflow supports one PC team and one enemy team. Additional teams remain manual.
 
-### Share rolls and choose a dice color
+### Share rolls and choose your dice
 
 Open **Campaign dice** from the roster or a campaign sheet. Rolls made from either view appear for every signed-in member, with the roller's name, character when applicable, dice details, and total. Members can roll from the roster before importing a character. D&D and DC20 campaign sheets place the same dice box above their sheet controls. A standalone sheet can use the dice box for local rolls. The feed shows the latest 30 shared rolls and catches up after reconnecting. Each browser tab uses one authenticated event stream for the dice feed, encounter tracker, and sheet updates, with periodic checks when streaming is unavailable.
 
 In **Roll expression**, enter a single die like `d6` or a sum like `2d20+2d8`. Add or subtract a modifier with notation like `4d4+6` or `d20-2`. Commas submit separate totals and feed entries, as in `2d20, 3d8+2`. Choose a die from **Quick roll** to roll it immediately, including percentile dice.
 
-Choose **My dice color** and select **Save color**. The preference belongs to the account and colors the player's 3D dice and new results in the feed. Older results retain the color used at the time. The feed displays completed rolls reported by the roller's browser. If the campaign cannot confirm receipt, the app shows the result locally.
+Set **My dice color** and the text for the 1 and 20 of the d20, then select **Save dice settings**. The settings belong to the account. The color applies to the player's 3D dice and new results in the feed. The d20 texts have up to 8 characters, default to "1" and "20", and appear only on the 3D die; results and rules still use the numbers. Older results retain the color used at the time. The feed displays completed rolls reported by the roller's browser. If the campaign cannot confirm receipt, the app shows the result locally.
 
 ### Upgrade an existing campaign to the installed build
 

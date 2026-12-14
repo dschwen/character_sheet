@@ -191,6 +191,7 @@ export function accountAdmin(db, path, method, body, user, withTransaction, orig
     db.prepare("DELETE FROM personal_characters WHERE owner_id=?").run(id);
     db.prepare("DELETE FROM browser_character_imports WHERE owner_id=?").run(id);
     db.prepare("DELETE FROM dice_preferences WHERE user_id=?").run(id);
+    db.prepare("DELETE FROM dice_faces WHERE user_id=?").run(id);
     db.prepare(
       `INSERT OR IGNORE INTO removed_campaign_members SELECT campaign_id,user_id FROM members WHERE user_id=?`,
     ).run(id);

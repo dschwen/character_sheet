@@ -18,7 +18,7 @@ import { publishCampaignRoll, sheetCampaignPath } from "../lib/campaign-dice";
 import type { DiceExpressionResult } from "../lib/dice-expression";
 import { availableInitiativeGrants } from "../../../../packages/system-workflows/initiative-benefits.mjs";
 import {
-  defaultDiceColor,
+  defaultDiceStyle,
   rollD20Fullscreen,
   rollDiceChoicesFullscreen,
   rollDiceFullscreen,
@@ -111,7 +111,7 @@ export function GeneratedCharacterSheet({
   const [awaitedRevision, setAwaitedRevision] = useState<number>();
   const [moving, setMoving] = useState(false);
   const [showCampaigns, setShowCampaigns] = useState(false);
-  const [diceColor, setDiceColor] = useState(defaultDiceColor);
+  const [diceStyle, setDiceStyle] = useState(defaultDiceStyle);
   const [creating, setCreating] = useState(false);
   const unconfirmedRoll = useRef<{ key: string; command: CampaignCommand }>(undefined);
   const [unconfirmedAction, setUnconfirmedAction] = useState<{
@@ -346,7 +346,7 @@ export function GeneratedCharacterSheet({
 
   async function rollAlternativePools(name: string, request: DicePoolRollRequest, count: number) {
     const { candidates, fallback } = await settleRoll(() =>
-      rollDiceChoicesFullscreen(request, count, undefined, diceColor)
+      rollDiceChoicesFullscreen(request, count, undefined, diceStyle)
         .then((candidates) => ({ candidates, fallback: false }))
         .catch(() => ({ candidates: rollDicePoolChoices(request, count), fallback: true })),
     );
@@ -366,14 +366,14 @@ export function GeneratedCharacterSheet({
   function rollCheck(request: D20RollRequest, initiative = false) {
     const dice = applyD20MinimumPreference(request, values.minimums !== false);
     return runRoll(
-      () => rollD20Fullscreen(dice, undefined, diceColor).catch(() => rollD20(dice)),
+      () => rollD20Fullscreen(dice, undefined, diceStyle).catch(() => rollD20(dice)),
       initiative,
     );
   }
 
   function rollPool(request: DicePoolRollRequest) {
     return runRoll(() =>
-      rollDiceFullscreen(request, undefined, diceColor).catch(() => rollDice(request)),
+      rollDiceFullscreen(request, undefined, diceStyle).catch(() => rollDice(request)),
     );
   }
 
@@ -478,7 +478,7 @@ export function GeneratedCharacterSheet({
       throw new Error("Wait for the current sheet action to finish.");
     if (!campaignPath) {
       const result = await settleRoll(async () => {
-        const dice = await rollDiceFullscreen(action.request, undefined, diceColor).catch(() =>
+        const dice = await rollDiceFullscreen(action.request, undefined, diceStyle).catch(() =>
           rollDice(action.request),
         );
         return action.resolve(dice.dice);
@@ -877,7 +877,7 @@ export function GeneratedCharacterSheet({
         {lastRoll && (
           <SheetRollResult
             result={lastRoll}
-            color={diceColor}
+            color={diceStyle.color}
             dismiss={() => {
               setLastRoll(undefined);
             }}
@@ -924,8 +924,8 @@ export function GeneratedCharacterSheet({
             key={rollsPath ?? "local-dice"}
             path={rollsPath}
             characterId={character.id}
-            syncColor={ownerId !== undefined}
-            onColorChanged={setDiceColor}
+            syncStyle={ownerId !== undefined}
+            onStyleChanged={setDiceStyle}
           />
         )}
         {character && sheet && !showAdmin ? (
@@ -951,7 +951,7 @@ export function GeneratedCharacterSheet({
                 ...(targetedContent ? { "targeted-actions": targetedContent } : {}),
               }}
               summaryContent={projected?.summary}
-              diceColor={diceColor}
+              diceStyle={diceStyle}
               onAction={campaignId ? applyAction : undefined}
               stateLocked={stateLocked || rolling}
               rollBenefits={rollBenefits}
