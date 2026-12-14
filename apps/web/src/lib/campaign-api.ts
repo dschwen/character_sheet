@@ -30,7 +30,15 @@ export async function campaignRequest(
   const data: unknown = await response.json();
   if (!response.ok)
     throw new ApiError(response.status, z.object({ error: z.string() }).parse(data).error);
-  if (["/api/login", "/api/logout", "/api/register", "/api/reset-password"].includes(path))
+  if (
+    [
+      "/api/login",
+      "/api/passkeys/login",
+      "/api/logout",
+      "/api/register",
+      "/api/reset-password",
+    ].includes(path)
+  )
     window.dispatchEvent(new Event("character-session-change"));
   return data;
 }

@@ -1,3 +1,4 @@
+import { campaignPasskeys, initPasskeys } from "./campaign-passkeys.mjs";
 import {
   auditRequest,
   checkStructure,
@@ -149,6 +150,7 @@ export function openDatabase(filename) {
     CREATE INDEX IF NOT EXISTS campaign_roll_sequence ON campaign_rolls(campaign_id,sequence);
   `);
   initAccounts(db);
+  initPasskeys(db);
   initPersonalCharacters(db);
   return db;
 }
@@ -176,6 +178,7 @@ export function rotateUserKey(db, name) {
       .get(digest(key), nameValue(name));
     if (!user) throw new RequestError(404, "Active legacy key account not found.");
     db.prepare("DELETE FROM sessions WHERE user_id=?").run(user.id);
+    db.prepare("DELETE FROM passkeys WHERE user_id=?").run(user.id);
     return key;
   });
 }
@@ -219,7 +222,10 @@ async function jsonBody(request, limit) {
   throw new RequestError(400, "Expected a JSON object.");
 }
 
-export function campaignServer(db, { origin: configuredOrigin, root, proxy = undefined }) {
+export function campaignServer(
+  db,
+  { origin: configuredOrigin, root, proxy = undefined, loopback = "127.0.0.1" },
+) {
   const limits = trafficLimits();
   const systems = loadCampaignSystems();
   const { rulesPackage } = systems.dnd5e;
@@ -230,7 +236,8 @@ export function campaignServer(db, { origin: configuredOrigin, root, proxy = und
   );
   const events = campaignSheetEvents();
   let pendingFiles = 0;
-  const publicOrigin = () => configuredOrigin ?? "http://127.0.0.1:" + server.address().port;
+  const publicOrigin = () => configuredOrigin ?? "http://" + loopback + ":" + server.address().port;
+  const passkeys = campaignPasskeys(db, publicOrigin);
   const cookie = (value, seconds) =>
     `campaign_session=${value}; HttpOnly; SameSite=Strict; Path=/api/; Max-Age=${seconds}${publicOrigin().startsWith("https:") ? "; Secure" : ""}`;
   const missing = () => new RequestError(404, "Campaign resource not found.");
@@ -250,7 +257,7 @@ export function campaignServer(db, { origin: configuredOrigin, root, proxy = und
       "DELETE FROM sessions WHERE user_id=? AND hash NOT IN (SELECT hash FROM sessions WHERE user_id=? ORDER BY expires DESC,rowid DESC LIMIT 12)",
     ).run(userId, userId);
     response.viewer = userId;
-    response.setHeader("Set-Cookie", cookie(session, 7 * 86400));
+    response.appendHeader("Set-Cookie", cookie(session, 7 * 86400));
     return {};
   }
 
@@ -263,15 +270,31 @@ export function campaignServer(db, { origin: configuredOrigin, root, proxy = und
       request.headers.origin !== publicOrigin()
     )
       throw new RequestError(403, "Origin is not permitted.");
-    const auth = ["/api/login", "/api/register", "/api/reset-password"].includes(path);
+    const auth = [
+      "/api/passkeys/options",
+      "/api/passkeys/login",
+      "/api/login",
+      "/api/register",
+      "/api/reset-password",
+    ].includes(path);
     if (method === "POST" && auth) {
       limits.count("auth:" + ip, 30);
       limits.count("auth-global", 120);
     }
-    const body = method === "POST" ? await jsonBody(request, auth ? 4096 : 512 * 1024) : {};
-    if (path === "/api/login" && method === "POST") {
-      const success = limits.login(body.username);
-      const id = await authenticateAccount(db, body);
+    const usingPasskey = path === "/api/passkeys/login";
+    const sizeLimit =
+      usingPasskey || path === "/api/security/passkeys/register"
+        ? 32768
+        : auth || path.startsWith("/api/security/passkeys/")
+          ? 4096
+          : 512 * 1024;
+    const body = method === "POST" ? await jsonBody(request, sizeLimit) : {};
+    if (path === "/api/passkeys/options" && method === "POST") return passkeys.options(response);
+    if ((path === "/api/login" || usingPasskey) && method === "POST") {
+      const success = usingPasskey ? undefined : limits.login(body.username);
+      const id = usingPasskey
+        ? await passkeys.login(request, response, body.passkey)
+        : await authenticateAccount(db, body);
       if (!id)
         throw new RequestError(
           401,
@@ -334,6 +357,11 @@ export function campaignServer(db, { origin: configuredOrigin, root, proxy = und
         (scope) => scope === user.id || member.get(scope, user.id) !== undefined,
       );
       return;
+    }
+    const passkeyAction = /^\/api\/security\/passkeys\/(options|register|remove)$/.exec(path)?.[1];
+    if (method === "POST" && passkeyAction) {
+      limits.count("security:" + user.id, 10, 300000);
+      return passkeys.manage(passkeyAction, user, digest(session), body, atomic);
     }
     if (path === "/api/security") {
       if (method === "POST") limits.count("security:" + user.id, 10, 300000);

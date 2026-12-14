@@ -5,15 +5,19 @@ ENV NEXT_TELEMETRY_DISABLED=1
 FROM base AS tools
 RUN npm install -g pnpm@10.34.10 --ignore-scripts --no-audit --no-fund
 
+# The root production dependencies are all the HTTP server needs from npm.
+FROM tools AS server-deps
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts
+
 FROM tools AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN pnpm fetch --ignore-scripts
 COPY . .
 RUN pnpm install --offline --frozen-lockfile --ignore-scripts && pnpm build
-# The HTTP service needs the compiled engine, Zod, rules data and browser export.
+# The HTTP service needs the compiled engine, rules data and browser export.
 # Keep Next, build tools and development dependencies out of the runtime.
 RUN set -eu; mkdir -p /runtime/node_modules/@dnd; \
-    cp -RL node_modules/zod /runtime/node_modules/; \
     for pkg in calculation-trace character-model content-schema rules-api rules-core; do \
       dest=/runtime/node_modules/@dnd/$pkg; mkdir "$dest"; \
       cp -R packages/$pkg/package.json packages/$pkg/dist "$dest/"; \
@@ -22,6 +26,7 @@ RUN set -eu; mkdir -p /runtime/node_modules/@dnd; \
 FROM base AS runtime
 ENV NODE_ENV=production CAMPAIGN_DATA_DIR=/data CAMPAIGN_HOST=0.0.0.0 CAMPAIGN_PORT=9991
 RUN mkdir /data /backups && chown 10001:10001 /data /backups && chmod 700 /data /backups
+COPY --from=server-deps /app/node_modules ./node_modules
 COPY --from=build /runtime/ ./
 COPY --from=build /app/apps/web/out ./apps/web/out
 COPY apps/web/scripts/ ./apps/web/scripts/

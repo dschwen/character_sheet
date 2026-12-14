@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PasskeySettings } from "./passkey-settings";
 import { z } from "zod";
 import { campaignRequest } from "../lib/campaign-api";
 import { clearCachedCharacters, type Account } from "../lib/character-library";
@@ -8,6 +9,7 @@ import { clearCachedCharacters, type Account } from "../lib/character-library";
 const security = z.object({
   enabled: z.boolean(),
   legacy: z.boolean(),
+  passkeys: z.array(z.object({ id: z.string(), label: z.string(), created: z.number() })),
   sessions: z.array(z.object({ id: z.string(), expires: z.number(), current: z.boolean() })),
 });
 const path = "/api/security";
@@ -61,6 +63,15 @@ export function AccountSecurity({ account, close }: { account: Account; close: (
       </header>
       {status && (
         <>
+          <PasskeySettings
+            accountId={account.id}
+            legacy={status.legacy}
+            enabled={status.enabled}
+            passkeys={status.passkeys}
+            refresh={async () => {
+              setStatus(await load());
+            }}
+          />
           <h3>Authenticator app</h3>
           <p>
             {status.enabled

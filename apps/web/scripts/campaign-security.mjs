@@ -106,7 +106,7 @@ export function logSecurity(event, fields) {
 
 export function auditRequest(request, response, path, ip) {
   const action =
-    /^\/api\/(login|register|reset-password|logout|security|join|admin\/(?:invite|accounts\/[\w-]+\/(?:delete|reset))|campaigns\/[\w-]+\/(?:members\/[\w-]+|invite|delete))$/.exec(
+    /^\/api\/(login|passkeys\/login|register|reset-password|logout|security(?:\/passkeys\/(?:options|register|remove))?|join|admin\/(?:invite|accounts\/[\w-]+\/(?:delete|reset))|campaigns\/[\w-]+\/(?:members\/[\w-]+|invite|delete))$/.exec(
       path,
     )?.[1];
   response.once("finish", () => {

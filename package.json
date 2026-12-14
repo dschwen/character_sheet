@@ -33,6 +33,7 @@
     "vitest": "4.1.12"
   },
   "dependencies": {
+    "@simplewebauthn/server": "14.2.0",
     "zod": "4.6.7"
   }
 }

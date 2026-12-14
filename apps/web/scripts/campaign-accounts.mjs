@@ -140,6 +140,7 @@ export async function redeemAccountToken(db, withTransaction, body, purpose) {
       if (db.prepare("SELECT 1 FROM account_auth WHERE user_id=? AND deleted=1").get(id))
         throw expired();
       checkFactor(db, id, body.otp);
+      db.prepare("DELETE FROM passkeys WHERE user_id=?").run(id);
       db.prepare("DELETE FROM sessions WHERE user_id=?").run(id);
     }
     db.prepare(
@@ -209,6 +210,7 @@ export function accountAdmin(db, path, method, body, user, withTransaction, orig
     db.prepare("DELETE FROM sessions WHERE user_id=?").run(id);
     db.prepare("DELETE FROM account_tokens WHERE user_id=?").run(id);
     db.prepare("DELETE FROM authenticators WHERE user_id=?").run(id);
+    db.prepare("DELETE FROM passkeys WHERE user_id=?").run(id);
     db.prepare("DELETE FROM personal_characters WHERE owner_id=?").run(id);
     db.prepare("DELETE FROM browser_character_imports WHERE owner_id=?").run(id);
     db.prepare("DELETE FROM dice_preferences WHERE user_id=?").run(id);
@@ -235,6 +237,9 @@ export async function accountSecurity(db, user, current, method, body, atomic) {
   if (method === "GET")
     return {
       enabled: enabled(),
+      passkeys: db
+        .prepare("SELECT id,label,created FROM passkeys WHERE user_id=? ORDER BY created")
+        .all(id),
       legacy: !db
         .prepare("SELECT 1 FROM account_auth WHERE user_id=? AND password_hash IS NOT NULL")
         .get(id),

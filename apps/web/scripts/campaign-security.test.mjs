@@ -101,6 +101,15 @@ test("proxy mode requires the configured origin and protects sign-in, sessions a
   };
   assert.equal((await send("login", { key }, "", "")).status, 403);
   assert.equal((await send("login", { key }, "", "https://elsewhere.test")).status, 403);
+  const publicOptions = await send("passkeys/options", {});
+  assert.equal(publicOptions.data.rpId, "example.test");
+  assert.equal(publicOptions.data.userVerification, "required");
+  assert.equal(publicOptions.data.allowCredentials, undefined);
+  assert.match(
+    publicOptions.headers.get("set-cookie"),
+    /^__Host-campaign_passkey=.*HttpOnly.*Secure/,
+  );
+  assert.equal((await send("security/passkeys/options", { key, label: "Phone" })).status, 401);
   const first = await send("login", { key });
   for (const flag of ["HttpOnly", "Secure", "SameSite=Strict"])
     assert.ok(first.headers.get("set-cookie").includes(flag));
@@ -120,10 +129,36 @@ test("proxy mode requires the configured origin and protects sign-in, sessions a
   const step = Math.floor(Date.now() / 30000);
   const previous = totp(secret, step - 1);
   assert.equal((await security({ action: "enable", key, otp: previous })).status, 200);
+  assert.equal(
+    (await send("security/passkeys/options", { key, label: "Phone" }, first.cookie)).status,
+    401,
+  );
   assert.equal((await send("login", { key })).status, 401);
   assert.equal((await send("login", { key, otp: previous })).status, 401);
   assert.equal((await send("login", { key, otp: totp(secret, step) })).status, 200);
   const id = db.prepare("SELECT id FROM users").get().id;
+  db.prepare("INSERT INTO passkeys VALUES (?,?,?,?,?,?)").run(
+    "test-key",
+    id,
+    "Phone",
+    Buffer.from([0]),
+    0,
+    Date.now(),
+  );
+  const neighbourKey = createUser(db, "Rowan");
+  const neighbour = await send("login", { key: neighbourKey });
+  assert.deepEqual((await send("security", undefined, neighbour.cookie)).data.passkeys, []);
+  assert.equal(
+    (
+      await send(
+        "security/passkeys/remove",
+        { key: neighbourKey, id: "test-key" },
+        neighbour.cookie,
+      )
+    ).status,
+    404,
+  );
+  assert.equal((await security()).data.passkeys.length, 1);
   const reset = await send("admin/accounts/" + id + "/reset", {}, first.cookie);
   const code = reset.data.link.split("=")[1];
   assert.equal((await send("reset-password", { code, password: "example password" })).status, 401);
@@ -138,4 +173,5 @@ test("proxy mode requires the configured origin and protects sign-in, sessions a
     200,
   );
   assert.equal((await security()).status, 401);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM passkeys").get().n, 0);
 });

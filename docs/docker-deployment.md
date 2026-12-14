@@ -27,7 +27,7 @@ docker compose ps
 docker compose logs --tail 50
 ```
 
-The image pins Node 24.24.0 by digest and pnpm 10.34.10. The build uses the frozen lockfile. The runtime contains the compiled rules, content, static site, server scripts and Zod. The service has a read-only root, UID 10001, no Linux capabilities, 1 GiB memory and two CPUs. Both services restart unless explicitly stopped.
+The image pins Node 24.24.0 by digest and pnpm 10.34.10. The build uses the frozen lockfile. The runtime contains the compiled rules, content, static site, server scripts, Zod and the SimpleWebAuthn server library. The service has a read-only root, UID 10001, no Linux capabilities, 1 GiB memory and two CPUs. Both services restart unless explicitly stopped.
 
 ## Administration
 
@@ -41,6 +41,16 @@ docker compose exec campaign node apps/web/scripts/campaign-cli.mjs make-admin M
 The same CLI accepts `rotate-key`, `revoke-sessions`, `disable-mfa` and `upgrade-rules`. Verify the account owner's identity before using `disable-mfa USERNAME` for recovery. It invalidates the user's sessions and reset links. Sign-in upgrades older password hashes automatically.
 
 In **Account security**, enter your current password or legacy key, then enter the displayed setup key in an authenticator app and confirm with a six-digit code. Setup expires after ten minutes. Enabling or disabling the authenticator signs out other sessions. A fresh code is also required during password reset. The panel lists sessions and lets you revoke them. On shared devices use **Clear local copies and sign out** after syncing. It deletes unsynced drafts for the active account. Anonymous characters and other accounts' data stay in that browser.
+
+## Passkey sign-in
+
+Sign in once with your password or legacy access key. In **Account security → Add passkey**, choose a name such as “Laptop”, confirm your current credentials and select **Create passkey**. Approve the browser prompt on your device. Accounts can register up to ten passkeys.
+
+Next time, choose **Sign in with a passkey** and select an account on your device. No username or password is needed. If you use an authenticator app, enter a fresh six-digit code before selecting the passkey button. You also need a fresh code when adding or removing a passkey.
+
+Use the public HTTPS hostname. The server checks the configured origin and uses its hostname as the WebAuthn relying party ID. Changing the hostname requires enrolling new passkeys. For local development use `http://localhost:9991` as both the browser URL and `CAMPAIGN_ORIGIN`. A pending sign-in or setup expires after two minutes or a server restart. The outer reverse proxy password remains separate.
+
+If you lose a device, sign in with a different method and remove the passkey from **Account security**. Removing one signs out all other sessions. Redeeming a password reset link, rotating a legacy key or deleting the account revokes all its registered passkeys. You may also need to delete stale entries in your device’s password manager.
 
 ## Backups and recovery
 

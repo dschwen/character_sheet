@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { WebAuthnAbortService } from "@simplewebauthn/browser";
+import { supportsPasskeys, loginWithPasskey, passkeyMessage } from "../lib/passkeys";
 import { campaignRequest } from "../lib/campaign-api";
 
 export type AccountAccessMode = "login" | "register" | "reset";
@@ -23,10 +25,13 @@ export function AccountAccess({
   const [message, setMessage] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const active = useRef<AbortController | null>(null);
   useEffect(() => {
     const current = dialog.current;
     current?.showModal();
     return () => {
+      active.current?.abort();
+      WebAuthnAbortService.cancelCeremony();
       current?.close();
     };
   }, []);
@@ -81,6 +86,42 @@ export function AccountAccess({
               })();
             }}
           >
+            {mode === "login" && supportsPasskeys() && (
+              <>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={(event) => {
+                    const form = event.currentTarget.form;
+                    if (!form) return;
+                    const controller = new AbortController();
+                    active.current = controller;
+                    setBusy(true);
+                    setMessage("");
+                    void loginWithPasskey(new FormData(form).get("otp"), controller.signal)
+                      .then(onSuccess)
+                      .catch((error: unknown) => {
+                        setMessage(passkeyMessage(error));
+                      })
+                      .finally(() => {
+                        setBusy(false);
+                      });
+                  }}
+                >
+                  Sign in with a passkey
+                </button>
+                <small>
+                  If you use an authenticator app, enter its code below before choosing a passkey.
+                </small>
+              </>
+            )}
+            {reset && (
+              <p>
+                Resetting your password will remove existing passkeys and sign out your other
+                sessions.
+              </p>
+            )}
             {!reset && (
               <label>
                 Username
