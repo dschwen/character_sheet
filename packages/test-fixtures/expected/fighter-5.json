@@ -36,7 +36,7 @@
     "attack.javelins.damageBonus": 4,
     "attack.longbow-1.bonus": 5,
     "attack.longbow-1.damageBonus": 2,
-    "action.tactical-shift.maximumMovement": 15,
+    "action.second-wind.maximumMovement": 15,
     "action.remarkable-athlete-critical-move.maximumMovement": 15
   },
   "rollModes": {
@@ -61,16 +61,21 @@
       "parameters": {
         "resourceId": "srd521.resource.fighter.second-wind",
         "checkBonus": {
+          "afterRoll": true,
+          "appliesTo": ["ability-check"],
           "diceCount": 1,
-          "diceSize": 10
+          "diceSize": 10,
+          "mode": "add"
         },
+        "spends": 1,
         "refundIfCheckStillFails": true
       }
     },
-    "action.tactical-shift": {
+    "action.second-wind": {
       "available": true,
-      "actionEconomy": "with-second-wind",
+      "actionEconomy": "bonus-action",
       "parameters": {
+        "spends": 1,
         "movement": {
           "speedFraction": 0.5,
           "provokesOpportunityAttacks": false,

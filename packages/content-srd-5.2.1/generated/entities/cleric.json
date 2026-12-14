@@ -585,6 +585,9 @@
         "srd521.spell.true-resurrection"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest"
+      },
       "spellcastingAbility": "wisdom",
       "startingEquipment": {
         "id": "srd521.choice.class.cleric.starting-equipment",

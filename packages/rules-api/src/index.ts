@@ -425,6 +425,8 @@ export interface ActionUseRequest {
   rolls?: number[];
   amount?: number;
   failedSave?: boolean;
+  /** Returns the use of an action that costs nothing when its bonus does not turn the check around. */
+  checkStillFailed?: boolean;
   completedD20Test?: { testId: string; appliedActionIds: string[] };
   failedSavingThrow?: {
     target: "self" | "other";

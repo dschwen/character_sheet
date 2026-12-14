@@ -67,11 +67,14 @@ expiration require clock/campaign context and remain outside this proposal.
 A class can let the player change some of its selections after a rest. Its data states the event and
 how many selections one rest can replace:
 
-| Selection      | Classes                | On a Long Rest | SRD pages  |
-| -------------- | ---------------------- | -------------- | ---------- |
-| Cantrips       | Wizard                 | 1              | 77         |
-| Weapon Mastery | Barbarian, Fighter     | 1              | 29, 48     |
-| Weapon Mastery | Paladin, Ranger, Rogue | Any            | 54, 59, 62 |
+| Selection       | Classes                    | Replacements for each rest | SRD pages  |
+| --------------- | -------------------------- | -------------------------- | ---------- |
+| Prepared spells | Cleric, Druid, Wizard      | Long Rest: any             | 37, 42, 78 |
+| Prepared spells | Paladin, Ranger            | Long Rest: 1               | 54, 58     |
+| Prepared spells | Wizard 5+ (Memorize Spell) | Short Rest: 1              | 79         |
+| Cantrips        | Wizard                     | Long Rest: 1               | 77         |
+| Weapon Mastery  | Barbarian, Fighter         | Long Rest: 1               | 29, 48     |
+| Weapon Mastery  | Paladin, Ranger, Rogue     | Long Rest: any             | 54, 59, 62 |
 
 The `restSelections` rule lists them with their eligible replacements, and a rest request names each
 change in `selectionReplacements`. A multiclass character has one Weapon Mastery list, so the limits
@@ -81,3 +84,8 @@ Choose the replacements under **Play → Rest & recovery** before taking the res
 
 Bards, Clerics, Druids, Sorcerers and Warlocks replace one cantrip when they gain a level in that
 class instead. Wizard cantrips are locked during level up.
+
+Prepared spells follow `spellPreparationChange` of the class, or of a feature such as Memorize Spell
+that names the class. Bards, Sorcerers and Warlocks replace one at level up instead. The other
+classes fill new places at level up and keep the spells that they already prepared. A list that is
+incomplete or no longer valid can be repaired at any time with **Spells → Correct preparation**.

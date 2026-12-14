@@ -32,7 +32,7 @@
       "$let": {
         "fixed": "=preparationOptions.options.filter(spell => spell.alwaysPrepared)"
       },
-      "title": "=rules.spellPreparationEditors(options.character).length > 1 ? `Change ${preparationOptions.className} preparation` : 'Change preparation'",
+      "title": "=rules.spellPreparationEditors(options.character).length > 1 ? `Correct ${preparationOptions.className} preparation` : 'Correct preparation'",
       "subtitle": "=`${draft.spellIds.length} / ${preparationOptions.requiredSelections} chosen.`",
       "submitLabel": "Save preparation",
       "issues": "=issues",

@@ -10,6 +10,7 @@
         },
         "$spread": "=selection",
         "slots": "=slots",
+        "maximum": "=max(...selection.limits.map(limit => limit.maximum))",
         "changes": "=slots.filter(slot => slot.from != slot.to)"
       }
     ],
@@ -30,10 +31,10 @@
         "slots": "=spent.filter(slot => slot.count > 0).map(slot => {level: slot.level, count: slot.count})"
       }
     ],
-    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, selectionReplacements: restSelections.filter(selection => event in selection.events).flatMap(selection => selection.changes.map(change => {selectionId: selection.id, from: change.from, to: change.to})), featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
+    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, selectionReplacements: restSelections.filter(selection => selection.limits.some(limit => limit.event == event)).flatMap(selection => selection.changes.map(change => {selectionId: selection.id, from: change.from, to: change.to})), featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
     "restName(event)": "=event == 'short-rest' ? 'Short Rest' : 'Long Rest'",
     "cleared(ids)": "=object(ids.map(id => [id, '']))",
-    "restNames(events)": "=events.map(event => restName(event)).join(' or ')"
+    "restNames(limits)": "=limits.map(limit => `${restName(limit.event)}${limits.length > 1 ? ` (up to ${limit.maximum})` : ''}`).join(' or ')"
   },
   "commands": {
     "rest": {
@@ -121,9 +122,9 @@
           "$as": "selection",
           "id": "=selection.id",
           "type": "group",
-          "label": "=selection.label",
-          "appearance": "fieldset",
-          "help": "=[`Choose for your next ${restNames(selection.events)}. Changed ${selection.changes.length} of up to ${min(selection.maximum, selection.slots.length)}.`]",
+          "label": "=selection.slots.length > 4 ? `${selection.label} · ${selection.changes.length} changed` : selection.label",
+          "appearance": "=selection.slots.length > 4 ? 'collapsible' : 'fieldset'",
+          "help": "=[`Choose for your next ${restNames(selection.limits)}. Changed ${selection.changes.length} of up to ${min(selection.maximum, selection.slots.length)}.`]",
           "fields": [
             {
               "$each": "=selection.slots",

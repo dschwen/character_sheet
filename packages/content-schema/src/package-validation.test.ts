@@ -652,7 +652,6 @@ describe("bootstrap content package", () => {
       "fighter.action-surge.json",
       "fighter.tactical-mind.json",
       "fighter.extra-attack.json",
-      "fighter.tactical-shift.json",
       "champion.improved-critical.json",
       "champion.remarkable-athlete.json",
       "feat.ability-score-improvement.json",
@@ -663,7 +662,7 @@ describe("bootstrap content package", () => {
       ),
     );
 
-    expect(authoringIr.map((ir) => ir.source[0]?.page)).toEqual([48, 48, 48, 48, 49, 49, 87]);
+    expect(authoringIr.map((ir) => ir.source[0]?.page)).toEqual([48, 48, 48, 49, 49, 87]);
     expect(authoringIr.flatMap((ir) => ir.proposedRules.map((rule) => rule.type))).toEqual(
       expect.arrayContaining([
         "grant-resource",

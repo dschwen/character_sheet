@@ -27,14 +27,15 @@ level-5 Fighter progression.
 ## Level-gated features
 
 - Action Surge grants one additional non-Magic action and spends its own Short/Long Rest resource.
-- Tactical Mind exposes a d10 bonus after a failed ability check. It remains roll-assisted until
-  the final check result determines whether Second Wind is expended.
+- Tactical Mind rolls 1d10, adds it to the last completed ability check and spends a use of Second
+  Wind. The player knows the outcome: **Check still failed: keep the use** returns the use. The
+  request names the same check with `checkStillFailed`, which the engine accepts once per check.
 - Champion's Improved Critical sets weapon critical hits to 19–20.
 - Remarkable Athlete grants Advantage on Initiative and Athletics and exposes its post-critical
   half-Speed movement.
 - Extra Attack sets the Attack action's attack count to two.
-- Tactical Shift exposes up to 15 feet of movement with the fixture's 30-foot Speed when Second
-  Wind is activated.
+- Tactical Shift adds up to 15 feet of movement with the fixture's 30-foot Speed to Second Wind.
+  It is an `actionEnhancements` entry of the feature, not an action of its own.
 
 Action Surge has an atomic resource-spend proposal. Supplying a die roll to that action is rejected
 without changes. Short and Long Rest proposals recharge Action Surge and Second Wind according to
@@ -53,7 +54,7 @@ Focused tests reject:
 
 ## Current boundary
 
-The engine does not resolve Tactical Mind's final check success, roll weapon damage, apply Savage
+The engine does not know whether a check succeeds, roll weapon damage, apply Savage
 Attacker, model Unarmed Strikes, or move a combat token. Improved Critical is therefore attached to
 modeled weapon attacks; the source text for Unarmed Strikes is retained but awaits that attack
 model. Features above Fighter level 6 or Champion level 5 remain structured rather than executable.

@@ -520,6 +520,7 @@ def _class_entity(
             },
             "spellcastingAbility": "wisdom",
             "spellPreparation": "full-list",
+            "spellPreparationChange": {"event": "long-rest"},
             "cantripChange": {"event": "level-up", "replacementMaximum": 1},
             "alwaysPreparedSpells": {"1": ["srd521.spell.speak-with-animals"]},
             "spellList": [

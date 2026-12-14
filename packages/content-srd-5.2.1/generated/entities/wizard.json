@@ -657,6 +657,9 @@
         "srd521.spell.wish"
       ],
       "spellPreparation": "spellbook",
+      "spellPreparationChange": {
+        "event": "long-rest"
+      },
       "spellbookSpellsPerLevel": 2,
       "spellbookStartingSpells": 6,
       "spellcastingAbility": "intelligence",
@@ -1037,6 +1040,11 @@
   {
     "body": {
       "level": 5,
+      "spellPreparationChange": {
+        "classId": "srd521.class.wizard",
+        "event": "short-rest",
+        "replacementMaximum": 1
+      },
       "text": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book."
     },
     "id": "srd521.class-feature.wizard.memorize-spell",

@@ -41,9 +41,9 @@ There is one explicit preparation interaction: an ordinary prepared spell can be
 prepared under the new terrain. Keeping it in the ordinary allowance would leave an invalid
 loadout. Rest proposals now evaluate the proposed build and reject conflicting prepared-loadout
 errors with `REST_PREPARED_SPELL_CONFLICT`, without spending resources or changing the document.
-Use Spells → Change preparation to replace the conflicting ordinary selection, then return to
-Play, select the desired land again, and complete the Long Rest. The app never chooses a
-replacement spell for the player. Daily preparation/rest timing remains manually declared.
+Under Play → Rest & recovery, choose a replacement for the conflicting prepared spell together with
+the land, then take the Long Rest. One rest applies both changes. The app never chooses a
+replacement spell for the player. The player declares when a rest takes place.
 
 ## Verification
 

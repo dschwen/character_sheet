@@ -31,13 +31,28 @@
         },
         "id": "=`${caster.id}.cantrips`",
         "label": "=`${caster.name} cantrips`",
-        "events": "=[change.event]",
-        "maximum": "=change.replacementMaximum",
+        "limits": ["={event: change.event, maximum: change.replacementMaximum}"],
         "path": "=['build', 'learnedSpells', caster.id]",
         "source": "=caster.class",
         "selected": "=optionsOf(caster.learnedIds.map(id => findEntity(id)).filter(entry => entry.body.level == 0))",
         "options": "=optionsOf(spellListOf(caster.class).map(id => findEntity(id)).filter(entry => entry.kind == 'spell' && entry.body.level == 0))",
         "ids": "=caster.learnedIds"
+      },
+      {
+        "$each": "=casters.filter(caster => caster.mode in ['spellbook', 'full-list'])",
+        "$as": "caster",
+        "$let": {
+          "limits": "=preparationChanges(caster).filter(change => change.event != 'level-up').map(change => {event: change.event, maximum: change.replacementMaximum ?? caster.row.preparedSpells})"
+        },
+        "$when": "=limits.length > 0",
+        "id": "=`${caster.id}.prepared`",
+        "label": "=`${caster.name} prepared spells`",
+        "limits": "=limits",
+        "path": "=['loadout', 'preparedSpells', caster.id]",
+        "source": "=caster.class",
+        "selected": "=optionsOf(caster.preparedIds.map(id => findEntity(id)))",
+        "options": "=optionsOf(preparableSpells(caster).filter(spell => !spell.alwaysPrepared).map(spell => findEntity(spell.id)))",
+        "ids": "=caster.preparedIds"
       },
       {
         "$let": {
@@ -46,8 +61,7 @@
         "$when": "=changes.length > 0",
         "id": "weapon-mastery",
         "label": "Weapon Mastery",
-        "events": "=changes.map(change => change.event).unique()",
-        "maximum": "=changes.map(change => change.replacementMaximum ?? change.count).sum()",
+        "limits": "=changes.map(change => change.event).unique().map(event => {event, maximum: changes.filter(change => change.event == event).map(change => change.replacementMaximum ?? change.count).sum()})",
         "path": ["loadout", "selectedWeaponMasteryIds"],
         "source": "=masteryClasses[0].class",
         "selected": "=optionsOf(selectedMasteries.map(id => findEntity(id)))",
@@ -62,8 +76,7 @@
         },
         "id": "=grant.id",
         "label": "=grant.label",
-        "events": "=grant.changeOn",
-        "maximum": "=grant.count",
+        "limits": "=grant.changeOn.map(event => {event, maximum: grant.count})",
         "path": "=['build', 'choices', character.build.choices.findIndex(choice => choice.choiceId == grant.id), 'optionIds']",
         "ids": "=grant.selected",
         "source": "=chosenOptions.find(option => (option.body.spellGrants ?? []).some(other => other.id == grant.id))",
@@ -81,14 +94,15 @@
         "$let": {
           "selection": "=restSelections.find(entry => entry.id == id)",
           "changes": "=reselections(id)",
+          "maximum": "=(selection.limits ?? []).find(limit => limit.event == request.event).maximum",
           "before": "=selection.selected.map(option => option.id)",
           "offered": "=selection.options.map(option => option.id)"
         },
-        "$value": "=selection == null || !(request.event in selection.events) ? `This choice cannot change on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.length > selection.maximum ? `Replace no more than ${selection.maximum} of your ${selection.label}.` : changes.some(change => !(change.from in before) || !(change.to in offered)) || isRepeated(changes.map(change => change.from)) || isRepeated(reselected(id, before)) ? `Replace known ${selection.label} with different eligible ones.` : null"
+        "$value": "=maximum == null ? `This choice cannot change on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.length > maximum ? `Replace no more than ${maximum} of your ${selection.label} on a ${isShortRest ? 'Short' : 'Long'} Rest.` : changes.some(change => !(change.from in before) || !(change.to in offered)) || isRepeated(changes.map(change => change.from)) || isRepeated(reselected(id, before)) ? `Replace known ${selection.label} with different eligible ones.` : null"
       }
     ],
     "restedBuild": "={...character.build, choices: character.build.choices.map(choice => {...choice, optionIds: reselected(choice.choiceId, choice.optionIds)}), learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? choice.optionIds})})}",
-    "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds)}",
+    "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds), preparedSpells: object(entries(character.loadout.preparedSpells).map(entry => [entry.key, reselected(`${entry.key}.prepared`, entry.value)]))}",
     "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, loadout: restedLoadout}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
     "spentDice": [
@@ -318,10 +332,10 @@
           ]
         },
         {
-          "$each": "=replacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpells')))",
+          "$each": "=replacements.length + request.selectionReplacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpells')))",
           "$as": "issue",
           "code": "REST_PREPARED_SPELL_CONFLICT",
-          "message": "=`${issue.message.en ?? issue.code} Replace conflicting ordinary preparations in your spell loadout before completing this rest. No replacement spell was chosen automatically.`",
+          "message": "=`${issue.message.en ?? issue.code} Choose replacements for these prepared spells in the same rest. No replacement spell was chosen automatically.`",
           "paths": "=issue.paths"
         },
         {

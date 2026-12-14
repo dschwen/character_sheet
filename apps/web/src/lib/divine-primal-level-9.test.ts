@@ -132,13 +132,14 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
   it("permits full-list fifth-level preparation without spellbook learning and rejects illegal loadouts", () => {
     const { character, rulesPackage } = setup(classId);
     const editor = spellPreparationEditor(character, rulesPackage);
-    expect(editor).toMatchObject({ mode: "full-list", editable: true, requiredSelections: 14 });
+    expect(editor).toMatchObject({ mode: "full-list", editable: false, requiredSelections: 14 });
     const selected = editor?.options.find(
       ({ level, alwaysPrepared, selected }) => level === 5 && !alwaysPrepared && !selected,
     );
     if (!selected) throw new Error("Missing fifth-level preparation option");
     expect(learnedSpells(character)).not.toContain(selected.id);
     const preparations = [selected.id, ...preparedSpells(character).slice(1)];
+    character.loadout.preparedSpells[classId] = preparations.slice(1);
     const proposal = proposePreparedSpellLoadout(character, rulesPackage, preparations);
     expect(proposal.applicable).toBe(true);
     if (!proposal.nextCharacter) throw new Error("Missing prepared character");

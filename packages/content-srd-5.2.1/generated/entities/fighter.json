@@ -881,7 +881,16 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "actionEnhancements": [
+        {
+          "actionId": "action.second-wind",
+          "movement": {
+            "provokesOpportunityAttacks": false,
+            "speedFraction": 0.5
+          }
+        }
+      ],
+      "automationLevel": "sheet-automated",
       "level": 5,
       "parentId": "srd521.class.fighter",
       "text": {

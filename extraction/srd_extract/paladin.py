@@ -516,6 +516,7 @@ def _class_entity(
             },
             "spellcastingAbility": "charisma",
             "spellPreparation": "full-list",
+            "spellPreparationChange": {"event": "long-rest", "replacementMaximum": 1},
             "alwaysPreparedSpells": {
                 "2": ["srd521.spell.divine-smite"],
                 "5": ["srd521.spell.find-steed"],

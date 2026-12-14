@@ -153,8 +153,8 @@
         "$let": {
           "rule": "=selectedClass.spellcasting.preparationChange"
         },
-        "$when": "=rule.event == 'level-up' && rule.replacementMaximum > 0 && savedPreparedIds.without([...draft.preparedSpellIds, ...spellCounts.alwaysPreparedSpellIds]).length > rule.replacementMaximum",
-        "$value": "=`Replace no more than ${rule.replacementMaximum} ${savedClass.name} prepared spell during level up.`"
+        "$when": "=savedPreparedIds.without([...draft.preparedSpellIds, ...spellCounts.alwaysPreparedSpellIds]).length > preparedReplacementLimit",
+        "$value": "=preparedReplacementLimit == 0 ? `${savedClass.name} prepared spells change on a rest, not during level up.` : `Replace no more than ${rule.replacementMaximum} ${savedClass.name} prepared spell during level up.`"
       },
       {
         "$each": "=magicFeatIds.filter(id => savedMagicChoices[id] != null && draft.magicInitiateChoices[id] != null)",
@@ -268,11 +268,12 @@
       "label": "=shortName(choice.id)",
       "fields": "=full ? field.fields.map(child => lockField(child, earlier)) : field.fields"
     },
+    "preparedReplacementLimit": "=let rule = selectedClass.spellcasting.preparationChange; rule.event == 'level-up' ? rule.replacementMaximum : 0",
     "levelUpPreparedField(field)": {
       "$let": {
         "earlier": "=savedPreparedIds.length"
       },
-      "$spread": "=field",
+      "$spread": "=preparedReplacementLimit == 0 ? lockField(field, savedPreparedIds) : field",
       "layout": "cards",
       "help": "=[...(field.max > earlier ? [`${field.selected.length - earlier} / ${field.max - earlier} new`] : []), ...(field.help ?? [])]"
     },

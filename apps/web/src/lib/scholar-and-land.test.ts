@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateCharacter,
   proposeRest,
+  restSelections,
   spellPreparationEditor,
-  proposePreparedSpellLoadout,
 } from "@dnd/rules-core";
 import { validateExpertiseChoices } from "../../../../packages/rules-core/src/build-choices";
 import {
@@ -304,27 +304,29 @@ describe("source-driven Circle of the Land rest choices", () => {
     expect(conflict.nextState).toEqual(before.state);
     expect(conflict.nextBuild).toBeUndefined();
     expect(character).toEqual(before);
-    const editor = spellPreparationEditor(character, rulesPackage);
-    if (!editor) throw new Error("Missing editor");
-    const polar = new Set([
-      "srd521.spell.fog-cloud",
-      "srd521.spell.hold-person",
-      "srd521.spell.sleet-storm",
-    ]);
-    const selected = editor.options
-      .filter((spell) => !spell.alwaysPrepared && !polar.has(spell.id))
-      .slice(0, editor.requiredSelections)
-      .map(({ id }) => id);
-    const repaired = proposePreparedSpellLoadout(
-      character,
-      rulesPackage,
-      selected,
-      options.now,
-    ).nextCharacter;
-    if (!repaired) throw new Error("Invalid explicit preparation");
-    const rest = proposeRest({ character: repaired, packages: [rulesPackage] }, request);
+    const polar = ["fog-cloud", "hold-person", "sleet-storm"].map((id) => `srd521.spell.${id}`);
+    const prepared = restSelections(character, rulesPackage).find(
+      ({ id }) => id === `${druidId}.prepared`,
+    );
+    const selected = prepared?.selected.map(({ id }) => id) ?? [];
+    const free = (prepared?.options ?? [])
+      .map(({ id }) => id)
+      .filter((id) => !selected.includes(id) && !polar.includes(id));
+    const selectionReplacements = selected
+      .filter((id) => polar.includes(id))
+      .map((from, index) => ({
+        selectionId: `${druidId}.prepared`,
+        from,
+        to: free[index] ?? "",
+      }));
+    expect(selectionReplacements.length).toBeGreaterThan(0);
+    const rest = proposeRest(
+      { character, packages: [rulesPackage] },
+      { ...request, selectionReplacements },
+    );
     expect(rest.applicable).toBe(true);
     if (!rest.nextBuild) throw new Error("Missing choice change");
-    expect(errors({ ...repaired, build: rest.nextBuild, state: rest.nextState })).toEqual([]);
+    if (!rest.nextLoadout) throw new Error("Missing preparation change");
+    expect(errors({ ...character, build: rest.nextBuild, loadout: rest.nextLoadout })).toEqual([]);
   });
 });

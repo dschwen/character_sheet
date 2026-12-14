@@ -330,9 +330,9 @@
     "preparation": {
       "$let": {
         "several": "=preparation.length > 1",
-        "helpOf": "=editor => joined([`${several ? `${editor.className}: ` : ''}${editor.selectedSpellIds.length} / ${editor.requiredSelections} chosen.`, editor.alwaysPreparedSpellIds.length > 0 ? `${editor.alwaysPreparedSpellIds.length} additional always prepared.` : '', editor.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${editor.changeDescription}.`], ' ')"
+        "helpOf": "=editor => joined([`${several ? `${editor.className}: ` : ''}${editor.selectedSpellIds.length} / ${editor.requiredSelections} chosen.`, editor.alwaysPreparedSpellIds.length > 0 ? `${editor.alwaysPreparedSpellIds.length} additional always prepared.` : '', editor.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${editor.changeDescription}.`, rules.restSelections(character).some(selection => selection.id == `${editor.classId}.prepared`) ? 'Choose the replacements under Play, Rest & recovery, before you take the rest.' : ''].filter(line => line != ''), ' ')"
       },
-      "$value": "=preparation.length == 0 ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: preparation.map(editor => helpOf(editor)).join(' '), commands: preparation.filter(editor => editor.editable).map(editor => {id: several ? `prepare-${shortName(editor.classId)}` : 'prepare', label: several ? `Change ${editor.className} preparation` : 'Change preparation', action: ['prepareSpells', editor.classId]})}"
+      "$value": "=preparation.length == 0 ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: preparation.map(editor => helpOf(editor)).join(' '), commands: preparation.filter(editor => editor.editable).map(editor => {id: several ? `prepare-${shortName(editor.classId)}` : 'prepare', label: several ? `Correct ${editor.className} preparation` : 'Correct preparation', action: ['prepareSpells', editor.classId]})}"
     },
     "slots": {
       "$let": {

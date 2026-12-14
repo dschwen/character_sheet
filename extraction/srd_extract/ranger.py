@@ -589,6 +589,7 @@ def _class_entity(
             },
             "spellcastingAbility": "wisdom",
             "spellPreparation": "full-list",
+            "spellPreparationChange": {"event": "long-rest", "replacementMaximum": 1},
             "alwaysPreparedSpells": {"1": ["srd521.spell.hunter-s-mark"]},
             "spellList": [
                 entry["id"]

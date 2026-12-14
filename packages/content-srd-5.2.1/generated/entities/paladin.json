@@ -556,6 +556,10 @@
         "srd521.spell.raise-dead"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "spellcastingAbility": "charisma",
       "startingEquipment": {
         "id": "srd521.choice.class.paladin.starting-equipment",

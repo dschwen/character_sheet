@@ -3,6 +3,7 @@ import { characterDocumentSchema } from "@dnd/character-model";
 import {
   evaluateCharacter,
   proposeRest,
+  restSelections,
   proposeSpellCast,
   spellPreparationEditor,
   proposePreparedSpellLoadout,
@@ -236,15 +237,25 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
     }
   });
 
-  it("keeps Sorcerer preparation changes level-up-only while Wizard preparation remains editable", () => {
+  it("changes Sorcerer preparation at level up and Wizard preparation on a rest", () => {
     for (const classId of [wizardId, sorcererId] as const) {
       const { character, rulesPackage } = setup(classId);
       const editor = spellPreparationEditor(character, rulesPackage);
       expect(editor?.requiredSelections).toBe(14);
       expect(
-        proposePreparedSpellLoadout(character, rulesPackage, preparedSpells(character)).issues
-          .length === 0,
-      ).toBe(classId === wizardId);
+        proposePreparedSpellLoadout(character, rulesPackage, preparedSpells(character)).applicable,
+      ).toBe(false);
+      const selection = restSelections(character, rulesPackage).find(
+        ({ id }) => id === `${classId}.prepared`,
+      );
+      expect(selection?.limits).toEqual(
+        classId === wizardId
+          ? [
+              { event: "long-rest", maximum: 14 },
+              { event: "short-rest", maximum: 1 },
+            ]
+          : undefined,
+      );
     }
   });
 });

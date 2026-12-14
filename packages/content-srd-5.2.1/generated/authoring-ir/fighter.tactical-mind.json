@@ -9,12 +9,21 @@
       "id": "use-tactical-mind",
       "parameters": {
         "actionEconomy": "failed-ability-check-trigger",
+        "assistedInstructions": [
+          "Use this on an ability check that failed. Second Wind keeps its use if the check still fails."
+        ],
         "checkBonus": {
+          "afterRoll": true,
+          "appliesTo": [
+            "ability-check"
+          ],
           "diceCount": 1,
-          "diceSize": 10
+          "diceSize": 10,
+          "mode": "add"
         },
         "refundIfCheckStillFails": true,
-        "resourceId": "srd521.resource.fighter.second-wind"
+        "resourceId": "srd521.resource.fighter.second-wind",
+        "spends": 1
       },
       "target": "action.tactical-mind",
       "type": "grant-action",
@@ -27,7 +36,7 @@
   "review": {
     "extraction": "approved",
     "notes": [
-      "The resource is spent only after the assisted check result is known."
+      "The use returns when the player reports that the check still fails."
     ],
     "semantics": "needs-review",
     "tests": "draft"

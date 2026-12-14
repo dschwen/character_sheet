@@ -77,10 +77,10 @@ Warding Bond adds to AC and reports the damage to apply on the caster’s sheet.
 consumes itself when damage would drop the recipient to zero. Undo restores HP and the ward,
 and the recipient can spend the ward manually against a non-damaging instant-death effect.
 
-`spell-preparation.spec.ts` verifies Wizard spellbook-only choices, count bounds, incomplete-save
-blocking, Cancel, Save, Undo, casting eligibility and reload without changing build or play state.
-Cleric coverage checks full-list choices, always-prepared spells excluded from the budget, and exclusion of unlisted or
-too-high-level choices. Bard and Sorcerer cannot use daily preparation to bypass level-up-only
+`spell-preparation.spec.ts` changes a Wizard's prepared spells with a Short and a Long Rest. It checks
+the spellbook-only options, the limit of Memorize Spell, Undo, casting eligibility and reload. A Cleric
+chooses from the full list without the always-prepared spells. An incomplete list can be corrected
+without a rest. Bard and Sorcerer cannot use a rest to bypass their level-up-only
 replacement rules. All three new specs run at both configured viewports; they are representative
 checks, not a complete spell, feature, or level-1–5 semantic audit.
 
@@ -123,6 +123,7 @@ assertions complement the rendered controls; they do not establish full combat-e
 | `caster-level-up.spec.ts` | Creating a Bard at the builder's reviewed maximum level 10, then a level up to 11: the prepared-spell growth counter and sixth-level spell options render, the level applies, and advancement closes with its stated reason.                                                                                                                                                                                                                                                                                       |
 | `ritual-caster.spec.ts`   | Creating a level 4 Wizard who takes each Ritual Caster variant through the feat select: the variant label and out-of-SRD provenance note render, the 2024 book auto-fills to the Proficiency Bonus and swaps stay within its bounds while the 2014 book stays fixed to the character's class list at exactly two, a subsequent level up locks the 2014 book (applying without issue) and opens exactly one new selection for the 2024 book, and every grant renders on the sheet attributed to its variant record. |
 | `play-state.spec.ts`      | Applying a condition, undoing it, and confirming a separate change survives a reload from browser storage.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `fighter-tactics.spec.ts` | Tactical Mind adds its die to an Athletics check, spends a Second Wind use and returns it when the check still fails.                                                                                                                                                                                                                                                                                                                                                                                              |
 | `class-features.spec.ts`  | A level 3 Warlock's Features tab shows and hides the rules of a feature without an action, and an invocation casts False Life at will without a spell slot.                                                                                                                                                                                                                                                                                                                                                        |
 | `accessibility.spec.ts`   | axe-core scans of the initial sheet and the opened character builder, failing on any critical or serious violation.                                                                                                                                                                                                                                                                                                                                                                                                |
 

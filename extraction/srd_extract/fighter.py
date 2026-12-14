@@ -858,13 +858,24 @@ def _fighter_authoring_ir(
                 "parameters": {
                     "actionEconomy": "failed-ability-check-trigger",
                     "resourceId": "srd521.resource.fighter.second-wind",
-                    "checkBonus": {"diceCount": 1, "diceSize": 10},
+                    "spends": 1,
+                    "checkBonus": {
+                        "afterRoll": True,
+                        "diceCount": 1,
+                        "diceSize": 10,
+                        "mode": "add",
+                        "appliesTo": ["ability-check"],
+                    },
                     "refundIfCheckStillFails": True,
+                    "assistedInstructions": [
+                        "Use this on an ability check that failed. "
+                        "Second Wind keeps its use if the check still fails."
+                    ],
                 },
                 "automationLevel": "roll-assisted",
             }
         ],
-        ["The resource is spent only after the assisted check result is known."],
+        ["The use returns when the player reports that the check still fails."],
     )
     extra_attack = _feature_ir(
         by_name["Extra Attack"],
@@ -875,45 +886,6 @@ def _fighter_authoring_ir(
                 "target": "attackAction.attacks",
                 "expression": {"kind": "literal", "value": 2},
                 "parameters": {},
-                "automationLevel": "sheet-automated",
-            }
-        ],
-    )
-    tactical_shift = _feature_ir(
-        by_name["Tactical Shift"],
-        [
-            {
-                "id": "use-tactical-shift",
-                "type": "grant-action",
-                "target": "action.tactical-shift",
-                "when": {
-                    "kind": "all",
-                    "args": [
-                        {
-                            "kind": "resourceAvailable",
-                            "resourceId": "srd521.resource.fighter.second-wind",
-                        },
-                        {
-                            "kind": "compare",
-                            "op": "lt",
-                            "left": {"kind": "ref", "path": "hitPoints.current"},
-                            "right": {"kind": "ref", "path": "hitPoints.maximum"},
-                        },
-                        {
-                            "kind": "compare",
-                            "op": "gt",
-                            "left": {"kind": "ref", "path": "hitPoints.current"},
-                            "right": {"kind": "literal", "value": 0},
-                        },
-                    ],
-                },
-                "parameters": {
-                    "actionEconomy": "with-second-wind",
-                    "movement": {
-                        "speedFraction": 0.5,
-                        "provokesOpportunityAttacks": False,
-                    },
-                },
                 "automationLevel": "sheet-automated",
             }
         ],
@@ -1081,7 +1053,6 @@ def _fighter_authoring_ir(
         "fighter.action-surge.json": action_surge,
         "fighter.tactical-mind.json": tactical_mind,
         "fighter.extra-attack.json": extra_attack,
-        "fighter.tactical-shift.json": tactical_shift,
         "champion.improved-critical.json": improved_critical,
         "champion.remarkable-athlete.json": remarkable_athlete,
     }
@@ -1356,6 +1327,22 @@ def generate_fighter_content(extraction_root: Path, output: Path) -> dict[str, A
         raise ValueError("Tactical Master source is incomplete")
     tactical_master["body"]["weaponMasteryReplacements"] = ["push", "sap", "slow"]
     tactical_master["body"]["automationLevel"] = "roll-assisted"
+    tactical_shift = next(
+        entity for entity in feature_entities if entity["name"]["en"] == "Tactical Shift"
+    )
+    shift_text = " ".join(node["text"] for node in tactical_shift["body"]["text"]["nodes"])
+    if (
+        "half your Speed" not in shift_text
+        or "without provoking Opportunity Attacks" not in shift_text
+    ):
+        raise ValueError("Tactical Shift source is incomplete")
+    tactical_shift["body"]["actionEnhancements"] = [
+        {
+            "actionId": "action.second-wind",
+            "movement": {"speedFraction": 0.5, "provokesOpportunityAttacks": False},
+        }
+    ]
+    tactical_shift["body"]["automationLevel"] = "sheet-automated"
     champion_features = extract_champion_features(document)
     champion_entities = _champion_entities(document, champion_features)
     champion_entities[0]["body"]["additionalFightingStyleChoice"] = {

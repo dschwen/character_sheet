@@ -4,6 +4,7 @@ import type { CharacterDocument } from "@dnd/character-model";
 import type { RestRequest } from "@dnd/rules-api";
 import {
   barbarianId,
+  bardId,
   buildCharacter,
   characterBuilderCatalog,
   clericId,
@@ -16,6 +17,7 @@ import {
   rangerId,
   rogueId,
   sorcererId,
+  warlockId,
   wizardId,
   type BuilderClassId,
 } from "../test/dnd-forms";
@@ -42,7 +44,9 @@ function selectionOf(character: CharacterDocument, id: string) {
     from: selected[index] ?? "",
     to: others[index] ?? "",
   });
-  return { ...selection, selected, others, swap };
+  const maximum = (event: RestRequest["event"]) =>
+    selection.limits.find((limit) => limit.event === event)?.maximum ?? 0;
+  return { maximum, selected, others, swap };
 }
 const cantrips = `${wizardId}.cantrips`;
 const mastery = "weapon-mastery";
@@ -52,7 +56,7 @@ describe("Wizard cantrips on a Long Rest", () => {
     const character = build(wizardId, 5);
     const before = structuredClone(character);
     const { swap, maximum, selected } = selectionOf(character, cantrips);
-    expect(maximum).toBe(1);
+    expect(maximum("long-rest")).toBe(1);
     expect(selected).toHaveLength(4);
     const change = swap(0);
     const result = rest(character, { event: "long-rest", selectionReplacements: [change] });
@@ -103,7 +107,9 @@ describe("Wizard cantrips on a Long Rest", () => {
   it.each([clericId, druidId, sorcererId] as const)(
     "offers %s no cantrip change on a rest",
     (classId) => {
-      expect(restSelections(build(classId, 5), rulesPackage)).toEqual([]);
+      expect(restSelections(build(classId, 5), rulesPackage).map(({ id }) => id)).not.toContain(
+        `${classId}.cantrips`,
+      );
     },
   );
 });
@@ -154,7 +160,7 @@ describe("Weapon Mastery on a Long Rest", () => {
     const character = build(classId, 1);
     const before = structuredClone(character);
     const { swap, maximum, selected } = selectionOf(character, mastery);
-    expect([maximum, selected.length]).toEqual([limit, count]);
+    expect([maximum("long-rest"), selected.length]).toEqual([limit, count]);
     const changes = selected.map((_, index) => swap(index));
     const result = rest(character, {
       event: "long-rest",
@@ -187,6 +193,97 @@ describe("Weapon Mastery on a Long Rest", () => {
   });
 
   it("offers nothing to a class without Weapon Mastery", () => {
-    expect(restSelections(build(clericId, 5), rulesPackage)).toEqual([]);
+    expect(restSelections(build(clericId, 5), rulesPackage).map(({ id }) => id)).not.toContain(
+      mastery,
+    );
   });
+});
+
+describe("prepared spells on a rest", () => {
+  const prepared = (classId: BuilderClassId) => `${classId}.prepared`;
+  it.each([
+    [clericId, 5, 9, 0],
+    [druidId, 5, 9, 0],
+    [wizardId, 4, 7, 0],
+    [wizardId, 5, 9, 1],
+    [paladinId, 5, 1, 0],
+    [rangerId, 5, 1, 0],
+  ] as const)(
+    "lets %s %i replace %i on a Long and %i on a Short Rest",
+    (classId, level, long, short) => {
+      const character = build(classId, level);
+      const before = structuredClone(character);
+      const { swap, maximum, selected, others } = selectionOf(character, prepared(classId));
+      expect([maximum("long-rest"), maximum("short-rest")]).toEqual([long, short]);
+      // A spellbook can hold fewer unprepared spells than the Wizard prepares.
+      const changes = selected.slice(0, others.length).map((_, index) => swap(index));
+      for (const [event, limit] of [
+        ["long-rest", long],
+        ["short-rest", short],
+      ] as const) {
+        if (limit < changes.length) {
+          const extra = rest(character, {
+            event,
+            selectionReplacements: changes.slice(0, limit + 1),
+          });
+          expect(extra.applicable).toBe(false);
+          expect(extra.nextLoadout).toBeUndefined();
+        }
+        if (limit === 0) continue;
+        const allowed = changes.slice(0, limit);
+        const result = rest(character, { event, selectionReplacements: allowed });
+        expect(result.validations).toEqual([]);
+        expect(result.nextBuild).toEqual(before.build);
+        if (!result.nextLoadout) throw new Error("Missing loadout");
+        expect(new Set(result.nextLoadout.preparedSpells[classId])).toEqual(
+          new Set([...allowed.map(({ to }) => to), ...selected.slice(allowed.length)]),
+        );
+        expect(errors({ ...character, loadout: result.nextLoadout })).toEqual([]);
+      }
+      expect(character).toEqual(before);
+    },
+  );
+
+  it("rejects spells that are always prepared, off the list or not in the spellbook", () => {
+    for (const [classId, to] of [
+      [clericId, "srd521.spell.bless"],
+      [clericId, "srd521.spell.fireball"],
+      [clericId, "srd521.spell.guidance"],
+      [wizardId, "srd521.spell.wish"],
+    ] as const) {
+      const character = build(classId, 5);
+      const { swap } = selectionOf(character, prepared(classId));
+      const result = rest(character, {
+        event: "long-rest",
+        selectionReplacements: [{ ...swap(0), to }],
+      });
+      expect(result.validations.map(({ code }) => code)).toContain("REST_SELECTION_INVALID");
+    }
+  });
+
+  it.each([bardId, sorcererId, warlockId] as const)(
+    "offers %s no prepared spells on a rest",
+    (classId) => {
+      const ids = restSelections(build(classId, 5), rulesPackage).map(({ id }) => id);
+      expect(ids).not.toContain(prepared(classId));
+    },
+  );
+
+  it.each([clericId, druidId, wizardId, paladinId, rangerId] as const)(
+    "keeps the prepared spells of %s during level up",
+    (classId) => {
+      const character = build(classId, 4);
+      const draft = createLevelUpDraft(character, catalog);
+      expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
+      const { others } = selectionOf(character, prepared(classId));
+      const free = others.find((id) => !draft.preparedSpellIds.includes(id)) ?? "";
+      const changed = {
+        ...draft,
+        preparedSpellIds: [free, ...draft.preparedSpellIds.slice(1)],
+      };
+      expect(previewLevelUp(character, changed, rulesPackage, options).issues).toContain(
+        `${catalog.classes[classId].name} prepared spells change on a rest, not during level up.`,
+      );
+    },
+  );
 });

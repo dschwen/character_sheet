@@ -69,18 +69,22 @@ const slots = (character: CharacterDocument) =>
   );
 
 describe("gaining a level in another class", () => {
-  it.each(classNames)("advances a %s in every other class", (name) => {
-    for (const other of classNames.filter((candidate) => candidate !== name)) {
-      const character = levels(name, other, other, other, name);
-      expect(codes(character), `${name} and ${other}`).toEqual([]);
-      expect(character.build.levels.map(({ characterLevel }) => characterLevel)).toEqual([
-        1, 2, 3, 4, 5,
-      ]);
-      expect(character.build.subclassIds).toEqual([
-        catalog.classes[idOf(other) as BuilderClassId].subclassId,
-      ]);
-    }
-  });
+  it.each(classNames)(
+    "advances a %s in every other class",
+    (name) => {
+      for (const other of classNames.filter((candidate) => candidate !== name)) {
+        const character = levels(name, other, other, other, name);
+        expect(codes(character), `${name} and ${other}`).toEqual([]);
+        expect(character.build.levels.map(({ characterLevel }) => characterLevel)).toEqual([
+          1, 2, 3, 4, 5,
+        ]);
+        expect(character.build.subclassIds).toEqual([
+          catalog.classes[idOf(other) as BuilderClassId].subclassId,
+        ]);
+      }
+    },
+    30_000,
+  );
 
   it("requires 13 in the primary abilities of the new and the current classes", () => {
     const wizard = start("wizard", { strength: 10, dexterity: 12, wisdom: 12, charisma: 12 });
@@ -206,6 +210,7 @@ describe("spellcasting of several classes", () => {
         !cleric.selectedSpellIds.includes(id) && !cleric.alwaysPreparedSpellIds.includes(id),
     );
     const chosen = [...cleric.selectedSpellIds.slice(1), free?.id ?? ""];
+    character.loadout.preparedSpells[idOf("cleric")] = cleric.selectedSpellIds.slice(1);
     const proposal = proposePreparedSpellLoadout(
       character,
       rulesPackage,

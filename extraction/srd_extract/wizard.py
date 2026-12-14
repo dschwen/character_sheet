@@ -268,6 +268,15 @@ def extract_features(document: dict[str, Any]) -> tuple[dict[str, Any], ...]:
     }
     if {feature["name"] for feature in features} != expected:
         raise ValueError("Wizard class feature extraction is incomplete")
+    memorize = next(feature for feature in features if feature["name"] == "Memorize Spell")
+    text = " ".join(node["normalizedText"] for node in memorize["bodyNodes"])
+    if "finish a Short Rest" not in text or "replace one of the level 1+ Wizard spells" not in text:
+        raise ValueError("Memorize Spell source is incomplete")
+    memorize["spellPreparationChange"] = {
+        "classId": CLASS_ID,
+        "event": "short-rest",
+        "replacementMaximum": 1,
+    }
     return tuple(features)
 
 
@@ -505,6 +514,7 @@ def _feature_entity(feature: dict[str, Any], kind: str) -> dict[str, Any]:
         "body": {
             "level": feature["level"],
             "text": " ".join(node["normalizedText"] for node in feature["bodyNodes"]),
+            **{key: feature[key] for key in ("spellPreparationChange",) if key in feature},
         },
         "rules": [],
         "review": _review(f"{feature['name']} extracted from the Wizard class description."),
@@ -641,6 +651,7 @@ def _class_entity(
             },
             "spellcastingAbility": "intelligence",
             "spellPreparation": "spellbook",
+            "spellPreparationChange": {"event": "long-rest"},
             "cantripChange": {"event": "long-rest", "replacementMaximum": 1},
             "spellbookStartingSpells": 6,
             "spellbookSpellsPerLevel": 2,

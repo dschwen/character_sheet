@@ -18,9 +18,8 @@ export function proposeRest(
 export interface RestSelection {
   id: string;
   label: string;
-  events: RestRequest["event"][];
-  /** How many picks one rest can replace. */
-  maximum: number;
+  /** How many picks each kind of rest can replace. */
+  limits: { event: RestRequest["event"]; maximum: number }[];
   selected: { id: string; label: string }[];
   options: { id: string; label: string }[];
 }

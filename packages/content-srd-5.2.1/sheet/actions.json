@@ -22,6 +22,7 @@
     "needsCompletedTest(action)": "=action.parameters.checkBonus.afterRoll == true",
     "completedTestKind": "=let test = previousRoll.testId ?? ''; test.startsWith('savingThrow.') ? 'saving-throw' : test == 'initiative' || test.startsWith('abilityCheck.') || test.startsWith('skill.') || test.startsWith('tool.') ? 'ability-check' : null",
     "canApplyBonus(action)": "=let bonus = action.parameters.checkBonus; needsCompletedTest(action) && previousRoll.kind == 'd20' && previousRoll.testId != null && !(action.id in (previousRoll.appliedActionIds ?? [])) && bonus.mode == 'add' && completedTestKind != null && completedTestKind in (bonus.appliesTo ?? [])",
+    "canRefund(action)": "=let applied = previousRoll.appliedActionIds ?? []; action.parameters.refundIfCheckStillFails == true && action.id in applied && !(`${action.id}.refund` in applied)",
     "rollWithBonus(action, dice)": "=let bonus = action.parameters.checkBonus; canApplyBonus(action) ? {...previousRoll, total: previousRoll.total + dice.sum(), appliedActionIds: [...(previousRoll.appliedActionIds ?? []), action.id], bonusDiceRolls: [...(previousRoll.bonusDiceRolls ?? []), {diceCount: bonus.diceCount, diceSize: bonus.diceSize, dice: dice, source: actionTitle(action)}]} : fail('This bonus cannot be applied to this roll.')",
     "actionTargets(action)": {
       "$let": {
@@ -93,12 +94,33 @@
           "label": "=dice == null ? 'Use' : 'Use & roll'",
           "disabled": "=!action.available || (needsTest && !canApplyBonus(action))",
           "action": ["useAction", "=action.id"]
+        },
+        {
+          "$when": "=canRefund(action)",
+          "id": "refund",
+          "label": "Check still failed: keep the use",
+          "action": ["refundAction", "=action.id"]
         }
       ]
     },
     "actionCard(action)": "=responseCard(action) ?? (action.parameters.extraDamage.diceCount == null ? genericAction(action) : extraDamageCard(action))"
   },
   "commands": {
+    "refundAction": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "transition",
+          "$with": [
+            "=rules.proposeAction(character, {actionId: id, checkStillFailed: true, completedD20Test: completedTest})",
+            "=`${actionTitle(findAction(id))} did not change the outcome, so its use is kept.`"
+          ]
+        },
+        {
+          "$showRoll": "={...previousRoll, appliedActionIds: [...previousRoll.appliedActionIds, `${id}.refund`]}"
+        }
+      ]
+    },
     "useAction": {
       "parameters": ["id"],
       "steps": [

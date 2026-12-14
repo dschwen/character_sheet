@@ -147,19 +147,10 @@ test("Circle land changes only on a Long Rest and supports Undo, spell-pool relo
   const saved = await savedCharacter(page);
   await page.reload();
   await openSection(page, "Spells");
-  await page.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const preparation = page.getByRole("dialog", { name: "Change preparation" });
-  await expect(
-    preparation
-      .getByRole("group", { name: "Always prepared", exact: true })
-      .getByRole("button", { name: "Stinking Cloud" }),
-  ).toHaveCount(1);
-  await expect(
-    preparation
-      .getByRole("group", { name: "Always prepared", exact: true })
-      .getByRole("button", { name: "Sleet Storm" }),
-  ).toHaveCount(0);
-  await preparation.getByRole("button", { name: "Cancel", exact: true }).click();
+  const alwaysPrepared = (name: string) =>
+    page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+  await expect(alwaysPrepared("Stinking Cloud")).toHaveCount(1);
+  await expect(alwaysPrepared("Sleet Storm")).toHaveCount(0);
   expect(await savedCharacter(page)).toEqual(saved);
   await levelUpOnce(page);
   expect((await savedCharacter(page)).build.levels.slice(0, 5)).toEqual(saved.build.levels);
@@ -185,26 +176,22 @@ test("a land/preparation collision requires an explicit spell replacement before
   const picker = page.getByRole("combobox", { name: /Circle Of Land · choose for your next rest/ });
   await picker.selectOption(landId("polar"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
-  await expect(page.locator(".notice")).toContainText("Replace conflicting ordinary preparations");
+  await expect(page.locator(".notice")).toContainText(
+    "Choose replacements for these prepared spells",
+  );
   expect(await savedCharacter(page)).toEqual(before);
-  await openSection(page, "Spells");
-  await page.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Change preparation" });
-  await editor.getByRole("button", { name: /Fog Cloud/ }).click();
-  await editor
-    .getByRole("group", { name: "Prepared spells", exact: true })
-    .getByRole("button", { pressed: false })
-    .and(page.locator("button:enabled"))
-    .filter({ hasNotText: /Fog Cloud|Hold Person|Sleet Storm/ })
-    .first()
-    .click();
-  await editor.getByRole("button", { name: "Save preparation", exact: true }).click();
-  await expect(editor).toHaveCount(0);
-  const explicit = await savedCharacter(page);
-  await openSection(page, "Play");
+  await page.locator("summary", { hasText: "Druid prepared spells" }).click();
+  await page
+    .getByRole("combobox", { name: "Fog Cloud", exact: true })
+    .selectOption({ label: "Longstrider" });
   await picker.selectOption(landId("polar"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect(page.locator(".notice")).toContainText("Long Rest applied");
   await expect(picker).toHaveValue(landId("polar"));
-  expect((await savedCharacter(page)).loadout).toEqual(explicit.loadout);
+  const prepared = preparedSpells(await savedCharacter(page));
+  expect(prepared).toEqual(
+    preparedSpells(before).map((id) =>
+      id === "srd521.spell.fog-cloud" ? "srd521.spell.longstrider" : id,
+    ),
+  );
 });

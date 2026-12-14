@@ -3,7 +3,7 @@
     "action": "=current.actions.find(entry => entry.id == request.actionId)",
     "terms": "=action.parameters",
     "actionSources": "=current.traces[action.traceId].sourceReferences ?? []",
-    "actionKind": "=terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
+    "actionKind": "=request.checkStillFailed == true ? 'refund' : terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && isText(terms.resourceId) && isInteger(terms.spends) != (terms.variableSpend != null)",
     "spend": "=terms.variableSpend != null ? request.amount : terms.spends",
@@ -18,6 +18,8 @@
     "knownTest": "=test != null && current.d20Tests[test.testId] != null",
     "usedOnTest": "=action.id in (test.appliedActionIds ?? [])",
     "testKind": "=!knownTest ? null : test.testId.startsWith('savingThrow.') ? 'saving-throw' : test.testId == 'initiative' || ['skill.', 'tool.', 'abilityCheck.'].some(prefix => test.testId.startsWith(prefix)) ? 'ability-check' : null",
+    "refundMark": "=`${action.id}.refund`",
+    "refundable": "=terms.refundIfCheckStillFails == true && usedOnTest && !(refundMark in test.appliedActionIds) && (character.state.expendedResources[terms.resourceId] ?? 0) >= terms.spends",
     "failed": "=request.failedSavingThrow",
     "rerollTerms": "=terms.savingThrowReroll",
     "rerollTriggered": "=failed != null && failed.failed && failed.reactionAvailable && failed.conditionId in rerollTerms.conditionIds && (failed.target == 'other' ? failed.distanceFeet != null && failed.distanceFeet <= rerollTerms.rangeFeet : (failed.distanceFeet ?? 0) == 0)",
@@ -72,6 +74,10 @@
             "optional": true
           },
           "failedSave": {
+            "type": "boolean",
+            "optional": true
+          },
+          "checkStillFailed": {
             "type": "boolean",
             "optional": true
           },
@@ -141,10 +147,16 @@
           "paths": ["request.actionId"]
         },
         {
-          "$when": "=action != null && !action.available",
+          "$when": "=action != null && actionKind != 'refund' && !action.available",
           "code": "ACTION_PREREQUISITES_NOT_SATISFIED",
           "message": "=`${request.actionId} cannot currently be used.`",
           "paths": ["request.actionId"]
+        },
+        {
+          "$when": "=action != null && actionKind == 'refund' && !(refundable && request.rolls.length == 0)",
+          "code": "ACTION_REFUND_UNAVAILABLE",
+          "message": "Choose the completed check that used this feature and has not returned its use yet.",
+          "paths": ["request.completedD20Test", "request.checkStillFailed"]
         },
         {
           "$when": "=request.turnStart != null && actionKind != 'inspiration'",
@@ -362,6 +374,19 @@
           "sources": "=actionSources"
         },
         {
+          "$when": "=actionKind == 'refund'",
+          "$let": {
+            "before": "=character.state.expendedResources[terms.resourceId] ?? 0"
+          },
+          "path": ["state", "expendedResources", "=terms.resourceId"],
+          "before": "=before",
+          "value": "=before - terms.spends",
+          "reason": "=`The check still failed, so ${action.id} does not expend its use.`",
+          "operation": "refund-action-resource",
+          "inputs": "=[before, terms.spends]",
+          "sources": "=actionSources"
+        },
+        {
           "$when": "=actionKind == 'resource'",
           "changes": [
             {
@@ -466,7 +491,7 @@
         "kind": "action",
         "actionId": "=request.actionId",
         "nextState": "=next.state",
-        "guidance": "=!applicable || actionKind == 'reroll' || actionKind == 'inspiration' && terms.assistedInstructions == null ? null : [...(terms.targeting == null ? [] : [`${request.targeting.count} target(s) declared${targetsWithin}${terms.targeting.requiresSight ? ' and visible' : ''}.${terms.savingThrow == null ? '' : ` Each makes a ${terms.savingThrow.ability} saving throw against DC ${terms.savingThrow.difficultyClass}.`}`]), ...(terms.assistedInstructions ?? [])]",
+        "guidance": "=!applicable || actionKind in ['reroll', 'refund'] || actionKind == 'inspiration' && terms.assistedInstructions == null ? null : [...(terms.targeting == null ? [] : [`${request.targeting.count} target(s) declared${targetsWithin}${terms.targeting.requiresSight ? ' and visible' : ''}.${terms.savingThrow == null ? '' : ` Each makes a ${terms.savingThrow.ability} saving throw against DC ${terms.savingThrow.difficultyClass}.`}`]), ...(terms.assistedInstructions ?? [])]",
         "targeting": "=applicable && terms.targeting != null ? {...terms.targeting, count: request.targeting.count, traceId: `${action.traceId}.targeting`} : null",
         "failedSaveReroll": "=applicable && terms.failedSaveReroll != null ? {testId: test.testId, bonus: rerollBonus, traceId: `${action.traceId}.failed-save-reroll`} : null",
         "savingThrowReroll": "=applicable && actionKind == 'reroll' ? {target: failed.target, ability: failed.ability, mode: rerollTerms.mode, traceId: `${action.traceId}.saving-throw-reroll`} : null",

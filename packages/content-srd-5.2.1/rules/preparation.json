@@ -39,22 +39,24 @@
         "$each": "=casters.filter(caster => caster.mode in ['spellbook', 'full-list'])",
         "$as": "caster",
         "$let": {
-          "change": "=caster.class.body.spellPreparationChange",
-          "editable": "=change.event != 'level-up'"
+          "options": "=preparableSpells(caster)",
+          "listed": "={className: caster.name, requiredSelections: caster.row.preparedSpells, options}"
         },
         "classId": "=caster.id",
         "className": "=caster.name",
         "mode": "=caster.mode",
-        "editable": "=editable",
-        "changeDescription": "=editable ? 'Change after completing the rest or preparation required by your class' : `Replace up to ${change.replacementMaximum} prepared spell when gaining a ${caster.name} level`",
+        "editable": "=listIssues(caster.preparedIds, listed).length > 0",
+        "changeDescription": "=`Replace ${preparationChanges(caster).map(change => `${change.replacementMaximum == null ? 'any prepared spells' : `up to ${change.replacementMaximum} prepared spell`} when ${changeMoment(caster, change)}`).join(' or ')}`",
         "requiredSelections": "=caster.row.preparedSpells",
         "selectedSpellIds": "=caster.preparedIds",
         "alwaysPreparedSpellIds": "=alwaysPreparedSpellIds(caster)",
-        "options": "=preparableSpells(caster)"
+        "options": "=options"
       }
     ],
+    "preparationChanges(caster)": "=[caster.class, ...grantedFeatures.filter(entry => entry.body.spellPreparationChange.classId == caster.id)].map(entry => entry.body.spellPreparationChange).filter(change => change != null)",
+    "changeMoment(caster, change)": "=change.event == 'level-up' ? `gaining a ${caster.name} level` : `finishing a ${change.event == 'short-rest' ? 'Short' : 'Long'} Rest`",
     "spellPreparation(classId)": "=classId == null ? spellPreparations[0] : spellPreparations.find(editor => editor.classId == classId)",
-    "selectionIssues(ids, editor)": {
+    "listIssues(ids, editor)": {
       "$let": {
         "offered": "=editor.options.filter(spell => !spell.alwaysPrepared).map(spell => spell.id)",
         "issues": [
@@ -72,8 +74,9 @@
           }
         ]
       },
-      "$value": "=editor == null ? ['This character does not prepare spells.'] : !editor.editable ? [`${editor.className} prepared spells can change only during level up.`] : issues"
+      "$value": "=issues"
     },
+    "selectionIssues(ids, editor)": "=editor == null ? ['This character does not prepare spells.'] : !editor.editable ? [`This ${editor.className} list is complete. ${editor.changeDescription}.`] : listIssues(ids, editor)",
     "prepareSpells(loadout, ids, classId)": {
       "$let": {
         "editor": "=spellPreparation(classId)",

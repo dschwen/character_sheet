@@ -19,7 +19,6 @@ const authoringIrFiles = [
   "fighter.action-surge.json",
   "fighter.tactical-mind.json",
   "fighter.extra-attack.json",
-  "fighter.tactical-shift.json",
   "champion.improved-critical.json",
   "champion.remarkable-athlete.json",
   "feat.ability-score-improvement.json",
@@ -108,7 +107,7 @@ describe("evaluateCharacter Fighter level-5 vertical slice", () => {
       ]),
     );
     expect(evaluation.validations.map((message) => message.code)).toEqual(expected.validationCodes);
-    expect(evaluation.coverageWarnings).toHaveLength(10);
+    expect(evaluation.coverageWarnings).toHaveLength(9);
 
     for (const [id, value] of Object.entries(evaluation.values)) {
       expect(evaluation.traces[value.traceId], `Missing trace for ${id}`).toBeDefined();
@@ -190,19 +189,84 @@ describe("evaluateCharacter Fighter level-5 vertical slice", () => {
     });
   });
 
-  it("keeps Tactical Mind roll-assisted until the check outcome is known", () => {
+  it("adds Tactical Mind to a failed check and keeps the use when it still fails", () => {
     const character = loadCharacter();
-    const proposal = proposeAction(
-      { character, packages: [loadRulesPackage()] },
-      { actionId: "action.tactical-mind", rolls: [6] },
+    const packages = [loadRulesPackage()];
+    const actionId = "action.tactical-mind";
+    const secondWind = "srd521.resource.fighter.second-wind";
+    const test = (testId: string, appliedActionIds: string[] = []) => ({
+      testId,
+      appliedActionIds,
+    });
+    const spent = character.state.expendedResources[secondWind] ?? 0;
+    const used = proposeAction(
+      { character, packages },
+      { actionId, rolls: [6], completedD20Test: test("skill.athletics") },
     );
+    expect(used.validations).toEqual([]);
+    expect(used.nextState).toEqual({
+      ...character.state,
+      expendedResources: { ...character.state.expendedResources, [secondWind]: spent + 1 },
+    });
 
-    expect(proposal.applicable).toBe(false);
-    expect(proposal.changes).toEqual([]);
-    expect(proposal.nextState).toEqual(character.state);
-    expect(proposal.validations.map((message) => message.code)).toContain(
-      "ACTION_TRANSITION_UNSUPPORTED",
+    const after = { ...character, state: used.nextState };
+    const kept = proposeAction(
+      { character: after, packages },
+      {
+        actionId,
+        checkStillFailed: true,
+        completedD20Test: test("skill.athletics", [actionId]),
+      },
     );
+    expect(kept.validations).toEqual([]);
+    expect(kept.nextState.expendedResources[secondWind]).toBe(spent);
+
+    const codes = (state: CharacterDocument["state"], request: object) =>
+      proposeAction(
+        { character: { ...character, state }, packages },
+        { actionId, ...request },
+      ).validations.map(({ code }) => code);
+    for (const completedD20Test of [undefined, test("savingThrow.wisdom")])
+      expect(codes(character.state, { rolls: [6], completedD20Test })).toContain(
+        "ACTION_COMPLETED_TEST_REQUIRED",
+      );
+    expect(
+      codes(after.state, { rolls: [6], completedD20Test: test("skill.athletics", [actionId]) }),
+    ).toContain("ACTION_ALREADY_APPLIED_TO_ROLL");
+    for (const completedD20Test of [
+      undefined,
+      test("skill.athletics"),
+      test("skill.athletics", [actionId, `${actionId}.refund`]),
+    ])
+      expect(codes(after.state, { checkStillFailed: true, completedD20Test })).toEqual([
+        "ACTION_REFUND_UNAVAILABLE",
+      ]);
+    expect(
+      codes(after.state, {
+        actionId: "action.action-surge",
+        checkStillFailed: true,
+        completedD20Test: test("skill.athletics", ["action.action-surge"]),
+      }),
+    ).toContain("ACTION_REFUND_UNAVAILABLE");
+  });
+
+  it("keeps the last Second Wind use when Tactical Mind does not help", () => {
+    const character = loadCharacter();
+    const secondWind = "srd521.resource.fighter.second-wind";
+    character.state.expendedResources[secondWind] = 3;
+    const kept = proposeAction(
+      { character, packages: [loadRulesPackage()] },
+      {
+        actionId: "action.tactical-mind",
+        checkStillFailed: true,
+        completedD20Test: {
+          testId: "skill.athletics",
+          appliedActionIds: ["action.tactical-mind"],
+        },
+      },
+    );
+    expect(kept.validations).toEqual([]);
+    expect(kept.nextState.expendedResources[secondWind]).toBe(2);
   });
 
   it("validates subclass, feat, ability increase, and mastery level gates", () => {

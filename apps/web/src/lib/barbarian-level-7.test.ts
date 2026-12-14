@@ -170,7 +170,7 @@ describe("Barbarian level 7 and action movement enhancements", () => {
 
   it.each([
     [rogueId, 5, "action.cunning-strike.withdraw"],
-    [fighterId, 6, "action.tactical-shift"],
+    [fighterId, 6, "action.second-wind"],
   ] as const)("applies final Speed and rounding to %s movement", (classId, level, actionId) => {
     const { rulesPackage, catalog } = setup();
     const character = buildCharacter(

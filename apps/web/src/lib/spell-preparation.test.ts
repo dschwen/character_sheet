@@ -31,6 +31,9 @@ describe("prepared spell loadouts", () => {
       classId: "srd521.class.wizard",
       className: "Wizard",
       mode: "spellbook",
+      editable: false,
+      changeDescription:
+        "Replace any prepared spells when finishing a Long Rest or up to 1 prepared spell when finishing a Short Rest",
       requiredSelections: 9,
     });
     expect(editor?.options).toHaveLength(17);
@@ -42,14 +45,16 @@ describe("prepared spell loadouts", () => {
     expect(editor?.options.every((spell) => spell.level > 0)).toBe(true);
   });
 
-  it("updates a Wizard loadout without mutating the source document", () => {
+  it("corrects an incomplete Wizard loadout without mutating the source document", () => {
     const { rulesPackage } = loadWebData();
     const wizard = fixture("wizard-5.json");
+    wizard.loadout.preparedSpells["srd521.class.wizard"]?.pop();
     const editor = spellPreparationEditor(wizard, rulesPackage);
     if (editor === undefined) throw new Error("Wizard preparation metadata is missing.");
     const replacement = editor.options.find((spell) => !spell.selected && !spell.alwaysPrepared);
     if (replacement === undefined) throw new Error("Wizard replacement spell is missing.");
-    const selectedSpellIds = [...editor.selectedSpellIds.slice(1), replacement.id];
+    expect(editor.editable).toBe(true);
+    const selectedSpellIds = [...editor.selectedSpellIds, replacement.id];
 
     const proposal = proposePreparedSpellLoadout(wizard, rulesPackage, selectedSpellIds, updatedAt);
 
@@ -101,7 +106,9 @@ describe("prepared spell loadouts", () => {
       proposePreparedSpellLoadout(sorcerer, rulesPackage, [...preparedSpells(sorcerer)], updatedAt),
     ).toEqual({
       applicable: false,
-      issues: ["Sorcerer prepared spells can change only during level up."],
+      issues: [
+        "This Sorcerer list is complete. Replace up to 1 prepared spell when gaining a Sorcerer level.",
+      ],
     });
   });
 
@@ -119,13 +126,20 @@ describe("prepared spell loadouts", () => {
     });
     expect(proposePreparedSpellLoadout(bard, rulesPackage, [], updatedAt)).toEqual({
       applicable: false,
-      issues: ["Bard prepared spells can change only during level up."],
+      issues: [
+        "This Bard list is complete. Replace up to 1 prepared spell when gaining a Bard level.",
+      ],
     });
   });
 
   it("rejects incomplete and automatic prepared-spell selections", () => {
     const { rulesPackage } = loadWebData();
     const cleric = fixture("cleric-5.json");
+    const complete = [...preparedSpells(cleric)];
+    expect(proposePreparedSpellLoadout(cleric, rulesPackage, complete, updatedAt).applicable).toBe(
+      false,
+    );
+    cleric.loadout.preparedSpells["srd521.class.cleric"]?.pop();
     const editor = spellPreparationEditor(cleric, rulesPackage);
     if (editor === undefined) throw new Error("Cleric preparation metadata is missing.");
 
@@ -138,7 +152,7 @@ describe("prepared spell loadouts", () => {
     const automatic = proposePreparedSpellLoadout(
       cleric,
       rulesPackage,
-      [...editor.selectedSpellIds.slice(1), editor.alwaysPreparedSpellIds[0] ?? "missing"],
+      [...complete.slice(1), editor.alwaysPreparedSpellIds[0] ?? "missing"],
       updatedAt,
     );
 

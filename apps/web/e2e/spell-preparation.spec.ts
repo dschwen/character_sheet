@@ -1,83 +1,77 @@
+import type { Page } from "@playwright/test";
 import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
 import { preparedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
-test("Wizard preparation is spellbook-limited, bounded, cancellable, undoable and persistent", async ({
+const detect = "srd521.spell.detect-magic";
+const lightning = "srd521.spell.lightning-bolt";
+
+/** The collapsed list of prepared spells that the next rest can replace. */
+async function openPreparation(page: Page, className: string) {
+  const list = page.locator("details").filter({
+    has: page.locator("summary", { hasText: `${className} prepared spells` }),
+  });
+  await list.locator("summary").click();
+  return list;
+}
+
+test("a Wizard changes prepared spells with a rest, undoably and persistently", async ({
   page,
 }) => {
   await openApp(page);
   await selectFixture(page, "Wizard 5");
   const before = await savedCharacter(page);
+  await openSection(page, "Spells");
+  const control = page.getByRole("region", { name: "Spell preparation" });
+  await expect(control).toContainText("9 / 9 chosen");
+  await expect(control).toContainText("Selected from this character’s spellbook");
+  await expect(control).toContainText("any prepared spells when finishing a Long Rest");
+  await expect(control.getByRole("button", { name: /preparation/ })).toHaveCount(0);
+
   await openSection(page, "Play");
   const lightningCast = page
     .locator(".play-spell-list > div")
     .filter({ has: page.getByText("Lightning Bolt", { exact: true }) })
     .getByRole("button", { name: "Cast", exact: true });
   await expect(lightningCast).toBeDisabled();
-  await openSection(page, "Spells");
-  const control = page.getByRole("region", { name: "Spell preparation" });
-  await expect(control).toContainText("9 / 9 chosen");
-  await expect(control).toContainText("Selected from this character’s spellbook");
-  const change = control.getByRole("button", { name: "Change preparation", exact: true });
-  const editor = page.getByRole("dialog", { name: "Change preparation" });
-  const lightning = editor.getByRole("button", { name: /Lightning Bolt/ });
-  const detect = editor.getByRole("button", { name: /Detect Magic/ });
-  const save = editor.getByRole("button", { name: "Save preparation", exact: true });
-  async function replaceSpell() {
-    await change.click();
-    await expect(
-      editor.getByRole("group", { name: "Prepared spells", exact: true }).getByRole("button"),
-    ).toHaveCount(17);
-    await expect(editor.getByRole("button", { name: /Wish|Healing Word|Fire Bolt/ })).toHaveCount(
-      0,
-    );
-    await expect(lightning).toBeDisabled();
-    await expect(detect).toHaveAttribute("aria-pressed", "true");
-    await detect.click();
-    await expect(save).toBeDisabled();
-    await expect(editor).toContainText("8 / 9 chosen");
-    await expect(lightning).toBeEnabled();
-    await lightning.click();
-    await expect(save).toBeEnabled();
-    expect(await savedCharacter(page)).toEqual(before);
-  }
-  await replaceSpell();
-  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(editor).toHaveCount(0);
+  const list = await openPreparation(page, "Wizard");
+  await expect(list).toContainText("Long Rest (up to 9) or Short Rest (up to 1)");
+  await expect(list.getByRole("combobox")).toHaveCount(9);
+  const picker = list.getByRole("combobox", { name: "Detect Magic", exact: true });
+  await expect(picker.locator("option", { hasText: /Wish|Healing Word|Fire Bolt/ })).toHaveCount(0);
+  await picker.selectOption({ label: "Lightning Bolt" });
+  await expect(list.locator("summary")).toContainText("1 changed");
   expect(await savedCharacter(page)).toEqual(before);
-  await replaceSpell();
-  await save.click();
-  await expect(editor).toHaveCount(0);
-  const after = await savedCharacter(page);
-  expect(after.loadout).toEqual({
-    ...before.loadout,
-    preparedSpells: {
-      "srd521.class.wizard": [
-        ...preparedSpells(before).filter((id) => id !== "srd521.spell.detect-magic"),
-        "srd521.spell.lightning-bolt",
-      ],
-    },
-  });
-  expect({ ...after, loadout: before.loadout, metadata: before.metadata }).toEqual(before);
-  expect(after.metadata.revision).toBe(before.metadata.revision + 1);
-  await openSection(page, "Play");
+
+  // Memorize Spell replaces one spell on a Short Rest, but not two.
+  const second = list.getByRole("combobox").last();
+  const original = await second.inputValue();
+  await second.selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
+  await expect(page.locator(".notice")).toContainText("Replace no more than 1");
+  expect((await savedCharacter(page)).loadout).toEqual(before.loadout);
+  await picker.selectOption({ label: "Lightning Bolt" });
+  await second.selectOption(original);
+  await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
+  await expect(page.locator(".notice")).toContainText("Short Rest applied");
   await expect(lightningCast).toBeEnabled();
+  const after = await savedCharacter(page);
+  expect(preparedSpells(after)).toEqual(
+    preparedSpells(before).map((id) => (id === detect ? lightning : id)),
+  );
+  expect(after.build).toEqual(before.build);
   await page.getByRole("button", { name: /Undo last state change/ }).click();
   await expect(lightningCast).toBeDisabled();
   expect(await savedCharacter(page)).toEqual(before);
-  await openSection(page, "Spells");
-  await replaceSpell();
-  await save.click();
-  await expect(editor).toHaveCount(0);
-  const restored = await savedCharacter(page);
+  await picker.selectOption({ label: "Lightning Bolt" });
+  await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
+  await expect(lightningCast).toBeEnabled();
+  const saved = await savedCharacter(page);
   await page.reload();
-  await openSection(page, "Spells");
-  expect(await savedCharacter(page)).toEqual(restored);
-  await change.click();
-  await expect(lightning).toHaveAttribute("aria-pressed", "true");
-  await expect(detect).toHaveAttribute("aria-pressed", "false");
+  expect(await savedCharacter(page)).toEqual(saved);
+  expect(preparedSpells(saved)).toContain(lightning);
 });
 
-test("Cleric preparation offers the full legal list and keeps always-prepared spells outside its budget", async ({
+test("a Cleric chooses from the full list and keeps always-prepared spells outside its budget", async ({
   page,
 }) => {
   await openApp(page);
@@ -87,36 +81,48 @@ test("Cleric preparation offers the full legal list and keeps always-prepared sp
   const control = page.getByRole("region", { name: "Spell preparation" });
   await expect(control).toContainText("9 / 9 chosen");
   await expect(control).toContainText("6 additional always prepared");
-  await control.getByRole("button", { name: "Change preparation", exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Change preparation" });
-  await expect(
-    editor.getByRole("group", { name: "Always prepared", exact: true }).getByRole("button"),
-  ).toHaveCount(6);
-  const bless = editor.getByRole("button", { name: /Bless/ });
-  await expect(bless).toBeDisabled();
-  await expect(bless).toHaveAttribute("aria-pressed", "true");
-  await expect(editor.getByRole("button", { name: /Wish|Fireball|Fire Bolt/ })).toHaveCount(0);
-  const sanctuary = editor.getByRole("button", { name: /Sanctuary/ });
-  await expect(sanctuary).toBeDisabled();
-  await editor.getByRole("button", { name: /Bane/ }).click();
-  await expect(editor.getByRole("button", { name: "Save preparation" })).toBeDisabled();
-  await expect(sanctuary).toBeEnabled();
-  await sanctuary.click();
-  await editor.getByRole("button", { name: "Save preparation" }).click();
-  await expect(editor).toHaveCount(0);
+  await openSection(page, "Play");
+  const list = await openPreparation(page, "Cleric");
+  const bane = list.getByRole("combobox", { name: "Bane", exact: true });
+  await expect(bane.locator("option", { hasText: /^Bless$|Wish|Fireball|Fire Bolt/ })).toHaveCount(
+    0,
+  );
+  await bane.selectOption({ label: "Sanctuary" });
+  await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
+  await expect(page.locator(".notice")).toContainText("Long Rest applied");
   const after = await savedCharacter(page);
-  expect(preparedSpells(after)).toEqual([
-    ...preparedSpells(before).filter((id) => id !== "srd521.spell.bane"),
-    "srd521.spell.sanctuary",
-  ]);
-  expect(preparedSpells(after)).not.toContain("srd521.spell.bless");
-  expect({ ...after, loadout: before.loadout, metadata: before.metadata }).toEqual(before);
-  await page.reload();
+  expect(preparedSpells(after)).toEqual(
+    preparedSpells(before).map((id) =>
+      id === "srd521.spell.bane" ? "srd521.spell.sanctuary" : id,
+    ),
+  );
+});
+
+test("an incomplete preparation can be corrected without a rest", async ({ page }) => {
+  await openApp(page);
+  await selectFixture(page, "Wizard 5");
+  const character = await savedCharacter(page);
+  character.loadout.preparedSpells["srd521.class.wizard"] = preparedSpells(character).filter(
+    (id) => id !== detect,
+  );
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "incomplete.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(character)),
+  });
   await openSection(page, "Spells");
-  expect(await savedCharacter(page)).toEqual(after);
-  await control.getByRole("button", { name: "Change preparation", exact: true }).click();
-  await expect(bless).toBeDisabled();
-  await expect(sanctuary).toHaveAttribute("aria-pressed", "true");
+  const control = page.getByRole("region", { name: "Spell preparation" });
+  await expect(control).toContainText("8 / 9 chosen");
+  await control.getByRole("button", { name: "Correct preparation", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Correct preparation" });
+  const save = editor.getByRole("button", { name: "Save preparation", exact: true });
+  await expect(save).toBeDisabled();
+  await editor.getByRole("button", { name: /Lightning Bolt/ }).click();
+  await save.click();
+  await expect(editor).toHaveCount(0);
+  await expect(control).toContainText("9 / 9 chosen");
+  await expect(control.getByRole("button", { name: "Correct preparation" })).toHaveCount(0);
+  expect(preparedSpells(await savedCharacter(page))).toContain(lightning);
 });
 
 for (const className of ["Bard", "Sorcerer"]) {
@@ -126,11 +132,10 @@ for (const className of ["Bard", "Sorcerer"]) {
     await openApp(page);
     await selectFixture(page, `${className} 5`);
     await openSection(page, "Spells");
-    const before = await savedCharacter(page);
     const control = page.getByRole("region", { name: "Spell preparation" });
     await expect(control).toContainText("when gaining");
-    await expect(control.getByRole("button", { name: "Change preparation" })).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: "Change preparation" })).toHaveCount(0);
-    expect(await savedCharacter(page)).toEqual(before);
+    await expect(control.getByRole("button", { name: /preparation/ })).toHaveCount(0);
+    await openSection(page, "Play");
+    await expect(page.locator("summary", { hasText: "prepared spells" })).toHaveCount(0);
   });
 }

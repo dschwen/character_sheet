@@ -72,17 +72,15 @@ test("a Cleric and Druid prepares the spells of each class", async ({ page }) =>
   const control = page.getByRole("region", { name: "Spell preparation" });
   await expect(control).toContainText("Cleric: 4 / 4 chosen");
   await expect(control).toContainText("Druid: 4 / 4 chosen");
-  await control.getByRole("button", { name: "Change Druid preparation" }).click();
-  const editor = page.getByRole("dialog", { name: "Change Druid preparation" });
-  const spells = editor.getByRole("group", { name: "Prepared spells", exact: true });
-  await spells.locator("button[aria-pressed='true']").first().click();
-  await spells.locator("button[aria-pressed='false']:not([disabled])").last().click();
-  await editor.getByRole("button", { name: "Save preparation" }).click();
-  await expect(editor).toBeHidden();
+  await openSection(page, "Play");
+  const druid = page.getByRole("group", { name: "Druid prepared spells", exact: true });
+  await expect(page.getByRole("group", { name: "Cleric prepared spells" })).toBeVisible();
+  await druid.getByRole("combobox").first().selectOption({ label: "Longstrider" });
+  await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
+  await expect(page.locator(".notice")).toContainText("Long Rest applied");
   const after = await savedCharacter(page);
-  expect(after.loadout.preparedSpells[idOf("Druid")]).not.toEqual(
-    before.loadout.preparedSpells[idOf("Druid")],
-  );
+  expect(before.loadout.preparedSpells[idOf("Druid")]).not.toContain("srd521.spell.longstrider");
+  expect(after.loadout.preparedSpells[idOf("Druid")]).toContain("srd521.spell.longstrider");
   expect(after.loadout.preparedSpells[idOf("Cleric")]).toEqual(
     before.loadout.preparedSpells[idOf("Cleric")],
   );

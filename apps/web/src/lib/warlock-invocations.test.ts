@@ -305,7 +305,12 @@ describe("Pact of the Tome", () => {
     const character = build(withBook());
     const context = { character, packages: [rulesPackage] };
     const book = restSelections(character, rulesPackage).find(({ id }) => id === bookRituals);
-    expect(book).toMatchObject({ maximum: 2, events: ["short-rest", "long-rest"] });
+    expect(book).toMatchObject({
+      limits: [
+        { event: "short-rest", maximum: 2 },
+        { event: "long-rest", maximum: 2 },
+      ],
+    });
     const before = book?.selected.map(({ id }) => id) ?? [];
     const to = book?.options.map(({ id }) => id).find((id) => !before.includes(id)) ?? "";
     const replacement = { selectionId: bookRituals, from: before[0] ?? "", to };

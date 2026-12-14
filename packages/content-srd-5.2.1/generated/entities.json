@@ -2779,7 +2779,16 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "actionEnhancements": [
+        {
+          "actionId": "action.second-wind",
+          "movement": {
+            "provokesOpportunityAttacks": false,
+            "speedFraction": 0.5
+          }
+        }
+      ],
+      "automationLevel": "sheet-automated",
       "level": 5,
       "parentId": "srd521.class.fighter",
       "text": {
@@ -4320,6 +4329,9 @@
         "srd521.spell.wish"
       ],
       "spellPreparation": "spellbook",
+      "spellPreparationChange": {
+        "event": "long-rest"
+      },
       "spellbookSpellsPerLevel": 2,
       "spellbookStartingSpells": 6,
       "spellcastingAbility": "intelligence",
@@ -4700,6 +4712,11 @@
   {
     "body": {
       "level": 5,
+      "spellPreparationChange": {
+        "classId": "srd521.class.wizard",
+        "event": "short-rest",
+        "replacementMaximum": 1
+      },
       "text": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book."
     },
     "id": "srd521.class-feature.wizard.memorize-spell",
@@ -7620,6 +7637,9 @@
         "srd521.spell.true-resurrection"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest"
+      },
       "spellcastingAbility": "wisdom",
       "startingEquipment": {
         "id": "srd521.choice.class.cleric.starting-equipment",
@@ -10132,6 +10152,9 @@
         "srd521.spell.true-resurrection"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest"
+      },
       "spellcastingAbility": "wisdom",
       "startingEquipment": {
         "id": "srd521.choice.class.druid.starting-equipment",
@@ -14841,6 +14864,10 @@
         "srd521.spell.raise-dead"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "spellcastingAbility": "charisma",
       "startingEquipment": {
         "id": "srd521.choice.class.paladin.starting-equipment",
@@ -16956,6 +16983,10 @@
         "srd521.spell.tree-stride"
       ],
       "spellPreparation": "full-list",
+      "spellPreparationChange": {
+        "event": "long-rest",
+        "replacementMaximum": 1
+      },
       "spellcastingAbility": "wisdom",
       "startingEquipment": {
         "id": "srd521.choice.class.ranger.starting-equipment",
