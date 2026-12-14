@@ -314,9 +314,10 @@ export const spellDamageRollRequest = (
   damage: SpellDamageSummary,
   sourceId?: string,
 ) =>
-  read({ spells: [spell] }, "spellDamage", [spell.id, damage], {
-    controls: sourceControl(spell, sourceId),
-  }) as DicePoolRollRequest;
+  open({ spells: [spell] }, { controls: sourceControl(spell, sourceId) }).read("spellCardDamage", [
+    spell.id,
+    damage,
+  ]) as DicePoolRollRequest;
 export const spellHealingRequests = (
   spell: SpellSummary,
   evaluation: CharacterEvaluation,

@@ -5445,6 +5445,11 @@
         {
           "diceCount": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
           "type": "acid"
         }
       ],
@@ -5509,7 +5514,13 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "fire"
         }
       ],
@@ -5576,6 +5587,7 @@
         {
           "diceCount": 1,
           "diceSize": 10,
+          "trigger": "hit",
           "type": "necrotic"
         }
       ],
@@ -5636,7 +5648,24 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison",
+            "thunder"
+          ]
+        }
+      ],
+      "damageNote": "If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll.",
       "description": "You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type. If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can’t leap again unless you cast the spell with a level 2+ spell slot. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1. The orb can leap a maximum number of times equal to the level of the slot expended, and a creature can be targeted only once by each casting of this spell.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -6006,7 +6035,13 @@
       "damage": [
         {
           "diceCount": 8,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "fire"
         }
       ],
@@ -6318,13 +6353,26 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 4,
+          "flatBonus": 1,
+          "trigger": "automatic",
+          "type": "force"
+        }
+      ],
       "description": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several. Using a Higher-Level Spell Slot. The spell creates one more dart for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
       "level": 1,
       "range": "120 feet",
       "ritual": false,
+      "rollsPerCast": {
+        "count": 3,
+        "label": "Dart",
+        "perSlotLevel": 1
+      },
       "savingThrows": [],
       "school": "evocation",
       "wizardSpell": true
@@ -6560,6 +6608,7 @@
         {
           "diceCount": 1,
           "diceSize": 12,
+          "trigger": "hit",
           "type": "poison"
         }
       ],
@@ -6682,6 +6731,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "cold"
         }
       ],
@@ -6745,6 +6795,7 @@
         {
           "diceCount": 2,
           "diceSize": 6,
+          "trigger": "hit",
           "type": "fire"
         }
       ],
@@ -6754,6 +6805,11 @@
       "level": 2,
       "range": "120 feet",
       "ritual": false,
+      "rollsPerCast": {
+        "count": 3,
+        "label": "Ray",
+        "perSlotLevel": 1
+      },
       "savingThrows": [],
       "school": "evocation",
       "wizardSpell": true
@@ -6936,7 +6992,13 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "thunder"
         }
       ],
@@ -7004,6 +7066,7 @@
         {
           "diceCount": 2,
           "diceSize": 4,
+          "trigger": "later",
           "type": "fire"
         }
       ],
@@ -8906,7 +8969,9 @@
       "damage": [
         {
           "diceCount": 4,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "trigger": "hit",
           "type": "radiant"
         }
       ],
@@ -9225,6 +9290,11 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
           "type": "radiant"
         }
       ],
@@ -9356,12 +9426,16 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "later",
           "type": "radiant"
         },
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "later",
           "type": "necrotic"
         }
       ],
@@ -9431,7 +9505,16 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "addSpellcastingModifier": true,
+          "diceCount": 1,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "force"
+        }
+      ],
       "description": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it. Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -11760,7 +11843,13 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "lightning"
         }
       ],
@@ -12066,7 +12155,13 @@
       "damage": [
         {
           "diceCount": 8,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "lightning"
         }
       ],
@@ -12132,7 +12227,13 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 10,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "radiant"
         }
       ],
@@ -12271,6 +12372,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "fire"
         }
       ],
@@ -12334,7 +12436,9 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "poison"
         }
       ],
@@ -12457,6 +12561,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "lightning"
         }
       ],
@@ -16242,7 +16347,9 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "weapon-hit",
           "type": "radiant"
         }
       ],
@@ -18482,7 +18589,9 @@
       "damage": [
         {
           "diceCount": 1,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "trigger": "later",
           "type": "piercing"
         }
       ],
@@ -18608,6 +18717,7 @@
         {
           "diceCount": 1,
           "diceSize": 6,
+          "trigger": "later",
           "type": "force"
         }
       ],
@@ -18742,6 +18852,7 @@
         {
           "diceCount": 2,
           "diceSize": 4,
+          "trigger": "later",
           "type": "piercing"
         }
       ],
@@ -22688,7 +22799,22 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "later",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison"
+          ]
+        }
+      ],
       "description": "You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -22812,7 +22938,14 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 10,
+          "trigger": "hit",
+          "type": "fire"
+        }
+      ],
       "description": "You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn’t being worn or carried. Cantrip Upgrade. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -22937,7 +23070,24 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison",
+            "psychic",
+            "thunder"
+          ]
+        }
+      ],
+      "damageNote": "If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier.",
       "description": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -26119,6 +26269,7 @@
         {
           "diceCount": 1,
           "diceSize": 10,
+          "trigger": "hit",
           "type": "force"
         }
       ],
@@ -26178,7 +26329,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        }
+      ],
       "description": "The creature that damaged you is momentarily surrounded by green flames. It makes a Dexterity saving throw, taking 2d10 Fire damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -36085,7 +36248,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "One creature of your choice that you can see within range hears a discordant melody in its mind. The target makes a Wisdom saving throw. On a failed save, it takes 3d6 Psychic damage and must immediately use its Reaction, if available, to move as far away from you as it can, using the safest route. On a successful save, the target takes half as much damage only. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -36341,7 +36516,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "thunder"
+        }
+      ],
       "description": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -36400,7 +36587,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -37747,7 +37945,24 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 4,
+          "dicePerSlotLevel": 1,
+          "diceSize": 4,
+          "onMiss": "half",
+          "trigger": "hit",
+          "type": "acid"
+        },
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 4,
+          "timing": "at the end of its next turn",
+          "trigger": "hit",
+          "type": "acid"
+        }
+      ],
       "description": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only. Using a Higher-Level Spell Slot. The damage (both initial and later) increases by 1d4 for each spell slot level above 2.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -38454,7 +38669,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 5,
+          "dicePerSlotLevel": 2,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "force"
+        }
+      ],
       "description": "You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand. The hand is an object that has AC 20 and Hit Points equal to your Hit Point maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn’t occupy its space. When you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects: Clenched Fist. The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage. Forceful Hand. The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it. Grasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier. Interposing Hand. The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies. Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -38583,7 +38806,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "addSpellcastingModifier": true,
+          "diceCount": 4,
+          "diceSize": 12,
+          "trigger": "hit",
+          "type": "force"
+        }
+      ],
       "description": "You create a spectral sword that hovers within range. It lasts for the duration. When the sword appears, you make a melee spell attack against a target within 5 feet of the sword. On a hit, the target takes Force damage equal to 4d12 plus your spellcasting ability modifier. On your later turns, you can take a Bonus Action to move the sword up to 30 feet to a spot you can see and repeat the attack against the same target or a different one.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,
@@ -39169,7 +39400,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "diceSize": 12,
+          "savingThrow": {
+            "ability": "intelligence",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You blast the mind of a creature that you can see within range. The target makes an Intelligence saving throw. On a failed save, the target takes 10d12 Psychic damage and can’t cast spells or take the Magic action. At the end of every 30 days, the target repeats the save, ending the effect on a success. The effect can also be ended by the Greater Restoration, Heal, or Wish spell. On a successful save, the target takes half as much damage only.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -39305,7 +39547,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "strength",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "bludgeoning"
+        }
+      ],
       "description": "Squirming, ebony tentacles fill a 20-foot square on ground that you can see within range. For the duration, these tentacles turn the ground in that area into Difficult Terrain. Each creature in that area makes a Strength saving throw. On a failed save, it takes 3d6 Bludgeoning damage, and it has the Restrained condition until the spell ends. A creature also makes that save if it enters the area or ends it turn there. A creature makes that save only once per turn. A Restrained creature can take an action to make a Strength (Athletics) check against your spell save DC, ending the condition on itself on a success.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,
@@ -39364,7 +39617,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 6,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "force"
+        }
+      ],
       "description": "You create a wall of whirling blades made of magical energy. The wall appears within range and lasts for the duration. You make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick. The wall provides Three-Quarters Cover, and its space is Difficult Terrain. Any creature in the wall’s space makes a Dexterity saving throw, taking 6d10 Force damage on a failed save or half as much damage on a successful one. A creature also makes that save if it enters the wall’s space or ends it turn there. A creature makes that save only once per turn.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": false,
@@ -39426,7 +39690,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 8,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature automatically fails the save. Alternatively, target a nonmagical plant that isn’t a creature, such as a tree or shrub. It doesn’t make a save; it simply withers and dies. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -39684,7 +39960,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "lightning"
+        }
+      ],
       "description": "You launch a lightning bolt toward a target you can see within range. Three bolts then leap from that target to as many as three other targets of your choice, each of which must be within 30 feet of the first target. A target can be a creature or an object and can be targeted by only one of the bolts. Each target makes a Dexterity saving throw, taking 10d8 Lightning damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. One additional bolt leaps from the first target to another target for each spell slot level above 6.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -39888,7 +40175,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 8,
+          "dicePerSlotLevel": 2,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "Negative energy ripples out in a 60-foot-radius Sphere from a point you choose within range. Each creature in that area makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 2d8 for each spell slot level above 6.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -40082,7 +40381,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 5,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "poison"
+        }
+      ],
       "description": "You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured. Each creature in the Sphere makes a Constitution saving throw, taking 5d8 Poison damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn. The Sphere moves 10 feet away from you at the start of each of your turns. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -40459,7 +40770,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 8,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "cold"
+        }
+      ],
       "description": "You unleash a blast of cold air. Each creature in a 60-foot Cone originating from you makes a Constitution saving throw, taking 8d8 Cold damage on a failed save or half as much damage on a successful one. A creature killed by this spell becomes a frozen statue until it thaws. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -40788,7 +41111,16 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "addSpellcastingModifier": true,
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 12,
+          "trigger": "hit",
+          "type": "psychic"
+        }
+      ],
       "description": "You conjure a Medium spirit from the Feywild in an unoccupied space you can see within range. The spirit lasts for the duration, and it looks like a Fey creature of your choice. When the spirit appears, you can make one melee spell attack against a creature within 5 feet of it. On a hit, the target takes Psychic damage equal to 3d12 plus your spellcasting ability modifier, and the target has the Frightened condition until the start of your next turn, with both you and the spirit as the source of the fear. As a Bonus Action on your later turns, you can teleport the spirit to an unoccupied space you can see within 30 feet of the space it left and make the attack against a creature within 5 feet of it. Using a Higher-Level Spell Slot. The damage increases by 1d12 for each spell slot level above 6.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -41035,7 +41367,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 11,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability. The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it. Whenever the Poisoned target receives an effect that would end the Poisoned condition, the target must succeed on a Constitution saving throw, or the Poisoned condition doesn’t end on it.",
       "duration": "7 days",
       "hasHigherLevelEffect": false,
@@ -42277,7 +42620,20 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "dicePerSlotLevel": 3,
+          "diceSize": 6,
+          "flatBonus": 40,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "force"
+        }
+      ],
       "description": "You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force. A creature targeted by this spell makes a Dexterity saving throw. On a failed save, the target takes 10d6 + 40 Force damage. If this damage reduces it to 0 Hit Points, it and everything nonmagical it is wearing and carrying are disintegrated into gray dust. The target can be revived only by a True Resurrection or a Wish spell. This spell automatically disintegrates a Large or smaller nonmagical object or a creation of magical force. If such a target is Huge or larger, this spell disintegrates a 10-foot-Cube portion of it. Using a Higher-Level Spell Slot. The damage increases by 3d6 for each spell slot level above 6.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -43752,7 +44108,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 7,
+          "diceSize": 8,
+          "flatBonus": 30,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "You unleash negative energy toward a creature you can see within range. The target makes a Constitution saving throw, taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one. A Humanoid killed by this spell rises at the start of your next turn as a Zombie (see “Monsters”) that follows your verbal orders.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -43877,7 +44245,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 7,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        }
+      ],
       "description": "A storm of fire appears within range. The area of the storm consists of up to ten 10-foot Cubes, which you arrange as you like. Each Cube must be contiguous with at least one other Cube. Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren’t being worn or carried start burning.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -43940,7 +44319,16 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "addSpellcastingModifier": true,
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "hit",
+          "type": "fire"
+        }
+      ],
       "description": "You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action. As a Magic action, you can make a melee spell attack with the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier. The flaming blade sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -43999,7 +44387,30 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 5,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        },
+        {
+          "diceCount": 5,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "radiant"
+        }
+      ],
       "description": "A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foothigh Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -44061,7 +44472,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "later",
+          "type": "fire"
+        }
+      ],
       "description": "You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one. As a Bonus Action, you can move the sphere up to 30 feet, rolling it along the ground. If you move the sphere into a creature’s space, that creature makes the save against the sphere, and the sphere stops moving for the turn. When you move the sphere, you can direct it over barriers up to 5 feet tall and jump it across pits up to 10 feet wide. Flammable objects that aren’t being worn or carried start burning if touched by the sphere, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -44498,7 +44917,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "cold"
+        }
+      ],
       "description": "A frigid globe streaks from you to a point of your choice within range, where it explodes in a 60-foot-radius Sphere. Each creature in that area makes a Constitution saving throw, taking 10d6 Cold damage on failed save or half as much damage on a successful one. If the globe strikes a body of water, it freezes the water to a depth of 6 inches over an area 30 feet square. This ice lasts for 1 minute. Creatures that were swimming on the surface of frozen water are trapped in the ice and have the Restrained condition. A trapped creature can take an action to make a Strength (Athletics) check against your spell save DC to break free. You can refrain from firing the globe after completing the spell’s casting. If you do so, a globe about the size of a sling bullet, cool to the touch, appears in your hand. At any time, you or a creature you give the globe to can throw the globe (to a range of 40 feet) or hurl it with a sling (to the sling’s normal range). It shatters on impact, with the same effect as a normal casting of the spell. You can also set the globe down without shattering it. After 1 minute, if the globe hasn’t already shattered, it explodes. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 6.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -45624,7 +46055,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 14,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "You unleash virulent magic on a creature you can see within range. The target makes a Constitution saving throw. On a failed save, it takes 14d6 Necrotic damage, and its Hit Point maximum is reduced by an amount equal to the Necrotic damage it took. On a successful save, it takes half as much damage only. This spell can’t reduce a target’s Hit Point maximum below 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -45745,7 +46187,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "trigger": "automatic",
+          "type": "fire"
+        }
+      ],
       "description": "Choose a manufactured metal object, such as a metal weapon or a suit of Heavy or Medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 Fire damage when you cast the spell. Until the spell ends, you can take a Bonus Action on each of your later turns to deal this damage again if the object is within range. If a creature is holding or wearing the object and takes the damage from it, the creature must succeed on a Constitution saving throw or drop the object if it can. If it doesn’t drop the object, it has Disadvantage on attack rolls and ability checks until the start of your next turn. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -46076,7 +46526,25 @@
         "verbal": false
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 10,
+          "trigger": "hit",
+          "type": "piercing"
+        },
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "cold"
+        }
+      ],
       "description": "You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage. Using a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -46140,7 +46608,29 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "bludgeoning"
+        },
+        {
+          "diceCount": 4,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "cold"
+        }
+      ],
       "description": "Hail falls in a 20-foot-radius, 40-foot-high Cylinder centered on a point within range. Each creature in the Cylinder makes a Dexterity saving throw. A creature takes 2d10 Bludgeoning damage and 4d6 Cold damage on a failed save or half as much damage on a successful one. Hailstones turn ground in the Cylinder into Difficult Terrain until the end of your next turn. Using a Higher-Level Spell Slot. The Bludgeoning damage increases by 1d10 for each spell slot level above 4.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -46405,7 +46895,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        }
+      ],
       "description": "A swirling cloud of embers and smoke fills a 20-foot-radius Sphere centered on a point within range. The cloud’s area is Heavily Obscured. It lasts for the duration or until a strong wind (like that created by Gust of Wind) disperses it. When the cloud appears, each creature in it makes a Dexterity saving throw, taking 10d8 Fire damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn. The cloud moves 10 feet away from you in a direction you choose at the start of each of your turns.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,
@@ -46474,7 +46975,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "necrotic"
+        }
+      ],
       "description": "A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -46536,7 +47049,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 4,
+          "dicePerSlotLevel": 1,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "piercing"
+        }
+      ],
       "description": "Swarming locusts fill a 20-foot-radius Sphere centered on a point you choose within range. The Sphere remains for the duration, and its area is Lightly Obscured and Difficult Terrain. When the swarm appears, each creature in it makes a Constitution saving throw, taking 4d10 Piercing damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell’s area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 5.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -48006,7 +48531,28 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 20,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        },
+        {
+          "diceCount": 20,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "bludgeoning"
+        }
+      ],
       "description": "Blazing orbs of fire plummet to the ground at four different points you can see within range. Each creature in a 40-foot-radius Sphere centered on each of those points makes a Dexterity saving throw. A creature takes 20d6 Fire damage and 20d6 Bludgeoning damage on a failed save or half as much damage on a successful one. A creature in the area of more than one fiery Sphere is affected only once. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area, and the object starts burning if it’s flammable.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -48127,7 +48673,19 @@
         "verbal": false
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target’s location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can’t become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 hour",
       "hasHigherLevelEffect": true,
@@ -48700,7 +49258,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 4,
+          "dicePerSlotLevel": 1,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You tap into the nightmares of a creature you can see within range and create an illusion of its deepest fears, visible only to that creature. The target makes a Wisdom saving throw. On a failed save, the target takes 4d10 Psychic damage and has Disadvantage on ability checks and attack rolls for the duration. On a successful save, the target takes half as much damage, and the spell ends. For the duration, the target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes the Psychic damage again. On a successful save, the spell ends. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 4.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -50584,7 +51154,15 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "weapon-hit",
+          "type": "fire"
+        }
+      ],
       "description": "As you hit the target, it takes an extra 1d6 Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends. Using a Higher-Level Spell Slot. All the damage increases by 1d6 for each spell slot level above 1.",
       "duration": "1 minute",
       "hasHigherLevelEffect": true,
@@ -51017,7 +51595,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 2,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "weapon-hit",
+          "type": "radiant"
+        }
+      ],
       "description": "The target hit by the strike takes an extra 2d6 Radiant damage from the attack. Until the spell ends, the target sheds Bright Light in a 5-foot radius, attack rolls against it have Advantage, and it can’t benefit from the Invisible condition. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -51575,7 +52161,14 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "radiant"
+        }
+      ],
       "description": "You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can’t benefit from the Invisible condition. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -51905,7 +52498,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 6,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "radiant"
+        }
+      ],
       "description": "You launch a sunbeam in a 5-foot-wide, 60-foot-long Line. Each creature in the Line makes a Constitution saving throw. On a failed save, a creature takes 6d8 Radiant damage and has the Blinded condition until the start of your next turn. On a successful save, it takes half as much damage only. Until the spell ends, you can take a Magic action to create a new Line of radiance. For the duration, a mote of brilliant radiance shines above you. It sheds Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. This light is sunlight.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,
@@ -51971,7 +52575,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 12,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "radiant"
+        }
+      ],
       "description": "Brilliant sunlight flashes in a 60-foot-radius Sphere centered on a point you choose within range. Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6 Radiant damage and has the Blinded condition for 1 minute. On a successful save, it takes half as much damage only. A creature Blinded by this spell makes another Constitution saving throw at the end of each of its turns, ending the effect on itself on a success. This spell dispels Darkness in its area that was created by any spell.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -52957,7 +53572,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 6,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "strength",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "bludgeoning"
+        }
+      ],
       "description": "A wall of water springs into existence at a point you choose within range. You can make the wall up to 300 feet long, 300 feet high, and 50 feet thick. The wall lasts for the duration. When the wall appears, each creature in its area makes a Strength saving throw, taking 6d10 Bludgeoning damage on a failed save or half as much damage on a successful one. At the start of each of your turns after the wall appears, the wall, along with any creatures in it, moves 50 feet away from you. Any Huge or smaller creature inside the wall or whose space the wall enters when it moves must succeed on a Strength saving throw or take 5d10 Bludgeoning damage. A creature can take this damage only once per round. At the end of the turn, the wall’s height is reduced by 50 feet, and the damage the wall deals on later rounds is reduced by 1d10. When the wall reaches 0 feet in height, the spell ends. A creature caught in the wall can move by swimming. Because of the wave’s force, though, the creature must succeed on a Strength (Athletics) check against your spell save DC to move at all. If it fails the check, it can’t move. A creature that moves out of the wall falls to the ground.",
       "duration": "Concentration, up to 6 rounds",
       "hasHigherLevelEffect": false,
@@ -53081,7 +53707,15 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "hit",
+          "type": "necrotic"
+        }
+      ],
       "description": "The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt. Until the spell ends, you can make the attack again on each of your turns as a Magic action, targeting the same creature or a different one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 3.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -53142,7 +53776,30 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "dicePerSlotLevel": 2,
+          "diceSize": 4,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "acid"
+        },
+        {
+          "diceCount": 5,
+          "diceSize": 4,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "timing": "at the end of its next turn",
+          "trigger": "save",
+          "type": "acid"
+        }
+      ],
       "description": "You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage only. Using a Higher-Level Spell Slot. The initial damage increases by 2d4 for each spell slot level above 4.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -53205,7 +53862,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 5,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "fire"
+        }
+      ],
       "description": "You create a wall of fire on a solid surface within range. You can make the wall up to 60 feet long, 20 feet high, and 1 foot thick, or a ringed wall up to 20 feet in diameter, 20 feet high, and 1 foot thick. The wall is opaque and lasts for the duration. When the wall appears, each creature in its area makes a Dexterity saving throw, taking 5d8 Fire damage on a failed save or half as much damage on a successful one. One side of the wall, selected by you when you cast this spell, deals 5d8 Fire damage to each creature that ends its turn within 10 feet of that side or inside the wall. A creature takes the same damage when it enters the wall for the first time on a turn or ends its turn there. The other side of the wall deals no damage. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -53325,7 +53994,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "cold"
+        }
+      ],
       "description": "You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration. If the wall cuts through a creature’s space when it appears, the creature is pushed to one side of the wall (you choose which side) and makes a Dexterity saving throw, taking 10d6 Cold damage on a failed save or half as much damage on a successful one. The wall is an object that can be damaged and thus breached. It has AC 12 and 30 Hit Points per 10-foot section, and it has Immunity to Cold, Poison, and Psychic damage and Vulnerability to Fire damage. Reducing a 10-foot section of wall to 0 Hit Points destroys it and leaves behind a sheet of frigid air in the space the wall occupied. A creature moving through the sheet of frigid air for the first time on a turn makes a Constitution saving throw, taking 5d6 Cold damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage the wall deals when it appears increases by 2d6 and the damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -53458,7 +54139,19 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 7,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "piercing"
+        }
+      ],
       "description": "You create a wall of tangled brush bristling with needle-sharp thorns. The wall appears within range on a solid surface and lasts for the duration. You choose to make the wall up to 60 feet long, 10 feet high, and 5 feet thick or a circle that has a 20-foot diameter and is up to 20 feet high and 5 feet thick. The wall blocks line of sight. When the wall appears, each creature in its area makes a Dexterity saving throw, taking 7d8 Piercing damage on a failed save or half as much damage on a successful one. A creature can move through the wall, albeit slowly and painfully. For every 1 foot a creature moves through the wall, it must spend 4 feet of movement. Furthermore, the first time a creature enters a space in the wall on a turn or ends its turn there, the creature makes a Dexterity saving throw, taking 7d8 Slashing damage on a failed save or half as much damage on a successful one. A creature makes this save only once per turn. Using a Higher-Level Spell Slot. Both types of damage increase by 1d8 for each spell slot level above 6.",
       "duration": "Concentration, up to 10 minutes",
       "hasHigherLevelEffect": true,
@@ -53666,7 +54359,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 10,
+          "diceSize": 10,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You try to create illusory terrors in others’ minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only. A Frightened target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,
@@ -53787,7 +54491,18 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 4,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "strength",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "bludgeoning"
+        }
+      ],
       "description": "A wall of strong wind rises from the ground at a point you choose within range. You can make the wall up to 50 feet long, 15 feet high, and 1 foot thick. You can shape the wall in any way you choose so long as it makes one continuous path along the ground. The wall lasts for the duration. When the wall appears, each creature in its area makes a Strength saving throw, taking 4d8 Bludgeoning damage on a failed save or half as much damage on a successful one. The strong wind keeps fog, smoke, and other gases at bay. Small or smaller flying creatures or objects can’t pass through the wall. Loose, lightweight materials brought into the wall fly upward. Arrows, bolts, and other ordinary projectiles launched at targets behind the wall are deflected upward and miss automatically. Boulders hurled by Giants or siege engines, and similar projectiles, are unaffected. Creatures in gaseous form can’t pass through it.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": false,

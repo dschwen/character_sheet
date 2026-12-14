@@ -1,0 +1,246 @@
+{
+  "definitions": {
+    "spellModifier(source)": "=source.ability == null ? 0 : fact(`ability.${source.ability}.modifier`)",
+    "damageTypeKey(id)": "=`spell-damage-type-${id}`",
+    "spellDamageType(id, damage)": "=let chosen = controls[damageTypeKey(id)]; damage.types == null ? damage.type : chosen in damage.types ? chosen : damage.types[0]",
+    "spellDamageRoll(id, damage, source, slotLevel, critical, withBonus)": {
+      "$let": {
+        "spell": "=findSpell(id)",
+        "type": "=spellDamageType(id, damage)",
+        "bonuses": "=spell.level == 0 ? source.cantripDamageBonuses ?? [] : []",
+        "bonus": "=withBonus && (damage.bonusType == null || damage.bonusType == type) ? damage.bonus ?? 0 : 0",
+        "upcast": "=max(0, (slotLevel ?? spell.level) - spell.level) * (damage.dicePerSlotLevel ?? 0)"
+      },
+      "label": "=`${spell.name} ·${critical ? ' critical' : ''} ${type} damage${bonuses.length == 0 ? '' : ` · ${bonuses.map(entry => entry.sourceName).join(', ')}`}`",
+      "diceCount": "=(damage.diceCount + upcast) * (critical ? 2 : 1)",
+      "diceSize": "=damage.diceSize",
+      "modifier": "=(damage.flatBonus ?? 0) + (damage.addSpellcastingModifier == true ? spellModifier(source) : 0) + bonus + bonuses.map(entry => entry.amount).sum()",
+      "minimumTotal": 0
+    },
+    "poolText(roll)": "=`${roll.diceCount}d${roll.diceSize}${roll.modifier == 0 ? '' : signed(roll.modifier)}`",
+    "spellAttack(spell, source, mode)": "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), label: `${spell.name} attack`, modifier: source.attackBonus, mode}",
+    "castNumber": "=controls['cast-number'] ?? 0",
+    "castKey(name)": "=`cast:${castNumber}:${name}`",
+    "cast": {
+      "$let": {
+        "id": "=controls['cast-id'] ?? ''",
+        "spell": "=id == '' ? null : findSpell(id)",
+        "level": "=controls['cast-level'] ?? 0",
+        "sources": "=spellSources(id)",
+        "perCast": "=spell.rollsPerCast"
+      },
+      "$value": "=spell == null ? null : {id: id, spell: spell, slotLevel: level == 0 ? null : level, source: sources.find(source => source.sourceId == controls['cast-source']) ?? sources[0], count: perCast == null ? spell.attackCount ?? 1 : perCast.count + perCast.perSlotLevel * max(0, level - spell.level), rollLabel: perCast.label ?? 'Attack', attacks: (spell.attackType ?? '') != '', damage: spell.damage.map((damage, index) => {...damage, index}).filter(damage => damage.trigger != 'later')}"
+    },
+    "castMode": "=controls[castKey('mode')] in rollModes ? controls[castKey('mode')] : cast.source.attackRollMode ?? 'normal'",
+    "perRoll(damage)": "=damage.trigger == 'hit' || damage.trigger == 'automatic' && cast.spell.rollsPerCast != null",
+    "castAttack(roll)": {
+      "$let": {
+        "natural": "=controls[castKey(`natural:${roll}`)]",
+        "total": "=controls[castKey(`attack:${roll}`)]"
+      },
+      "rolled": "=natural != null",
+      "critical": "=natural == 20",
+      "missed": "=natural == 1",
+      "text": "=natural == null ? null : natural == 20 ? `Attack ${total} · natural 20: Critical Hit. Roll the damage dice twice.` : natural == 1 ? `Attack ${total} · natural 1: the attack misses.` : `Attack ${total}. Roll damage if it hits.`"
+    },
+    "castDamage(damage, roll)": {
+      "$let": {
+        "attack": "=castAttack(roll)",
+        "needsHit": "=cast.attacks && damage.trigger == 'hit'",
+        "critical": "=needsHit ? attack.critical : damage.trigger == 'weapon-hit' && isChecked(castKey('critical'))",
+        "key": "=castKey(`damage:${roll}:${damage.index}`)",
+        "result": "=controls[key]",
+        "type": "=spellDamageType(cast.id, damage)",
+        "request": "=spellDamageRoll(cast.id, damage, cast.source, cast.slotLevel, critical, controls[castKey('bonus')] != true)",
+        "half": "=needsHit && attack.missed && damage.onMiss == 'half'"
+      },
+      "key": "=key",
+      "request": "=request",
+      "usesBonus": "=damage.bonusAppliesToOneRoll == true && (damage.bonusType == null || damage.bonusType == type)",
+      "text": "=result == null ? null : `${result} ${type} damage${damage.timing == null ? '' : ` ${damage.timing}`}${half ? '. Half of it on the miss.' : damage.savingThrow.onSuccess == 'half' ? `, or ${floor(result / 2)} on a successful save` : ''}`",
+      "command": {
+        "id": "=`damage-${roll}-${damage.index}`",
+        "label": "=`${critical ? 'Critical: roll' : 'Roll'} ${poolText(request)} ${type} damage${damage.timing == null ? '' : ' (later)'}`",
+        "disabled": "=result != null || needsHit && (!attack.rolled || attack.missed && damage.onMiss == null)",
+        "action": ["rollCastDamage", "=damage.index", "=roll"]
+      }
+    },
+    "castRoll(roll)": {
+      "$let": {
+        "attack": "=castAttack(roll)",
+        "damages": "=cast.damage.filter(damage => perRoll(damage)).map(damage => castDamage(damage, roll))"
+      },
+      "id": "=`roll-${roll}`",
+      "title": "=`${cast.rollLabel} ${roll}`",
+      "groupLabel": "=`${cast.spell.name} ${cast.rollLabel.lower()} ${roll}`",
+      "lines": "=[attack.text, ...damages.map(damage => damage.text)].filter(line => line != null)",
+      "commands": [
+        {
+          "$when": "=cast.attacks",
+          "id": "=`attack-${roll}`",
+          "label": "=`Attack ${signed(cast.source.attackBonus)}`",
+          "importance": "primary",
+          "disabled": "=!canAct || attack.rolled",
+          "action": ["rollCastAttack", "=roll"]
+        },
+        {
+          "$each": "=damages",
+          "$value": "=item.command"
+        }
+      ]
+    },
+    "damageTypeFields(id)": [
+      {
+        "$each": "=findSpell(id).damage.filter(entry => entry.types != null).slice(0, 1)",
+        "$as": "damage",
+        "id": "=damageTypeKey(id)",
+        "type": "select",
+        "label": "Damage type",
+        "value": "=spellDamageType(id, damage)",
+        "options": "=options(damage.types)"
+      }
+    ],
+    "castHealing": [
+      {
+        "$each": "=spellHealing(cast.id, cast.slotLevel, cast.source.sourceId).map((roll, index) => {roll, index})",
+        "$as": "entry",
+        "$let": {
+          "index": "=entry.index",
+          "roll": "=entry.roll",
+          "key": "=castKey(`healing:${index}`)"
+        },
+        "text": "=controls[key] == null ? null : `${controls[key]} Hit Points restored`",
+        "command": {
+          "id": "=`heal-${index}`",
+          "label": "=`Heal ${poolText(roll)}`",
+          "disabled": "=controls[key] != null",
+          "action": ["rollCastHealing", "=index"]
+        }
+      }
+    ]
+  },
+  "commands": {
+    "rollCastAttack": {
+      "parameters": ["roll"],
+      "steps": [
+        {
+          "$let": {
+            "naturalKey": "=castKey(`natural:${roll}`)",
+            "totalKey": "=castKey(`attack:${roll}`)"
+          },
+          "$require": "=!castAttack(roll).rolled"
+        },
+        {
+          "$rollCheck": {
+            "request": "=spellAttack(cast.spell, cast.source, castMode)"
+          },
+          "$as": "result"
+        },
+        {
+          "$set": "={[naturalKey]: result.kept, [totalKey]: result.total}"
+        }
+      ]
+    },
+    "rollCastDamage": {
+      "parameters": ["index", "roll"],
+      "steps": [
+        {
+          "$let": {
+            "entry": "=castDamage(cast.damage.find(damage => damage.index == index), roll)",
+            "key": "=entry.key",
+            "bonusKey": "=castKey('bonus')"
+          },
+          "$require": "=entry.command.disabled != true"
+        },
+        {
+          "$rollPool": "=entry.request",
+          "$as": "result"
+        },
+        {
+          "$set": "=entry.usesBonus ? {[key]: result.total, [bonusKey]: true} : {[key]: result.total}"
+        }
+      ]
+    },
+    "rollCastHealing": {
+      "parameters": ["index"],
+      "steps": [
+        {
+          "$let": {
+            "key": "=castKey(`healing:${index}`)",
+            "request": "=spellHealing(cast.id, cast.slotLevel, cast.source.sourceId)[index]"
+          },
+          "$require": "=controls[key] == null"
+        },
+        {
+          "$rollPool": "=request",
+          "$as": "result"
+        },
+        {
+          "$set": "={[key]: result.total}"
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "castFeedback": {
+      "$let": {
+        "several": "=cast.count > 1",
+        "single": "=castRoll(1)",
+        "shared": "=cast.damage.filter(damage => !perRoll(damage)).map(damage => castDamage(damage, 0))",
+        "save": "=cast.damage.find(damage => damage.savingThrow != null).savingThrow",
+        "saveText": "=save != null ? `${save.ability.title()} save DC ${cast.source.saveDifficultyClass} · ${save.onSuccess == 'half' ? 'half damage on a success' : 'no damage on a success'}` : cast.spell.savingThrows.length > 0 ? `${cast.spell.savingThrows.map(ability => ability.title()).join(' or ')} save DC ${cast.source.saveDifficultyClass}` : null",
+        "rolls": "=cast.attacks || cast.damage.some(damage => perRoll(damage))",
+        "spent": "=controls['cast-spent'] ?? ''",
+        "notes": "=(controls['cast-notes'] ?? '').split('\n').filter(line => line != '')",
+        "lines": "=[cast.spell.concentration ? 'Concentration started' : null, ...notes, saveText, cast.spell.damageNote, ...(rolls && !several ? single.lines : []), ...shared.map(damage => damage.text), ...castHealing.map(healing => healing.text)].filter(line => line != null)",
+        "buttons": "=[...(rolls && !several ? single.commands : []), ...shared.map(damage => damage.command), ...castHealing.map(healing => healing.command)]"
+      },
+      "type": "cards",
+      "cards": [
+        {
+          "$when": "=cast != null && (spent != '' || lines.length > 0 || buttons.length > 0 || rolls)",
+          "id": "=cast.id",
+          "title": "=cast.spell.name",
+          "reveal": "=castKey(cast.id)",
+          "detail": "=spent == '' ? null : spent",
+          "lines": "=lines",
+          "fields": [
+            {
+              "$when": "=cast.attacks",
+              "id": "=castKey('mode')",
+              "type": "select",
+              "label": "Attack roll mode",
+              "value": "=castMode",
+              "options": "=options(rollModes)"
+            },
+            {
+              "$each": "=damageTypeFields(cast.id)",
+              "$value": "=item"
+            },
+            {
+              "$when": "=cast.damage.some(damage => damage.trigger == 'weapon-hit')",
+              "$value": "=confirmField(castKey('critical'), 'The weapon hit was a Critical Hit')"
+            }
+          ],
+          "commands": [
+            {
+              "$each": "=buttons",
+              "$value": "=item"
+            },
+            {
+              "id": "dismiss",
+              "label": "Done",
+              "action": [
+                "set",
+                {
+                  "cast-id": ""
+                }
+              ]
+            }
+          ],
+          "groups": "=rolls && several ? range(1, cast.count).map(roll => castRoll(roll)) : null"
+        }
+      ]
+    }
+  }
+}

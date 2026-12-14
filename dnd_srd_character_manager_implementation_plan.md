@@ -48,7 +48,8 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 
 1. Done: F1–F8, G1–G6 (D&D release 0.4.0), G7 and G8 (release 0.5.0),
    G9 and G10 (release 0.6.0), G11 (release 0.7.0), and G12 with
-   [Wild Shape](docs/rules-engine/wild-shape.md) forms from the SRD Animals section (release 0.8.0).
+   [Wild Shape](docs/rules-engine/wild-shape.md) forms from the SRD Animals section (release 0.8.0). Release 0.9.0 adds the
+   [casting result](docs/rules-engine/casting-result.md) with attack and damage rolls.
 2. **G13:** the remaining passive effects.
 3. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
    hardening remain in scope.

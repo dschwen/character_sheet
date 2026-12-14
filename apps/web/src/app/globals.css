@@ -1190,56 +1190,19 @@ button.vital-card:hover {
   height: 34px;
   font-size: 11px;
 }
-.cast-feedback {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 24px;
-  gap: 11px;
-  align-items: start;
-  margin-bottom: 12px;
+.cast-feedback > .sheet-record {
   padding: 13px;
   border: 1px solid #b9d2c8;
   border-radius: 8px;
-  color: #173c32;
   background: #edf7f3;
 }
-.cast-feedback > span {
+.cast-feedback > .sheet-record select {
+  max-width: 16rem;
+}
+.cast-feedback .sheet-records {
   display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 50%;
-  color: white;
-  background: var(--green);
-  font-weight: 800;
-}
-.cast-feedback > div {
-  display: grid;
-  gap: 2px;
-}
-.cast-feedback small {
-  color: var(--green-bright);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.cast-feedback p {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-.cast-feedback em {
-  margin-top: 5px;
-  color: #8a6229;
-  font-size: 10px;
-}
-.cast-feedback > button {
-  padding: 0;
-  color: var(--muted);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font-size: 19px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
 }
 .spell-roll-actions {
   display: flex;

@@ -93,6 +93,10 @@
           "disabled": "=component.count == 0"
         },
         {
+          "$each": "=damageTypeFields(id)",
+          "$value": "=item"
+        },
+        {
           "$each": "=id == findFamiliarId ? familiarFields : []",
           "$value": "=item"
         },
@@ -126,17 +130,7 @@
       "familiar": "=id == findFamiliarId ? chosenFamiliar : null"
     },
     "spellHealing(id, slotLevel, source)": "=rules.spellHealingRolls(findSpell(id), evaluation, slotLevel, source).map(roll => {diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: roll.modifier, label: `${findSpell(id).name} · Healing${slotLevel == null ? ' (base/free casting)' : ` (level ${slotLevel} slot)`}${roll.spellHealingBonus > 0 ? ' · includes spell healing bonus' : ''}`})",
-    "spellDamage(id, damage)": {
-      "$let": {
-        "spell": "=findSpell(id)",
-        "bonuses": "=spell.level == 0 ? (spellSource(id) ?? spellSources(id)[0]).cantripDamageBonuses ?? [] : []"
-      },
-      "label": "=`${spell.name} · ${damage.type} damage${bonuses.length == 0 ? '' : ` · ${bonuses.map(bonus => bonus.sourceName).join(', ')}`}`",
-      "diceCount": "=damage.diceCount",
-      "diceSize": "=damage.diceSize",
-      "modifier": "=(damage.bonus ?? 0) + bonuses.map(bonus => bonus.amount).sum()",
-      "minimumTotal": 0
-    },
+    "spellCardDamage(id, damage)": "=spellDamageRoll(id, damage, spellSource(id) ?? spellSources(id)[0], null, false, true)",
     "spellCard(id)": {
       "$let": {
         "spell": "=findSpell(id)",
@@ -218,16 +212,13 @@
           "$when": "=(spell.attackType ?? '') != '' && source != null",
           "id": "attack",
           "label": "=`Attack ${spell.name}`",
-          "action": [
-            "rollCheck",
-            "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), label: `${spell.name} attack`, modifier: source.attackBonus, mode: source.attackRollMode ?? 'normal'}"
-          ]
+          "action": ["rollCheck", "=spellAttack(spell, source, source.attackRollMode ?? 'normal')"]
         },
         {
           "$each": "=spell.damage.map((damage, index) => {damage: damage, index: index})",
           "id": "=`damage-${item.index}`",
-          "label": "=`Roll ${item.damage.type} damage`",
-          "action": ["rollPool", "=spellDamage(id, item.damage)"]
+          "label": "=`Roll ${spellDamageType(id, item.damage)} damage`",
+          "action": ["rollPool", "=spellCardDamage(id, item.damage)"]
         }
       ]
     },
@@ -297,7 +288,11 @@
           "$run": "transition",
           "$with": [
             "=proposal",
-            "=joined([`${spell.name} was cast${manner}.`, spellStatusText(spell), ...guidance, protectionText(proposal.protection)], ' ')"
+            "=joined([`${spell.name} was cast${manner}.`, spellStatusText(spell), ...guidance, protectionText(proposal.protection)], ' ')",
+            false,
+            {
+              "cast-id": ""
+            }
           ]
         },
         {
@@ -307,20 +302,13 @@
           "$let": {
             "slot": "=slotLevel == null ? null : spellSlots(id).find(entry => entry.level == slotLevel)"
           },
-          "$present": {
-            "id": "castFeedback",
-            "block": {
-              "type": "cards",
-              "cards": [
-                {
-                  "id": "=id",
-                  "title": "=spell.name",
-                  "detail": "=slot == null ? null : `Level ${slot.level} slot spent · ${max(0, slot.current - 1)} remaining`",
-                  "lines": "=[spell.concentration ? 'Concentration started' : '', spellStatusText(spell), ...guidance].filter(line => line != '')",
-                  "commands": "=spellHealing(id, slotLevel, request.castingSourceId).map((roll, index) => {id: `heal-${index}`, label: `Heal ${roll.diceCount}d${roll.diceSize}${roll.modifier == 0 ? '' : signed(roll.modifier)}`, action: ['rollPool', roll]})"
-                }
-              ]
-            }
+          "$set": {
+            "cast-id": "=id",
+            "cast-number": "=castNumber + 1",
+            "cast-level": "=slotLevel ?? spell.level",
+            "cast-source": "=request.castingSourceId ?? ''",
+            "cast-spent": "=slot == null ? '' : `Level ${slot.level} slot spent · ${max(0, slot.current - 1)} remaining`",
+            "cast-notes": "=[spellStatusText(spell), ...guidance].filter(line => line != '').unique().join('\n')"
           }
         }
       ]

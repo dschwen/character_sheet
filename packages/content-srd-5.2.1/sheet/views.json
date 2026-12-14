@@ -305,6 +305,20 @@
         ]
       },
       {
+        "id": "castFeedback",
+        "title": "Casting result",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "castFeedback",
+            "presentation": {
+              "listClass": "cast-feedback"
+            }
+          }
+        ],
+        "wide": true
+      },
+      {
         "id": "spellList",
         "title": "Spell list",
         "wide": true,

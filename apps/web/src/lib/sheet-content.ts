@@ -42,6 +42,8 @@ export interface SheetCard {
   title: string;
   detail?: string | undefined;
   groupLabel?: string | undefined;
+  /** Scrolls to the card once each time this value changes. */
+  reveal?: string | undefined;
   status?: string | undefined;
   lines?: readonly string[] | undefined;
   fields?: readonly FormField[] | undefined;

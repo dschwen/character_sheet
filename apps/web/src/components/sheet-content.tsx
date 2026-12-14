@@ -6,6 +6,14 @@ import { FormFields } from "./creation-form";
 import { SheetChecks } from "./sheet-checks";
 import { SplitSheetAction } from "./split-sheet-action";
 
+let revealed: string | undefined;
+/** Brings a new result into view without scrolling again when the player returns to the tab. */
+function reveal(element: HTMLElement | null, value: string | undefined) {
+  if (!element || value === undefined || value === revealed) return;
+  revealed = value;
+  element.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
 export function SheetActions({
   commands,
   className,
@@ -116,6 +124,9 @@ export function SheetContent({
                   .filter(Boolean)
                   .join(" ")}
                 key={card.id}
+                ref={(element) => {
+                  reveal(element, card.reveal);
+                }}
               >
                 {heading}
                 {card.primaryAction && (

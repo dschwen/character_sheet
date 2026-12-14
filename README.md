@@ -476,6 +476,12 @@ The Druid parser validates all 20 progression rows, the 124-entry class spell li
 Circle of the Land and all four selectable land-spell tables, Wild Shape scaling, 12
 representative primal spells, and 4 additional source-linked Circle-granted spells.
 
+After the class generators, annotate the damage that each spell rolls when it is cast:
+
+```bash
+.venv/bin/python -m srd_extract.spell_damage --output packages/content-srd-5.2.1/generated
+```
+
 Generate Monk content from pages 49–53:
 
 ```bash

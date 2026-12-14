@@ -1947,7 +1947,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "One creature of your choice that you can see within range hears a discordant melody in its mind. The target makes a Wisdom saving throw. On a failed save, it takes 3d6 Psychic damage and must immediately use its Reaction, if available, to move as far away from you as it can, using the safest route. On a successful save, the target takes half as much damage only. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -2189,7 +2201,19 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
+          "type": "thunder"
+        }
+      ],
       "description": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -2248,7 +2272,18 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 6,
+          "savingThrow": {
+            "ability": "wisdom",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
+          "type": "psychic"
+        }
+      ],
       "description": "You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,

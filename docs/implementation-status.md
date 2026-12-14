@@ -25,7 +25,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   class, and Tactical Mind and Tactical Shift work. Release 0.6.0 fixes G9 and G10 with
   [resource exchanges](rules-engine/resource-exchanges.md). Release 0.7.0 fixes G11 with
   [feature rolls](rules-engine/feature-rolls.md). Release 0.8.0 fixes G12: [Wild Shape](rules-engine/wild-shape.md)
-  records known forms and applies their statistics. G13 is open, so levels 1–5 are not complete.
+  records known forms and applies their statistics. Release 0.9.0 adds the rolls of a spell to its
+  [casting result](rules-engine/casting-result.md). G13 is open, so levels 1–5 are not complete.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with

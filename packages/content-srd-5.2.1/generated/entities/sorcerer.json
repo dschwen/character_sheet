@@ -2159,7 +2159,22 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 6,
+          "trigger": "later",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison"
+          ]
+        }
+      ],
       "description": "You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,
@@ -2283,7 +2298,14 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 10,
+          "trigger": "hit",
+          "type": "fire"
+        }
+      ],
       "description": "You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn’t being worn or carried. Cantrip Upgrade. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,
@@ -2401,7 +2423,24 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison",
+            "psychic",
+            "thunder"
+          ]
+        }
+      ],
+      "damageNote": "If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier.",
       "description": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": false,

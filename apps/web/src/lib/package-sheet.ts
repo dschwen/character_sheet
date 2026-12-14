@@ -30,6 +30,7 @@ const cardShape = {
   title: text,
   detail: text.optional(),
   groupLabel: text.optional(),
+  reveal: text.optional(),
   status: text.optional(),
   lines: text.array().optional(),
   fields: fieldSchema.array().optional(),

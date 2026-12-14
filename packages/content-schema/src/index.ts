@@ -750,6 +750,30 @@ const perAbilitySchema = z
   .strict();
 
 /** A stat block, such as a Beast whose form a character can assume. */
+/** Damage that a spell rolls. `later` damage is not rolled when the spell is cast. */
+export const spellDamageSchema = z
+  .object({
+    diceCount: z.number().int().positive(),
+    diceSize: z.number().int().positive(),
+    type: z.string().min(1),
+    types: z.array(z.string().min(1)).min(2).optional(),
+    flatBonus: z.number().int().positive().optional(),
+    addSpellcastingModifier: z.literal(true).optional(),
+    dicePerSlotLevel: z.number().int().positive().optional(),
+    trigger: z.enum(["hit", "save", "automatic", "weapon-hit", "later"]),
+    savingThrow: z
+      .object({ ability: characterBuilderAbilitySchema, onSuccess: z.enum(["half", "none"]) })
+      .strict()
+      .optional(),
+    onMiss: z.literal("half").optional(),
+    timing: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine(
+    ({ trigger, savingThrow }) => (trigger === "save") === (savingThrow !== undefined),
+    "Damage states a saving throw exactly when one decides it.",
+  );
+
 export const creatureBodySchema = z
   .object({
     creatureType: z.string().min(1),

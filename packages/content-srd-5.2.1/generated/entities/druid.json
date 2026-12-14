@@ -2228,7 +2228,13 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 10,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "lightning"
         }
       ],
@@ -2534,7 +2540,13 @@
       "damage": [
         {
           "diceCount": 8,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "lightning"
         }
       ],
@@ -2600,7 +2612,13 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 10,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "radiant"
         }
       ],
@@ -2732,6 +2750,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "fire"
         }
       ],
@@ -2795,7 +2814,9 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "poison"
         }
       ],
@@ -2918,6 +2939,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "lightning"
         }
       ],

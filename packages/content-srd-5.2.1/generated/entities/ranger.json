@@ -1916,7 +1916,9 @@
       "damage": [
         {
           "diceCount": 1,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "trigger": "later",
           "type": "piercing"
         }
       ],
@@ -2042,6 +2044,7 @@
         {
           "diceCount": 1,
           "diceSize": 6,
+          "trigger": "later",
           "type": "force"
         }
       ],
@@ -2176,6 +2179,7 @@
         {
           "diceCount": 2,
           "diceSize": 4,
+          "trigger": "later",
           "type": "piercing"
         }
       ],

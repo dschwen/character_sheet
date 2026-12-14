@@ -64,7 +64,7 @@ describe("cantrip invocations", () => {
     expect(errors(character)).toEqual([]);
     const found = findSpell(character, blast);
     const charisma = evaluate(character).facts["ability.charisma.modifier"];
-    expect(found?.damage).toEqual([{ diceCount: 1, diceSize: 10, type: "force" }]);
+    expect(found?.damage).toEqual([{ diceCount: 1, diceSize: 10, type: "force", trigger: "hit" }]);
     expect(found?.attackCount).toBe(1);
     expect(found?.range).toBe("180 feet");
     expect(found?.notes).toEqual([expect.stringContaining("push a Large or smaller creature")]);

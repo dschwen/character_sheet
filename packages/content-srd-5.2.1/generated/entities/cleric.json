@@ -1833,7 +1833,9 @@
       "damage": [
         {
           "diceCount": 4,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "trigger": "hit",
           "type": "radiant"
         }
       ],
@@ -2283,6 +2285,11 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
           "type": "radiant"
         }
       ],
@@ -2407,12 +2414,16 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "later",
           "type": "radiant"
         },
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "trigger": "later",
           "type": "necrotic"
         }
       ],
@@ -2482,7 +2493,16 @@
         "verbal": true
       },
       "concentration": true,
-      "damage": [],
+      "damage": [
+        {
+          "addSpellcastingModifier": true,
+          "diceCount": 1,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "force"
+        }
+      ],
       "description": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it. Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.",
       "duration": "Concentration, up to 1 minute",
       "hasHigherLevelEffect": true,

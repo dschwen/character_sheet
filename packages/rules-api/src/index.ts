@@ -296,6 +296,18 @@ export interface SpellDamageSummary {
   type: string;
   bonus?: number;
   bonusAppliesToOneRoll?: boolean;
+  /** The bonus applies only to this type when the caster chooses the type. */
+  bonusType?: string;
+  /** The types that the caster chooses from. */
+  types?: string[];
+  flatBonus?: number;
+  addSpellcastingModifier?: boolean;
+  dicePerSlotLevel?: number;
+  /** What makes the casting deal this damage; `later` when the casting itself rolls nothing. */
+  trigger?: "hit" | "save" | "automatic" | "weapon-hit" | "later";
+  savingThrow?: { ability: string; onSuccess: "half" | "none" };
+  onMiss?: "half";
+  timing?: string;
   bonusTraceId?: string;
 }
 
@@ -356,6 +368,10 @@ export interface SpellSummary {
   duration: string;
   /** Separate attack rolls per casting, each with its own damage roll. */
   attackCount?: number;
+  /** Separate rolls per casting whose number grows with the slot, such as rays. */
+  rollsPerCast?: { label: string; count: number; perSlotLevel: number };
+  /** The rules of a special result of the damage dice. */
+  damageNote?: string;
   /** What selected class options add to this spell. */
   notes?: string[];
   attackType?: "melee" | "ranged";

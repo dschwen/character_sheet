@@ -1773,6 +1773,11 @@
         {
           "diceCount": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "none"
+          },
+          "trigger": "save",
           "type": "acid"
         }
       ],
@@ -1837,7 +1842,13 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "fire"
         }
       ],
@@ -1904,6 +1915,7 @@
         {
           "diceCount": 1,
           "diceSize": 10,
+          "trigger": "hit",
           "type": "necrotic"
         }
       ],
@@ -1964,7 +1976,24 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 3,
+          "dicePerSlotLevel": 1,
+          "diceSize": 8,
+          "trigger": "hit",
+          "type": "acid",
+          "types": [
+            "acid",
+            "cold",
+            "fire",
+            "lightning",
+            "poison",
+            "thunder"
+          ]
+        }
+      ],
+      "damageNote": "If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll.",
       "description": "You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type. If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can’t leap again unless you cast the spell with a level 2+ spell slot. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1. The orb can leap a maximum number of times equal to the level of the slot expended, and a creature can be targeted only once by each casting of this spell.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
@@ -2327,7 +2356,13 @@
       "damage": [
         {
           "diceCount": 8,
+          "dicePerSlotLevel": 1,
           "diceSize": 6,
+          "savingThrow": {
+            "ability": "dexterity",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "fire"
         }
       ],
@@ -2625,13 +2660,26 @@
         "verbal": true
       },
       "concentration": false,
-      "damage": [],
+      "damage": [
+        {
+          "diceCount": 1,
+          "diceSize": 4,
+          "flatBonus": 1,
+          "trigger": "automatic",
+          "type": "force"
+        }
+      ],
       "description": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several. Using a Higher-Level Spell Slot. The spell creates one more dart for each spell slot level above 1.",
       "duration": "Instantaneous",
       "hasHigherLevelEffect": true,
       "level": 1,
       "range": "120 feet",
       "ritual": false,
+      "rollsPerCast": {
+        "count": 3,
+        "label": "Dart",
+        "perSlotLevel": 1
+      },
       "savingThrows": [],
       "school": "evocation",
       "wizardSpell": true
@@ -2867,6 +2915,7 @@
         {
           "diceCount": 1,
           "diceSize": 12,
+          "trigger": "hit",
           "type": "poison"
         }
       ],
@@ -2989,6 +3038,7 @@
         {
           "diceCount": 1,
           "diceSize": 8,
+          "trigger": "hit",
           "type": "cold"
         }
       ],
@@ -3052,6 +3102,7 @@
         {
           "diceCount": 2,
           "diceSize": 6,
+          "trigger": "hit",
           "type": "fire"
         }
       ],
@@ -3061,6 +3112,11 @@
       "level": 2,
       "range": "120 feet",
       "ritual": false,
+      "rollsPerCast": {
+        "count": 3,
+        "label": "Ray",
+        "perSlotLevel": 1
+      },
       "savingThrows": [],
       "school": "evocation",
       "wizardSpell": true
@@ -3116,7 +3172,13 @@
       "damage": [
         {
           "diceCount": 3,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "thunder"
         }
       ],
@@ -3310,7 +3372,13 @@
       "damage": [
         {
           "diceCount": 2,
+          "dicePerSlotLevel": 1,
           "diceSize": 8,
+          "savingThrow": {
+            "ability": "constitution",
+            "onSuccess": "half"
+          },
+          "trigger": "save",
           "type": "thunder"
         }
       ],
@@ -3378,6 +3446,7 @@
         {
           "diceCount": 2,
           "diceSize": 4,
+          "trigger": "later",
           "type": "fire"
         }
       ],

@@ -12,6 +12,7 @@ import {
   isEditionReferenceSpan,
   packageManifestSchema,
   sourceManifestSchema,
+  spellDamageSchema,
   startingEquipmentChoiceSchema,
 } from "./index.js";
 
@@ -45,7 +46,7 @@ describe("bootstrap content package", () => {
             automationLevel: z.literal("display-only"),
             castingTime: z.string().min(1),
             description: z.string().min(1),
-            damage: z.array(z.unknown()).length(0),
+            damage: spellDamageSchema.array(),
           })
           .passthrough()
           .safeParse(spell.body).success,

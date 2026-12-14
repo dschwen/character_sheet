@@ -3,6 +3,7 @@ import catalog from "../creation/catalog.json" with { type: "json" };
 import actions from "./actions.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
 import base from "./base.json" with { type: "json" };
+import casting from "./casting.json" with { type: "json" };
 import details from "./details.json" with { type: "json" };
 import extraDamage from "./extra-damage.json" with { type: "json" };
 import familiar from "./familiar.json" with { type: "json" };
@@ -27,6 +28,7 @@ export default {
       { definitions: catalog },
       base,
       overview,
+      casting,
       details,
       forms,
       health,
