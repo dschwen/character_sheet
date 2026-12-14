@@ -282,7 +282,7 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
     delete character.state.concentrationSpellId;
     const sacredWeapon = proposeAction(
       { character, packages: [loadRulesPackage()] },
-      { actionId: "action.sacred-weapon" },
+      { actionId: "action.sacred-weapon", effectSelection: "longsword-1" },
     );
     const cast = proposeSpellCast(
       { character, packages: [loadRulesPackage()] },

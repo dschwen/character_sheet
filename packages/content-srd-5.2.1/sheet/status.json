@@ -12,9 +12,10 @@
         "last": "=bonus.maximumSelection ?? first",
         "changesHitPoints": "=isNumber(bonus.base)",
         "needsSkill": "=!changesHitPoints && (body.d20BonusDice ?? []).some(dice => dice.selection == 'skill')",
-        "ids": "=changesHitPoints ? range(first, last).map(level => `${level}`) : needsSkill ? keys(evaluation.d20Tests).filter(id => id.startsWith('skill.')) : body.abilityCheckAdvantageChoices ?? body.damageResistanceChoices ?? []",
+        "ids": "=changesHitPoints ? range(first, last).map(level => `${level}`) : needsSkill ? keys(evaluation.d20Tests).filter(id => id.startsWith('skill.') && id.split('.').length == 2) : body.abilityCheckAdvantageChoices ?? body.damageResistanceChoices ?? []",
         "saved": "=character.state.activeEffectSelections[status.id]"
       },
+      "saved": "=saved",
       "changesHitPoints": "=changesHitPoints",
       "subject": "=changesHitPoints ? 'slot level' : needsSkill ? 'skill' : body.abilityCheckAdvantageChoices != null ? 'ability' : 'damage type'",
       "options": "=[...(needsSkill ? [{id: '', label: 'Choose a skill'}] : []), ...ids.map(id => {id: id, label: changesHitPoints ? `Level ${id}` : needsSkill ? evaluation.d20Tests[id].name ?? label(id) : id.title()})]",
@@ -142,7 +143,7 @@
       "type": "cards",
       "cards": [
         {
-          "$each": "=statuses.filter(status => isActive(status.id) || !(status.id in followUpIds) && status.body.assumesFormFrom == null)",
+          "$each": "=statuses.filter(status => isActive(status.id) || !(status.id in followUpIds) && status.body.assumesFormFrom == null && status.body.weaponEnhancement == null)",
           "$as": "status",
           "$let": {
             "id": "=status.id",
@@ -155,7 +156,7 @@
           },
           "id": "=id",
           "title": "=name",
-          "detail": "=active ? 'Active' : null",
+          "detail": "=!active ? null : body.weaponEnhancement == null ? 'Active' : `Active · ${evaluation.attacks.find(attack => attack.itemId == choice.saved).name ?? 'weapon not in your inventory'}`",
           "lines": "=active ? [...(isText(body.description) ? [body.description] : []), ...(body.assistedInstructions ?? []), ...((body.situationalProtection.creatureTypes ?? []).length > 0 ? ['Incoming attacks have Disadvantage.'] : [])] : []",
           "fields": [
             {

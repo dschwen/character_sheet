@@ -26,7 +26,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   [resource exchanges](rules-engine/resource-exchanges.md). Release 0.7.0 fixes G11 with
   [feature rolls](rules-engine/feature-rolls.md). Release 0.8.0 fixes G12: [Wild Shape](rules-engine/wild-shape.md)
   records known forms and applies their statistics. Release 0.9.0 adds the rolls of a spell to its
-  [casting result](rules-engine/casting-result.md). G13 is open, so levels 1–5 are not complete.
+  [casting result](rules-engine/casting-result.md). Release 0.10.0 fixes G13 with
+  [passive features](rules-engine/passive-features.md). Levels 1–5 still need independent review.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with
@@ -281,8 +282,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
 
 ## Working sequence
 
-1. Done: the level-1–5 audit findings F1–F8 and G1–G12 are addressed.
-2. Close G13 of the [December feature audit](audits/level-1-5-features-2026-12.md), obtain independent review, and continue single-class progression with shared
+1. Done: the level-1–5 audit findings F1–F8 and G1–G13 are addressed.
+2. Obtain independent review of levels 1–5, and continue single-class progression with shared
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.

@@ -307,9 +307,22 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "automationLevel": "sheet-automated",
       "level": 3,
       "parentId": "srd521.class.barbarian",
+      "skillAbilityOptions": [
+        {
+          "ability": "strength",
+          "skills": [
+            "acrobatics",
+            "intimidation",
+            "perception",
+            "stealth",
+            "survival"
+          ],
+          "whileFact": "state.rage.active"
+        }
+      ],
       "text": {
         "nodes": [
           {

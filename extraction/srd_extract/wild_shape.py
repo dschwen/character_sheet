@@ -136,6 +136,7 @@ def wild_shape_action(feature: dict[str, Any]) -> dict[str, Any]:
         automation_level="state-automated",
         activatesEffectId=STATUS_ID,
         effectSelectionFrom=CHOICE_ID,
+        effectLabel="Form",
         temporaryHitPoints=ref("classLevel.druid"),
         amount={
             "label": "Hours in the form",

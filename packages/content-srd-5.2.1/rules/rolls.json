@@ -52,6 +52,7 @@
     "skillProficiency(sheet, skill)": "=let trained = [...skillGrants.filter(entry => entry.skillId == skillId(skill)), ...(form.skills[skill] == null ? [] : [{sourceId: assumedForm.id}])]; let expert = chosenExpertise.filter(entry => entry.skillId == skillId(skill)); proficiencyOf(expert.length > 0 ? 'expertise' : trained.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), [...trained, ...expert].map(entry => entry.sourceId))",
     "ownTools": "=toolGrants(character.build, entities)",
     "toolCheck(grant)": "=grant.checkId ?? grant.name.lower().replace(' ', '-')",
+    "skillAbilityOptions(sheet)": "=grants('skillAbilityOptions').filter(grant => sheet.facts[grant.value.whileFact] == true).flatMap(grant => grant.value.skills.filter(skill => skillAbilities[skill] != grant.value.ability).map(skill => {skill, ability: grant.value.ability, sourceId: grant.entry.id}))",
     "d20TestList(sheet)": {
       "$let": {
         "none": "=proficiencyOf('none', 0, [])"
@@ -95,6 +96,32 @@
           "sources": "=proficiency.sources"
         },
         {
+          "$each": "=skillAbilityOptions(sheet)",
+          "$as": "found",
+          "$let": {
+            "proficiency": "=skillProficiency(sheet, found.skill)"
+          },
+          "id": "=`skill.${found.skill}.${found.ability}`",
+          "base": "=`skill.${found.skill}`",
+          "check": "=`abilityCheck.${found.ability}`",
+          "ability": "=found.ability",
+          "name": "=`${found.skill.replace('-', ' ').title()} · ${found.ability}`",
+          "proficiency": "=proficiency",
+          "sources": "=[...proficiency.sources, found.sourceId]"
+        },
+        {
+          "$when": "=character.state.concentrationSpellId != null",
+          "$let": {
+            "proficiency": "=saveProficiency(sheet, 'constitution')"
+          },
+          "id": "savingThrow.constitution.concentration",
+          "base": "savingThrow.constitution",
+          "ability": "constitution",
+          "name": "Concentration",
+          "proficiency": "=proficiency",
+          "sources": "=proficiency.sources"
+        },
+        {
           "$each": "=ownTools.grants.map(grant => toolCheck(grant)).unique().flatMap(tool => abilityIds.map(ability => {tool, ability, grants: ownTools.grants.filter(grant => toolCheck(grant) == tool)}))",
           "$as": "found",
           "$let": {
@@ -124,14 +151,14 @@
     "rerollSources": "=rerollValues.length == 0 ? [] : [species.body.d20RerollSource ?? nameOf(species)]",
     "d20Test(sheet, test, effects, modifiers)": {
       "$let": {
-        "added": "=effects.filter(effect => effect.testId in [test.id, test.base])",
+        "added": "=effects.filter(effect => effect.testId in [test.id, test.base, test.check] && (effect.ability == null || effect.ability == test.ability))",
         "shown": "=[...(context.d20RollEffects ?? []).filter(effect => effect.testId == test.id), ...added]",
         "applied": "=modifiers.filter(modifier => modifiesTest(modifier, test))",
         "ability": "=test.ability == 'none' ? 0 : modifierOf(sheet, test.ability)",
         "bonus": "=applied.map(modifier => modifier.bonus).sum()",
-        "advantages": "=sourcesOfKind(shown, 'advantage')",
-        "disadvantages": "=sourcesOfKind(shown, 'disadvantage')",
-        "raised": "=max(0, (formModifier(test.id) ?? -99) - ability - test.proficiency.bonus)"
+        "advantages": "=sourcesOfKind(shown, 'advantage').unique()",
+        "disadvantages": "=sourcesOfKind(shown, 'disadvantage').unique()",
+        "raised": "=max(0, (formModifier(test.id.startsWith('savingThrow.') ? test.base ?? test.id : test.id) ?? -99) - ability - test.proficiency.bonus)"
       },
       "test": "=test",
       "raised": "=raised",

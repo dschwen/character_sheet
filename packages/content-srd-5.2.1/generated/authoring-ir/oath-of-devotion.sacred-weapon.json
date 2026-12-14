@@ -9,6 +9,8 @@
       "id": "use-sacred-weapon",
       "parameters": {
         "actionEconomy": "part-of-attack-action",
+        "activatesEffectId": "srd521.status.feature.sacred-weapon",
+        "effectLabel": "Weapon",
         "resourceId": "srd521.resource.paladin.channel-divinity",
         "spends": 1
       },

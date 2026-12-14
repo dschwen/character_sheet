@@ -55,6 +55,7 @@
             }
           }
         },
+        "effectLabel": "Form",
         "effectSelectionFrom": "srd521.choice.druid.known-forms",
         "resourceId": "srd521.resource.druid.wild-shape",
         "spends": 1,

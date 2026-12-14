@@ -19,6 +19,7 @@ from srd_extract.content_models import (
 )
 from srd_extract.io import read_json, write_json
 from srd_extract.normalize import normalize_lines
+from srd_extract.passive_features import primal_knowledge_fields
 
 SOURCE_ID = "wotc-srd-5.2.1-en"
 CLASS_ID = "srd521.class.barbarian"
@@ -531,6 +532,9 @@ def _feature_entity(feature: ExtractedFeature) -> dict[str, Any]:
             "notes": "Executable rules are proposals in the authoring IR.",
         },
     }
+    if feature.name == "Primal Knowledge":
+        text = " ".join(node["text"] for node in entity["body"]["text"]["nodes"])
+        entity["body"].update(automationLevel="sheet-automated", **primal_knowledge_fields(text))
     if feature.name == "Instinctive Pounce":
         entity["body"].update(
             {

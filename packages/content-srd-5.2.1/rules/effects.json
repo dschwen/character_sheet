@@ -70,7 +70,7 @@
 
     "testsIn(scope, ability)": "=scope == 'saving-throw' ? (ability == null ? [...abilityIds.map(id => `savingThrow.${id}`), 'savingThrow.death'] : [`savingThrow.${ability}`]) : scope == 'ability-checks' ? [...abilityIds.map(id => `abilityCheck.${id}`), ...keys(skillAbilities).map(id => `skill.${id}`)] : scope == 'initiative' ? ['initiative'] : []",
     "abilityTests(ability)": "=[`abilityCheck.${ability}`, ...entries(skillAbilities).filter(skill => skill.value == ability).map(skill => `skill.${skill.key}`), ...(ability == 'dexterity' ? ['initiative'] : [])]",
-    "chosenAdvantages(status)": "=let choice = character.state.activeEffectSelections[status.id]; choice in (status.body.abilityCheckAdvantageChoices ?? []) ? abilityTests(choice).map(testId => {testId, kind: 'advantage', source: status.id}) : []",
+    "chosenAdvantages(status)": "=let choice = character.state.activeEffectSelections[status.id]; choice in (status.body.abilityCheckAdvantageChoices ?? []) ? abilityTests(choice).map(testId => {testId, ability: choice, kind: 'advantage', source: status.id}) : []",
     "activeRollEffects": "=activeEffects.flatMap(effect => [...(effect.kind == 'condition' ? [] : chosenAdvantages(effect)), ...(effect.body.d20RollEffects ?? []).flatMap(roll => testsIn(roll.scope, roll.ability).map(testId => {testId, kind: roll.kind, source: effect.id}))])",
     "attackRollEffects(effects)": "=effects.flatMap(effect => (effect.body.d20RollEffects ?? []).filter(roll => roll.scope == 'attack-rolls').map(roll => {kind: roll.kind, source: effect.id}))",
     "sourcesOfKind(effects, kind)": "=effects.filter(effect => effect.kind == kind).map(effect => effect.source)",

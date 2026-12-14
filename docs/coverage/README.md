@@ -8,7 +8,7 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 | --- | ---: |
 | UNCLASSIFIED | 0 |
 | TEXT_ONLY | 0 |
-| STRUCTURED | 1063 |
+| STRUCTURED | 1065 |
 | EXECUTABLE | 0 |
 | TESTED | 0 |
 | VERIFIED | 0 |
@@ -33,7 +33,7 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 
 ## Review evidence
 
-- Authoring IR records: 76.
+- Authoring IR records: 79.
 - Semantics approved: 0.
 - Tests approved: 0.
 
@@ -63,7 +63,7 @@ See `docs/rules-engine` for class-specific assisted mechanics and limits.
 | rule-table | 14 |
 | species | 9 |
 | spell | 339 |
-| status | 26 |
+| status | 28 |
 | subclass | 12 |
 | subclass-feature | 58 |
 | subclass-option | 8 |
@@ -72,7 +72,7 @@ See `docs/rules-engine` for class-specific assisted mechanics and limits.
 
 ## Out-of-SRD edition-reference records
 
-Pinned-source entities: 1063.
+Pinned-source entities: 1065.
 Edition-reference records: 2.
 Authored from explicitly supplied rules text, never extracted from the pinned source.
 See `docs/adr/0013-out-of-source-edition-reference-records.md`.

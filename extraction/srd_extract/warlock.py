@@ -11,6 +11,13 @@ from typing import Any
 
 from srd_extract.action_rolls import action_rule, at_least, ref, require_phrases, total
 from srd_extract.io import read_json, write_json
+from srd_extract.passive_features import PREFIX as INVOCATION_PREFIX
+from srd_extract.passive_features import (
+    invocation_fields,
+    invocation_ir,
+    invocation_rules,
+    pact_weapon_status,
+)
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
 from srd_extract.wizard import (
@@ -613,6 +620,7 @@ def _invocation_entities(invocations: tuple[dict[str, Any], ...]) -> list[dict[s
                 "repeatable": invocation["repeatable"],
                 "text": invocation["text"],
                 **(pact_of_the_chain_fields() if invocation["name"] == "Pact of the Chain" else {}),
+                **invocation_fields(invocation),
             },
             "rules": [],
             "review": _review(f"{invocation['name']} Eldritch Invocation option."),
@@ -829,6 +837,9 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
     features, fiend = extract_features(document), extract_fiend_features(document)
     invocations, spell_list = extract_invocations(document), parse_spell_list(document)
     spells = extract_spell_entities(spell_document, spell_list)
+    by_invocation = {
+        invocation["id"].removeprefix(INVOCATION_PREFIX): invocation for invocation in invocations
+    }
     entities = [
         _class_entity(
             traits,
@@ -840,6 +851,10 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
         ),
         *[_feature_entity(feature, "class-feature") for feature in features],
         *_invocation_entities(invocations),
+        pact_weapon_status(
+            by_invocation["pact-of-the-blade"],
+            _review("Bond of Pact of the Blade; the end of the bond is declared manually."),
+        ),
         *_fiend_entities(document, fiend),
         *spells,
     ]
@@ -888,6 +903,8 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
         ),
         "fiend.dark-ones-own-luck.json": _dark_ones_own_luck_ir(luck),
     }
+    for slug, rules in invocation_rules().items():
+        authoring[f"invocation.{slug}.json"] = invocation_ir(by_invocation[slug], rules)
     for filename, ir in authoring.items():
         write_json(output / "authoring-ir" / filename, ir)
     coverage = read_json(output / "coverage.json")

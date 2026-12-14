@@ -2,7 +2,7 @@
   "authoringIr": {
     "semanticsApproved": 0,
     "testsApproved": 0,
-    "total": 76
+    "total": 79
   },
   "classes": [
     {
@@ -81,7 +81,7 @@
   "counts": {
     "AUTHORED": 2,
     "EXECUTABLE": 0,
-    "STRUCTURED": 1063,
+    "STRUCTURED": 1065,
     "TESTED": 0,
     "TEXT_ONLY": 0,
     "UNCLASSIFIED": 0,
@@ -106,7 +106,7 @@
     "rule-table": 14,
     "species": 9,
     "spell": 339,
-    "status": 26,
+    "status": 28,
     "subclass": 12,
     "subclass-feature": 58,
     "subclass-option": 8,
@@ -118,7 +118,7 @@
   "package": "srd-5.2.1",
   "provenance": {
     "editionReference": 2,
-    "pinnedSource": 1063
+    "pinnedSource": 1065
   },
   "referenceRecords": [
     {

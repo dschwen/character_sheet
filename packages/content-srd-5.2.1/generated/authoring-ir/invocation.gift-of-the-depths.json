@@ -1,0 +1,48 @@
+{
+  "id": "srd521.option.warlock.invocation.gift-of-the-depths",
+  "kind": "class-feature",
+  "level": 5,
+  "parentId": "srd521.class.warlock",
+  "proposedRules": [
+    {
+      "automationLevel": "sheet-automated",
+      "expression": {
+        "kind": "ref",
+        "path": "speed.walking"
+      },
+      "id": "gift-of-the-depths-swim-speed",
+      "parameters": {},
+      "target": "speed.swim",
+      "type": "add-candidate-calculation"
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "The invocation is applied only while it is chosen."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0073-b009",
+        "p0073-b010"
+      ],
+      "page": 73,
+      "quoteHash": "4df84f4cd2c83b64174f38447d0badbb65b92a37ac67296504ee0f9a0ae163c2",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Prerequisite: Level 5+ Warlock You can breathe underwater, and you gain a Swim Speed equal to your Speed. You can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest."
+      }
+    ],
+    "title": "Gift of the Depths"
+  }
+}

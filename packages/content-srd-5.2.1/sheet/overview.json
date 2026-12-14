@@ -1,6 +1,7 @@
 {
   "definitions": {
     "tests": "=evaluation.d20Tests",
+    "concentrationSave": "savingThrow.constitution.concentration",
     "usesMinimums": "=controls.minimums ?? true",
     "abilityEntries": [
       {
@@ -38,6 +39,18 @@
         "marker": "=save.proficiency.level",
         "modifier": "=save.modifier",
         "action": ["rollCheck", "=testRoll(save, `${ability.title()} saving throw`)"],
+        "inspect": ["inspect", "=save.traceId"]
+      },
+      {
+        "$let": {
+          "save": "=tests[concentrationSave]"
+        },
+        "$when": "=save != null",
+        "id": "=save.id",
+        "label": "=save.rollMode == 'normal' ? save.name : `${save.name} · ${save.rollMode.title()}`",
+        "marker": "=save.proficiency.level",
+        "modifier": "=save.modifier",
+        "action": ["rollCheck", "=testRoll(save, 'Concentration saving throw')"],
         "inspect": ["inspect", "=save.traceId"]
       }
     ],

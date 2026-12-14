@@ -12,6 +12,7 @@ from typing import Any
 
 from srd_extract.fighting_style_choices import add_cantrip_alternative
 from srd_extract.io import read_json, write_json
+from srd_extract.passive_features import sacred_weapon_parameters, sacred_weapon_status
 from srd_extract.progression import progression_feature_ids
 from srd_extract.wizard import (
     ABILITIES,
@@ -773,6 +774,7 @@ def _sacred_weapon_ir(feature: dict[str, Any]) -> dict[str, Any]:
                     "actionEconomy": "part-of-attack-action",
                     "spends": 1,
                     "resourceId": CHANNEL_DIVINITY_ID,
+                    **sacred_weapon_parameters(),
                 },
                 "automationLevel": "roll-assisted",
             }
@@ -968,6 +970,12 @@ def generate_paladin_content(
             "rules": [],
             "review": _review("Source-linked recipient toggle for Aura of Protection."),
         }
+    )
+    paladin_entities.append(
+        sacred_weapon_status(
+            next(entity for entity in paladin_entities if entity["id"].endswith(".sacred-weapon")),
+            _review("Sacred Weapon on one held weapon; the 10 minutes are declared manually."),
+        )
     )
     existing = read_json(output / "entities.json")
     replacements = {

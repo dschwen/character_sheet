@@ -901,6 +901,23 @@ export const weaponPropertyBodySchema = z
   })
   .passthrough();
 
+/** What a status does to the one weapon that its selection names. */
+export const weaponEnhancementSchema = z
+  .object({
+    attackType: z.enum(["melee", "ranged"]),
+    categories: z.array(z.string().min(1)).min(1).optional(),
+    requiresEquipped: z.boolean(),
+    grantsProficiency: z.boolean().optional(),
+    abilityOptions: z.array(characterBuilderAbilitySchema).min(1).optional(),
+    attackBonus: z
+      .object({ ability: characterBuilderAbilitySchema, minimum: z.number().int() })
+      .strict()
+      .optional(),
+    damageTypes: z.array(z.string().min(1)).min(1).optional(),
+    note: z.string().min(1).optional(),
+  })
+  .strict();
+
 export const featureAutomationBodySchema = z
   .object({
     attackRollOptions: z
@@ -1059,6 +1076,24 @@ export const featureAutomationBodySchema = z
       )
       .default([]),
     unarmedStrikeDamageTypes: z.array(z.string().min(1)).default([]),
+    skillAbilityOptions: z
+      .array(
+        z
+          .object({
+            ability: characterBuilderAbilitySchema,
+            skills: z.array(z.string().min(1)).min(1),
+            whileFact: z.string().min(1),
+          })
+          .strict(),
+      )
+      .default([]),
+    avoidedCantripDamage: z
+      .object({ damage: z.literal("half"), note: z.string().min(1) })
+      .strict()
+      .optional(),
+    enhancedWeaponNotes: z
+      .array(z.object({ statusId: entityIdSchema, text: z.string().min(1) }).strict())
+      .default([]),
     movementCapabilities: z.array(movementCapabilitySchema).default([]),
     spellHealingEffects: z
       .array(

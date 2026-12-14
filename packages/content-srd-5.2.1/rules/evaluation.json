@@ -75,6 +75,7 @@
       "conditionAttackModifiers",
       "spellAttackSources",
       "optionDamage",
+      "avoidedCantrips",
       "dieMinimums",
       "actionEnhancements",
       "movementCapabilities",

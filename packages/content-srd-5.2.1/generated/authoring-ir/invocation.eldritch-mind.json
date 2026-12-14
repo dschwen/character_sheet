@@ -1,0 +1,43 @@
+{
+  "id": "srd521.option.warlock.invocation.eldritch-mind",
+  "kind": "class-feature",
+  "level": 1,
+  "parentId": "srd521.class.warlock",
+  "proposedRules": [
+    {
+      "automationLevel": "sheet-automated",
+      "id": "eldritch-mind-concentration",
+      "parameters": {},
+      "target": "savingThrow.constitution.concentration",
+      "type": "grant-advantage"
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "The invocation is applied only while it is chosen."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0072-b021"
+      ],
+      "page": 72,
+      "quoteHash": "044a49e92cbea4ac9bf4aae71a3ca6e0c76f10327cc3002dff57ddc220048692",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You have Advantage on Constitution saving throws that you make to maintain Concentration."
+      }
+    ],
+    "title": "Eldritch Mind"
+  }
+}

@@ -214,7 +214,7 @@ describe("the casting result", () => {
     expect(button(/4d4/).disabled).toBe(false);
     expect(button(/2d4/).disabled).toBe(true);
     await press(/4d4/);
-    expect(card()?.lines).toContain("10 acid damage. Half of it on the miss.");
+    expect(card()?.lines).toContain("10 acid damage, so 5 on the miss");
   });
 
   it("keeps the notes of a casting as separate, complete lines", async () => {

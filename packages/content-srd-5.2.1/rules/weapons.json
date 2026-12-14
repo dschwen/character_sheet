@@ -73,24 +73,36 @@
         }
       ]
     },
+    "weaponEffects": "=activeStatuses.filter(status => status.body.weaponEnhancement != null && status.body.sourceFeatureId in grantedIds).map(status => {status, enhancement: status.body.weaponEnhancement, itemId: character.state.activeEffectSelections[status.id]})",
+    "fitsWeapon(enhancement, weapon)": "=weapon.body.attackType == enhancement.attackType && (enhancement.categories == null || weapon.body.category in enhancement.categories)",
+    "weaponEffectsOn(weapon)": "=weaponEffects.filter(found => found.itemId == weapon.item.id && fitsWeapon(found.enhancement, weapon))",
+    "weaponOptionsFor(enhancement)": "=weapons.filter(found => fitsWeapon(enhancement, found) && (enhancement.requiresEquipped != true || found.equipped)).map(found => {id: found.item.id, label: nameOf(found.entity)})",
+    "weaponEffectNotes(found)": "=[found.enhancement.note, ...grantedFeatures.flatMap(entry => entry.body.enhancedWeaponNotes ?? []).filter(note => note.statusId == found.status.id).map(note => note.text)].filter(note => note != null)",
     "weaponAttack(sheet, weapon)": {
       "$let": {
         "body": "=weapon.body",
         "finesse": "='finesse' in body.properties",
         "monk": "=usesMartialArts && isMonkWeapon(body)",
-        "ability": "=finesse || monk ? higherAbility(sheet, 'dexterity') : body.attackType == 'ranged' ? 'dexterity' : 'strength'",
+        "effects": "=weaponEffectsOn(weapon)",
+        "ownAbility": "=finesse || monk ? higherAbility(sheet, 'dexterity') : body.attackType == 'ranged' ? 'dexterity' : 'strength'",
+        "ability": "=effects.flatMap(found => found.enhancement.abilityOptions ?? []).reduce((best, option) => modifierOf(sheet, option) > modifierOf(sheet, best) ? option : best, ownAbility)",
+        "types": "=effects.flatMap(found => found.enhancement.damageTypes ?? []).unique().without([body.damage.type])",
         "modifier": "=modifierOf(sheet, ability)",
         "id": "=`attack.${weapon.item.id}`",
         "rage": "=rageBonus(sheet, ability)",
         "dice": "=monk && (body.damage.diceSize ?? 0) < martialArtsDie.diceSize ? {diceCount: martialArtsDie.diceCount, diceSize: martialArtsDie.diceSize} : {}",
         "mastered": "=weapon.entity.id in selectedMasteries && masteryCapacity > 0",
-        "attack": "={id, weapon, modifier, rage, damage: {...present(body.damage), ...dice, bonus: modifier + rage, traceId: `${id}.damageBonus`}}"
+        "attack": "={id, weapon, modifier, rage, damage: {...present(body.damage), ...dice, ...(types.length == 0 ? {} : {alternativeTypes: types}), bonus: modifier + rage, traceId: `${id}.damageBonus`}}"
       },
       "$spread": "=attack",
       "ability": "=ability",
       "finesse": "=finesse",
       "monk": "=monk",
-      "proficient": "=isProficientWith(body)",
+      "ownAbility": "=ownAbility",
+      "effects": "=effects",
+      "bonuses": "=effects.filter(found => found.enhancement.attackBonus != null).map(found => {status: found.status, amount: max(found.enhancement.attackBonus.minimum, modifierOf(sheet, found.enhancement.attackBonus.ability))})",
+      "trained": "=isProficientWith(body)",
+      "proficient": "=isProficientWith(body) || effects.some(found => found.enhancement.grantsProficiency == true)",
       "styles": "=featGrants('weaponAttackModifiers').filter(grant => grant.attackType == body.attackType)",
       "modes": "=modesOf(body).map(mode => damageMode(sheet, attack, mode))",
       "choices": "=attack.damage.diceCount == null ? [] : chosenFeats.filter(feat => feat.body.weaponDamageRolls != null && feat.body.trigger == 'once-per-turn-weapon-hit').map(feat => {feat, id: `${id}.damage-roll-choice.${feat.id}`})",
@@ -155,8 +167,10 @@
           "body": "=weapon.body",
           "proficiency": "=attack.proficient ? factOf(partial, 'proficiencyBonus') : 0",
           "style": "=attack.styles.map(grant => grant.bonus).sum()",
-          "attackBonus": "=attack.modifier + proficiency + style",
-          "damageSources": "=[...referencesOf(entity), ...rageSources(partial, attack.rage)]",
+          "enhanced": "=attack.bonuses.map(bonus => bonus.amount).sum()",
+          "attackBonus": "=attack.modifier + proficiency + style + enhanced",
+          "effectSources": "=attack.effects.flatMap(found => referencesOf(found.status))",
+          "damageSources": "=[...referencesOf(entity), ...effectSources, ...rageSources(partial, attack.rage)]",
           "sharedInputs": "=[modifierOf(partial, 'strength'), modifierOf(partial, 'dexterity')]"
         },
         "$value": [
@@ -166,7 +180,7 @@
             "nodes": [
               {
                 "id": "ability",
-                "operation": "=attack.finesse ? 'select-finesse-ability' : attack.monk ? 'select-martial-arts-ability' : 'select-weapon-ability'",
+                "operation": "=attack.ability != attack.ownAbility ? 'select-enhanced-weapon-ability' : attack.finesse ? 'select-finesse-ability' : attack.monk ? 'select-martial-arts-ability' : 'select-weapon-ability'",
                 "inputs": "=attack.finesse || attack.monk ? sharedInputs : [body.attackType, attack.modifier]",
                 "output": "=attack.modifier",
                 "label": "=attack.ability"
@@ -186,12 +200,20 @@
                 "output": "=grant.bonus"
               },
               {
+                "$each": "=attack.bonuses",
+                "$as": "bonus",
+                "id": "=bonus.status.id",
+                "operation": "apply-weapon-enhancement-bonus",
+                "inputs": "=[bonus.amount]",
+                "output": "=bonus.amount"
+              },
+              {
                 "id": "total",
                 "operation": "add",
-                "inputs": "=[attack.modifier, proficiency, style]"
+                "inputs": "=[attack.modifier, proficiency, style, ...attack.bonuses.map(bonus => bonus.amount)]"
               }
             ],
-            "sources": "=[...referencesOf(entity), ...(attack.proficient && startingClass != null ? referencesOf(startingClass) : []), ...attack.styles.flatMap(grant => referencesOf(grant.feat))]"
+            "sources": "=[...referencesOf(entity), ...effectSources, ...(attack.trained && startingClass != null ? referencesOf(startingClass) : []), ...attack.styles.flatMap(grant => referencesOf(grant.feat))]"
           },
           {
             "derive": "=attack.damage.traceId",
@@ -329,6 +351,7 @@
                     }
                   ],
                   "damageRollChoices": "=attack.choices.length == 0 ? null : attack.choices.map(choice => {sourceId: choice.feat.id, sourceName: nameOf(choice.feat), traceId: choice.id, rollCount: choice.feat.body.weaponDamageRolls, selection: choice.feat.body.chooseDamageRoll, requiresWeaponHit: true, oncePerTurn: true})",
+                  "instructions": "=attack.effects.length == 0 ? null : attack.effects.flatMap(found => [nameOf(found.status), ...weaponEffectNotes(found)])",
                   "attackType": "=body.attackType",
                   "properties": "=body.properties",
                   "range": "=body.range == null ? null : {normal: body.range.normal, long: body.range.long}",

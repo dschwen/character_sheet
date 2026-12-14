@@ -306,6 +306,18 @@
         }
       }
     ],
+    "avoidedCantrips": [
+      {
+        "$let": {
+          "found": "=grantedFeatures.find(entry => entry.body.avoidedCantripDamage.damage == 'half')",
+          "note": "=found.body.avoidedCantripDamage.note"
+        },
+        "$when": "=found != null",
+        "set": {
+          "spells": "=partial.spells.map(spell => spell.level > 0 || !spell.damage.some(damage => damage.trigger in ['hit', 'save']) ? spell : {...spell, notes: [...(spell.notes ?? []), note], damage: spell.damage.map(damage => damage.trigger == 'hit' ? {...damage, onMiss: 'half'} : damage.trigger == 'save' ? {...damage, savingThrow: {...damage.savingThrow, onSuccess: 'half'}} : damage)})"
+        }
+      }
+    ],
     "dieMinimums": [
       {
         "$let": {

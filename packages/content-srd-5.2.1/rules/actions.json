@@ -6,7 +6,7 @@
     "actionKind": "=request.checkStillFailed == true ? 'refund' : terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && (terms.resourceId == null ? resourceCosts == 0 && (spendsSlot || isFree) : resourceCosts == 1)",
-    "isFree": "=terms.rolls != null || terms.temporaryHitPoints != null",
+    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null",
     "resourceCosts": "=[isInteger(terms.spends), terms.variableSpend != null, terms.createsSpellSlot != null].filter(way => way).length",
     "spendsSlot": "=terms.spendsSpellSlot == true",
     "chosenSlot": "=request.slotId == null ? null : slotsOf(current).find(slot => slot.id == request.slotId)",
@@ -510,10 +510,10 @@
               "path": ["state", "activeEffectSelections", "=terms.activatesEffectId"],
               "before": "=character.state.activeEffectSelections[terms.activatesEffectId] ?? ''",
               "value": "=request.effectSelection",
-              "reason": "=`${action.id} uses ${nameOf(findEntity(request.effectSelection))}.`",
+              "reason": "=`${action.id} uses ${terms.effectOptions.find(option => option.id == request.effectSelection).label}.`",
               "operation": "choose-action-effect",
               "inputs": "=[terms.activatesEffectId, request.effectSelection]",
-              "sources": "=[...actionSources, ...referencesOf(findEntity(request.effectSelection))]"
+              "sources": "=[...actionSources, ...referencesOf(findEntity(request.effectSelection) ?? findEntity(character.loadout.inventory.find(item => item.id == request.effectSelection).entityId))]"
             },
             {
               "$when": "=terms.endsConditionIds != null",

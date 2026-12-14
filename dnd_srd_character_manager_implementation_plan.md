@@ -35,8 +35,8 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
   Level-20 content tables do not establish level-20 workflow or mechanic support.
 - All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, and the eight gap
   groups F1–F8 of the choice audit are repaired. The
-  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G12 and lists G13
-  as open. The level-1–5 milestone is not complete.
+  [December feature audit](docs/audits/level-1-5-features-2026-12.md) fixed G1–G13.
+  The level-1–5 milestone still needs independent review.
 - At that baseline, 1,262 unit/integration tests, 183 extraction tests and 74 desktop/narrow browser
   checks passed, along with build, lint and type checks. These are scoped engineering evidence,
   not independent human rules approval or a fresh-clone completion audit.
@@ -50,7 +50,7 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
    G9 and G10 (release 0.6.0), G11 (release 0.7.0), and G12 with
    [Wild Shape](docs/rules-engine/wild-shape.md) forms from the SRD Animals section (release 0.8.0). Release 0.9.0 adds the
    [casting result](docs/rules-engine/casting-result.md) with attack and damage rolls.
-2. **G13:** the remaining passive effects.
+2. Done: G13 with [passive features](docs/rules-engine/passive-features.md) (release 0.10.0).
 3. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
    hardening remain in scope.
 

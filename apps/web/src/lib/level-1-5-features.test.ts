@@ -71,11 +71,14 @@ describe("Advantage from class features", () => {
   });
 
   it("names a test that exists in every Advantage rule", () => {
-    const tests = new Set([
-      ...builderClassIds.flatMap((id) =>
-        Object.keys(evaluate(build(id.split(".").at(-1) ?? "", 1)).d20Tests),
+    const concentrating = { concentrationSpellId: "srd521.spell.bless" };
+    const tests = new Set(
+      builderClassIds.flatMap((id) =>
+        Object.keys(
+          evaluate(withState(build(id.split(".").at(-1) ?? "", 1), concentrating)).d20Tests,
+        ),
       ),
-    ]);
+    );
     const targets = (rulesPackage.authoringIr ?? []).flatMap((record) =>
       record.proposedRules
         .filter((rule) => rule.type === "grant-advantage")

@@ -12,7 +12,7 @@
     "testedRules(sheet, rules, suffix)": "=rules.map(found => {...found, applies: found.rule.when == null ? null : condition(sheet, found, `${found.rule.id}.${suffix}`)})",
     "holds(found)": "=found.applies == null || found.applies.result",
     "rollRules(sheet)": "=testedRules(sheet, rulesOf('grant-advantage').filter(found => found.rule.target != null), 'advantage-applicable')",
-    "ruleRollEffects(sheet)": "=rollRules(sheet).filter(found => holds(found)).flatMap(found => let ability = abilityIds.find(id => found.rule.target == `abilityCheck.${id}`); (ability == null ? [found.rule.target] : abilityTests(ability)).map(testId => {testId, kind: 'advantage', source: found.record.id}))",
+    "ruleRollEffects(sheet)": "=rollRules(sheet).filter(found => holds(found)).flatMap(found => let ability = abilityIds.find(id => found.rule.target == `abilityCheck.${id}`); (ability == null ? [found.rule.target] : abilityTests(ability)).map(testId => {testId, ability, kind: 'advantage', source: found.record.id}))",
     "isTestTarget(target)": "=target in ['unproficient-skill-checks', 'initiative'] || target.startsWith('skill.') || target.startsWith('savingThrow.')",
     "modifierRules(sheet)": "=testedRules(sheet, rulesOf('add-modifier').filter(found => found.rule.expression != null && isTestTarget(found.rule.target ?? '')), 'd20-modifier-applicable').map(found => {...found, trace: holds(found) ? calculation(sheet, found, `${found.rule.id}.d20-modifier`) : null})",
     "ruleTestModifiers(sheet)": "=modifierRules(sheet).filter(found => found.trace != null).map(found => {target: found.rule.target, bonus: numberFrom(found.trace), sourceId: found.record.id, sourceReferences: referencesOf(found.record)})",
@@ -47,7 +47,8 @@
         "slots": "=given.restoresSpellSlots",
         "healing": "=given.healing",
         "bonus": "=given.checkBonus",
-        "created": "=given.createsSpellSlot"
+        "created": "=given.createsSpellSlot",
+        "enhancement": "=given.activatesEffectId == null ? null : findEntity(given.activatesEffectId).body.weaponEnhancement"
       },
       "$spread": "={...given, actionEconomy: null, rolls: null}",
       "targeting": "=targeting == null ? null : {maximum: numberFrom(traces.targeting), rangeFeet: targeting.rangeFeet, requiresSight: targeting.requiresSight, traceId: traces.targeting.id}",
@@ -56,7 +57,7 @@
       "amount": "=traces.amount == null ? null : {label: given.amount.label, value: numberFrom(traces.amount)}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
-      "effectOptions": "=given.effectSelectionFrom == null ? null : optionsChosenFor(given.effectSelectionFrom).map(id => {id, label: nameOf(findEntity(id))}).sortBy(option => option.label)",
+      "effectOptions": "=enhancement != null ? weaponOptionsFor(enhancement) : given.effectSelectionFrom == null ? null : optionsChosenFor(given.effectSelectionFrom).map(id => {id, label: nameOf(findEntity(id))}).sortBy(option => option.label)",
       "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: restored.amountFact == null ? restored.amount : scaledAmount(sheet, restored), perSlotLevel: restored.perSlotLevel}",
       "restoresSpellSlots": "=slots == null ? null : {amount: scaledAmount(sheet, slots), slotLevel: factOf(sheet, slots.slotLevelFact)}",
       "createsSpellSlot": "=created == null ? null : {options: created.options.filter(option => classLevels(created.classId) >= option.minimumClassLevel).map(option => {slotLevel: option.slotLevel, cost: option.cost})}",
@@ -165,7 +166,8 @@
           "applies": "=condition(partial, found, `${id}.available`)",
           "calculated": "=actionCalculations(partial, found)",
           "rolled": "=actionRolls(partial, found)",
-          "parameters": "=actionParameters(partial, found, calculated, rolled)"
+          "parameters": "=actionParameters(partial, found, calculated, rolled)",
+          "lacksOption": "=parameters.effectOptions != null && parameters.effectOptions.length == 0"
         },
         "$value": [
           {
@@ -176,8 +178,8 @@
               "actions": [
                 {
                   "id": "=id",
-                  "available": "=applies.result",
-                  "reasons": "=applies.result ? [] : ['Action prerequisites are not satisfied.']",
+                  "available": "=applies.result && !lacksOption",
+                  "reasons": "=!applies.result ? ['Action prerequisites are not satisfied.'] : lacksOption ? ['You have no weapon that this action can use.'] : []",
                   "actionEconomy": "=found.rule.parameters.actionEconomy",
                   "parameters": "=keys(parameters).length == 0 ? null : parameters",
                   "traceId": "=applies.id"

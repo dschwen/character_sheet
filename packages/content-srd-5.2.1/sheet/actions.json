@@ -118,7 +118,7 @@
           "$when": "=action.parameters.effectOptions != null",
           "id": "=`${key}-effect`",
           "type": "select",
-          "label": "Form",
+          "label": "=action.parameters.effectLabel ?? 'Effect'",
           "value": "=chosenEffect(action)",
           "options": "=action.parameters.effectOptions"
         },

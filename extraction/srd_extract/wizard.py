@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from srd_extract.io import read_json, write_json
+from srd_extract.passive_features import potent_cantrip_fields
 from srd_extract.progression import progression_feature_ids
 from srd_extract.spell_recovery import recovery_resource_ir
 
@@ -762,6 +763,8 @@ def generate_wizard_content(
     arcane_recovery = next(feature for feature in features if feature["name"] == "Arcane Recovery")
     sculpt = next(feature for feature in evoker_features if feature["name"] == "Sculpt Spells")
     for entity in wizard_entities:
+        if entity["id"] == "srd521.subclass-feature.wizard.evoker.potent-cantrip":
+            entity["body"].update(potent_cantrip_fields(entity["body"]["text"]))
         if entity["id"] == sculpt["id"]:
             entity["body"]["spellProtection"] = {
                 "school": "evocation",

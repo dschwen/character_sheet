@@ -2180,5 +2180,53 @@
       "aura",
       "paladin"
     ]
+  },
+  {
+    "body": {
+      "concentration": false,
+      "description": "The weapon is imbued with positive energy for 10 minutes or until you use this feature again. You can end it early (no action required). It also ends if you aren’t carrying the weapon.",
+      "duration": "10 minutes",
+      "endsOnRest": true,
+      "sourceFeatureId": "srd521.subclass-feature.paladin.oath-of-devotion.sacred-weapon",
+      "weaponEnhancement": {
+        "attackBonus": {
+          "ability": "charisma",
+          "minimum": 1
+        },
+        "attackType": "melee",
+        "damageTypes": [
+          "radiant"
+        ],
+        "note": "The weapon emits Bright Light in a 20-foot radius and Dim Light 20 feet beyond that.",
+        "requiresEquipped": true
+      }
+    },
+    "id": "srd521.status.feature.sacred-weapon",
+    "kind": "status",
+    "name": {
+      "en": "Sacred Weapon"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Sacred Weapon on one held weapon; the 10 minutes are declared manually.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0056-b055"
+        ],
+        "page": 56,
+        "quoteHash": "dcb971e62cd3f67f4f647152ed922a540f885f5e4db139e2171937c96e06b942",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "weapon"
+    ]
   }
 ]

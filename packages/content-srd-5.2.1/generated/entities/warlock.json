@@ -1471,6 +1471,12 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "enhancedWeaponNotes": [
+        {
+          "statusId": "srd521.status.feature.pact-weapon",
+          "text": "Eldritch Smite: once per turn on a hit, expend a Pact Magic slot for 1d8 Force damage plus 1d8 per slot level. You can knock a Huge or smaller target Prone."
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [
         "srd521.option.warlock.invocation.pact-of-the-blade"
@@ -2680,6 +2686,12 @@
   {
     "body": {
       "choiceId": "srd521.choice.warlock.eldritch-invocation",
+      "enhancedWeaponNotes": [
+        {
+          "statusId": "srd521.status.feature.pact-weapon",
+          "text": "Thirsting Blade: attack twice with this weapon, instead of once, when you take the Attack action on your turn."
+        }
+      ],
       "minimumWarlockLevel": 5,
       "prerequisiteInvocationIds": [
         "srd521.option.warlock.invocation.pact-of-the-blade"
@@ -2858,6 +2870,59 @@
       "class-option",
       "warlock",
       "eldritch-invocation"
+    ]
+  },
+  {
+    "body": {
+      "concentration": false,
+      "description": "You are bonded with this weapon. The bond ends if you bond with another weapon, if the weapon is more than 5 feet away from you for 1 minute or more, or if you die.",
+      "duration": "Until the bond ends",
+      "sourceFeatureId": "srd521.option.warlock.invocation.pact-of-the-blade",
+      "weaponEnhancement": {
+        "abilityOptions": [
+          "charisma"
+        ],
+        "attackType": "melee",
+        "categories": [
+          "simple",
+          "martial"
+        ],
+        "damageTypes": [
+          "necrotic",
+          "psychic",
+          "radiant"
+        ],
+        "grantsProficiency": true,
+        "note": "You can use this weapon as a Spellcasting Focus.",
+        "requiresEquipped": false
+      }
+    },
+    "id": "srd521.status.feature.pact-weapon",
+    "kind": "status",
+    "name": {
+      "en": "Pact weapon"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Bond of Pact of the Blade; the end of the bond is declared manually.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0074-b008"
+        ],
+        "page": 74,
+        "quoteHash": "a717f680eff963acef929b690bbdfad171078ad9daa6bd843f99ef6c02858579",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "weapon"
     ]
   },
   {

@@ -3,7 +3,10 @@
     "warlock.contact-patron.json",
     "warlock.magical-cunning.json",
     "fiend.dark-ones-blessing.json",
-    "fiend.dark-ones-own-luck.json"
+    "fiend.dark-ones-own-luck.json",
+    "invocation.pact-of-the-blade.json",
+    "invocation.eldritch-mind.json",
+    "invocation.gift-of-the-depths.json"
   ],
   "classId": "srd521.class.warlock",
   "coreTraits": {
@@ -78,6 +81,7 @@
     "srd521.option.warlock.invocation.visions-of-distant-realms",
     "srd521.option.warlock.invocation.whispers-of-the-grave",
     "srd521.option.warlock.invocation.witch-sight",
+    "srd521.status.feature.pact-weapon",
     "srd521.subclass.warlock.fiend-patron",
     "srd521.subclass-feature.warlock.fiend.dark-one-s-blessing",
     "srd521.subclass-feature.warlock.fiend.fiend-spells",

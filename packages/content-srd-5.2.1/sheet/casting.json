@@ -41,7 +41,7 @@
       "rolled": "=natural != null",
       "critical": "=natural == 20",
       "missed": "=natural == 1",
-      "text": "=natural == null ? null : natural == 20 ? `Attack ${total} · natural 20: Critical Hit. Roll the damage dice twice.` : natural == 1 ? `Attack ${total} · natural 1: the attack misses.` : `Attack ${total}. Roll damage if it hits.`"
+      "text": "=natural == null ? null : natural == 20 ? `Attack ${total} · natural 20: Critical Hit. Roll the damage dice twice.` : natural == 1 ? `Attack ${total} · natural 1: the attack misses.` : `Attack ${total}. ${cast.damage.some(damage => damage.onMiss == 'half') ? 'Roll damage for a hit, or half of it for a miss.' : 'Roll damage if it hits.'}`"
     },
     "castDamage(damage, roll)": {
       "$let": {
@@ -57,7 +57,7 @@
       "key": "=key",
       "request": "=request",
       "usesBonus": "=damage.bonusAppliesToOneRoll == true && (damage.bonusType == null || damage.bonusType == type)",
-      "text": "=result == null ? null : `${result} ${type} damage${damage.timing == null ? '' : ` ${damage.timing}`}${half ? '. Half of it on the miss.' : damage.savingThrow.onSuccess == 'half' ? `, or ${floor(result / 2)} on a successful save` : ''}`",
+      "text": "=result == null ? null : `${result} ${type} damage${damage.timing == null ? '' : ` ${damage.timing}`}${half ? `, so ${floor(result / 2)} on the miss` : needsHit && !attack.critical && damage.onMiss == 'half' ? `, or ${floor(result / 2)} on a miss` : damage.savingThrow.onSuccess == 'half' ? `, or ${floor(result / 2)} on a successful save` : ''}`",
       "command": {
         "id": "=`damage-${roll}-${damage.index}`",
         "label": "=`${critical ? 'Critical: roll' : 'Roll'} ${poolText(request)} ${type} damage${damage.timing == null ? '' : ' (later)'}`",
