@@ -3,6 +3,10 @@
     "canAct": "=evaluation.facts['actions.disabled'] != true && evaluation.facts['deathSave.dead'] != true",
     "damageText(damage)": "=`${damage.diceCount != null && damage.diceSize != null ? `${damage.diceCount}d${damage.diceSize}` : ''}${damage.bonus == 0 ? '' : signed(damage.bonus)}${damage.flat ?? ''} ${damage.type.title()}`.trim()",
     "findAttack(id)": "=evaluation.attacks.find(attack => attack.id == id)",
+    "untraced(entries)": "=(entries ?? []).map(entry => {...entry, traceId: null, damage: entry.damage == null ? null : {...entry.damage, traceId: null}})",
+    "attackLook(attack)": "={...untraced([attack])[0], id: null, itemId: null, damageModes: untraced(attack.damageModes), damageRollChoices: untraced(attack.damageRollChoices), rollOptions: untraced(attack.rollOptions)}",
+    "attackCopies(attack)": "=let look = attackLook(attack); evaluation.attacks.filter(other => attackLook(other) == look)",
+    "listedAttacks": "=evaluation.attacks.filter(attack => attackCopies(attack)[0].id == attack.id)",
     "attackKey(id, name)": "=`attack:${id}:${name}`",
     "rollModes": ["normal", "advantage", "disadvantage"],
     "attackState(id)": {
@@ -343,17 +347,18 @@
       "type": "cards",
       "cards": [
         {
-          "$each": "=evaluation.attacks",
+          "$each": "=listedAttacks",
           "$as": "attack",
           "$let": {
             "id": "=attack.id",
             "state": "=attackState(id)",
             "property": "=state.property ?? ''",
             "replacements": "=state.mastery.replacements ?? []",
-            "types": "=state.damage.alternativeTypes ?? []"
+            "types": "=state.damage.alternativeTypes ?? []",
+            "copies": "=attackCopies(attack).length"
           },
           "id": "=id",
-          "title": "=attack.name",
+          "title": "=copies == 1 ? attack.name : `${attack.name} × ${copies}`",
           "detail": "=`${signed(attack.attackBonus)} to hit · ${damageText(attack.damage)}`",
           "lines": [
             {

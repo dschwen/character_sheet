@@ -10,7 +10,7 @@
     "reactionAttack(action)": {
       "$let": {
         "id": "=action.id",
-        "attacks": "=evaluation.attacks.filter(attack => rules.eligibleReactionAttack(action, attack))"
+        "attacks": "=listedAttacks.filter(attack => rules.eligibleReactionAttack(action, attack))"
       },
       "attacks": "=attacks",
       "attack": "=attacks.find(attack => attack.id == controls[responseKey(id, 'attack')]) ?? attacks[0]",

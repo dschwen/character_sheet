@@ -3,7 +3,7 @@ import { z } from "zod";
 const traceSchema = z
   .object({
     id: z.string(),
-    result: z.unknown(),
+    result: z.unknown().optional(),
     nodes: z.unknown().array(),
     sourceReferences: z.unknown().array(),
   })
@@ -43,7 +43,7 @@ const entrySchema = z
     sources: z.unknown().array().default([]),
     facts: z.record(z.string(), z.unknown()).default({}),
     values: z
-      .record(z.string(), z.object({ value: z.unknown(), traceId: z.string() }).loose())
+      .record(z.string(), z.object({ value: z.unknown().optional(), traceId: z.string() }).loose())
       .default({}),
     traces: z.record(z.string(), traceSchema).default({}),
     append: z.record(z.string(), z.unknown().array()).default({}),

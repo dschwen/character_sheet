@@ -27,7 +27,7 @@
       "$let": {
         "id": "=action.id",
         "rule": "=action.parameters.extraDamage",
-        "weapons": "=evaluation.attacks.filter(attack => canHitWith(action, attack))",
+        "weapons": "=listedAttacks.filter(attack => canHitWith(action, attack))",
         "effects": "=rule.optionActionEconomy == null ? [] : evaluation.actions.filter(option => option.actionEconomy == rule.optionActionEconomy && isNumber(option.parameters.sneakAttackDiceCost) && option.available)",
         "selected": "=effects.filter(option => isChecked(hitKey(id, option.id)))"
       },

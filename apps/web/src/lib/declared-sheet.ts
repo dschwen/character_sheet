@@ -93,7 +93,7 @@ function sheetEffects(
       runtime.showRoll(rolled.parse(value));
     },
     present: (value) => {
-      const { id, block } = z.object({ id: text, block: z.unknown() }).parse(value);
+      const { id, block } = z.object({ id: text, block: z.unknown().optional() }).parse(value);
       runtime.present(id, block === undefined ? undefined : content(block));
     },
     openForm: (value) => {

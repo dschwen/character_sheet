@@ -35,6 +35,9 @@ their damage bonuses are `+5` from Strength `+3` and Rage `+2`. The selected Cle
 masteries are exposed as enabled metadata; resolving their combat effects remains a later
 roll/state-automation phase.
 
+The sheet lists copies of a weapon once when their attacks are identical, such as **Dagger × 2**. A copy
+with its own enhancement keeps its own card.
+
 ## Current boundary
 
 This phase does not process ammunition consumption, two-weapon extra attacks, reach, target range,
