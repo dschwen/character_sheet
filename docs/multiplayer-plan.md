@@ -6,7 +6,11 @@ Players keep the local character generator and sheet. A campaign groups people a
 
 The first implementation adds provisioned accounts, sign-in and sign-out, campaign creation, single-use invitations, a member roster and server-stored character imports. Members can refresh the roster and download complete campaign sheets. The owner of an imported copy is the authenticated importer. The copy receives a new ID and independent state. A campaign accepts a given local character ID once per owner. Later local edits stay on the local sheet. Campaign members can see every imported character document, including its build and inventory.
 
-### Run the first release
+### Docker production service
+
+Follow [Docker deployment and recovery](docker-deployment.md) for the current service, including administrator commands. The host's previous systemd database is an offline rollback copy. Run production CLI commands with `docker compose exec campaign node apps/web/scripts/campaign-cli.mjs` in place of `pnpm campaign`.
+
+### Run locally for development
 
 Use Node 24 and run these commands from the repository root after installing workspace dependencies. Build the workspace once and again after code or content changes.
 
@@ -25,7 +29,7 @@ The GM can open **Manage campaign members** on the roster to remove a member or 
 
 ### Manage accounts and characters
 
-Account creation requires a single-use admin invitation. An operator promotes an existing account with `pnpm campaign make-admin USERNAME`, using the same database as the service. On a fresh install, create the first account with `pnpm campaign create-user USERNAME`, promote it, then sign in with its printed key. The deployed user service uses `CAMPAIGN_DATA_DIR="$HOME/.local/state/character-sheet"`. Use its Node 24 executable to run `apps/web/scripts/campaign-cli.mjs` directly when pnpm is unavailable.
+Account creation requires a single-use admin invitation. An operator promotes an existing account with `pnpm campaign make-admin USERNAME`, using the same database as the service. On a fresh install, create the first account with `pnpm campaign create-user USERNAME`, promote it, then sign in with its printed key. Enable an authenticator and manage sessions from **Account security**.
 
 Open **Admin** from the account menu, select **Invite a new user**, and share the registration link privately. The recipient chooses a username and password. The invitation expires in 24 hours. **Reset password** creates a single-use link valid for one hour. Redeeming it revokes older sessions and switches legacy accounts to password sign-in. Admins can delete accounts after their GM campaigns are transferred or deleted. Deletion revokes access and deletes private characters. Existing campaign-owned sheets and roll history remain available to the campaign.
 
@@ -41,7 +45,7 @@ The campaign process serves the static web build and the API on the same origin.
 
 SQLite provides transactional persistence for one server process. The default data directory is `.campaign-data/`; override it with `CAMPAIGN_DATA_DIR`. Keep it outside the static export. To back it up, stop the server and copy the whole directory, or use SQLite's online backup facility. The static-only deployment continues to support local characters.
 
-### Run as a service behind the reverse proxy
+### Alternative standalone systemd service
 
 The service listens on HTTP at `0.0.0.0:9991` and uses `https://rpg.schwen.de` as its public origin. Set these environment variables to change the deployment.
 

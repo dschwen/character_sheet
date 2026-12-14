@@ -4,7 +4,7 @@ import { RequestError } from "./campaign-errors.mjs";
 import { removeTeamParticipant } from "../../../packages/system-workflows/encounter.mjs";
 
 export const initiativeScore = z.number().int().min(-99).max(999);
-const entryId = z.string().uuid();
+const entryId = z.uuid();
 export const encounterOperationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("add"), characterId: entryId, initiative: initiativeScore }),
   z.object({

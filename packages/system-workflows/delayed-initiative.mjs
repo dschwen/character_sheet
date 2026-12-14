@@ -20,8 +20,8 @@ export const delayedInitiativeSchema = z
 
 export const delayedParticipantsSchema = z
   .object({
-    encounterId: z.string().uuid(),
-    ids: z.array(z.string().uuid()).max(60),
+    encounterId: z.uuid(),
+    ids: z.array(z.uuid()).max(60),
   })
   .strict();
 

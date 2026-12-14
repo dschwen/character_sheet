@@ -34,7 +34,7 @@ const directivesSchema = z
     $let: z.record(z.string().regex(identifier), z.unknown()).default({}),
     $when: formulaText.optional(),
     $spread: formulaText.optional(),
-    $value: z.unknown(),
+    $value: z.unknown().optional(),
   })
   .strict();
 

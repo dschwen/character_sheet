@@ -22,9 +22,9 @@ import { sheetTargetedCommand } from "./campaign-targeted-actions.mjs";
 import { attackCommand } from "./campaign-attacks.mjs";
 import { sharedCastChoices } from "@dnd/rules-core";
 
-const id = z.string().uuid();
-const sheetRevision = z.number().int().positive().safe();
-const encounterRevision = z.number().int().nonnegative().safe();
+const id = z.uuid();
+const sheetRevision = z.number().int().positive();
+const encounterRevision = z.number().int().nonnegative();
 const target = z.object({ id, revision: sheetRevision }).strict();
 const commandSchema = z
   .object({
@@ -34,7 +34,7 @@ const commandSchema = z
     actor: z.object({ id, revision: sheetRevision.optional() }).strict().optional(),
     targets: z.array(target).max(60).default([]),
     encounterRevision: encounterRevision.optional(),
-    inputs: z.record(z.unknown()).default({}),
+    inputs: z.record(z.string(), z.unknown()).default({}),
   })
   .strict()
   .refine(

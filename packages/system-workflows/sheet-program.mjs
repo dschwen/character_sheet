@@ -31,7 +31,7 @@ const directivesSchema = z
     $as: name.optional(),
   })
   .strict();
-const stepsSchema = z.record(z.unknown()).array();
+const stepsSchema = z.record(z.string(), z.unknown()).array();
 const commandSchema = z.union([
   stepsSchema.transform((steps) => ({ parameters: [], steps })),
   z.object({ parameters: name.array().default([]), steps: stepsSchema }).strict(),
@@ -39,9 +39,9 @@ const commandSchema = z.union([
 
 const part = z
   .object({
-    definitions: z.record(z.unknown()).default({}),
+    definitions: z.record(z.string(), z.unknown()).default({}),
     commands: z.record(name, commandSchema).default({}),
-    blocks: z.record(z.unknown()).default({}),
+    blocks: z.record(z.string(), z.unknown()).default({}),
   })
   .strict();
 
@@ -55,10 +55,10 @@ const part = z
  */
 export const sheetProgramSchema = z.object({
   parts: part.array(),
-  summary: z.unknown(),
-  inputs: z.unknown(),
-  quickActions: z.unknown(),
-  initiative: z.unknown(),
+  summary: z.unknown().optional(),
+  inputs: z.unknown().optional(),
+  quickActions: z.unknown().optional(),
+  initiative: z.unknown().optional(),
 });
 
 /** Merges named entries and rejects a name that two parts use.

@@ -89,7 +89,7 @@ const groupSchema = z
     className: text.optional(),
   })
   .strict();
-export const fieldSchema: z.ZodType<FieldData, z.ZodTypeDef, unknown> = z.lazy(() =>
+export const fieldSchema: z.ZodType<FieldData> = z.lazy(() =>
   z.union([
     inputSchema,
     z

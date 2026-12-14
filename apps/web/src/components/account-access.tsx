@@ -98,6 +98,17 @@ export function AccountAccess({
                 maxLength={128}
               />
             </label>
+            {!register && (
+              <label>
+                Authenticator code (if enabled)
+                <input
+                  name="otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                />
+              </label>
+            )}
             {register && (
               <label>
                 Account invitation code
@@ -128,11 +139,12 @@ export function AccountAccess({
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const key = new FormData(event.currentTarget).get("key");
+                  const data = new FormData(event.currentTarget);
+                  const key = data.get("key");
                   if (typeof key !== "string") return;
                   setBusy(true);
                   setMessage("");
-                  void campaignRequest("/api/login", { key: key.trim() })
+                  void campaignRequest("/api/login", { key: key.trim(), otp: data.get("otp") })
                     .then(onSuccess)
                     .catch((cause: unknown) => {
                       setMessage(cause instanceof Error ? cause.message : "Could not sign in.");
@@ -145,6 +157,15 @@ export function AccountAccess({
                 <label>
                   Account access key
                   <input name="key" type="password" required />
+                </label>
+                <label>
+                  Key account authenticator code (if enabled)
+                  <input
+                    name="otp"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                  />
                 </label>
                 <button className="button primary" disabled={busy}>
                   Sign in with key

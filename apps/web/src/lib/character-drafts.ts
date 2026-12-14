@@ -127,3 +127,7 @@ async function syncCharacterDraft(sheet: Sheet) {
       : "Character edits will sync when the server is available.";
   }
 }
+
+export function clearAccountDrafts(viewerId: string) {
+  for (const path of otherDraftPaths(viewerId)) clearCharacterDraft({ viewerId, path });
+}

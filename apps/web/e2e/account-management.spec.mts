@@ -1,3 +1,4 @@
+import { totp } from "../scripts/campaign-factor.mjs";
 import { once } from "node:events";
 import { resolve } from "node:path";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
@@ -373,6 +374,48 @@ test("invite-only accounts manage private and campaign characters, reset passwor
         done();
       });
     });
+    db.close();
+  }
+});
+
+test("account security enables an authenticator and signs out another session", async ({
+  page,
+  browser,
+}) => {
+  const db = openDatabase(":memory:");
+  const server = campaignServer(db, { root: resolve("out"), origin: undefined });
+  const other = await browser.newContext();
+  try {
+    const key = createUser(db, "Sky");
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing server port");
+    const origin = "http://127.0.0.1:" + String(address.port);
+    for (const client of [page, other])
+      expect((await client.request.post(origin + "/api/login", { data: { key } })).ok()).toBe(true);
+    await page.goto(origin);
+    await accountAction(page, "Account security");
+    const dialog = page.getByRole("dialog", { name: "Account security" });
+    await dialog.getByRole("button", { name: "Revoke", exact: true }).click();
+    await expect(dialog.getByText("Account security updated.")).toBeVisible();
+    expect((await other.request.get(origin + "/api/characters")).status()).toBe(401);
+    await dialog.getByLabel("Current access key").fill(key);
+    await dialog.getByRole("button", { name: "Start setup" }).click();
+    await expect(dialog.locator("code")).toHaveText(/^[A-Z2-7]{32}$/);
+    const secret = db.prepare("SELECT secret FROM authenticators").get()?.secret;
+    if (!(secret instanceof Uint8Array)) throw new Error("Missing setup key");
+    await dialog
+      .getByLabel("Authenticator code")
+      .fill(totp(secret, Math.floor(Date.now() / 30000)));
+    await dialog.getByRole("button", { name: "Enable authenticator" }).click();
+    await expect(dialog.getByRole("button", { name: "Disable authenticator" })).toBeVisible();
+    expect((await other.request.post(origin + "/api/login", { data: { key } })).status()).toBe(401);
+  } finally {
+    await other.close();
+    await page.goto("about:blank");
+    server.closeAllConnections();
+    server.close();
     db.close();
   }
 });

@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { gameSystemSchema, storedCharacterSchema, type StoredCharacter } from "./stored-character";
 import { z } from "zod";
 import { ApiError, campaignRequest } from "./campaign-api";
-import { hasOtherCharacterDrafts, syncOtherCharacterDrafts } from "./character-drafts";
+import {
+  clearAccountDrafts,
+  hasOtherCharacterDrafts,
+  syncOtherCharacterDrafts,
+} from "./character-drafts";
 
 const accountSchema = z.object({ id: z.string(), name: z.string(), admin: z.number() });
 export type Account = z.infer<typeof accountSchema>;
@@ -258,4 +262,17 @@ export function useCharacterLibrary(initialOwner?: string, activePath?: string) 
   }, [initialOwner, activePath]);
 
   return { ownerId, account, accountAvailable, sessionKnown, library, browser, message };
+}
+
+export function clearCachedCharacters(ownerId: string) {
+  clearAccountDrafts(ownerId);
+  const recent = "dnd-character-manager.current-browser-character";
+  for (const entry of browserCharacters(ownerId)) {
+    if (entry.ownerId !== ownerId) continue;
+    if (localStorage.getItem(recent) === entry.key) {
+      localStorage.removeItem(recent);
+      localStorage.removeItem("dnd-character-manager.document.v1");
+    }
+    localStorage.removeItem(browserPrefix + entry.key);
+  }
 }

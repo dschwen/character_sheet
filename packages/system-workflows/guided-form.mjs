@@ -24,23 +24,26 @@ const directivesSchema = z
     // Assigns the properties of an object that a formula gives.
     $assign: formula.optional(),
     // Starts over with these options.
-    $restart: z.record(z.unknown()).optional(),
+    $restart: z.record(z.string(), z.unknown()).optional(),
     // Runs the steps of another action. `$with` gives its arguments.
     $run: name.optional(),
     $with: z.unknown().array().default([]),
     // Runs steps for every item of a list. The list is read once.
     $each: formula.optional(),
     $as: name.default("item"),
-    $do: z.record(z.unknown()).array().optional(),
+    $do: z.record(z.string(), z.unknown()).array().optional(),
   })
   .strict();
 const actionSchema = z
-  .object({ parameters: name.array().default([]), steps: z.record(z.unknown()).array() })
+  .object({
+    parameters: name.array().default([]),
+    steps: z.record(z.string(), z.unknown()).array(),
+  })
   .strict();
 
 const formSchema = z
   .object({
-    start: z.record(z.unknown()).array().min(1),
+    start: z.record(z.string(), z.unknown()).array().min(1),
     issues: z.unknown(),
     // What the host's check of the document adds.
     resultIssues: z.unknown().default([]),
@@ -64,12 +67,12 @@ const formSchema = z
  */
 export const guidedFormsSchema = z
   .object({
-    definitions: z.record(z.unknown()),
+    definitions: z.record(z.string(), z.unknown()),
     actions: z.record(
       name,
       z.union([
         z
-          .record(z.unknown())
+          .record(z.string(), z.unknown())
           .array()
           .transform((steps) => ({ parameters: [], steps })),
         actionSchema,

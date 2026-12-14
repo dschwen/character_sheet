@@ -24,13 +24,13 @@ const definitionSchema = z
       })
       .strict(),
     // Rulebook pages behind each part of the definition.
-    sources: z.record(z.number().int().positive().array().min(1)).optional(),
+    sources: z.record(z.string(), z.number().int().positive().array().min(1)).optional(),
     creation: z.unknown(),
     sheet: z.unknown(),
     // Rows of numbers chosen by a build value. The sheet reads them as `<table>.<column>`.
     tables: z.record(
       key,
-      z.object({ by: path, rows: z.record(z.record(key, z.number())) }).strict(),
+      z.object({ by: path, rows: z.record(z.string(), z.record(key, z.number())) }).strict(),
     ),
     // Catalog items the build has chosen. `selectedIn` lists the slots in use, such as held items.
     items: z
@@ -57,7 +57,7 @@ const definitionSchema = z
     // When targeted actions and attacks can happen.
     timing: actionTimingSchema.optional(),
     targetedActions: z
-      .record(z.object({ presentation: z.object({}).passthrough() }).passthrough())
+      .record(z.string(), z.object({ presentation: z.object({}).loose() }).loose())
       .optional(),
     attack: attackSchema.optional(),
   })

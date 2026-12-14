@@ -30,6 +30,23 @@ export function initPersonalCharacters(db) {
   )`);
 }
 
+export function checkCharacterQuota(db, owner, campaign, moving = false) {
+  if (
+    !moving &&
+    db
+      .prepare(
+        "SELECT (SELECT count(*) FROM personal_characters WHERE owner_id=?) + (SELECT count(*) FROM characters WHERE owner_id=?) AS n",
+      )
+      .get(owner, owner).n >= 200
+  )
+    throw new RequestError(409, "You can store up to 200 characters.");
+  if (
+    campaign &&
+    db.prepare("SELECT count(*) AS n FROM characters WHERE campaign_id=?").get(campaign).n >= 200
+  )
+    throw new RequestError(409, "This campaign already has 200 characters.");
+}
+
 export function listCharacters(db, owner) {
   return {
     viewerId: owner,
@@ -103,6 +120,7 @@ export function personalCharacters(
             "UPDATE browser_character_imports SET document_hash=?,revision=revision+1 WHERE owner_id=? AND source_key=?",
           ).run(hash, user.id, source);
         } else {
+          checkCharacterQuota(db, user.id);
           db.prepare(
             "INSERT INTO personal_characters (id,owner_id,name,document) VALUES (?,?,?,?)",
           ).run(character.id, user.id, character.name, document);
@@ -118,6 +136,7 @@ export function personalCharacters(
       events.notify(user.id);
       return result;
     }
+    checkCharacterQuota(db, user.id);
     const character = { ...parsed, id: randomUUID() };
     db.prepare("INSERT INTO personal_characters (id,owner_id,name,document) VALUES (?,?,?,?)").run(
       character.id,
@@ -180,6 +199,7 @@ export function personalCharacters(
     if (!campaign) throw new RequestError(404, "Choose a campaign you belong to.");
     if (documentSystem(document) !== campaign.systemId)
       throw new RequestError(409, "The character and campaign use different game systems.");
+    checkCharacterQuota(db, user.id, campaign.id, true);
     const rules = resolveCampaignPin(systems, campaign);
     if (!rules) throw new RequestError(409, "The campaign uses a different rules build.");
     const { character } = parseRulesCharacter(rules, document);

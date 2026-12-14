@@ -22,16 +22,14 @@ import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
 import { parseRulesCharacter } from "./campaign-rules.mjs";
 
-const id = z.string().uuid();
+const id = z.uuid();
 const characterIds = z
   .array(id)
   .min(1)
   .max(60)
   .refine((ids) => new Set(ids).size === ids.length, "Choose distinct characters.");
 const controls = z.discriminatedUnion("operation", [
-  z
-    .object({ operation: z.literal("start"), difficulty: z.number().int().safe(), characterIds })
-    .strict(),
+  z.object({ operation: z.literal("start"), difficulty: z.number().int(), characterIds }).strict(),
   z.object({ operation: z.literal("begin") }).strict(),
   z.object({ operation: z.literal("party"), characterIds }).strict(),
   z
@@ -305,7 +303,7 @@ export const delayedTurnCommand = {
   inputs: z
     .object({
       encounterId: id,
-      slot: z.number().int().nonnegative().safe(),
+      slot: z.number().int().nonnegative(),
       destination: z.enum(["party-turn", "after-opposition"]),
       canSeeEnemy: z.boolean().default(false),
     })

@@ -49,7 +49,7 @@ export const attackSchema = z
  *   benefits?: { encounterId: string, grants: string[] } | undefined }} AttackInput */
 
 /** @param {Attack} attack @param {SheetDefinition} sheet @param {readonly string[]} slots
- * @returns {z.ZodType<AttackInput, z.ZodTypeDef, unknown>} */
+ * @returns {z.ZodType<AttackInput, unknown>} */
 export function attackInputs({ defense, timing, benefits }, sheet, slots) {
   const ids = /** @type {[string, ...string[]] | undefined} */ (
     timing?.options.map(({ id }) => id)
@@ -67,7 +67,7 @@ export function attackInputs({ defense, timing, benefits }, sheet, slots) {
       ...(benefits && {
         benefits: z
           .object({
-            encounterId: z.string().uuid(),
+            encounterId: z.uuid(),
             grants: z
               .array(label.max(80))
               .min(1)
@@ -82,9 +82,7 @@ export function attackInputs({ defense, timing, benefits }, sheet, slots) {
       }),
     })
     .strict();
-  return /** @type {z.ZodType<AttackInput, z.ZodTypeDef, unknown>} */ (
-    /** @type {unknown} */ (schema)
-  );
+  return /** @type {z.ZodType<AttackInput, unknown>} */ (/** @type {unknown} */ (schema));
 }
 
 /** @param {Attack} attack @param {SheetDefinition} sheet @param {SheetInputs} inputs

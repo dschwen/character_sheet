@@ -75,7 +75,7 @@ describe("ExpressionEvaluator", () => {
   it("enforces operation limits", () => {
     const evaluator = new ExpressionEvaluator({ facts: {} }, { maxOperations: 2 });
 
-    expect(() => evaluator.evaluate({ kind: "add", args: [literal(1), literal(2)] })).toThrowError(
+    expect(() => evaluator.evaluate({ kind: "add", args: [literal(1), literal(2)] })).toThrow(
       EvaluationError,
     );
   });

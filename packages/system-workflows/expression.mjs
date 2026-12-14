@@ -33,7 +33,7 @@ const itemFilter = z.object({ property: key, equals: z.string() }).strict();
 /** @type {z.ZodType<Expression>} */
 export const expressionSchema = z.lazy(() =>
   z.union([
-    z.number().finite(),
+    z.number(),
     z.object({ kind: z.literal("ref"), path }).strict(),
     z.object({ kind: arithmetic, args: z.array(expressionSchema).min(1).max(24) }).strict(),
     z.object({ kind: z.literal("ceil"), value: expressionSchema }).strict(),

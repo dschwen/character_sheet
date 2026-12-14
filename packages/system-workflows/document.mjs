@@ -4,7 +4,7 @@ import { isRecord } from "./expression.mjs";
 
 /** @typedef {import("./creation.mjs").CreationWorkflow} CreationWorkflow */
 /** @typedef {import("./creation.mjs").CreationField} CreationField */
-/** @typedef {{ leaf?: z.ZodTypeAny, optional?: boolean, children: Map<string, Node> }} Node */
+/** @typedef {{ leaf?: z.ZodType, optional?: boolean, children: Map<string, Node> }} Node */
 /**
  * A character of any system that is defined by package data.
  * @typedef {{ system: string, edition: string, schemaVersion: string, id: string, name: string,
@@ -14,9 +14,9 @@ import { isRecord } from "./expression.mjs";
 const integer = z.number().int();
 
 /** The shape of a saved value. The workflow checks its limits and options.
- * @param {CreationField} field @returns {z.ZodTypeAny} */
+ * @param {CreationField} field @returns {z.ZodType} */
 function fieldShape({ type, optional, fallback }) {
-  /** @type {z.ZodTypeAny} */
+  /** @type {z.ZodType} */
   const shape = {
     text: z.string(),
     choice: z.string(),
@@ -28,7 +28,7 @@ function fieldShape({ type, optional, fallback }) {
 }
 
 /** @param {Node} node @param {unknown} defaults Their key order is the saved order.
- * @returns {z.ZodTypeAny} */
+ * @returns {z.ZodType} */
 function nodeShape({ leaf, optional, children }, defaults) {
   const order = isRecord(defaults) ? Object.keys(defaults) : [];
   const rank = (/** @type {string} */ key) =>
@@ -51,7 +51,7 @@ function nodeShape({ leaf, optional, children }, defaults) {
 }
 
 /** @param {CreationWorkflow} workflow @param {readonly string[]} [order] Saved order of keys without defaults.
- * @returns {z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>} */
+ * @returns {z.ZodType<Record<string, unknown>, unknown>} */
 export function buildSchema(workflow, order = []) {
   /** @returns {Node} */
   const node = () => ({ children: new Map() });
@@ -79,7 +79,7 @@ export function buildSchema(workflow, order = []) {
     ),
   });
   return z.unknown().transform((input, context) => {
-    /** @type {z.SafeParseReturnType<unknown, Record<string, unknown>>} */
+    /** @type {z.ZodSafeParseResult<Record<string, unknown>>} */
     const parsed = shape.safeParse(input);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) context.addIssue(issue);
@@ -98,7 +98,7 @@ export function buildSchema(workflow, order = []) {
  *   sheet: import("./sheet.mjs").SheetDefinition,
  *   evaluate: (character: Pick<SystemCharacter, "build" | "state">) =>
  *     import("./sheet.mjs").SheetEvaluation }} system
- * @returns {z.ZodType<SystemCharacter, z.ZodTypeDef, unknown>}
+ * @returns {z.ZodType<SystemCharacter, unknown>}
  */
 export function characterSchema({ systemId, edition, schemaVersion, build, sheet, evaluate }) {
   const state = z
@@ -115,8 +115,13 @@ export function characterSchema({ systemId, edition, schemaVersion, build, sheet
       state,
     })
     .strict();
-  return document.transform((input, context) => {
-    const character = /** @type {SystemCharacter} */ (input);
+  return z.unknown().transform((input, context) => {
+    const parsed = document.safeParse(input);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) context.addIssue(issue);
+      return z.NEVER;
+    }
+    const character = /** @type {SystemCharacter} */ (parsed.data);
     const view = evaluate(character);
     for (const [id, value] of Object.entries(character.state))
       if (!view.accepts(id, value))

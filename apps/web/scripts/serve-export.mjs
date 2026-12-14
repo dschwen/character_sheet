@@ -1,3 +1,4 @@
+import { secureExport } from "./campaign-security.mjs";
 import { readFile } from "node:fs/promises";
 import { extname, join, sep } from "node:path";
 
@@ -42,7 +43,9 @@ function candidateFiles(root, pathname) {
 export async function serveExport(root, pathname, response) {
   for (const candidate of candidateFiles(root, pathname)) {
     try {
-      const body = await readFile(candidate);
+      const bytes = await readFile(candidate);
+      const body =
+        extname(candidate) === ".html" ? secureExport(bytes.toString("utf8"), response) : bytes;
       response.writeHead(200, {
         "content-type": contentType(candidate),
         "cache-control": "no-store",
@@ -54,7 +57,5 @@ export async function serveExport(root, pathname, response) {
     }
   }
   response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-  response.end(
-    `Not found: ${pathname}\nRun \`pnpm --filter @dnd/web build\` before \`playwright test\`.`,
-  );
+  response.end("Not found.");
 }

@@ -4,7 +4,7 @@ import { evaluateSheet, proposeSheetAction, resolveSheetRoll } from "./sheet.mjs
 
 const label = z.string().min(1);
 const resourceId = z.string().regex(/^[a-z][\w-]*$/);
-const positive = z.number().int().positive().safe();
+const positive = z.number().int().positive();
 
 /** When an action happens. `activeTurn` requires the actor's turn. `prepaid` costs were already spent. */
 export const actionTimingSchema = z
@@ -62,7 +62,7 @@ const healing = z
     success: positive,
     step: positive,
     perStep: positive,
-    criticalBonus: z.number().int().nonnegative().safe(),
+    criticalBonus: z.number().int().nonnegative(),
   })
   .strict();
 
@@ -93,7 +93,7 @@ const actionSchema = z
 
 /** @param {unknown} source Actions keyed by command ID. @param {Sheet} sheet */
 export function loadSheetTargetedActions(source, sheet) {
-  const actions = z.record(actionSchema).parse(source);
+  const actions = z.record(z.string(), actionSchema).parse(source);
   for (const [id, { presentation, effect, cost }] of Object.entries(actions)) {
     if (
       id !== presentation.action ||

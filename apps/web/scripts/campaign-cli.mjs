@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+import { logSecurity } from "./campaign-security.mjs";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -16,13 +18,40 @@ import {
   writeCampaignPin,
 } from "./campaign-rules.mjs";
 import { makeAdmin } from "./campaign-accounts.mjs";
+process.umask(0o077);
 const directory = resolve(process.env.CAMPAIGN_DATA_DIR ?? ".campaign-data");
 const root = resolve("apps/web/out");
 if (directory === root || directory.startsWith(root + "/"))
   throw new Error("Store campaign data outside the web export.");
 mkdirSync(directory, { recursive: true, mode: 0o700 });
 const db = openDatabase(resolve(directory, "campaign.sqlite"));
-if (process.argv[2] === "create-user" || process.argv[2] === "rotate-key") {
+const operationName = process.argv[2];
+if (
+  operationName &&
+  ![
+    "disable-mfa",
+    "create-user",
+    "make-admin",
+    "revoke-sessions",
+    "rotate-key",
+    "upgrade-rules",
+  ].includes(operationName)
+)
+  throw new Error("Unknown command.");
+if (operationName) logSecurity("cli." + operationName, {});
+if (operationName === "disable-mfa") {
+  transaction(db, () => {
+    revokeUserSessions(db, process.argv[3]);
+    db.prepare("DELETE FROM authenticators WHERE user_id=(SELECT id FROM users WHERE name=?)").run(
+      process.argv[3],
+    );
+    db.prepare("DELETE FROM account_tokens WHERE user_id=(SELECT id FROM users WHERE name=?)").run(
+      process.argv[3],
+    );
+  });
+  console.log("Authenticator removed and sessions revoked.");
+  db.close();
+} else if (process.argv[2] === "create-user" || process.argv[2] === "rotate-key") {
   const operation = process.argv[2] === "create-user" ? createUser : rotateUserKey;
   console.log(operation(db, process.argv[3]));
   db.close();
@@ -100,7 +129,12 @@ if (process.argv[2] === "create-user" || process.argv[2] === "rotate-key") {
       "CAMPAIGN_ORIGIN must be an HTTP or HTTPS origin, such as https://rpg.schwen.de.",
     );
 
-  campaignServer(db, { origin: publicUrl.origin, root }).listen(port, host, () =>
+  const proxy = process.env.CAMPAIGN_PROXY;
+  if (proxy !== undefined && !isIP(proxy))
+    throw new Error("CAMPAIGN_PROXY must be a single IP address.");
+  if (process.env.NODE_ENV === "production" && (!proxy || publicUrl.protocol !== "https:"))
+    throw new Error("Production requires CAMPAIGN_PROXY and an HTTPS origin.");
+  campaignServer(db, { origin: publicUrl.origin, root, proxy }).listen(port, host, () =>
     console.log(`Campaign server listening on ${host}:${port} for ${publicUrl.origin}`),
   );
 }

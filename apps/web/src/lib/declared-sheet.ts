@@ -25,7 +25,7 @@ const definition = loadSheetDefinition(sheetDefinition);
 const views = dnd.views as readonly SheetView[];
 
 const text = z.string();
-const controls = z.record(z.union([text, z.number(), z.boolean()]));
+const controls = z.record(z.string(), z.union([text, z.number(), z.boolean()]));
 const d20 = z.custom<D20RollRequest>(
   (value) => z.object({ label: text, modifier: z.number(), mode: text }).safeParse(value).success,
 );
@@ -97,7 +97,9 @@ function sheetEffects(
       runtime.present(id, block === undefined ? undefined : content(block));
     },
     openForm: (value) => {
-      const { id, options } = z.object({ id: text, options: z.record(z.unknown()) }).parse(value);
+      const { id, options } = z
+        .object({ id: text, options: z.record(z.string(), z.unknown()) })
+        .parse(value);
       runtime.openForm(openPackageForm(rulesPackage, id, options));
     },
     openTargetedAction: (value) => {
@@ -176,7 +178,7 @@ export function bindDeclaredSheet(
       sheet,
       effects: sheetEffects(runtime, rulesPackage, (source) => binder.content(source)),
       change: (id, value) => {
-        runtime.change(id, controls.element.parse(value));
+        runtime.change(id, controls.valueType.parse(value));
       },
       report: runtime.message,
     });

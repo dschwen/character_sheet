@@ -5,7 +5,7 @@ const entityIdSchema = z
   .min(1)
   .regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/, "Must be a stable, namespaced entity ID");
 
-const spellsByClassSchema = z.record(entityIdSchema, z.array(entityIdSchema)).default({});
+const spellsByClassSchema = z.record(entityIdSchema, z.array(entityIdSchema)).prefault({});
 
 const choiceSelectionSchema = z
   .object({
@@ -36,7 +36,7 @@ const proficiencyChoicesSchema = z
       .refine(uniqueProficiencyChoices, "Skill expertise choices must be unique per source"),
   })
   .strict()
-  .default({});
+  .prefault({});
 
 const backgroundAbilityScoreIncreasesSchema = z
   .object({
@@ -48,7 +48,7 @@ const backgroundAbilityScoreIncreasesSchema = z
     charisma: z.number().int().min(1).max(2).optional(),
   })
   .strict()
-  .default({});
+  .prefault({});
 
 const featAbilityScoreIncreasesSchema = z
   .object({
@@ -60,7 +60,7 @@ const featAbilityScoreIncreasesSchema = z
     charisma: z.number().int().min(1).max(30).optional(),
   })
   .strict()
-  .default({});
+  .prefault({});
 
 const characterLevelSchema = z
   .object({
@@ -86,7 +86,7 @@ const characterLevelSchema = z
   .superRefine((level, context) => {
     if (level.hitPointChoice === "rolled" && level.hitPointRoll === undefined) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "A rolled hit-point choice requires hitPointRoll",
         path: ["hitPointRoll"],
       });
@@ -163,7 +163,7 @@ const characterBuildSchema = z
     build.levels.forEach((level, index) => {
       if (level.characterLevel !== index + 1) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Character levels must be contiguous and ordered from 1",
           path: ["levels", index, "characterLevel"],
         });
@@ -180,7 +180,7 @@ const characterCurrencySchema = z
     pp: z.number().int().nonnegative().default(0),
   })
   .strict()
-  .default({});
+  .prefault({});
 
 const characterLoadoutSchema = z
   .object({
@@ -193,11 +193,11 @@ const characterLoadoutSchema = z
             id: z.string().min(1),
             entityId: entityIdSchema,
             quantity: z.number().int().positive().default(1),
-            charges: z.number().int().nonnegative().safe().optional(),
+            charges: z.number().int().nonnegative().optional(),
             timedPowerState: z
               .object({
                 active: z.boolean(),
-                remainingRounds: z.number().int().nonnegative().safe(),
+                remainingRounds: z.number().int().nonnegative(),
               })
               .strict()
               .optional(),
@@ -215,7 +215,7 @@ const characterLoadoutSchema = z
     const inventoryIds = loadout.inventory.map((item) => item.id);
     if (new Set(inventoryIds).size !== inventoryIds.length) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Inventory item IDs must be unique",
         path: ["inventory"],
       });
@@ -223,7 +223,7 @@ const characterLoadoutSchema = z
     const equippedIds = new Set(loadout.equippedItemIds);
     if (equippedIds.size !== loadout.equippedItemIds.length) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Equipped item IDs must be unique",
         path: ["equippedItemIds"],
       });
@@ -231,7 +231,7 @@ const characterLoadoutSchema = z
     for (const [index, itemId] of loadout.equippedItemIds.entries()) {
       if (!inventoryIds.includes(itemId)) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Equipped items must reference inventory item IDs",
           path: ["equippedItemIds", index],
         });
@@ -241,7 +241,7 @@ const characterLoadoutSchema = z
       new Set(loadout.selectedWeaponMasteryIds).size !== loadout.selectedWeaponMasteryIds.length
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Selected Weapon Mastery IDs must be unique",
         path: ["selectedWeaponMasteryIds"],
       });
@@ -252,7 +252,7 @@ export const familiarConfigurationSchema = z
   .object({
     form: z.string().trim().min(1).max(80),
     creatureType: z.enum(["celestial", "fey", "fiend"]),
-    maximumHitPoints: z.number().int().positive().safe(),
+    maximumHitPoints: z.number().int().positive(),
   })
   .strict();
 
@@ -260,7 +260,7 @@ export type FamiliarConfiguration = z.infer<typeof familiarConfigurationSchema>;
 
 const familiarStateSchema = familiarConfigurationSchema
   .extend({
-    currentHitPoints: z.number().int().nonnegative().safe(),
+    currentHitPoints: z.number().int().nonnegative(),
     presence: z.enum(["present", "dismissed", "vanished"]),
     endsOnLongRest: z.boolean().optional(),
   })
@@ -271,19 +271,19 @@ const characterStateSchema = z
   .object({
     currentHitPoints: z.number().int(),
     temporaryHitPoints: z.number().int().min(0).default(0),
-    expendedResources: z.record(entityIdSchema, z.number().int().min(0)).default({}),
-    expendedHitDice: z.record(entityIdSchema, z.number().int().min(0)).default({}),
+    expendedResources: z.record(entityIdSchema, z.number().int().min(0)).prefault({}),
+    expendedHitDice: z.record(entityIdSchema, z.number().int().min(0)).prefault({}),
     /**
      * By spell level, with the slots of Pact Magic under `pact`. A feature that creates a slot lowers
      * the number, so it is negative while the character has more slots than the class table gives.
      */
-    expendedSpellSlots: z.record(z.string(), z.number().int()).default({}),
+    expendedSpellSlots: z.record(z.string(), z.number().int()).prefault({}),
     conditionIds: z.array(entityIdSchema).default([]),
     activeEffectIds: z.array(entityIdSchema).default([]),
-    activeEffectSelections: z.record(entityIdSchema, z.string().min(1)).default({}),
+    activeEffectSelections: z.record(entityIdSchema, z.string().min(1)).prefault({}),
     activeEffectParameters: z
       .record(entityIdSchema, z.record(z.string().min(1), z.string().min(1)))
-      .default({}),
+      .prefault({}),
     concentrationSpellId: entityIdSchema.optional(),
     familiar: familiarStateSchema.optional(),
     heroicInspiration: z.boolean().default(false),
@@ -306,8 +306,8 @@ const characterOverrideSchema = z
 
 const characterMetadataSchema = z
   .object({
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
     revision: z.number().int().min(0),
   })
   .strict();

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 const name = z.string().trim().min(1).max(80);
-const id = z.string().uuid();
-const count = z.number().int().nonnegative().safe();
+const id = z.uuid();
+const count = z.number().int().nonnegative();
 const score = z.number().int().min(-99).max(999);
 const sideSchema = z.enum(["party", "opposition"]);
 const fieldSchema = z.object({ label: name, default: count, min: count, max: count }).strict();

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { campaignRequest } from "../lib/campaign-api";
 import type { Account } from "../lib/character-library";
+import { AccountSecurity } from "./account-security";
 import { AccountAccess, type AccountAccessMode } from "./account-access";
 
 export type AccountSection = "settings" | "campaigns" | "admin";
@@ -25,6 +26,7 @@ export function WorkspaceHeader({
   children?: ReactNode;
 }) {
   const [access, setAccess] = useState<{ mode: AccountAccessMode; code?: string }>();
+  const [security, setSecurity] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [online, setOnline] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
@@ -158,6 +160,15 @@ export function WorkspaceHeader({
                 >
                   Campaigns
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setSecurity(true);
+                  }}
+                >
+                  Account security
+                </button>
                 {account.admin > 0 && (
                   <button
                     type="button"
@@ -193,6 +204,15 @@ export function WorkspaceHeader({
         </div>
         {children}
       </header>
+      {account && security && (
+        <AccountSecurity
+          key={account.id}
+          account={account}
+          close={() => {
+            setSecurity(false);
+          }}
+        />
+      )}
       {access && (
         <AccountAccess
           key={access.mode + (access.code ?? "")}

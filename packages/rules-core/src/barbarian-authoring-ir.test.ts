@@ -43,7 +43,7 @@ function requirePredicate(rule: DraftRule): Predicate {
 
 function loadTables(): Record<string, Record<string, number>> {
   const entities = contentEntitySchema.array().parse(readJson("entities.json"));
-  const tableBodySchema = z.object({ entries: z.record(z.number()) });
+  const tableBodySchema = z.object({ entries: z.record(z.string(), z.number()) });
   return Object.fromEntries(
     entities
       .filter((entity) => entity.kind === "rule-table")

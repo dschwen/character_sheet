@@ -75,7 +75,7 @@ export function TargetedActionDialog({
     )
       .then((response) => {
         if (signal.aborted) return;
-        const available = optionsSchema.merge(targetsSchema).parse(response);
+        const available = optionsSchema.extend(targetsSchema.shape).parse(response);
         if (available.revision !== expectedRevision) {
           setError("The acting character’s sheet changed. Let it refresh and reopen this action.");
           return;
@@ -116,7 +116,7 @@ export function TargetedActionDialog({
     setError("");
     try {
       const response = await submitCampaignCommand(path, command);
-      const receipt = z.record(z.unknown()).parse(response);
+      const receipt = z.record(z.string(), z.unknown()).parse(response);
       const details = Object.fromEntries(
         Object.entries(receipt).flatMap(([key, value]) =>
           typeof value === "number" || typeof value === "string" ? [[key, String(value)]] : [],

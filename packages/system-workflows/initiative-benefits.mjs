@@ -32,8 +32,8 @@ export const initiativeBenefitsSchema = z
 
 export const initiativeBenefitUsesSchema = z
   .object({
-    encounterId: z.string().uuid(),
-    byParticipant: z.record(z.string().uuid(), z.array(identifier).max(12)),
+    encounterId: z.uuid(),
+    byParticipant: z.record(z.uuid(), z.array(identifier).max(12)),
   })
   .strict();
 

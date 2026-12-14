@@ -33,7 +33,7 @@ describe("bootstrap content package", () => {
     for (const entity of entities.filter(({ kind }) => kind === "class")) {
       const body = z
         .object({ spellList: z.array(z.string()).default([]) })
-        .passthrough()
+        .loose()
         .parse(entity.body);
       for (const id of body.spellList) expect(spells.has(id), `${entity.id}: ${id}`).toBe(true);
     }
@@ -48,7 +48,7 @@ describe("bootstrap content package", () => {
             description: z.string().min(1),
             damage: spellDamageSchema.array(),
           })
-          .passthrough()
+          .loose()
           .safeParse(spell.body).success,
         spell.id,
       ).toBe(true);
@@ -341,7 +341,7 @@ describe("bootstrap content package", () => {
     const entityIds = new Set(entities.map((entity) => entity.id));
     const parsedChoices = entities.flatMap((entity) => {
       if (entity.kind !== "class" || entity.body === null) return [];
-      const body = z.record(z.unknown()).parse(entity.body);
+      const body = z.record(z.string(), z.unknown()).parse(entity.body);
       if (body.startingEquipment === undefined) return [];
       return [
         {
@@ -397,7 +397,7 @@ describe("bootstrap content package", () => {
     ]);
     const metadata = entities.flatMap((entity) => {
       if (!builderClasses.has(entity.id)) return [];
-      const body = z.record(z.unknown()).parse(entity.body);
+      const body = z.record(z.string(), z.unknown()).parse(entity.body);
       return [{ id: entity.id, builder: classBuilderMetadataSchema.parse(body.builder) }];
     });
 
@@ -474,7 +474,7 @@ describe("bootstrap content package", () => {
       defaultClassSkillIds: ["srd521.skill.insight", "srd521.skill.persuasion"],
     });
     const paladin = entities.find((entity) => entity.id === "srd521.class.paladin");
-    const paladinBody = z.record(z.unknown()).parse(paladin?.body);
+    const paladinBody = z.record(z.string(), z.unknown()).parse(paladin?.body);
     expect(classFeatureChoiceSchema.parse(paladinBody.fightingStyleChoice)).toMatchObject({
       level: 2,
       defaultOptionIds: ["srd521.feat.fighting-style.defense"],
@@ -487,7 +487,7 @@ describe("bootstrap content package", () => {
       ],
     });
     const ranger = entities.find((entity) => entity.id === "srd521.class.ranger");
-    const rangerBody = z.record(z.unknown()).parse(ranger?.body);
+    const rangerBody = z.record(z.string(), z.unknown()).parse(ranger?.body);
     expect(classFeatureChoiceSchema.parse(rangerBody.fightingStyleChoice)).toMatchObject({
       level: 2,
       defaultOptionIds: ["srd521.feat.fighting-style.defense"],
@@ -539,12 +539,14 @@ describe("bootstrap content package", () => {
       defaultClassSkillIds: ["srd521.skill.arcana", "srd521.skill.persuasion"],
     });
     const sorcerer = entities.find((entity) => entity.id === "srd521.class.sorcerer");
-    const sorcererBody = z.record(z.unknown()).parse(sorcerer?.body);
+    const sorcererBody = z.record(z.string(), z.unknown()).parse(sorcerer?.body);
     expect(sorcererBody.spellPreparationChange).toEqual({
       event: "level-up",
       replacementMaximum: 1,
     });
-    const sorcererProgression = z.array(z.record(z.unknown())).parse(sorcererBody.progression);
+    const sorcererProgression = z
+      .array(z.record(z.string(), z.unknown()))
+      .parse(sorcererBody.progression);
     expect(sorcererProgression.find((row) => row.level === 6)).toMatchObject({
       level: 6,
       sorceryPoints: 6,
@@ -554,7 +556,7 @@ describe("bootstrap content package", () => {
     const draconicSorcery = entities.find(
       (entity) => entity.id === "srd521.subclass.sorcerer.draconic-sorcery",
     );
-    const draconicBody = z.record(z.unknown()).parse(draconicSorcery?.body);
+    const draconicBody = z.record(z.string(), z.unknown()).parse(draconicSorcery?.body);
     expect(classFeatureChoiceSchema.parse(draconicBody.elementalAffinityChoice)).toMatchObject({
       level: 6,
       minimum: 1,
@@ -580,7 +582,7 @@ describe("bootstrap content package", () => {
       replacementMaximum: 1,
     });
     const warlock = entities.find((entity) => entity.id === "srd521.class.warlock");
-    const warlockBody = z.record(z.unknown()).parse(warlock?.body);
+    const warlockBody = z.record(z.string(), z.unknown()).parse(warlock?.body);
     expect(warlockBody.builder).toMatchObject({ supportedLevelMaximum: 9 });
     expect(warlockBody.spellPreparationChange).toEqual({
       event: "level-up",
@@ -605,7 +607,7 @@ describe("bootstrap content package", () => {
       replacementMaximum: 1,
     });
     const hunter = entities.find((entity) => entity.id === "srd521.subclass.ranger.hunter");
-    const hunterBody = z.record(z.unknown()).parse(hunter?.body);
+    const hunterBody = z.record(z.string(), z.unknown()).parse(hunter?.body);
     expect(classFeatureChoiceSchema.parse(hunterBody.huntersPreyChoice)).toMatchObject({
       level: 3,
       options: [
@@ -615,7 +617,7 @@ describe("bootstrap content package", () => {
       changeOn: ["short-rest", "long-rest"],
     });
     const cleric = entities.find((entity) => entity.id === "srd521.class.cleric");
-    const clericBody = z.record(z.unknown()).parse(cleric?.body);
+    const clericBody = z.record(z.string(), z.unknown()).parse(cleric?.body);
     expect(classFeatureChoiceSchema.parse(clericBody.divineOrderChoice)).toMatchObject({
       level: 1,
       options: [
@@ -624,7 +626,7 @@ describe("bootstrap content package", () => {
       ],
     });
     const druid = entities.find((entity) => entity.id === "srd521.class.druid");
-    const druidBody = z.record(z.unknown()).parse(druid?.body);
+    const druidBody = z.record(z.string(), z.unknown()).parse(druid?.body);
     expect(classFeatureChoiceSchema.parse(druidBody.primalOrderChoice)).toMatchObject({
       level: 1,
       options: [
@@ -635,7 +637,7 @@ describe("bootstrap content package", () => {
     const circle = entities.find(
       (entity) => entity.id === "srd521.subclass.druid.circle-of-the-land",
     );
-    const circleBody = z.record(z.unknown()).parse(circle?.body);
+    const circleBody = z.record(z.string(), z.unknown()).parse(circle?.body);
     expect(classFeatureChoiceSchema.parse(circleBody.landChoice)).toMatchObject({
       level: 3,
       options: [
@@ -734,7 +736,7 @@ describe("bootstrap content package", () => {
       .array()
       .parse(JSON.parse(readFileSync(new URL("entities/wizard.json", root), "utf8")));
     const wizard = entities.find((entity) => entity.id === "srd521.class.wizard");
-    expect(z.record(z.unknown()).parse(wizard?.body).builder).toMatchObject({
+    expect(z.record(z.string(), z.unknown()).parse(wizard?.body).builder).toMatchObject({
       supportedLevelMaximum: 9,
     });
     const spells = entities.filter((entity) => entity.kind === "spell");
@@ -747,7 +749,7 @@ describe("bootstrap content package", () => {
             level: z.number().int(),
             cantrips: z.number().int(),
             preparedSpells: z.number().int(),
-            spellSlots: z.record(z.number().int()),
+            spellSlots: z.record(z.string(), z.number().int()),
           }),
         ),
       })
@@ -825,7 +827,7 @@ describe("bootstrap content package", () => {
             channelDivinity: z.number().int(),
             cantrips: z.number().int(),
             preparedSpells: z.number().int(),
-            spellSlots: z.record(z.number().int()),
+            spellSlots: z.record(z.string(), z.number().int()),
           }),
         ),
       })

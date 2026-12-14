@@ -186,7 +186,7 @@ export const editionReferenceSpanSchema = z
     kind: z.literal("edition-reference"),
     edition: z.enum(["2014", "2024"]),
     book: z.string().min(1),
-    referenceUrl: z.string().url().startsWith("https://").optional(),
+    referenceUrl: z.url().startsWith("https://").optional(),
     note: z.string().min(1).optional(),
   })
   .strict();
@@ -204,13 +204,13 @@ export function isEditionReferenceSpan(span: SourceSpan): span is EditionReferen
 export const sourceManifestSchema = z
   .object({
     source_id: z.string().min(1),
-    source_url: z.string().url().startsWith("https://"),
-    retrieved_at: z.string().datetime(),
+    source_url: z.url().startsWith("https://"),
+    retrieved_at: z.iso.datetime(),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
     page_count: z.number().int().positive(),
     license: z.literal("CC-BY-4.0"),
-    http_headers: z.record(z.string()).optional(),
-    pdf_metadata: z.record(z.string()).optional(),
+    http_headers: z.record(z.string(), z.string()).optional(),
+    pdf_metadata: z.record(z.string(), z.string()).optional(),
   })
   .strict();
 
@@ -235,7 +235,7 @@ export const packageManifestSchema = z
             sourceId: z.string().min(1),
             edition: z.enum(["2014", "2024"]).optional(),
             book: z.string().min(1),
-            referenceUrl: z.string().url().startsWith("https://").optional(),
+            referenceUrl: z.url().startsWith("https://").optional(),
             note: z.string().min(1).optional(),
           })
           .strict(),
@@ -285,7 +285,7 @@ export const draftRuleSchema = z
     target: z.string().min(1).optional(),
     when: predicateSchema.optional(),
     expression: exprSchema.optional(),
-    parameters: z.record(z.unknown()).default({}),
+    parameters: z.record(z.string(), z.unknown()).default({}),
     automationLevel: automationLevelSchema,
   })
   .strict();
@@ -386,14 +386,14 @@ export const startingEquipmentChoiceSchema = z
   .superRefine((choice, context) => {
     if (choice.minimum > choice.maximum || choice.maximum > choice.options.length) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Starting-equipment bounds must fit the available options",
         path: ["maximum"],
       });
     }
     if (new Set(choice.options.map((option) => option.id)).size !== choice.options.length) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Starting-equipment option IDs must be unique",
         path: ["options"],
       });
@@ -452,7 +452,7 @@ export const classBuilderMetadataSchema = z
         if (grants === undefined) return;
         if (choice.countByLevel !== undefined)
           context.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             path: ["grants"],
             message: "Expertise grants and countByLevel cannot both define counts",
           });
@@ -462,7 +462,7 @@ export const classBuilderMetadataSchema = z
           initialGrant.sourceId !== choice.sourceId
         )
           context.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             path: ["grants"],
             message: "Expertise grants must start with the initial source and minimum level",
           });
@@ -470,7 +470,7 @@ export const classBuilderMetadataSchema = z
           grants.some((grant, index) => index > 0 && grant.level <= (grants[index - 1]?.level ?? 0))
         )
           context.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: "custom",
             path: ["grants"],
             message: "Expertise grants must have distinct increasing levels",
           });
@@ -481,7 +481,7 @@ export const classBuilderMetadataSchema = z
   .superRefine((metadata, context) => {
     if (metadata.supportedLevelMaximum < metadata.supportedLevelMinimum) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["supportedLevelMaximum"],
         message: "Must be greater than or equal to supportedLevelMinimum",
       });
@@ -544,7 +544,7 @@ export const classFeatureChoiceSchema = z
       (choice.spellSelection === undefined || choice.requiredOption.choiceId === choice.id)
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["requiredOption"],
         message:
           "Conditional choices require spell-selection semantics and a different parent choice",
@@ -555,7 +555,7 @@ export const classFeatureChoiceSchema = z
       (choice.featSelection !== undefined || choice.spellSelection !== undefined)
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Ordinary option choices cannot also grant feats or spells",
         path: ["optionSelection"],
       });
@@ -565,14 +565,14 @@ export const classFeatureChoiceSchema = z
       choice.spellSelection.alwaysPrepared === (choice.spellSelection.spellbookAddition === true)
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Spell choices must grant either preparation or spellbook additions, not both",
         path: ["spellSelection"],
       });
     }
     if (choice.minimum > choice.maximum || choice.maximum > choice.options.length) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Class-feature choice bounds must fit the available options",
         path: ["maximum"],
       });
@@ -585,7 +585,7 @@ export const classFeatureChoiceSchema = z
       )
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Level-indexed choice counts must use levels 1–20 and fit the choice bounds",
         path: ["countByLevel"],
       });
@@ -598,21 +598,21 @@ export const classFeatureChoiceSchema = z
         choice.defaultOptionIds.some((optionId) => !choice.options.includes(optionId)))
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Defaults must be unique listed options within the choice bounds",
         path: ["defaultOptionIds"],
       });
     }
     if (Object.keys(choice.optionMinimumLevels ?? {}).some((id) => !choice.options.includes(id))) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Minimum levels must belong to listed options",
         path: ["optionMinimumLevels"],
       });
     }
     if (choice.replacementMaximum !== undefined && !choice.changeOn?.includes("level-up")) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Replacement limits require a level-up change event",
         path: ["replacementMaximum"],
       });
@@ -797,12 +797,12 @@ export const creatureBodySchema = z
     speedNote: z.string().min(1).optional(),
     abilityScores: perAbilitySchema,
     savingThrows: perAbilitySchema,
-    skills: z.record(z.number().int()),
+    skills: z.record(z.string(), z.number().int()),
     damageVulnerabilities: z.array(z.string().min(1)),
     damageResistances: z.array(z.string().min(1)),
     damageImmunities: z.array(z.string().min(1)),
     conditionImmunities: z.array(entityIdSchema),
-    senses: z.record(z.number().int().positive()),
+    senses: z.record(z.string(), z.number().int().positive()),
     passivePerception: z.number().int().positive(),
     languages: z.string().min(1),
     challengeRating: z.number().nonnegative(),
@@ -839,7 +839,7 @@ export const actionTargetingSchema = z
   .object({
     maximumFact: factPathSchema,
     minimumMaximum: z.number().int().positive().default(1),
-    rangeFeet: z.number().finite().nonnegative(),
+    rangeFeet: z.number().nonnegative(),
     requiresSight: z.boolean().default(false),
   })
   .strict();
@@ -899,7 +899,7 @@ export const weaponPropertyBodySchema = z
       })
       .strict(),
   })
-  .passthrough();
+  .loose();
 
 /** What a status does to the one weapon that its selection names. */
 export const weaponEnhancementSchema = z
@@ -1134,7 +1134,7 @@ export const featureAutomationBodySchema = z
       )
       .default([]),
   })
-  .passthrough();
+  .loose();
 
 export type PackageManifest = z.infer<typeof packageManifestSchema>;
 export type SourceManifest = z.infer<typeof sourceManifestSchema>;

@@ -27,7 +27,7 @@ source explanations, fullscreen physical dice and single-step Undo for persisted
 Ordinary clicks roll; Shift-click inspects derived values. Character JSON is canonical, stored
 in browser local storage. Export before clearing browser data or moving machines. The optional campaign
 host provides accounts, a shared roster, and separately stored character copies with owner/GM editing.
-See the [campaign plan](multiplayer-plan.md) for deployment and the shared-spell roadmap.
+See [Docker deployment and recovery](docker-deployment.md) for production operations and the [campaign plan](multiplayer-plan.md) for shared spells.
 
 | Implemented creation/advancement limit | Classes                                                                |
 | -------------------------------------- | ---------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ See [repair details and regeneration commands](rules-engine/scholar-and-land-res
 
 ## Setup and verification
 
-Requirements: Node.js 22+, pnpm 10.6.5, Python 3.12+, Poppler for PDF acquisition/cross-checking,
+Requirements: Node.js 22+, pnpm 10.34.10, Python 3.12+, Poppler for PDF acquisition/cross-checking,
 and Playwright Chromium/system dependencies for rendered checks. Run commands from the repo root.
 
 ```sh

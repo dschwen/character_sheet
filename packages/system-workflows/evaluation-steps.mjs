@@ -24,14 +24,14 @@ const entrySchema = z
     derive: z.string().optional(),
     explain: z.string().optional(),
     extend: z.boolean().default(false),
-    result: z.unknown(),
+    result: z.unknown().optional(),
     nodes: z
       .object({
         id: z.string(),
         operation: z.string(),
         inputs: z.unknown().array(),
         // The result of the trace, unless the node says otherwise.
-        output: z.unknown(),
+        output: z.unknown().optional(),
         label: z.string().optional(),
         // A node that had no effect, and why.
         suppressed: z.boolean().optional(),
@@ -41,13 +41,13 @@ const entrySchema = z
       .array()
       .default([]),
     sources: z.unknown().array().default([]),
-    facts: z.record(z.unknown()).default({}),
+    facts: z.record(z.string(), z.unknown()).default({}),
     values: z
-      .record(z.object({ value: z.unknown(), traceId: z.string() }).passthrough())
+      .record(z.string(), z.object({ value: z.unknown(), traceId: z.string() }).loose())
       .default({}),
-    traces: z.record(traceSchema).default({}),
-    append: z.record(z.unknown().array()).default({}),
-    set: z.record(z.unknown()).default({}),
+    traces: z.record(z.string(), traceSchema).default({}),
+    append: z.record(z.string(), z.unknown().array()).default({}),
+    set: z.record(z.string(), z.unknown()).default({}),
     issue: z
       .object({
         severity: z.string().default("error"),

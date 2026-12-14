@@ -15,7 +15,7 @@ import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
 import { parseRulesCharacter } from "./campaign-rules.mjs";
 
-const encounterId = z.string().uuid();
+const encounterId = z.uuid();
 
 function requireActiveEncounter(context) {
   const encounter = context.encounter ?? loadEncounter(context.db, context.campaignId);

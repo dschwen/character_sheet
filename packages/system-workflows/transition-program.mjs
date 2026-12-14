@@ -25,7 +25,7 @@ const name = z.string().regex(/^[A-Za-z_]\w*$/);
  *   | { type: "record", fields: Record<string, Shape> }
  *   | { type: "variant", key: string, of: Record<string, Record<string, Shape>> })} Shape
  */
-const field = { optional: z.boolean().optional(), default: z.unknown() };
+const field = { optional: z.boolean().optional(), default: z.unknown().optional() };
 /** @type {z.ZodType<Shape>} */
 const shapeSchema = z.lazy(() => {
   const bounds = { min: z.number().optional(), max: z.number().optional(), ...field };
@@ -44,19 +44,21 @@ const shapeSchema = z.lazy(() => {
         ...field,
       })
       .strict(),
-    z.object({ type: z.literal("record"), fields: z.record(shapeSchema), ...field }).strict(),
+    z
+      .object({ type: z.literal("record"), fields: z.record(z.string(), shapeSchema), ...field })
+      .strict(),
     z
       .object({
         type: z.literal("variant"),
         key: z.string(),
-        of: z.record(z.record(shapeSchema)),
+        of: z.record(z.string(), z.record(z.string(), shapeSchema)),
         ...field,
       })
       .strict(),
   ]);
 });
 
-/** @param {Record<string, Shape>} fields @returns {Record<string, z.ZodTypeAny>} */
+/** @param {Record<string, Shape>} fields @returns {Record<string, z.ZodType>} */
 function fieldSchemas(fields) {
   return Object.fromEntries(
     Object.entries(fields).map(([key, shape]) => {
@@ -67,7 +69,7 @@ function fieldSchemas(fields) {
   );
 }
 
-/** @param {Shape} shape @returns {z.ZodTypeAny} */
+/** @param {Shape} shape @returns {z.ZodType} */
 function requestSchema(shape) {
   switch (shape.type) {
     case "text":
@@ -83,7 +85,7 @@ function requestSchema(shape) {
     case "number":
     case "integer": {
       const { min = -Infinity, max = Infinity } = shape;
-      const number = z.number().finite().min(min).max(max);
+      const number = z.number().min(min).max(max);
       return shape.type === "integer" ? number.int() : number;
     }
     case "choice":
@@ -100,9 +102,7 @@ function requestSchema(shape) {
       const variants = Object.entries(shape.of).map(([id, fields]) =>
         z.object({ ...fieldSchemas(fields), [shape.key]: z.literal(id) }).strict(),
       );
-      return z.union(
-        /** @type {[z.ZodTypeAny, z.ZodTypeAny]} */ (/** @type {unknown} */ (variants)),
-      );
+      return z.union(/** @type {[z.ZodType, z.ZodType]} */ (/** @type {unknown} */ (variants)));
     }
   }
 }
@@ -114,7 +114,7 @@ const transitionSchema = z
     trace: z.string().min(1),
     checks: z.unknown().array(),
     changes: z.unknown().array(),
-    result: z.record(z.unknown()).default({}),
+    result: z.record(z.string(), z.unknown()).default({}),
   })
   .strict();
 
@@ -145,13 +145,17 @@ const resolutionSchema = z
  * `result`, which sees the finished sheet as `partial`.
  */
 const evaluationSchema = z
-  .object({ start: z.record(z.unknown()), steps: name.array().min(1), result: z.unknown() })
+  .object({
+    start: z.record(z.string(), z.unknown()),
+    steps: name.array().min(1),
+    result: z.unknown(),
+  })
   .strict();
 
 const programSchema = z.object({
   parts: z
     .object({
-      definitions: z.record(z.unknown()).default({}),
+      definitions: z.record(z.string(), z.unknown()).default({}),
       transitions: z.record(name, transitionSchema).default({}),
       resolutions: z.record(name, resolutionSchema).default({}),
       steps: z.record(name, z.unknown().array()).default({}),
@@ -166,16 +170,16 @@ const issueSchema = z.object({
   id: z.string().optional(),
   severity: z.string().default("error"),
   code: z.string(),
-  message: z.union([z.string().transform((en) => ({ en })), z.record(z.string())]),
+  message: z.union([z.string().transform((en) => ({ en })), z.record(z.string(), z.string())]),
   paths: z.string().array(),
 });
 const changeSchema = z
   .object({
     path: z.union([z.string(), z.number().int()]).array().min(1),
-    value: z.unknown(),
+    value: z.unknown().optional(),
     remove: z.boolean().default(false),
     // What the player had, when the document leaves it out.
-    before: z.unknown(),
+    before: z.unknown().optional(),
     reason: z.string(),
     operation: z.string(),
     inputs: z.unknown().array(),
@@ -187,7 +191,7 @@ const traceSchema = z
   .object({
     operation: z.string(),
     inputs: z.unknown().array(),
-    result: z.unknown(),
+    result: z.unknown().optional(),
     label: z.string().optional(),
     sources: z.unknown().array(),
   })

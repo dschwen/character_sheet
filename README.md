@@ -11,6 +11,8 @@ and [remaining milestone gates](docs/implementation-status.md) before choosing w
 
 ## Campaign play
 
+See [Docker deployment and recovery](docs/docker-deployment.md) for the production service, reverse proxy, accounts and backups.
+
 Sign in on the campaign server to keep your characters in your account. Use **Switch character**,
 **New character**, **Rename character**, and **Delete character** at the top of the sheet. Changes
 save automatically and pending browser edits sync after reconnecting. The server also supports
@@ -280,7 +282,7 @@ Direct JSON import remains available in the meantime.
 ## Requirements
 
 - Node.js 22 or newer
-- pnpm 10.6.5 (Corepack can provide it)
+- pnpm 10.34.10 (Corepack can provide it)
 - Python 3.12
 - Poppler (`pdfinfo` and `pdftotext`) for source acquisition
 

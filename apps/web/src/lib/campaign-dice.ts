@@ -23,7 +23,7 @@ export const rollFeedSchema = z.object({
       expression: z.string(),
       detail: z.string(),
       total: z.number(),
-      createdAt: z.string().datetime(),
+      createdAt: z.iso.datetime(),
     }),
   ),
 });

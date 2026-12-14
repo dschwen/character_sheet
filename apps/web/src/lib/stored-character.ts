@@ -7,7 +7,7 @@ export type { SystemCharacter };
 
 const systemCharacterSchema = z
   .object({ system: z.string() })
-  .passthrough()
+  .loose()
   .transform((input, context): SystemCharacter => {
     const system = installedSystems.get(input.system);
     const result = system?.rules().schema.safeParse(input);
@@ -15,7 +15,7 @@ const systemCharacterSchema = z
     for (const issue of result?.error.issues ?? [
       { code: "custom" as const, path: ["system"], message: "This game system is not installed." },
     ])
-      context.addIssue(issue);
+      context.addIssue({ code: "custom", path: issue.path, message: issue.message });
     return z.NEVER;
   });
 

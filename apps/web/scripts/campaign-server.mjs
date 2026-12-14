@@ -1,3 +1,11 @@
+import {
+  auditRequest,
+  checkStructure,
+  clientAddress,
+  securityHeaders,
+  trafficLimits,
+} from "./campaign-security.mjs";
+import { checkFactor } from "./campaign-factor.mjs";
 // Run from the repository root with Node 24.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -26,11 +34,13 @@ import {
 import { serveExport } from "./serve-export.mjs";
 import {
   accountAdmin,
+  accountSecurity,
   authenticateAccount,
   initAccounts,
   redeemAccountToken,
 } from "./campaign-accounts.mjs";
 import {
+  checkCharacterQuota,
   deleteCampaign,
   deleteCampaignCharacter,
   initPersonalCharacters,
@@ -46,6 +56,8 @@ export function openDatabase(filename) {
   const db = new DatabaseSync(filename);
   db.exec(`
     PRAGMA foreign_keys = ON;
+    PRAGMA busy_timeout = 3000;
+    PRAGMA max_page_count = 262144;
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, key_hash TEXT NOT NULL UNIQUE
@@ -121,6 +133,19 @@ export function openDatabase(filename) {
       total INTEGER NOT NULL, created_at TEXT NOT NULL,
       UNIQUE(campaign_id,user_id,request_id)
     );
+    CREATE INDEX IF NOT EXISTS campaign_command_history ON campaign_commands(campaign_id);
+    CREATE TRIGGER IF NOT EXISTS retain_roll_history AFTER INSERT ON campaign_rolls BEGIN
+      DELETE FROM campaign_rolls WHERE campaign_id=NEW.campaign_id AND sequence<=(
+        SELECT sequence FROM campaign_rolls WHERE campaign_id=NEW.campaign_id
+        ORDER BY sequence DESC LIMIT 1 OFFSET 10000
+      );
+    END;
+    CREATE TRIGGER IF NOT EXISTS retain_command_history AFTER INSERT ON campaign_commands BEGIN
+      DELETE FROM campaign_commands WHERE campaign_id=NEW.campaign_id AND rowid<=(
+        SELECT rowid FROM campaign_commands WHERE campaign_id=NEW.campaign_id
+        ORDER BY rowid DESC LIMIT 1 OFFSET 10000
+      );
+    END;
     CREATE INDEX IF NOT EXISTS campaign_roll_sequence ON campaign_rolls(campaign_id,sequence);
   `);
   initAccounts(db);
@@ -173,26 +198,29 @@ export function transaction(db, operation) {
   }
 }
 
-async function jsonBody(request) {
+async function jsonBody(request, limit) {
   if (request.headers["content-type"]?.split(";")[0] !== "application/json")
     throw new RequestError(415, "Expected JSON.");
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > 512 * 1024) throw new RequestError(413, "Character document is too large.");
+    if (size > limit) throw new RequestError(413, "Character document is too large.");
     chunks.push(chunk);
   }
   try {
     const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    checkStructure(value);
     if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
     /* Invalid JSON. */
   }
   throw new RequestError(400, "Expected a JSON object.");
 }
 
-export function campaignServer(db, { origin: configuredOrigin, root }) {
+export function campaignServer(db, { origin: configuredOrigin, root, proxy = undefined }) {
+  const limits = trafficLimits();
   const systems = loadCampaignSystems();
   const { rulesPackage } = systems.dnd5e;
   const commands = new Map(
@@ -201,6 +229,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       .map((rules) => [rules.bundleDigest, campaignCommandDefinitions(rules)]),
   );
   const events = campaignSheetEvents();
+  let pendingFiles = 0;
   const publicOrigin = () => configuredOrigin ?? "http://127.0.0.1:" + server.address().port;
   const cookie = (value, seconds) =>
     `campaign_session=${value}; HttpOnly; SameSite=Strict; Path=/api/; Max-Age=${seconds}${publicOrigin().startsWith("https:") ? "; Secure" : ""}`;
@@ -209,32 +238,53 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
 
   function signIn(response, userId) {
     const session = token();
+    db.prepare("DELETE FROM account_tokens WHERE expires<=?").run(Date.now());
+    db.prepare("DELETE FROM authenticators WHERE enabled=0 AND expires<=?").run(Date.now());
     db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
     db.prepare("INSERT INTO sessions VALUES (?,?,?)").run(
       digest(session),
       userId,
       Date.now() + 7 * day,
     );
+    db.prepare(
+      "DELETE FROM sessions WHERE user_id=? AND hash NOT IN (SELECT hash FROM sessions WHERE user_id=? ORDER BY expires DESC,rowid DESC LIMIT 12)",
+    ).run(userId, userId);
+    response.viewer = userId;
     response.setHeader("Set-Cookie", cookie(session, 7 * 86400));
     return {};
   }
 
-  async function api(request, response, path) {
+  async function api(request, response, path, ip) {
     const method = request.method;
     if (method !== "GET" && method !== "POST") throw new RequestError(405, "Unsupported method.");
-    if (method === "POST" && request.headers.origin && request.headers.origin !== publicOrigin())
+    if (
+      method === "POST" &&
+      (proxy || request.headers.origin) &&
+      request.headers.origin !== publicOrigin()
+    )
       throw new RequestError(403, "Origin is not permitted.");
-    const body = method === "POST" ? await jsonBody(request) : {};
+    const auth = ["/api/login", "/api/register", "/api/reset-password"].includes(path);
+    if (method === "POST" && auth) {
+      limits.count("auth:" + ip, 30);
+      limits.count("auth-global", 120);
+    }
+    const body = method === "POST" ? await jsonBody(request, auth ? 4096 : 512 * 1024) : {};
     if (path === "/api/login" && method === "POST") {
+      const success = limits.login(body.username);
       const id = await authenticateAccount(db, body);
       if (!id)
         throw new RequestError(
           401,
           typeof body.key === "string" ? "Invalid access key." : "Invalid username or password.",
         );
+      const verified = limits.login("factor:" + id);
+      checkFactor(db, id, body.otp);
+      verified?.();
+      success?.();
       return signIn(response, id);
     }
     if (method === "POST" && (path === "/api/register" || path === "/api/reset-password")) {
+      if (typeof body.code === "string") limits.count("token:" + digest(body.code), 10, 300000);
       const id = await redeemAccountToken(
         db,
         atomic,
@@ -259,6 +309,11 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
         ...(user ? { userId: user.id, user } : {}),
       };
     if (!user) throw new RequestError(401, "Sign in to use this feature.");
+    response.viewer = user.id;
+    limits.count("user:" + user.id, 600);
+    if (method === "POST") limits.count("write:" + user.id, 150);
+    if (method === "GET" && (path.endsWith("/events") || path === "/api/live-events"))
+      limits.stream(response, user.id);
     if (body.expectedViewer !== undefined && body.expectedViewer !== user.id)
       throw new RequestError(
         401,
@@ -280,7 +335,12 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       );
       return;
     }
+    if (path === "/api/security") {
+      if (method === "POST") limits.count("security:" + user.id, 10, 300000);
+      return accountSecurity(db, user, digest(session), method, body, atomic);
+    }
     if (path.startsWith("/api/admin/")) {
+      if (method === "POST") limits.count("admin:" + user.id, 30);
       const result = accountAdmin(db, path, method, body, user, atomic, publicOrigin());
       for (const campaign of result.campaigns ?? []) {
         touchEncounter(db, campaign.id);
@@ -335,6 +395,14 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       };
     }
     if (path === "/api/campaigns" && method === "POST") {
+      if (
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM active_campaign_members WHERE user_id=? AND role='gm'",
+          )
+          .get(user.id).n >= 50
+      )
+        throw new RequestError(409, "You can manage up to 50 campaigns.");
       const { systemId } = body;
       if (typeof systemId !== "string" || !Object.hasOwn(systems, systemId))
         throw new RequestError(400, "Choose an installed game system.");
@@ -354,6 +422,12 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
           .prepare("SELECT campaign_id AS id FROM invitations WHERE hash=? AND expires>?")
           .get(hash, Date.now());
         if (!invite) throw new RequestError(404, "Invitation is invalid or expired.");
+        if (
+          db
+            .prepare("SELECT count(*) AS n FROM active_campaign_members WHERE campaign_id=?")
+            .get(invite.id).n >= 100
+        )
+          throw new RequestError(409, "The campaign is full.");
         const added = db
           .prepare("INSERT OR IGNORE INTO members VALUES (?,?,'player')")
           .run(invite.id, user.id);
@@ -544,6 +618,8 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     }
     if (action === "invite" && !characterId && method === "POST") {
       if (membership.role !== "gm") throw new RequestError(403, "Only the GM can invite players.");
+      limits.count("invite:" + user.id, 30);
+      db.prepare("DELETE FROM invitations WHERE expires<=?").run(Date.now());
       const code = token();
       db.prepare("INSERT INTO invitations VALUES (?,?,?)").run(digest(code), id, Date.now() + day);
       return { code };
@@ -551,6 +627,7 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
     if (action === "commands" && !characterId && method === "POST") return executeCommand(body);
     if (action === "characters" && !characterId && method === "POST") {
       const rules = requireRules();
+      checkCharacterQuota(db, user.id, id);
       const { character } = parseRulesCharacter(rules, body.character);
       const copy = { ...character, id: randomUUID() };
       const result = transaction(db, () => {
@@ -712,18 +789,32 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
   }
   const server = createServer(async (request, response) => {
     try {
+      securityHeaders(response, publicOrigin().startsWith("https:"));
+      const ip = clientAddress(request, proxy);
       const path = new URL(request.url, publicOrigin()).pathname;
+      auditRequest(request, response, path, ip);
+      limits.count("ip:" + ip, 1200);
+      limits.count("all", 6000);
       if (!path.startsWith("/api/")) {
+        if (!["GET", "HEAD"].includes(request.method))
+          throw new RequestError(405, "Unsupported method.");
+        if (pendingFiles >= 32) throw new RequestError(429, "Server busy. Try again shortly.");
+        pendingFiles++;
+        response.once("close", () => {
+          pendingFiles--;
+        });
         await serveExport(root, path, response);
         return;
       }
       response.setHeader("Cache-Control", "no-store");
       response.setHeader("Content-Type", "application/json; charset=utf-8");
-      const result = await api(request, response, path);
+      const result = await api(request, response, path, ip);
       if (result !== undefined) response.end(JSON.stringify(result));
     } catch (error) {
       response.statusCode = error instanceof RequestError ? error.status : 500;
-      if (response.statusCode === 500) console.error(error);
+      if (response.statusCode === 429)
+        response.setHeader("Retry-After", String(error.retryAfter ?? 60));
+      if (response.statusCode === 500) console.error("Request failed", error.code ?? error.name);
       response.end(
         JSON.stringify({
           error: response.statusCode === 500 ? "Server error." : error.message,
@@ -732,5 +823,9 @@ export function campaignServer(db, { origin: configuredOrigin, root }) {
       );
     }
   });
+  server.maxConnections = 512;
+  server.headersTimeout = 15000;
+  server.requestTimeout = 30000;
+  server.setTimeout(45000);
   return server;
 }

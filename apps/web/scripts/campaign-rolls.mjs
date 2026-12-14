@@ -17,13 +17,13 @@ export const rollInputsSchema = z
     label: z.string().trim().min(1).max(240),
     expression: z.string().min(1).max(2000),
     detail: z.string().max(4000),
-    total: z.number().int().safe(),
+    total: z.number().int(),
   })
   .strict();
 const recordedRoll = z
   .object({
-    requestId: z.string().uuid(),
-    characterId: z.string().uuid().optional(),
+    requestId: z.uuid(),
+    characterId: z.uuid().optional(),
     ...rollInputsSchema.shape,
   })
   .strict();

@@ -16,7 +16,7 @@ import {
 // Field paths are relative to the build. Expressions and conditions name their root, such as
 // `build.className`.
 
-const integer = z.number().int().safe();
+const integer = z.number().int();
 const length = integer.nonnegative();
 const label = z.string().min(1);
 const catalogItem = z
@@ -63,7 +63,7 @@ const field = {
   // Documents may omit the value, and an empty list is left out.
   optional: z.boolean().optional(),
   // Supplied when a document omits the value.
-  fallback: z.unknown(),
+  fallback: z.unknown().optional(),
 };
 const fieldSchema = z.discriminatedUnion("type", [
   z
@@ -130,7 +130,7 @@ const groupSchema = z
   .object({
     when: conditionSchema,
     unavailable: label,
-    defaults: z.unknown(),
+    defaults: z.unknown().optional(),
     // `offer` shows the group on characters saved without it. `setup` waits for a request.
     adopt: z.enum(["offer", "setup"]),
   })
@@ -178,7 +178,7 @@ const creationSchema = z
     subtitle: label.optional(),
     // Values every build holds that have no field.
     constants: z.record(key, z.union([z.string(), z.number()])).default({}),
-    defaults: z.record(z.unknown()),
+    defaults: z.record(z.string(), z.unknown()),
     catalogs: z.record(key, catalogSchema),
     groups: z.record(key, groupSchema).default({}),
     sections: z
