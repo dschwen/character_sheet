@@ -52,6 +52,11 @@
       "$value": "=given.spendsSpellSlot == true ? slots.filter(slot => slot.current > 0).map(slot => {id: slot.id, label: `${slot.id == 'pact' ? 'Pact Magic level' : 'Level'} ${slot.level} · ${slot.current} left${given.restoresResource.perSlotLevel == null ? '' : ` · regain ${slot.level * given.restoresResource.perSlotLevel}`}`}) : given.createsSpellSlot != null ? given.createsSpellSlot.options.filter(option => option.cost <= points).map(option => {id: `${option.slotLevel}`, label: `Level ${option.slotLevel} · costs ${option.cost}`}) : null"
     },
     "slotChoice(action)": "=let choices = slotChoices(action); choices == null ? null : (choices.find(choice => choice.id == controls[`action-${action.id}-slot`]) ?? choices[0]).id",
+    "diceText(count, size, modifier)": "=`${count}d${size}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`",
+    "saveText(save)": "=save == null ? '' : ` · DC ${save.difficultyClass} ${save.ability.title()} saving throw${save.onSuccess == 'half' ? ', half on a success' : save.onSuccess == 'none' ? ', none on a success' : ''}`",
+    "chosenRoll(action)": "=let rolls = action.parameters.rolls; rolls.find(roll => roll.id == controls[`action-${action.id}-roll`]) ?? rolls[0]",
+    "actionRolls(action)": "=let rolls = action.parameters.rolls ?? []; action.parameters.chooseRoll == true && rolls.length > 0 ? [chosenRoll(action)] : rolls",
+    "amountText(action)": "=let amount = action.parameters.amount; amount == null ? '' : `${amount.label}: ${amount.value}.`",
     "genericAction(action)": {
       "$let": {
         "slots": "=slotChoices(action)",
@@ -71,7 +76,23 @@
         },
         {
           "$when": "=dice != null",
-          "$value": "=`${needsTest ? 'Rolls' : 'Heals'} ${dice.diceCount}d${dice.diceSize}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`"
+          "$value": "=`${needsTest ? 'Rolls' : 'Heals'} ${diceText(dice.diceCount, dice.diceSize, modifier)}`"
+        },
+        {
+          "$each": "=action.parameters.rolls ?? []",
+          "$value": "=`${item.label}: ${diceText(item.diceCount, item.diceSize, item.modifier)}${saveText(item.savingThrow)}`"
+        },
+        {
+          "$when": "=action.parameters.savingThrow != null",
+          "$value": "=`DC ${action.parameters.savingThrow.difficultyClass} ${action.parameters.savingThrow.ability.title()} saving throw`"
+        },
+        {
+          "$when": "=action.parameters.amount != null",
+          "$value": "=amountText(action)"
+        },
+        {
+          "$when": "=isNumber(action.parameters.temporaryHitPoints)",
+          "$value": "=`Gives ${action.parameters.temporaryHitPoints} Temporary Hit Points`"
         }
       ],
       "fields": [
@@ -83,6 +104,14 @@
           "value": "=settings.amount",
           "min": 0,
           "max": 9999
+        },
+        {
+          "$when": "=action.parameters.chooseRoll == true",
+          "id": "=`${key}-roll`",
+          "type": "select",
+          "label": "Effect",
+          "value": "=chosenRoll(action).id",
+          "options": "=action.parameters.rolls.map(roll => {id: roll.id, label: roll.label})"
         },
         {
           "$when": "=slots != null && slots.length > 0",
@@ -109,7 +138,7 @@
       "commands": [
         {
           "id": "use",
-          "label": "=dice == null ? 'Use' : 'Use & roll'",
+          "label": "=dice == null && actionRolls(action).length == 0 ? 'Use' : 'Use & roll'",
           "disabled": "=!action.available || (needsTest && !canApplyBonus(action)) || slots != null && slots.length == 0",
           "action": ["useAction", "=action.id"]
         },
@@ -136,6 +165,33 @@
         },
         {
           "$showRoll": "={...previousRoll, appliedActionIds: [...previousRoll.appliedActionIds, `${id}.refund`]}"
+        }
+      ]
+    },
+    "rollActionDice": {
+      "parameters": ["title", "rolls", "results"],
+      "steps": [
+        {
+          "$let": {
+            "next": "=rolls[results.length]"
+          },
+          "$when": "=next == null",
+          "$message": "=`${title} applied. ${results.join(' · ')}`"
+        },
+        {
+          "$require": "=next != null"
+        },
+        {
+          "$rollPool": "={label: `${title} · ${next.label}`, diceCount: next.diceCount, diceSize: next.diceSize, modifier: next.modifier, minimumTotal: 0}",
+          "$as": "rolled"
+        },
+        {
+          "$run": "rollActionDice",
+          "$with": [
+            "=title",
+            "=rolls",
+            "=[...results, `${next.label}: ${rolled.total}${saveText(next.savingThrow)}`]"
+          ]
         }
       ]
     },
@@ -176,8 +232,13 @@
           "$run": "transition",
           "$with": [
             "=proposal",
-            "=joined([`${title} applied.`, gain > 0 ? `Restored ${gain} HP.` : '', movementMessage(action), ...(proposal.guidance ?? [])], ' ')"
+            "=joined([`${title} applied.`, gain > 0 ? `Restored ${gain} HP.` : '', isNumber(action.parameters.temporaryHitPoints) ? `You have ${proposal.nextState.temporaryHitPoints} Temporary Hit Points.` : '', amountText(action), movementMessage(action), ...(proposal.guidance ?? [])], ' ')"
           ]
+        },
+        {
+          "$when": "=actionRolls(action).length > 0",
+          "$run": "rollActionDice",
+          "$with": ["=title", "=actionRolls(action)", "=[]"]
         },
         {
           "$require": "=needsTest && roll != null && previousRoll != null"

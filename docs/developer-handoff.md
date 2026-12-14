@@ -134,8 +134,8 @@ Tests are engineering evidence, not proof of every source rule or human review a
 The findings F1–F8 of the [level 1–5 audit](audits/level-1-5-feats-and-choices.md) are addressed; its
 remediation note links to each slice.
 
-The [December feature audit](audits/level-1-5-features-2026-12.md) found G1–G13. G1–G10 are fixed.
-Next, close G11 (missing dice rolls), then G12 and G13. Independently
+The [December feature audit](audits/level-1-5-features-2026-12.md) found G1–G13. G1–G11 are fixed.
+Next, close G12 (Wild Shape forms) and G13 (passive effects). Independently
 review the source semantics and tests, then return to the original progression,
 magic-item and beta gates. Do not extend caps merely to make the roadmap appear complete.
 

@@ -10,6 +10,15 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.action_rolls import (
+    action_roll,
+    action_rule,
+    at_least,
+    by_level,
+    literal,
+    ref,
+    require_phrases,
+)
 from srd_extract.battle_blessings import battle_blessing_choice
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
@@ -697,40 +706,87 @@ def _channel_divinity_ir(feature: dict[str, Any]) -> dict[str, Any]:
         },
         "automationLevel": "state-automated",
     }
-    actions = [
-        {
-            "id": f"use-{slug}",
-            "type": "grant-action",
-            "target": f"action.{slug}",
-            "when": {"kind": "resourceAvailable", "resourceId": CHANNEL_DIVINITY_ID},
-            "parameters": {
-                "actionEconomy": "magic-action",
-                "spends": 1,
-                "resourceId": CHANNEL_DIVINITY_ID,
-            },
-            "automationLevel": "roll-assisted",
-        }
-        for slug in ("divine-spark", "turn-undead")
-    ]
-    return _feature_ir(feature, [resource_rule, *actions])
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "Roll 1d8 and add your Wisdom modifier",
+            "Constitution saving throw",
+            "Necrotic or Radiant damage",
+            "half as much damage",
+            "Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8)",
+            "Wisdom saving throw",
+        ],
+    )
+    save_fact = "spellcasting.cleric.saveDifficultyClass"
+    wisdom = ref("ability.wisdom.modifier")
+    spark_dice = by_level("classLevel.cleric", 1, [(7, 2), (13, 3), (18, 4)])
+    constitution = ("constitution", save_fact, "half")
+    spark = action_rule(
+        "divine-spark",
+        "magic-action",
+        resource_id=CHANNEL_DIVINITY_ID,
+        chooseRoll=True,
+        rolls=[
+            action_roll("healing", "Hit Points restored", spark_dice, literal(8), bonus=wisdom),
+            *(
+                action_roll(
+                    damage,
+                    f"{damage.title()} damage",
+                    spark_dice,
+                    literal(8),
+                    bonus=wisdom,
+                    saving_throw=constitution,
+                )
+                for damage in ("necrotic", "radiant")
+            ),
+        ],
+        assistedInstructions=["Choose another creature you can see within 30 feet."],
+    )
+    turn = action_rule(
+        "turn-undead",
+        "magic-action",
+        resource_id=CHANNEL_DIVINITY_ID,
+        savingThrow={"ability": "wisdom", "difficultyClassFact": save_fact},
+        rolls=[
+            action_roll(
+                "sear-undead",
+                "Sear Undead Radiant damage on a failed save",
+                at_least(1, wisdom),
+                literal(8),
+                when={"kind": "hasEntity", "entityId": "srd521.class-feature.cleric.sear-undead"},
+            )
+        ],
+    )
+    return _feature_ir(feature, [resource_rule, spark, turn])
 
 
 def _preserve_life_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "equal to five times your Cleric level",
+            "Bloodied creatures within 30 feet",
+            "no more than half its Hit Point maximum",
+        ],
+    )
     return _feature_ir(
         feature,
         [
-            {
-                "id": "use-preserve-life",
-                "type": "grant-action",
-                "target": "action.preserve-life",
-                "when": {"kind": "resourceAvailable", "resourceId": CHANNEL_DIVINITY_ID},
-                "parameters": {
-                    "actionEconomy": "magic-action",
-                    "spends": 1,
-                    "resourceId": CHANNEL_DIVINITY_ID,
+            action_rule(
+                "preserve-life",
+                "magic-action",
+                resource_id=CHANNEL_DIVINITY_ID,
+                amount={
+                    "label": "Hit Points to divide",
+                    "value": {"kind": "multiply", "args": [literal(5), ref("classLevel.cleric")]},
                 },
-                "automationLevel": "roll-assisted",
-            }
+                assistedInstructions=[
+                    "Divide the Hit Points among Bloodied creatures within 30 feet, which can "
+                    "include you. No creature is restored above half its Hit Point maximum."
+                ],
+            )
         ],
         kind="subclass-feature",
         parent_id=SUBCLASS_ID,

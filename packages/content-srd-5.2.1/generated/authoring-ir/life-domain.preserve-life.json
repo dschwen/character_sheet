@@ -9,6 +9,25 @@
       "id": "use-preserve-life",
       "parameters": {
         "actionEconomy": "magic-action",
+        "amount": {
+          "label": "Hit Points to divide",
+          "value": {
+            "args": [
+              {
+                "kind": "literal",
+                "value": 5
+              },
+              {
+                "kind": "ref",
+                "path": "classLevel.cleric"
+              }
+            ],
+            "kind": "multiply"
+          }
+        },
+        "assistedInstructions": [
+          "Divide the Hit Points among Bloodied creatures within 30 feet, which can include you. No creature is restored above half its Hit Point maximum."
+        ],
         "resourceId": "srd521.resource.cleric.channel-divinity",
         "spends": 1
       },

@@ -12,7 +12,7 @@ levels, slot expenditure, and active Concentration.
 
 Channel Divinity is a traced two-use resource at level 5. Short Rests restore one use and Long Rests
 restore all uses. Divine Spark, Turn Undead, and Preserve Life are roll-assisted atomic actions that
-spend the shared resource. Spell casting and Long Rest behavior reuse the same slot and
+spend the shared resource and state their [feature rolls](feature-rolls.md). Spell casting and Long Rest behavior reuse the same slot and
 Concentration transitions as Wizard.
 
 At level 6, Channel Divinity increases to three uses, preparation increases to ten selected spells,

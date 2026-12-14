@@ -10,6 +10,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
+from srd_extract.action_rolls import on_hit_damage_rule, ref, require_phrases
 from srd_extract.content_models import (
     ClassProgressionRow,
     CoreClassTraits,
@@ -960,6 +961,52 @@ def _extra_attack_ir(feature: ExtractedFeature) -> dict[str, Any]:
     }
 
 
+def _frenzy_ir(feature: ExtractedFeature) -> dict[str, Any]:
+    require_phrases(
+        feature.name,
+        feature.body_nodes,
+        [
+            "If you use Reckless Attack while your Rage is active",
+            "the first target you hit on your turn with a Strength-based attack",
+            "a number of d6s equal to your Rage Damage bonus",
+            "weapon or Unarmed Strike",
+        ],
+    )
+    return {
+        "schemaVersion": "0.1.0",
+        "id": feature.id,
+        "kind": "subclass-feature",
+        "parentId": BERSERKER_ID,
+        "level": feature.level,
+        "source": list(feature.source_spans),
+        "text": _feature_text(feature),
+        "proposedRules": [
+            on_hit_damage_rule(
+                "frenzy",
+                {
+                    "kind": "tableLookup",
+                    "table": "srd521.table.barbarian.rage-damage",
+                    "key": ref("classLevel.barbarian"),
+                },
+                6,
+                ["used-reckless-attack-this-turn", "first-target-hit-on-my-turn"],
+                when={
+                    "kind": "equals",
+                    "left": ref("state.rage.active"),
+                    "right": {"kind": "literal", "value": True},
+                },
+                weapon_eligibility={"abilities": ["strength"], "unarmedStrike": True},
+            )
+        ],
+        "review": {
+            "extraction": "approved",
+            "semantics": "needs-review",
+            "tests": "draft",
+            "notes": ["Reckless Attack use and the first target of the turn are declared."],
+        },
+    }
+
+
 def _retaliation_ir(feature: ExtractedFeature) -> dict[str, Any]:
     text = " ".join(node["normalizedText"] for node in feature.body_nodes)
     for phrase in [
@@ -1040,6 +1087,8 @@ def generate_barbarian_content(extraction_root: Path, output: Path) -> dict[str,
     features = extract_class_features(document)
     berserker_features = extract_berserker_features(document)
     retaliation = next(feature for feature in berserker_features if feature.name == "Retaliation")
+    frenzy = next(feature for feature in berserker_features if feature.name == "Frenzy")
+    write_json(output / "authoring-ir" / "berserker.frenzy.json", _frenzy_ir(frenzy))
     write_json(output / "authoring-ir" / "berserker.retaliation.json", _retaliation_ir(retaliation))
     reconciliation = reconcile_progression(progression, features)
     if not reconciliation["valid"]:

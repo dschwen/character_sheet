@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from srd_extract.action_rolls import action_rule, at_least, ref, require_phrases, total
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
@@ -714,6 +715,37 @@ def _magical_cunning_ir(feature: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _dark_ones_blessing_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "When you reduce an enemy to 0 Hit Points",
+            "equal to your Charisma modifier plus your Warlock level (minimum of 1",
+            "within 10 feet of you",
+        ],
+    )
+    ir = _magical_cunning_ir(feature)
+    ir.update(kind="subclass-feature", parentId=SUBCLASS_ID)
+    ir["proposedRules"] = [
+        action_rule(
+            "dark-ones-blessing",
+            "no-action",
+            automation_level="state-automated",
+            label=feature["name"],
+            temporaryHitPoints=at_least(
+                1, total(ref("ability.charisma.modifier"), ref("classLevel.warlock"))
+            ),
+            assistedInstructions=[
+                "Use this when you reduce an enemy to 0 Hit Points, or when someone else does so "
+                "within 10 feet of you."
+            ],
+        )
+    ]
+    ir["review"]["notes"] = ["The player declares that an enemy was reduced to 0 Hit Points."]
+    return ir
+
+
 def _dark_ones_own_luck_ir(feature: dict[str, Any]) -> dict[str, Any]:
     resource_id = "srd521.resource.warlock.dark-ones-own-luck"
     ir = _magical_cunning_ir(feature)
@@ -851,6 +883,9 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
     authoring = {
         "warlock.contact-patron.json": _contact_patron_ir(contact),
         "warlock.magical-cunning.json": _magical_cunning_ir(magical_cunning),
+        "fiend.dark-ones-blessing.json": _dark_ones_blessing_ir(
+            next(feature for feature in fiend if feature["name"] == "Dark One’s Blessing")
+        ),
         "fiend.dark-ones-own-luck.json": _dark_ones_own_luck_ir(luck),
     }
     for filename, ir in authoring.items():

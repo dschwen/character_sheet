@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from srd_extract.action_rolls import action_roll, action_rule, literal, ref, require_phrases, total
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.wizard import _slug, _source_spans
@@ -622,6 +623,72 @@ def _extra_attack_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _deflect_attacks_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "Bludgeoning, Piercing, or Slashing damage",
+            "The reduction equals 1d10 plus your Dexterity modifier and Monk level",
+            "If you reduce the damage to 0, you can expend 1 Focus Point",
+            "Dexterity saving throw",
+            "two rolls of your Martial Arts die plus your Dexterity modifier",
+        ],
+    )
+    dexterity = ref("ability.dexterity.modifier")
+    martial_arts_die = {
+        "kind": "tableLookup",
+        "table": "srd521.table.monk.martial-arts-die",
+        "key": ref("classLevel.monk"),
+    }
+    return _feature_ir(
+        feature,
+        [
+            action_rule(
+                "deflect-attacks",
+                "reaction",
+                rolls=[
+                    action_roll(
+                        "reduction",
+                        "Damage reduction",
+                        literal(1),
+                        literal(10),
+                        bonus=total(dexterity, ref("classLevel.monk")),
+                    )
+                ],
+                assistedInstructions=[
+                    "Use this when an attack roll hits you and its damage includes Bludgeoning, "
+                    "Piercing, or Slashing damage. Subtract the result before you apply the damage."
+                ],
+            ),
+            action_rule(
+                "deflect-attacks-redirect",
+                "reaction-follow-up",
+                resource_id=FOCUS_ID,
+                rolls=[
+                    action_roll(
+                        "redirect",
+                        "Damage of the attack's type",
+                        literal(2),
+                        martial_arts_die,
+                        bonus=dexterity,
+                        saving_throw=(
+                            "dexterity",
+                            "classFeature.monk.saveDifficultyClass",
+                            "none",
+                        ),
+                    )
+                ],
+                assistedInstructions=[
+                    "Use this only after Deflect Attacks reduces the damage to 0. Choose a "
+                    "creature you can see within 5 feet after a melee attack, or within 60 feet "
+                    "and not behind Total Cover after a ranged attack."
+                ],
+            ),
+        ],
+    )
+
+
 def _uncanny_metabolism_ir(feature: dict[str, Any]) -> dict[str, Any]:
     text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
     for phrase in [
@@ -809,9 +876,7 @@ def generate_monk_content(extraction_root: Path, output: Path) -> dict[str, Any]
     authoring = {
         "monk.unarmored-defense.json": _unarmored_defense_ir(by_name["Unarmored Defense"]),
         "monk.focus.json": _focus_ir(by_name["Monk’s Focus"]),
-        "monk.deflect-attacks.json": _focus_action_ir(
-            by_name["Deflect Attacks"], "deflect-attacks-redirect", "reaction-follow-up"
-        ),
+        "monk.deflect-attacks.json": _deflect_attacks_ir(by_name["Deflect Attacks"]),
         "monk.extra-attack.json": _extra_attack_ir(by_name["Extra Attack"]),
         "monk.stunning-strike.json": _focus_action_ir(
             by_name["Stunning Strike"], "stunning-strike", "once-per-turn-on-hit"

@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.action_rolls import literal, on_hit_damage_rule, require_phrases
 from srd_extract.fighting_style_choices import add_cantrip_alternative
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
@@ -795,6 +796,25 @@ def _feature_ir(
     }
 
 
+def _colossus_slayer_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "When you hit a creature with a weapon",
+            "an extra 1d8 damage",
+            "missing any of its Hit Points",
+            "only once per turn",
+        ],
+    )
+    return _feature_ir(
+        {**feature, "id": COLOSSUS_SLAYER_ID, "name": "Colossus Slayer"},
+        [on_hit_damage_rule("colossus-slayer", literal(1), 8, ["target-was-missing-hit-points"])],
+        kind="subclass-feature",
+        parent_id=SUBCLASS_ID,
+    )
+
+
 def _favored_enemy_ir(feature: dict[str, Any]) -> dict[str, Any]:
     return _feature_ir(
         feature,
@@ -954,6 +974,9 @@ def generate_ranger_content(
     by_name = {feature["name"]: feature for feature in features}
     authoring = {
         "ranger.favored-enemy.json": _favored_enemy_ir(by_name["Favored Enemy"]),
+        "hunter.colossus-slayer.json": _colossus_slayer_ir(
+            next(feature for feature in hunter_features if feature["name"] == "Hunter’s Prey")
+        ),
         "ranger.extra-attack.json": _extra_attack_ir(by_name["Extra Attack"]),
         "ranger.roving.json": _roving_ir(by_name["Roving"]),
     }

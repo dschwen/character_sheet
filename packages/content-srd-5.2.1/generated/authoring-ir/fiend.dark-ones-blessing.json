@@ -1,0 +1,75 @@
+{
+  "id": "srd521.subclass-feature.warlock.fiend.dark-one-s-blessing",
+  "kind": "subclass-feature",
+  "level": 3,
+  "parentId": "srd521.subclass.warlock.fiend-patron",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "use-dark-ones-blessing",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Use this when you reduce an enemy to 0 Hit Points, or when someone else does so within 10 feet of you."
+        ],
+        "label": "Dark One’s Blessing",
+        "temporaryHitPoints": {
+          "args": [
+            {
+              "kind": "literal",
+              "value": 1
+            },
+            {
+              "args": [
+                {
+                  "kind": "ref",
+                  "path": "ability.charisma.modifier"
+                },
+                {
+                  "kind": "ref",
+                  "path": "classLevel.warlock"
+                }
+              ],
+              "kind": "add"
+            }
+          ],
+          "kind": "max"
+        }
+      },
+      "target": "action.dark-ones-blessing",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "The player declares that an enemy was reduced to 0 Hit Points."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0076-b021"
+      ],
+      "page": 76,
+      "quoteHash": "a6b8df4b8fe3d1651b537fd9ed789d6e1fdfdad6e5ee508183ad311ccd2330f1",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum of 1 Temporary Hit Point). You also gain this benefit if someone else reduces an enemy within 10 feet of you to 0 Hit Points."
+      }
+    ],
+    "title": "Dark One’s Blessing"
+  }
+}

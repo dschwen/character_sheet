@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.action_rolls import action_roll, action_rule, by_level, literal, require_phrases
 from srd_extract.battle_blessings import battle_blessing_choice
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
@@ -773,16 +774,10 @@ def _wild_shape_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _require_phrases(feature: dict[str, Any], phrases: list[str]) -> None:
-    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
-    for phrase in phrases:
-        if phrase not in text:
-            raise ValueError(f"{feature['name']} source is missing: {phrase}")
-
-
 def _wild_companion_casting(feature: dict[str, Any]) -> dict[str, Any]:
-    _require_phrases(
-        feature,
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
         [
             "Magic action",
             "expend a spell slot or a use of Wild Shape",
@@ -807,8 +802,9 @@ def _wild_companion_casting(feature: dict[str, Any]) -> dict[str, Any]:
 
 
 def _wild_resurgence_ir(feature: dict[str, Any]) -> dict[str, Any]:
-    _require_phrases(
-        feature,
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
         [
             "Once on each of your turns, if you have no uses of Wild Shape left",
             "give yourself one use by expending a spell slot",
@@ -853,27 +849,41 @@ def _wild_resurgence_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _resource_action_ir(
-    feature: dict[str, Any], action: str, *, kind: str = "class-feature", parent_id: str = CLASS_ID
-) -> dict[str, Any]:
+def _lands_aid_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "a point within 60 feet",
+            "10-foot-radius Sphere",
+            "Constitution saving throw against your spell save DC",
+            "2d6 Necrotic damage on a failed save or half as much damage",
+            "regains 2d6 Hit Points",
+            "Druid levels 10 (3d6) and 14 (4d6)",
+        ],
+    )
+    dice = by_level("classLevel.druid", 2, [(10, 3), (14, 4)])
+    save = ("constitution", "spellcasting.druid.saveDifficultyClass", "half")
     return _feature_ir(
         feature,
         [
-            {
-                "id": f"use-{action}",
-                "type": "grant-action",
-                "target": f"action.{action}",
-                "when": {"kind": "resourceAvailable", "resourceId": WILD_SHAPE_ID},
-                "parameters": {
-                    "actionEconomy": "magic-action",
-                    "spends": 1,
-                    "resourceId": WILD_SHAPE_ID,
-                },
-                "automationLevel": "roll-assisted",
-            }
+            action_rule(
+                "lands-aid",
+                "magic-action",
+                resource_id=WILD_SHAPE_ID,
+                label=feature["name"],
+                rolls=[
+                    action_roll("damage", "Necrotic damage", dice, literal(6), saving_throw=save),
+                    action_roll("healing", "Hit Points for one creature", dice, literal(6)),
+                ],
+                assistedInstructions=[
+                    "Choose a point within 60 feet. The creatures you choose in a 10-foot-radius "
+                    "Sphere save against the damage, and one creature there regains Hit Points."
+                ],
+            )
         ],
-        kind=kind,
-        parent_id=parent_id,
+        kind="subclass-feature",
+        parent_id=SUBCLASS_ID,
     )
 
 
@@ -979,7 +989,7 @@ def generate_druid_content(
     )
     write_json(
         output / "authoring-ir" / "circle-of-the-land.lands-aid.json",
-        _resource_action_ir(lands_aid, "lands-aid", kind="subclass-feature", parent_id=SUBCLASS_ID),
+        _lands_aid_ir(lands_aid),
     )
     coverage = read_json(output / "coverage.json")
     coverage["counts"]["STRUCTURED"] = len(all_entities)

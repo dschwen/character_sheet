@@ -14,7 +14,15 @@
       "kind": "=kind in rider.attackKinds ? kind : rider.attackKinds[0]",
       "type": "=controls[hitKey(rider.sourceId, 'type')] ?? rider.damageTypes[0]"
     },
-    "canHitWith(action, attack)": "=let eligible = action.parameters.extraDamage.weaponEligibility; !('unarmed-strike' in attack.properties) && (eligible == null || attack.attackType in (eligible.anyAttackTypes ?? []) || (eligible.anyProperties ?? []).some(property => property in attack.properties))",
+    "canHitWith(action, attack)": {
+      "$let": {
+        "eligible": "=action.parameters.extraDamage.weaponEligibility",
+        "types": "=eligible.anyAttackTypes ?? []",
+        "properties": "=eligible.anyProperties ?? []",
+        "abilities": "=eligible.abilities ?? []"
+      },
+      "$value": "=(eligible.unarmedStrike == true || !('unarmed-strike' in attack.properties)) && (abilities.length == 0 || attack.ability in abilities) && (types.length + properties.length == 0 || attack.attackType in types || properties.some(property => property in attack.properties))"
+    },
     "extraDamage(action)": {
       "$let": {
         "id": "=action.id",
@@ -80,7 +88,7 @@
         },
         {
           "$each": "=settings.requirements",
-          "$value": "=confirmField(hitKey(id, item), item)"
+          "$value": "=confirmField(hitKey(id, item), label(item))"
         }
       ],
       "commands": [

@@ -15,8 +15,8 @@ structured text. Through level 5, these limits remain intentionally assisted:
 
 - Hunter’s Lore records the information the player learns, but target Immunities, Resistances,
   and Vulnerabilities are supplied by the table or encounter system.
-- Colossus Slayer’s once-per-turn `1d8` damage and Horde Breaker’s adjacent-target attack are
-  structured options; their situational triggers and combat application remain manual.
+- Colossus Slayer rolls its `1d8` after the player confirms the hit. See
+  [feature rolls](feature-rolls.md). Horde Breaker’s adjacent-target attack remains manual.
 - Deft Explorer validates and evaluates one Expertise selection. Its two language choices remain
   descriptive pending a general language-choice model.
 - Level 2 offers all four SRD Fighting Style feats or Druidic Warrior. The latter grants two

@@ -52,7 +52,7 @@ The player confirms first-attack timing, expiry, and once-per-turn availability;
 controls cannot independently verify those facts across attacks, reloads, or sheets.
 Changing saved character state resets local controls. A single declaration offers its
 extra-damage roll once, but does not prove an external hit or dice history.
-Target movement, incoming Reckless Advantage, Hamstring expiry, Frenzy extra damage,
+Target movement, incoming Reckless Advantage, Hamstring expiry,
 and other target-specific benefits remain assisted/manual. Higher Barbarian levels,
 independent semantic review, and rendered browser verification remain unfinished.
 The numeric Exhaustion attack gap is now fixed; see

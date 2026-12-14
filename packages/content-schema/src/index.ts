@@ -83,6 +83,8 @@ export const onHitExtraDamageSchema = z
       .object({
         anyProperties: z.array(z.string().min(1)).default([]),
         anyAttackTypes: z.array(z.enum(["melee", "ranged"])).default([]),
+        abilities: z.array(z.string().min(1)).default([]),
+        unarmedStrike: z.boolean().default(false),
       })
       .strict()
       .optional(),

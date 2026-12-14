@@ -48,7 +48,7 @@ These limits remain intentionally assisted:
 - Invocation effects such as special sight, at-will spells, familiar options, and pact weapons are
   retained as structured text pending their corresponding senses, summons, and active-effect
   models.
-- Dark One’s Blessing’s temporary Hit Point formula and enemy-defeat trigger remain
-  encounter-assisted. The fixture demonstrates the resulting persisted temporary Hit Points.
+- Dark One’s Blessing gives its Temporary Hit Points when the player declares that an enemy was
+  reduced to 0 Hit Points. See [feature rolls](feature-rolls.md).
 - Fiend Spells are automatically always prepared. Later Fiend features are retained as structured
   content outside the level-7 automation boundary.

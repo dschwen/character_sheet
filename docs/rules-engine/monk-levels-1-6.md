@@ -50,7 +50,7 @@ These limits remain intentionally assisted:
 - Flurry of Blows spending is automated, but its two attack rolls are resolved by the player.
 - Patient Defense, Step of the Wind, Stunning Strike, and Open Hand Technique expose or retain the
   rule without applying combat conditions, movement, or target saving throws.
-- Deflect Attacks damage reduction and its reduce-to-zero trigger are resolved manually; the
-  redirect action can then spend Focus.
+- Deflect Attacks rolls its damage reduction, and its redirect action spends Focus and rolls the
+  damage. The player applies both results. See [feature rolls](feature-rolls.md).
 - Uncanny Metabolism restores all Focus Points and rolls its healing once for each Long Rest. The
   player confirms that Initiative was rolled. See [resource exchanges](resource-exchanges.md).

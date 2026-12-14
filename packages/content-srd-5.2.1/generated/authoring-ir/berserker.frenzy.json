@@ -1,0 +1,79 @@
+{
+  "id": "srd521.subclass-feature.barbarian.path-of-the-berserker.frenzy",
+  "kind": "subclass-feature",
+  "level": 3,
+  "parentId": "srd521.subclass.barbarian.path-of-the-berserker",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "expression": {
+        "key": {
+          "kind": "ref",
+          "path": "classLevel.barbarian"
+        },
+        "kind": "tableLookup",
+        "table": "srd521.table.barbarian.rage-damage"
+      },
+      "id": "use-frenzy",
+      "parameters": {
+        "actionEconomy": "on-hit",
+        "extraDamage": {
+          "diceSize": 6,
+          "frequency": "once-per-turn",
+          "type": "weapon-damage-type",
+          "weaponEligibility": {
+            "abilities": [
+              "strength"
+            ],
+            "unarmedStrike": true
+          }
+        },
+        "requirements": [
+          "used-reckless-attack-this-turn",
+          "first-target-hit-on-my-turn"
+        ]
+      },
+      "target": "action.frenzy",
+      "type": "grant-action",
+      "when": {
+        "kind": "equals",
+        "left": {
+          "kind": "ref",
+          "path": "state.rage.active"
+        },
+        "right": {
+          "kind": "literal",
+          "value": true
+        }
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Reckless Attack use and the first target of the turn are declared."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0030-b012"
+      ],
+      "page": 30,
+      "quoteHash": "c3989bda2dd199c76965cb9a1d373a9a820bb636cf0a29bbb544604322be33fa",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack."
+      }
+    ],
+    "title": "Frenzy"
+  }
+}

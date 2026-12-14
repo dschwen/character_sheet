@@ -9,7 +9,118 @@
       "id": "use-lands-aid",
       "parameters": {
         "actionEconomy": "magic-action",
+        "assistedInstructions": [
+          "Choose a point within 60 feet. The creatures you choose in a 10-foot-radius Sphere save against the damage, and one creature there regains Hit Points."
+        ],
+        "label": "Land’s Aid",
         "resourceId": "srd521.resource.druid.wild-shape",
+        "rolls": [
+          {
+            "diceCount": {
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "ref",
+                  "path": "classLevel.druid"
+                },
+                "op": "gte",
+                "right": {
+                  "kind": "literal",
+                  "value": 14
+                }
+              },
+              "else": {
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "ref",
+                    "path": "classLevel.druid"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "literal",
+                    "value": 10
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 2
+                },
+                "kind": "if",
+                "then": {
+                  "kind": "literal",
+                  "value": 3
+                }
+              },
+              "kind": "if",
+              "then": {
+                "kind": "literal",
+                "value": 4
+              }
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 6
+            },
+            "id": "damage",
+            "label": "Necrotic damage",
+            "savingThrow": {
+              "ability": "constitution",
+              "difficultyClassFact": "spellcasting.druid.saveDifficultyClass",
+              "onSuccess": "half"
+            }
+          },
+          {
+            "diceCount": {
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "ref",
+                  "path": "classLevel.druid"
+                },
+                "op": "gte",
+                "right": {
+                  "kind": "literal",
+                  "value": 14
+                }
+              },
+              "else": {
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "ref",
+                    "path": "classLevel.druid"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "literal",
+                    "value": 10
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 2
+                },
+                "kind": "if",
+                "then": {
+                  "kind": "literal",
+                  "value": 3
+                }
+              },
+              "kind": "if",
+              "then": {
+                "kind": "literal",
+                "value": 4
+              }
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 6
+            },
+            "id": "healing",
+            "label": "Hit Points for one creature"
+          }
+        ],
         "spends": 1
       },
       "target": "action.lands-aid",

@@ -18,6 +18,10 @@
     "ruleTestModifiers(sheet)": "=modifierRules(sheet).filter(found => found.trace != null).map(found => {target: found.rule.target, bonus: numberFrom(found.trace), sourceId: found.record.id, sourceReferences: referencesOf(found.record)})",
     "actionIdOf(rule)": "=rule.target ?? rule.id",
     "scaledAmount(sheet, source)": "=let amount = factOf(sheet, source.amountFact) * (source.fraction ?? 1); source.round == 'up' ? ceil(amount) : floor(amount)",
+    "subCalculation(sheet, found, expression, suffix)": "=expression == null ? null : calculation(sheet, {record: found.record, rule: {expression}}, `${actionIdOf(found.rule)}.${suffix}`)",
+    "actionRolls(sheet, found)": "=(found.rule.parameters.rolls ?? []).filter(roll => roll.when == null || rules.check(roll.when, `${actionIdOf(found.rule)}.rolls.${roll.id}.applicable`, knownTo(sheet)).result).map(roll => {roll, diceCount: subCalculation(sheet, found, roll.diceCount, `rolls.${roll.id}.diceCount`), diceSize: subCalculation(sheet, found, roll.diceSize, `rolls.${roll.id}.diceSize`), bonus: subCalculation(sheet, found, roll.bonus, `rolls.${roll.id}.bonus`)})",
+    "rollSave(sheet, save)": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact), onSuccess: save.onSuccess}",
+    "rollTerms(sheet, rolled)": "={id: rolled.roll.id, label: rolled.roll.label, diceCount: numberFrom(rolled.diceCount), diceSize: numberFrom(rolled.diceSize), modifier: rolled.bonus == null ? 0 : numberFrom(rolled.bonus), savingThrow: rollSave(sheet, rolled.roll.savingThrow)}",
     "actionCalculations(sheet, found)": {
       "$let": {
         "id": "=actionIdOf(found.rule)",
@@ -27,11 +31,13 @@
         "named": "=suffix => calculation(sheet, found, `${id}.${suffix}`)"
       },
       "targeting": "=targeting == null ? null : calculation(sheet, {record: found.record, rule: {expression: {kind: 'max', args: [{kind: 'literal', value: targeting.minimumMaximum}, {kind: 'ref', path: targeting.maximumFact}]}}}, `${id}.targeting.maximum`)",
+      "temporaryHitPoints": "=subCalculation(sheet, found, parameters.temporaryHitPoints, 'temporaryHitPoints')",
+      "amount": "=subCalculation(sheet, found, parameters.amount.value, 'amount')",
       "extraDamage": "=parameters.extraDamage == null || formula == null ? null : named('extraDamage.diceCount')",
       "healing": "=parameters.healing.diceCount == null || parameters.healing.diceSize != null ? null : named('healing.diceSize')",
       "checkBonus": "=parameters.checkBonus.diceSizeFromExpression == true ? named('checkBonus.diceSize') : null"
     },
-    "actionParameters(sheet, found, traces)": {
+    "actionParameters(sheet, found, traces, rolled)": {
       "$let": {
         "given": "=found.rule.parameters",
         "targeting": "=given.targeting",
@@ -43,8 +49,11 @@
         "bonus": "=given.checkBonus",
         "created": "=given.createsSpellSlot"
       },
-      "$spread": "={...given, actionEconomy: null}",
+      "$spread": "={...given, actionEconomy: null, rolls: null}",
       "targeting": "=targeting == null ? null : {maximum: numberFrom(traces.targeting), rangeFeet: targeting.rangeFeet, requiresSight: targeting.requiresSight, traceId: traces.targeting.id}",
+      "rolls": "=rolled.length == 0 ? null : rolled.map(entry => rollTerms(sheet, entry))",
+      "temporaryHitPoints": "=traces.temporaryHitPoints == null ? null : numberFrom(traces.temporaryHitPoints)",
+      "amount": "=traces.amount == null ? null : {label: given.amount.label, value: numberFrom(traces.amount)}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
       "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: restored.amountFact == null ? restored.amount : scaledAmount(sheet, restored), perSlotLevel: restored.perSlotLevel}",
@@ -154,11 +163,12 @@
           "id": "=actionIdOf(found.rule)",
           "applies": "=condition(partial, found, `${id}.available`)",
           "calculated": "=actionCalculations(partial, found)",
-          "parameters": "=actionParameters(partial, found, calculated)"
+          "rolled": "=actionRolls(partial, found)",
+          "parameters": "=actionParameters(partial, found, calculated, rolled)"
         },
         "$value": [
           {
-            "traces": "=object([applies, ...values(calculated)].map(trace => [trace.id, trace]))",
+            "traces": "=object([applies, ...values(calculated), ...rolled.flatMap(entry => [entry.diceCount, entry.diceSize, entry.bonus]).filter(trace => trace != null)].map(trace => [trace.id, trace]))",
             "values": "=object([calculated.targeting, calculated.extraDamage].filter(trace => trace != null).map(trace => [trace.id, {value: numberFrom(trace), traceId: trace.id}]))",
             "facts": "=calculated.extraDamage == null ? {} : {[calculated.extraDamage.id]: numberFrom(calculated.extraDamage)}",
             "append": {

@@ -35,7 +35,242 @@
       "id": "use-divine-spark",
       "parameters": {
         "actionEconomy": "magic-action",
+        "assistedInstructions": [
+          "Choose another creature you can see within 30 feet."
+        ],
+        "chooseRoll": true,
         "resourceId": "srd521.resource.cleric.channel-divinity",
+        "rolls": [
+          {
+            "bonus": {
+              "kind": "ref",
+              "path": "ability.wisdom.modifier"
+            },
+            "diceCount": {
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "ref",
+                  "path": "classLevel.cleric"
+                },
+                "op": "gte",
+                "right": {
+                  "kind": "literal",
+                  "value": 18
+                }
+              },
+              "else": {
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "ref",
+                    "path": "classLevel.cleric"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "literal",
+                    "value": 13
+                  }
+                },
+                "else": {
+                  "condition": {
+                    "kind": "compare",
+                    "left": {
+                      "kind": "ref",
+                      "path": "classLevel.cleric"
+                    },
+                    "op": "gte",
+                    "right": {
+                      "kind": "literal",
+                      "value": 7
+                    }
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "kind": "if",
+                  "then": {
+                    "kind": "literal",
+                    "value": 2
+                  }
+                },
+                "kind": "if",
+                "then": {
+                  "kind": "literal",
+                  "value": 3
+                }
+              },
+              "kind": "if",
+              "then": {
+                "kind": "literal",
+                "value": 4
+              }
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 8
+            },
+            "id": "healing",
+            "label": "Hit Points restored"
+          },
+          {
+            "bonus": {
+              "kind": "ref",
+              "path": "ability.wisdom.modifier"
+            },
+            "diceCount": {
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "ref",
+                  "path": "classLevel.cleric"
+                },
+                "op": "gte",
+                "right": {
+                  "kind": "literal",
+                  "value": 18
+                }
+              },
+              "else": {
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "ref",
+                    "path": "classLevel.cleric"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "literal",
+                    "value": 13
+                  }
+                },
+                "else": {
+                  "condition": {
+                    "kind": "compare",
+                    "left": {
+                      "kind": "ref",
+                      "path": "classLevel.cleric"
+                    },
+                    "op": "gte",
+                    "right": {
+                      "kind": "literal",
+                      "value": 7
+                    }
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "kind": "if",
+                  "then": {
+                    "kind": "literal",
+                    "value": 2
+                  }
+                },
+                "kind": "if",
+                "then": {
+                  "kind": "literal",
+                  "value": 3
+                }
+              },
+              "kind": "if",
+              "then": {
+                "kind": "literal",
+                "value": 4
+              }
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 8
+            },
+            "id": "necrotic",
+            "label": "Necrotic damage",
+            "savingThrow": {
+              "ability": "constitution",
+              "difficultyClassFact": "spellcasting.cleric.saveDifficultyClass",
+              "onSuccess": "half"
+            }
+          },
+          {
+            "bonus": {
+              "kind": "ref",
+              "path": "ability.wisdom.modifier"
+            },
+            "diceCount": {
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "ref",
+                  "path": "classLevel.cleric"
+                },
+                "op": "gte",
+                "right": {
+                  "kind": "literal",
+                  "value": 18
+                }
+              },
+              "else": {
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "ref",
+                    "path": "classLevel.cleric"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "literal",
+                    "value": 13
+                  }
+                },
+                "else": {
+                  "condition": {
+                    "kind": "compare",
+                    "left": {
+                      "kind": "ref",
+                      "path": "classLevel.cleric"
+                    },
+                    "op": "gte",
+                    "right": {
+                      "kind": "literal",
+                      "value": 7
+                    }
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "kind": "if",
+                  "then": {
+                    "kind": "literal",
+                    "value": 2
+                  }
+                },
+                "kind": "if",
+                "then": {
+                  "kind": "literal",
+                  "value": 3
+                }
+              },
+              "kind": "if",
+              "then": {
+                "kind": "literal",
+                "value": 4
+              }
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 8
+            },
+            "id": "radiant",
+            "label": "Radiant damage",
+            "savingThrow": {
+              "ability": "constitution",
+              "difficultyClassFact": "spellcasting.cleric.saveDifficultyClass",
+              "onSuccess": "half"
+            }
+          }
+        ],
         "spends": 1
       },
       "target": "action.divine-spark",
@@ -51,6 +286,37 @@
       "parameters": {
         "actionEconomy": "magic-action",
         "resourceId": "srd521.resource.cleric.channel-divinity",
+        "rolls": [
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 1
+                },
+                {
+                  "kind": "ref",
+                  "path": "ability.wisdom.modifier"
+                }
+              ],
+              "kind": "max"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 8
+            },
+            "id": "sear-undead",
+            "label": "Sear Undead Radiant damage on a failed save",
+            "when": {
+              "entityId": "srd521.class-feature.cleric.sear-undead",
+              "kind": "hasEntity"
+            }
+          }
+        ],
+        "savingThrow": {
+          "ability": "wisdom",
+          "difficultyClassFact": "spellcasting.cleric.saveDifficultyClass"
+        },
         "spends": 1
       },
       "target": "action.turn-undead",

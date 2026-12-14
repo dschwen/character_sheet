@@ -1,0 +1,61 @@
+{
+  "id": "srd521.option.ranger.hunters-prey.colossus-slayer",
+  "kind": "subclass-feature",
+  "level": 3,
+  "parentId": "srd521.subclass.ranger.hunter",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "use-colossus-slayer",
+      "parameters": {
+        "actionEconomy": "on-hit",
+        "extraDamage": {
+          "diceSize": 8,
+          "frequency": "once-per-turn",
+          "type": "weapon-damage-type"
+        },
+        "requirements": [
+          "target-was-missing-hit-points"
+        ]
+      },
+      "target": "action.colossus-slayer",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets and situational attack requirements remain assisted."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0061-b006"
+      ],
+      "page": 61,
+      "quoteHash": "4643939cd86b4a22cab69ece86802d7a45cf945ed76a818ba6686250db645f82",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You gain one of the following feature options of your choice. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one. Colossus Slayer. Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it’s missing any of its Hit Points. You can deal this extra damage only once per turn. Horde Breaker. Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon’s range, and that you haven’t attacked this turn."
+      }
+    ],
+    "title": "Colossus Slayer"
+  }
+}
