@@ -8,14 +8,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "strength",
-        "defaultAbilityScores": {
-          "charisma": 10,
-          "constitution": 14,
-          "dexterity": 13,
-          "intelligence": 8,
-          "strength": 15,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.perception",
           "srd521.skill.survival",
@@ -1920,14 +1912,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "strength",
-        "defaultAbilityScores": {
-          "charisma": 8,
-          "constitution": 13,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 15,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.perception",
           "srd521.skill.survival"
@@ -3689,14 +3673,6 @@
       "armorTraining": [],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "intelligence",
-        "defaultAbilityScores": {
-          "charisma": 10,
-          "constitution": 13,
-          "dexterity": 14,
-          "intelligence": 15,
-          "strength": 8,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.arcana",
           "srd521.skill.investigation"
@@ -7156,14 +7132,6 @@
       },
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 12,
-          "constitution": 14,
-          "dexterity": 10,
-          "intelligence": 8,
-          "strength": 13,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.insight",
           "srd521.skill.religion"
@@ -8219,6 +8187,7 @@
         "heavy"
       ],
       "choiceId": "srd521.choice.cleric.divine-order",
+      "text": "Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.",
       "weaponProficiencies": [
         "martial"
       ]
@@ -8260,7 +8229,8 @@
       "knowledgeChecks": [
         "arcana",
         "religion"
-      ]
+      ],
+      "text": "You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of +1)."
     },
     "id": "srd521.option.cleric.divine-order.thaumaturge",
     "kind": "class-option",
@@ -9644,14 +9614,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 12,
-          "constitution": 14,
-          "dexterity": 10,
-          "intelligence": 8,
-          "strength": 13,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.animal-handling",
           "srd521.skill.nature"
@@ -11061,7 +11023,8 @@
       "knowledgeChecks": [
         "arcana",
         "nature"
-      ]
+      ],
+      "text": "You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1)."
     },
     "id": "srd521.option.druid.primal-order.magician",
     "kind": "class-option",
@@ -11098,6 +11061,7 @@
         "medium"
       ],
       "choiceId": "srd521.choice.druid.primal-order",
+      "text": "Trained for battle, you gain proficiency with Martial weapons and training with Medium armor.",
       "weaponProficiencies": [
         "martial"
       ]
@@ -12822,14 +12786,6 @@
       "armorTraining": [],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "dexterity",
-        "defaultAbilityScores": {
-          "charisma": 8,
-          "constitution": 14,
-          "dexterity": 15,
-          "intelligence": 10,
-          "strength": 8,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.acrobatics",
           "srd521.skill.insight"
@@ -14638,14 +14594,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 8,
-          "intelligence": 8,
-          "strength": 15,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.insight",
           "srd521.skill.persuasion"
@@ -16703,14 +16651,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 10,
-          "constitution": 13,
-          "dexterity": 15,
-          "intelligence": 8,
-          "strength": 10,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.perception",
           "srd521.skill.stealth",
@@ -17466,7 +17406,7 @@
   {
     "body": {
       "choiceId": "srd521.choice.ranger.fighting-style",
-      "text": "You gain a Fighting Style feat of your choice (see “Feats”). Instead of choosing one of those feats, you can choose the option below. Druidic Warrior. You learn two Druid cantrips of your choice (see the Druid class’s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip."
+      "text": "You learn two Druid cantrips of your choice (see the Druid class’s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip."
     },
     "id": "srd521.option.ranger.fighting-style.druidic-warrior",
     "kind": "class-option",
@@ -18356,6 +18296,7 @@
         "diceSize": 8
       },
       "frequency": "once-per-turn",
+      "text": "Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it’s missing any of its Hit Points. You can deal this extra damage only once per turn.",
       "trigger": "weapon-hit-against-damaged-target"
     },
     "id": "srd521.option.ranger.hunters-prey.colossus-slayer",
@@ -18393,6 +18334,7 @@
       "choiceId": "srd521.choice.ranger.hunters-prey",
       "frequency": "once-per-turn",
       "grantsAttack": 1,
+      "text": "Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon’s range, and that you haven’t attacked this turn.",
       "trigger": "weapon-attack-against-adjacent-second-target"
     },
     "id": "srd521.option.ranger.hunters-prey.horde-breaker",
@@ -18923,14 +18865,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "dexterity",
-        "defaultAbilityScores": {
-          "charisma": 8,
-          "constitution": 14,
-          "dexterity": 15,
-          "intelligence": 13,
-          "strength": 10,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.acrobatics",
           "srd521.skill.investigation",
@@ -20655,14 +20589,6 @@
       "armorTraining": [],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 10,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.arcana",
           "srd521.skill.persuasion"
@@ -23160,14 +23086,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 10,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.arcana",
           "srd521.skill.deception"
@@ -34337,14 +34255,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 10,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.performance",
           "srd521.skill.persuasion",
@@ -55560,7 +55470,7 @@
   {
     "body": {
       "choiceId": "srd521.choice.paladin.fighting-style",
-      "text": "You gain a Fighting Style feat of your choice (see “Feats” for feats). Instead of choosing one of those feats, you can choose the option below. Blessed Warrior. You learn two Cleric cantrips of your choice (see the Cleric class’s section for a list of Cleric spells). Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip."
+      "text": "You learn two Cleric cantrips of your choice (see the Cleric class’s section for a list of Cleric spells). Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip."
     },
     "id": "srd521.option.paladin.fighting-style.blessed-warrior",
     "kind": "class-option",
@@ -69926,6 +69836,313 @@
     "tags": [
       "status",
       "weapon"
+    ]
+  },
+  {
+    "body": {
+      "classes": {
+        "srd521.class.barbarian": {
+          "complexity": "average",
+          "likes": "Battle",
+          "primaryAbility": "Strength"
+        },
+        "srd521.class.bard": {
+          "complexity": "high",
+          "likes": "Performing",
+          "primaryAbility": "Charisma"
+        },
+        "srd521.class.cleric": {
+          "complexity": "average",
+          "likes": "Gods",
+          "primaryAbility": "Wisdom"
+        },
+        "srd521.class.druid": {
+          "complexity": "high",
+          "likes": "Nature",
+          "primaryAbility": "Wisdom"
+        },
+        "srd521.class.fighter": {
+          "complexity": "low",
+          "likes": "Weapons",
+          "primaryAbility": "Strength or Dexterity"
+        },
+        "srd521.class.monk": {
+          "complexity": "high",
+          "likes": "Unarmed combat",
+          "primaryAbility": "Dexterity and Wisdom"
+        },
+        "srd521.class.paladin": {
+          "complexity": "average",
+          "likes": "Defense",
+          "primaryAbility": "Strength and Charisma"
+        },
+        "srd521.class.ranger": {
+          "complexity": "average",
+          "likes": "Survival",
+          "primaryAbility": "Dexterity and Wisdom"
+        },
+        "srd521.class.rogue": {
+          "complexity": "low",
+          "likes": "Stealth",
+          "primaryAbility": "Dexterity"
+        },
+        "srd521.class.sorcerer": {
+          "complexity": "high",
+          "likes": "Power",
+          "primaryAbility": "Charisma"
+        },
+        "srd521.class.warlock": {
+          "complexity": "high",
+          "likes": "Occult lore",
+          "primaryAbility": "Charisma"
+        },
+        "srd521.class.wizard": {
+          "complexity": "average",
+          "likes": "Spellbooks",
+          "primaryAbility": "Intelligence"
+        }
+      }
+    },
+    "id": "srd521.rule.class-overview",
+    "kind": "rule",
+    "name": {
+      "en": "Class Overview"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0019-b008",
+          "p0019-b009",
+          "p0019-b010",
+          "p0019-b011",
+          "p0019-b012",
+          "p0019-b013",
+          "p0019-b014",
+          "p0019-b015",
+          "p0019-b016",
+          "p0019-b017",
+          "p0019-b018",
+          "p0019-b019",
+          "p0019-b020",
+          "p0019-b021",
+          "p0019-b022",
+          "p0019-b023",
+          "p0019-b024",
+          "p0019-b025",
+          "p0019-b026",
+          "p0019-b027",
+          "p0019-b028"
+        ],
+        "page": 19,
+        "quoteHash": "0db0464e3fcc0fa825b8f391bf19384d3e2597207dcf0be5708c652b3d0173ad",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "character-creation"
+    ]
+  },
+  {
+    "body": {
+      "pointCost": {
+        "costs": {
+          "10": 2,
+          "11": 3,
+          "12": 4,
+          "13": 5,
+          "14": 7,
+          "15": 9,
+          "8": 0,
+          "9": 1
+        },
+        "points": 27
+      },
+      "randomGeneration": {
+        "dice": {
+          "count": 4,
+          "keepHighest": 3,
+          "size": 6
+        },
+        "maximum": 18,
+        "minimum": 3
+      },
+      "standardArray": {
+        "byClass": {
+          "srd521.class.barbarian": {
+            "charisma": 8,
+            "constitution": 14,
+            "dexterity": 13,
+            "intelligence": 10,
+            "strength": 15,
+            "wisdom": 12
+          },
+          "srd521.class.bard": {
+            "charisma": 15,
+            "constitution": 12,
+            "dexterity": 14,
+            "intelligence": 13,
+            "strength": 8,
+            "wisdom": 10
+          },
+          "srd521.class.cleric": {
+            "charisma": 12,
+            "constitution": 13,
+            "dexterity": 8,
+            "intelligence": 10,
+            "strength": 14,
+            "wisdom": 15
+          },
+          "srd521.class.druid": {
+            "charisma": 10,
+            "constitution": 14,
+            "dexterity": 12,
+            "intelligence": 13,
+            "strength": 8,
+            "wisdom": 15
+          },
+          "srd521.class.fighter": {
+            "charisma": 12,
+            "constitution": 13,
+            "dexterity": 14,
+            "intelligence": 8,
+            "strength": 15,
+            "wisdom": 10
+          },
+          "srd521.class.monk": {
+            "charisma": 8,
+            "constitution": 13,
+            "dexterity": 15,
+            "intelligence": 10,
+            "strength": 12,
+            "wisdom": 14
+          },
+          "srd521.class.paladin": {
+            "charisma": 14,
+            "constitution": 13,
+            "dexterity": 10,
+            "intelligence": 8,
+            "strength": 15,
+            "wisdom": 12
+          },
+          "srd521.class.ranger": {
+            "charisma": 10,
+            "constitution": 13,
+            "dexterity": 15,
+            "intelligence": 8,
+            "strength": 12,
+            "wisdom": 14
+          },
+          "srd521.class.rogue": {
+            "charisma": 8,
+            "constitution": 13,
+            "dexterity": 15,
+            "intelligence": 14,
+            "strength": 12,
+            "wisdom": 10
+          },
+          "srd521.class.sorcerer": {
+            "charisma": 15,
+            "constitution": 14,
+            "dexterity": 13,
+            "intelligence": 8,
+            "strength": 10,
+            "wisdom": 12
+          },
+          "srd521.class.warlock": {
+            "charisma": 15,
+            "constitution": 13,
+            "dexterity": 14,
+            "intelligence": 12,
+            "strength": 8,
+            "wisdom": 10
+          },
+          "srd521.class.wizard": {
+            "charisma": 10,
+            "constitution": 13,
+            "dexterity": 12,
+            "intelligence": 15,
+            "strength": 8,
+            "wisdom": 14
+          }
+        },
+        "scores": [
+          15,
+          14,
+          13,
+          12,
+          10,
+          8
+        ]
+      },
+      "text": "Determine your ability scores by using one of the following three methods. Your GM might prefer you to use a particular one. Standard Array. Use the following six scores for your abilities: 15, 14, 13, 12, 10, 8. Random Generation. Roll four d6s and record the total of the highest three dice. Do this five more times, so you have six numbers. Point Cost. You have 27 points to spend on your ability scores. The cost of each score is shown on the Ability Score Point Costs table. For example, a score of 14 costs 7 of your 27 points."
+    },
+    "id": "srd521.rule.ability-scores",
+    "kind": "rule",
+    "name": {
+      "en": "Generate Your Scores"
+    },
+    "review": {
+      "extractionApproved": true,
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0021-b002"
+        ],
+        "page": 21,
+        "quoteHash": "4123d167fbdbc1e6cc5dfbd78b83180f8806c7fd56a45bfa682a45da7693c70b",
+        "sourceId": "wotc-srd-5.2.1-en"
+      },
+      {
+        "blocks": [
+          "p0021-b004",
+          "p0021-b005",
+          "p0021-b006",
+          "p0021-b007",
+          "p0021-b008",
+          "p0021-b009",
+          "p0021-b010",
+          "p0021-b011",
+          "p0021-b012",
+          "p0021-b013"
+        ],
+        "page": 21,
+        "quoteHash": "061732b6166cccb4b4f4cff6588291897d62e437fc36db99e9627cf6e62876cb",
+        "sourceId": "wotc-srd-5.2.1-en"
+      },
+      {
+        "blocks": [
+          "p0021-b017",
+          "p0021-b018",
+          "p0021-b019",
+          "p0021-b020",
+          "p0021-b021",
+          "p0021-b022",
+          "p0021-b023",
+          "p0021-b024",
+          "p0021-b025",
+          "p0021-b026",
+          "p0021-b027",
+          "p0021-b028"
+        ],
+        "page": 21,
+        "quoteHash": "97baee622f36fd6ac96a4f4e09372d98568d52c411bf3d7eba681b7dd3b32944",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "character-creation"
     ]
   }
 ]

@@ -21,6 +21,7 @@ from srd_extract.action_rolls import (
 )
 from srd_extract.battle_blessings import battle_blessing_choice
 from srd_extract.io import read_json, write_json
+from srd_extract.option_text import option_text
 from srd_extract.progression import progression_feature_ids
 from srd_extract.wizard import (
     ABILITIES,
@@ -35,6 +36,7 @@ CLASS_ID = "srd521.class.cleric"
 SUBCLASS_ID = "srd521.subclass.cleric.life-domain"
 CHANNEL_DIVINITY_ID = "srd521.resource.cleric.channel-divinity"
 DIVINE_ORDER_CHOICE_ID = "srd521.choice.cleric.divine-order"
+DIVINE_ORDERS = ("Protector", "Thaumaturge")
 PROTECTOR_ID = "srd521.option.cleric.divine-order.protector"
 THAUMATURGE_ID = "srd521.option.cleric.divine-order.thaumaturge"
 HEADING_PATTERN = re.compile(r"^Level (?P<level>\d+): (?P<name>.+)$")
@@ -503,14 +505,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 13,
-                    "dexterity": 10,
-                    "constitution": 14,
-                    "intelligence": 8,
-                    "wisdom": 15,
-                    "charisma": 12,
-                },
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -571,6 +565,7 @@ def _choice_entities(feature: dict[str, Any]) -> list[dict[str, Any]]:
             "source": source,
             "body": {
                 "choiceId": DIVINE_ORDER_CHOICE_ID,
+                "text": option_text(feature, "Protector", DIVINE_ORDERS),
                 "armorTraining": ["heavy"],
                 "weaponProficiencies": ["martial"],
             },
@@ -585,6 +580,7 @@ def _choice_entities(feature: dict[str, Any]) -> list[dict[str, Any]]:
             "source": source,
             "body": {
                 "choiceId": DIVINE_ORDER_CHOICE_ID,
+                "text": option_text(feature, "Thaumaturge", DIVINE_ORDERS),
                 "additionalCantrips": 1,
                 "knowledgeCheckBonusAbility": "wisdom",
                 "knowledgeChecks": ["arcana", "religion"],

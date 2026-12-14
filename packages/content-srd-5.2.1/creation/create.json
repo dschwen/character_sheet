@@ -12,7 +12,6 @@
       "speciesSize": "='medium' in species.sizeOptions ? 'medium' : species.sizeOptions[0] ?? 'medium'",
       "speciesChoiceSelections": "=filledSpeciesChoices(draft.speciesId, {})",
       "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.sortBy(option => -keys(option.abilityIncreases).length)[0].abilityIncreases",
-      "abilityScores": "=selectedClass.builder.defaultAbilityScores",
       "originFeatId": "=grantedOriginFeatId",
       "classSkillIds": "=fill(selectedClass.builder.defaultClassSkillIds, classSkillCandidates, classSkillCount)",
       "featureChoiceSelections": "=filledFeatureChoices({}, [])",
@@ -21,7 +20,9 @@
       "magicInitiateChoices": {},
       "ritualCasterChoices": {},
       "learnedSpellIds": [],
-      "preparedSpellIds": []
+      "preparedSpellIds": [],
+      "abilityScoreMethod": "=abilityScoreMethods[0].id",
+      "abilityScores": "=suggestedAbilityScores"
     },
     {
       "speciesSkillIds": "=speciesSkillCandidates.slice(0, species.skillMaximum)",

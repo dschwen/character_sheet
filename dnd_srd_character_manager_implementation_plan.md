@@ -51,7 +51,10 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
    [Wild Shape](docs/rules-engine/wild-shape.md) forms from the SRD Animals section (release 0.8.0). Release 0.9.0 adds the
    [casting result](docs/rules-engine/casting-result.md) with attack and damage rolls.
 2. Done: G13 with [passive features](docs/rules-engine/passive-features.md) (release 0.10.0).
-3. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
+3. Done: feedback of an external reviewer on character creation. [Ability scores](docs/rules-engine/ability-scores.md)
+   follow the standard array, point buy or rolled scores, and class, background and option cards
+   describe what they offer (release 0.11.0).
+4. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
    hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,

@@ -97,9 +97,9 @@ describe("recorded Hit Point rolls", () => {
         abilityScores: {
           strength: 15,
           dexterity: 10,
-          constitution: 14,
+          constitution: 13,
           intelligence: 14,
-          wisdom: 10,
+          wisdom: 12,
           charisma: 8,
         },
       },

@@ -66,6 +66,7 @@ export interface CharacterBuilderDraft {
   originFeatId: string;
   name: string;
   level: number;
+  abilityScoreMethod: "standard-array" | "point-cost" | "random";
   abilityScores: Record<Ability, number>;
   advancementFeats: AdvancementFeatSelection[];
   classSkillIds: string[];

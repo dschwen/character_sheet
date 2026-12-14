@@ -112,11 +112,11 @@ describe("guided character builder", () => {
     expect(huntersPrey?.options).toEqual([
       expect.objectContaining({
         id: "srd521.option.ranger.hunters-prey.colossus-slayer",
-        description: "1d8 extra damage · Once Per Turn",
+        description: expect.stringContaining("the weapon deals an extra 1d8 damage") as string,
       }),
       expect.objectContaining({
         id: "srd521.option.ranger.hunters-prey.horde-breaker",
-        description: "+1 attack · Once Per Turn",
+        description: expect.stringContaining("you can make another attack") as string,
       }),
     ]);
     expect(catalog.classes[rogueId]).toMatchObject({
@@ -997,7 +997,7 @@ describe("guided character builder", () => {
   it("builds College of Lore Bards with Expertise and prepared spells through level 6", () => {
     const { rulesPackage } = loadWebData();
     const catalog = characterBuilderCatalog(rulesPackage);
-    const expectedHitPoints = [10, 17, 24, 31, 38, 45];
+    const expectedHitPoints = [9, 15, 21, 27, 33, 39];
     const expectedCantrips = [2, 2, 2, 3, 3, 3];
     const expectedPrepared = [4, 5, 6, 7, 9, 10];
     const expectedSkills = [3, 3, 6, 6, 6, 6];

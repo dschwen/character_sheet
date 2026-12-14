@@ -27,7 +27,9 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   [feature rolls](rules-engine/feature-rolls.md). Release 0.8.0 fixes G12: [Wild Shape](rules-engine/wild-shape.md)
   records known forms and applies their statistics. Release 0.9.0 adds the rolls of a spell to its
   [casting result](rules-engine/casting-result.md). Release 0.10.0 fixes G13 with
-  [passive features](rules-engine/passive-features.md). Levels 1–5 still need independent review.
+  [passive features](rules-engine/passive-features.md). Release 0.11.0 limits
+  [ability scores](rules-engine/ability-scores.md) by method and describes classes, backgrounds and
+  options in the builder. Levels 1–5 still need independent review.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at
   desktop and narrow widths. Second Wind retains its completed roll and reports actual healing;
   Undo clears stale cast confirmation. The d10 mesh is now closed, convex and outward-wound, with

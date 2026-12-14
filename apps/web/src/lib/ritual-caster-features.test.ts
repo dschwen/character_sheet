@@ -33,6 +33,7 @@ function setup(level: number) {
   const { rulesPackage } = loadWebData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(wizardId, catalog, level, "Ritual Caster");
+  draft.abilityScoreMethod = "random";
   draft.abilityScores.intelligence = 15;
   return { rulesPackage, catalog, draft };
 }

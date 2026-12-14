@@ -324,6 +324,15 @@
       "action": ["chooseBackgroundIncreases"]
     },
     {
+      "$when": "=draft.abilityScoreMethod != null",
+      "id": "ability-score-method",
+      "type": "select",
+      "label": "Ability score method",
+      "value": "=draft.abilityScoreMethod",
+      "options": "=abilityScoreMethods",
+      "action": ["chooseAbilityMethod"]
+    },
+    {
       "id": "ability-scores",
       "type": "group",
       "label": "Base ability scores",
@@ -331,19 +340,56 @@
       "layout": "grid",
       "fields": [
         {
+          "$when": "=draft.abilityScoreMethod == 'standard-array'",
           "$each": "=abilities",
           "$as": "ability",
           "id": "=ability",
-          "type": "integer",
-          "appearance": "card",
           "label": "=ability.title()",
-          "value": "=draft.abilityScores[ability]",
-          "min": 3,
-          "max": 18,
+          "appearance": "card",
+          "type": "select",
+          "value": "=`${draft.abilityScores[ability]}`",
+          "options": "=abilityRules.standardArray.scores.map(score => {id: `${score}`, label: `${score}`})",
           "help": [
-            "=isNumber(draft.abilityScores[ability]) ? `Final ${abilityTotal(ability, draft.advancementFeats)} · ${signed(floor((abilityTotal(ability, draft.advancementFeats) - 10) / 2))}` : 'Enter a base score from 3 to 18.'"
+            "=isNumber(draft.abilityScores[ability]) ? `Final ${abilityTotal(ability, draft.advancementFeats)} · ${signed(floor((abilityTotal(ability, draft.advancementFeats) - 10) / 2))}` : `Enter a score from ${abilityScoreRange.minimum} to ${abilityScoreRange.maximum}.`"
+          ],
+          "action": ["assignAbilityScore", "=ability"]
+        },
+        {
+          "$when": "=draft.abilityScoreMethod != 'standard-array'",
+          "$each": "=abilities",
+          "$as": "ability",
+          "id": "=ability",
+          "label": "=ability.title()",
+          "appearance": "card",
+          "type": "integer",
+          "value": "=draft.abilityScores[ability]",
+          "min": "=abilityScoreRange.minimum",
+          "max": "=abilityScoreRange.maximum",
+          "help": [
+            "=isNumber(draft.abilityScores[ability]) ? `Final ${abilityTotal(ability, draft.advancementFeats)} · ${signed(floor((abilityTotal(ability, draft.advancementFeats) - 10) / 2))}` : `Enter a score from ${abilityScoreRange.minimum} to ${abilityScoreRange.maximum}.`",
+            {
+              "$let": {
+                "cost": "=pointCost(draft.abilityScores[ability])"
+              },
+              "$when": "=draft.abilityScoreMethod == 'point-cost' && cost != null",
+              "$value": "=`Costs ${cost} point${plural(cost)}`"
+            }
           ],
           "action": ["setAbilityScore", "=ability"]
+        }
+      ],
+      "help": [
+        {
+          "$when": "=draft.abilityScoreMethod == 'standard-array'",
+          "$value": "=`Assign ${scoreText(abilityRules.standardArray.scores)}. Choosing a score swaps it with the ability that has it. The starting order is the suggestion for a ${selectedClass.name}.`"
+        },
+        {
+          "$when": "=draft.abilityScoreMethod == 'point-cost'",
+          "$value": "=`${pointsSpent} of ${abilityRules.pointCost.points} points spent. Scores run from ${abilityScoreRange.minimum} to ${abilityScoreRange.maximum} before your background increases.`"
+        },
+        {
+          "$when": "=draft.abilityScoreMethod == 'random'",
+          "$value": "Roll four d6s and total the highest three. Do this six times, then assign the totals."
         }
       ]
     },
@@ -541,6 +587,11 @@
     {
       "label": "Abilities",
       "value": "=abilities.map(ability => `${ability.title()} ${result.facts[`ability.${ability}.score`] ?? draft.abilityScores[ability] ?? 0}`).join(' · ')"
+    },
+    {
+      "$when": "=draft.abilityScoreMethod != null",
+      "label": "Ability score method",
+      "value": "=abilityScoreMethods.find(method => method.id == draft.abilityScoreMethod).label"
     },
     {
       "label": "Skills",

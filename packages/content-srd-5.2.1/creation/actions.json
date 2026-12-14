@@ -167,6 +167,31 @@
       "backgroundAbilityScoreIncreases": "=background.abilityIncreaseOptions.find(option => option.id == clicked).abilityIncreases ?? draft.backgroundAbilityScoreIncreases"
     }
   ],
+  "chooseAbilityMethod": [
+    {
+      "$require": "=abilityScoreMethods.some(method => method.id == value)"
+    },
+    {
+      "abilityScoreMethod": "=value",
+      "abilityScores": "=fitsAbilityMethod(value) ? draft.abilityScores : suggestedAbilityScores"
+    }
+  ],
+  "setAbilityScore": {
+    "parameters": ["ability"],
+    "steps": [
+      {
+        "abilityScores": "={...draft.abilityScores, [ability]: value}"
+      }
+    ]
+  },
+  "assignAbilityScore": {
+    "parameters": ["ability"],
+    "steps": [
+      {
+        "abilityScores": "=let score = number(value); let other = abilities.find(id => draft.abilityScores[id] == score) ?? ability; {...draft.abilityScores, [other]: draft.abilityScores[ability], [ability]: score}"
+      }
+    ]
+  },
   "setLevel": [
     {
       "$run": "raiseLevel",
@@ -261,14 +286,6 @@
       },
       {
         "ritualCasterChoices": "={...draft.ritualCasterChoices, [featId]: draft.ritualCasterChoices[featId] == null ? filledRitualChoice(featId) : changedRitualChoice(featId, {[key]: value})}"
-      }
-    ]
-  },
-  "setAbilityScore": {
-    "parameters": ["ability"],
-    "steps": [
-      {
-        "abilityScores": "={...draft.abilityScores, [ability]: value}"
       }
     ]
   },

@@ -14,6 +14,7 @@ from srd_extract.action_rolls import action_roll, action_rule, by_level, literal
 from srd_extract.battle_blessings import battle_blessing_choice
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
+from srd_extract.option_text import option_text
 from srd_extract.progression import progression_feature_ids
 from srd_extract.spell_recovery import recovery_resource_ir
 from srd_extract.spell_slot_exchange import resource_for_slot_rule, slot_for_resource_rule
@@ -31,6 +32,7 @@ CLASS_ID = "srd521.class.druid"
 SUBCLASS_ID = "srd521.subclass.druid.circle-of-the-land"
 WILD_SHAPE_ID = "srd521.resource.druid.wild-shape"
 PRIMAL_ORDER_CHOICE_ID = "srd521.choice.druid.primal-order"
+PRIMAL_ORDERS = ("Magician", "Warden")
 MAGICIAN_ID = "srd521.option.druid.primal-order.magician"
 WARDEN_ID = "srd521.option.druid.primal-order.warden"
 LAND_CHOICE_ID = "srd521.choice.druid.circle-of-land"
@@ -506,14 +508,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 13,
-                    "dexterity": 10,
-                    "constitution": 14,
-                    "intelligence": 8,
-                    "wisdom": 15,
-                    "charisma": 12,
-                },
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.animal-handling",
@@ -575,6 +569,7 @@ def _primal_order_entities(feature: dict[str, Any]) -> list[dict[str, Any]]:
             "tags": ["class-option", "druid", "primal-order"],
             "body": {
                 "choiceId": PRIMAL_ORDER_CHOICE_ID,
+                "text": option_text(feature, "Magician", PRIMAL_ORDERS),
                 "additionalCantrips": 1,
                 "knowledgeCheckBonusAbility": "wisdom",
                 "knowledgeChecks": ["arcana", "nature"],
@@ -589,6 +584,7 @@ def _primal_order_entities(feature: dict[str, Any]) -> list[dict[str, Any]]:
             "tags": ["class-option", "druid", "primal-order"],
             "body": {
                 "choiceId": PRIMAL_ORDER_CHOICE_ID,
+                "text": option_text(feature, "Warden", PRIMAL_ORDERS),
                 "armorTraining": ["medium"],
                 "weaponProficiencies": ["martial"],
             },

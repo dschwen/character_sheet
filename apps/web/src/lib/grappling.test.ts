@@ -29,6 +29,8 @@ function setup(classId: BuilderClassId = fighterId, backgroundId?: string) {
   const catalog = characterBuilderCatalog(rulesPackage);
   let draft = defaultBuilderDraft(classId, catalog, 4, "Grapple test");
   if (backgroundId) draft = updateBuilderBackground(draft, catalog, backgroundId);
+  draft.abilityScoreMethod = "random";
+  draft.abilityScores.dexterity = 14;
   draft.advancementFeats[0] = {
     featId,
     abilityScoreIncreases: { [classId === fighterId ? "strength" : "dexterity"]: 1 },

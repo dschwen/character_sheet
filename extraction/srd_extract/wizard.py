@@ -622,14 +622,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 8,
-                    "dexterity": 14,
-                    "constitution": 13,
-                    "intelligence": 15,
-                    "wisdom": 12,
-                    "charisma": 10,
-                },
                 "defaultAbilityScoreImprovementAbility": "intelligence",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",

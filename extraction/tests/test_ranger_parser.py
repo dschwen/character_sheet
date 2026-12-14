@@ -103,7 +103,9 @@ def test_hunter_defensive_tactics_are_source_linked_rest_replaceable_options() -
             "name": name,
             "level": level,
             "source": source,
-            "bodyNodes": [],
+            "bodyNodes": [
+                {"normalizedText": "Colossus Slayer. Extra damage. Horde Breaker. Attack."}
+            ],
         }
         for level, name in [(3, "Hunter’s Prey"), (7, "Defensive Tactics")]
     )

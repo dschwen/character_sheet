@@ -2266,6 +2266,9 @@ button.builder-choice:disabled {
   opacity: 0.55;
   transform: none;
 }
+.builder-choice > p {
+  white-space: pre-line;
+}
 .builder-choice.selected {
   border-color: #8eafa2;
   box-shadow: inset 0 3px var(--green);

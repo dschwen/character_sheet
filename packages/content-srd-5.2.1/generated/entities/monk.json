@@ -4,14 +4,6 @@
       "armorTraining": [],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "dexterity",
-        "defaultAbilityScores": {
-          "charisma": 8,
-          "constitution": 14,
-          "dexterity": 15,
-          "intelligence": 10,
-          "strength": 8,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.acrobatics",
           "srd521.skill.insight"

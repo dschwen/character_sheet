@@ -12,14 +12,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 12,
-          "constitution": 14,
-          "dexterity": 10,
-          "intelligence": 8,
-          "strength": 13,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.animal-handling",
           "srd521.skill.nature"
@@ -1429,7 +1421,8 @@
       "knowledgeChecks": [
         "arcana",
         "nature"
-      ]
+      ],
+      "text": "You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1)."
     },
     "id": "srd521.option.druid.primal-order.magician",
     "kind": "class-option",
@@ -1466,6 +1459,7 @@
         "medium"
       ],
       "choiceId": "srd521.choice.druid.primal-order",
+      "text": "Trained for battle, you gain proficiency with Martial weapons and training with Medium armor.",
       "weaponProficiencies": [
         "martial"
       ]

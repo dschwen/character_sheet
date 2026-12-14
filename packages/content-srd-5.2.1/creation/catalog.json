@@ -32,11 +32,27 @@
   "describe(id)": {
     "$let": {
       "content": "=body(id)",
-      "paragraph": "=isList(content.text.nodes) ? content.text.nodes.find(node => isText(node.text)).text : null"
+      "paragraphs": "=isList(content.text.nodes) ? content.text.nodes.map(node => node.text).filter(text => isText(text) && !text.includes(' Feat (Prerequisite: ')) : []"
     },
-    "$value": "=[content.description, content.traitsText, content.equipmentText, content.text, paragraph].find(text => isText(text)) ?? 'Reviewed SRD character option.'"
+    "$value": "=[content.description, content.traitsText, content.equipmentText, content.text].find(text => isText(text)) ?? (paragraphs.length == 0 ? null : paragraphs.join(' '))"
   },
+  "beastSummary(content)": "=`CR ${content.challengeRatingLabel} · AC ${content.armorClass} · ${entries(content.speeds).map(speed => `${speed.key.title()} ${speed.value} ft.`).join(', ')} · ${content.actions.map(action => action.name).join(', ')}`",
+  "spellGrantSummary(content)": "=['Always prepared at these class levels:', ...entries(content.alwaysPreparedSpells).map(grant => `${grant.key}: ${grant.value.map(id => name(id)).join(', ')}`)].join('\n')",
   "classIds": "=kind('class').sortBy(item => name(item.id)).map(item => item.id)",
+  "classSummaries": {
+    "barbarian": "A fierce warrior who flies into a Rage to hit harder and shrug off blows. Barbarians are hard to bring down, even without armor, and belong in the thick of the fight.",
+    "bard": "A performer whose music and words carry magic. Bards hand out Bardic Inspiration dice, pick up many skills, and cast spells that charm, heal, and hinder.",
+    "cleric": "A divine spellcaster who draws power from the gods. Clerics heal and protect their allies, strike foes with radiant magic, and, from level 2, turn back the Undead.",
+    "druid": "A guardian of nature who commands its magic, heals allies, and speaks with animals. From level 2, Druids can take the shape of Beasts.",
+    "fighter": "A master of weapons and armor who can fill almost any combat role. Fighters catch a Second Wind mid-fight and, from level 2, push themselves to act twice in a turn.",
+    "monk": "A martial artist who fights with fast unarmed strikes and no armor. From level 2, Monks spend Focus Points on extra attacks, defense, and speed.",
+    "paladin": "A holy warrior who pairs heavy armor with divine magic. Paladins heal with a touch and, from level 2, add radiant smites to their attacks. They swear a sacred oath at level 3.",
+    "ranger": "A wilderness hunter who combines weapon skill with nature magic. Rangers mark their quarry to deal extra damage to it and grow into skilled explorers.",
+    "rogue": "A stealthy expert who wins through precision. Rogues land Sneak Attacks, excel at the skills they choose, and, from level 2, dart in and out of danger.",
+    "sorcerer": "A spellcaster whose magic is inborn. Sorcerers unleash bursts of Innate Sorcery and, from level 2, bend their spells into new shapes with Metamagic.",
+    "warlock": "A spellcaster whose power comes from a pact with an otherworldly being. Warlocks have few spell slots but regain them on a Short Rest, and they shape their magic with Eldritch Invocations.",
+    "wizard": "A scholar who records magic in a spellbook. Wizards learn a huge variety of spells, cast rituals straight from the book, and recover some spell slots on a Short Rest."
+  },
   "progression(classId)": "=body(classId).progression",
   "row(classId, level)": "=progression(classId).find(row => row.level == level)",
   "subclass(classId)": "=kind('subclass').find(item => item.body.parentClassId == classId)",
@@ -44,50 +60,13 @@
   "grantedThrough(grants, level)": "=entries(grants).filter(grant => number(grant.key) <= level).flatMap(grant => grant.value)",
   "isFeatLevel(row)": "=(row.features ?? []).some(feature => feature.name == 'Ability Score Improvement')",
   "grantedFeatureIds(classId, level)": "=[...progression(classId), ...(subclass(classId).body.progression ?? [])].filter(row => row.level <= level).flatMap(row => row.features ?? []).map(feature => isText(feature) ? feature : feature.entityId).filter(id => id != null)",
-  "optionBenefits(content)": [
-    {
-      "$each": "=content.armorTraining ?? []",
-      "$value": "=`${shortName(item)} armor`"
-    },
-    {
-      "$each": "=content.weaponProficiencies ?? []",
-      "$value": "=`${shortName(item)} weapons`"
-    },
-    {
-      "$when": "=(content.additionalCantrips ?? 0) > 0",
-      "$value": "=`+${content.additionalCantrips} cantrip`"
-    },
-    {
-      "$when": "=content.knowledgeCheckBonusAbility != null",
-      "$value": "=`${shortName(content.knowledgeCheckBonusAbility)} for ${content.knowledgeChecks.map(id => shortName(id)).join(' and ')} checks`"
-    },
-    {
-      "$when": "=content.challengeRatingLabel != null",
-      "$value": "=`CR ${content.challengeRatingLabel} · AC ${content.armorClass} · ${entries(content.speeds).map(speed => `${speed.key.title()} ${speed.value} ft.`).join(', ')} · ${content.actions.map(action => action.name).join(', ')}`"
-    },
-    {
-      "$when": "=content.alwaysPreparedSpells != null",
-      "$value": "Always-prepared Circle spells"
-    },
-    {
-      "$when": "=content.extraDamage != null",
-      "$value": "=`${content.extraDamage.diceCount}d${content.extraDamage.diceSize} extra damage`"
-    },
-    {
-      "$when": "=(content.grantsAttack ?? 0) > 0",
-      "$value": "=`+${content.grantsAttack} attack`"
-    },
-    {
-      "$when": "=content.frequency != null",
-      "$value": "=shortName(content.frequency)"
-    }
-  ],
   "optionDescription(id)": {
     "$let": {
       "content": "=body(id)",
-      "benefits": "=optionBenefits(content)"
+      "text": "=describe(id)",
+      "lead": "=content.sorceryPointCost != null ? `Cost: ${content.sorceryPointCost} Sorcery Point${plural(content.sorceryPointCost)}` : `Prerequisite: ${content.prerequisiteText ?? ''}`"
     },
-    "$value": "=`${content.automationLevel == 'assisted' ? 'Assisted · ' : ''}${benefits.length > 0 ? benefits.join(' · ') : describe(id)}`"
+    "$value": "=`${content.automationLevel == 'assisted' ? 'Assisted · ' : ''}${text != null ? text.replace(`${lead} `, `${lead}.\n`) : content.challengeRatingLabel != null ? beastSummary(content) : spellGrantSummary(content)}`"
   },
   "spellOptionLevel(classId, choice, spell)": {
     "$let": {
@@ -162,20 +141,14 @@
     "baseSpellIds": "=content.spellList",
     "countsByLevel": "=object(levels.map(level => [`${level}`, baseSpellCounts(classId, level)]))"
   },
-  "classFocus(classId)": {
-    "$let": {
-      "preparation": "=body(classId).spellPreparation",
-      "points": "=progression(classId).flatMap(row => entries(row)).find(entry => entry.key.lower().endsWith('points') && isNumber(entry.value) && entry.value > 0).key"
-    },
-    "$value": "=preparation == 'spellbook' ? 'a growing spellbook' : preparation != null ? 'prepared magic' : points != null ? points.words().title() : progression(classId).some(row => (row.weaponMastery ?? 0) > 0) ? 'Weapon Mastery' : 'martial training'"
-  },
   "classInfo(id)": {
     "$let": {
       "content": "=body(id).builder == null ? fail(`${shortName(id)} builder metadata is missing.`) : body(id)",
       "maximum": "=content.builder.supportedLevelMaximum",
       "rows": "=progression(id).filter(row => row.level <= maximum)",
       "skills": "=content.skillProficiencyChoice",
-      "archetype": "=subclass(id)"
+      "archetype": "=subclass(id)",
+      "overview": "=body('srd521.rule.class-overview').classes[id]"
     },
     "id": "=id",
     "name": "=name(id)",
@@ -187,7 +160,7 @@
     "skillMaximum": "=skills.maximum ?? 0",
     "skillCountByLevel": "=object(range(content.builder.supportedLevelMinimum, maximum).map(level => [`${level}`, skills.countByLevel[`${level}`] ?? skills.maximum]))",
     "abilityScoreImprovementLevels": "=rows.filter(row => isFeatLevel(row)).map(row => row.level)",
-    "description": "=`${content.primaryAbilities.length == 0 ? 'Adventuring' : content.primaryAbilities.map(ability => shortName(ability)).join(' or ')} specialist with a d${content.hitPointDie} Hit Die and ${classFocus(id)}.`",
+    "description": "=`${classSummaries[lastPart(id)]}\nPrimary ability: ${overview.primaryAbility}\nHit Die: d${content.hitPointDie} · Complexity: ${overview.complexity.title()}`",
     "builder": "=content.builder",
     "featureChoices": "=featureChoices(id)",
     "weaponMasteryIds": "=kind('equipment-weapon').filter(weapon => canMaster(content.weaponMasteryChoice, weapon.body)).map(weapon => weapon.id)",
@@ -281,11 +254,12 @@
   "increaseText(increases)": "=entries(increases).map(entry => `+${entry.value} ${shortName(entry.key)}`).join(', ')",
   "backgroundInfo(id)": {
     "$let": {
-      "content": "=body(id)"
+      "content": "=body(id)",
+      "tools": "=content.toolProficiencies.length > 0 ? content.toolProficiencies.join(', ') : `one ${shortName(content.toolProficiencyChoice.category)}`"
     },
     "id": "=id",
     "name": "=name(id)",
-    "description": "=`Grants ${[...content.skillProficiencies.map(skill => shortName(skill)), name(content.featId)].join(', ')}, and background ability increases.`",
+    "description": "=[`Ability scores: ${content.abilityScoreOptions.map(ability => ability.title()).join(', ')} (${content.abilityScoreIncreasePatterns.map(pattern => pattern.map(amount => `+${amount}`).join('/')).join(' or ')})`, `Feat: ${name(content.featId)}`, `Skills: ${content.skillProficiencies.map(skill => skillName(skill)).join(', ')}`, `Tool: ${tools}`].join('\n')",
     "abilityIds": "=content.abilityScoreOptions",
     "abilityIncreaseOptions": "=allocations(content.abilityScoreIncreasePatterns, content.abilityScoreOptions).map(increases => {id: entries(increases).map(entry => `${entry.key}:${entry.value}`).join('|'), label: increaseText(increases), abilityIncreases: increases}).sortBy(option => option.label)",
     "skillIds": "=content.skillProficiencies",

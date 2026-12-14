@@ -22,7 +22,8 @@ def fixtures():
         "bodyNodes": [
             {
                 "normalizedText": (
-                    "Blessed Warrior: two Cleric cantrips count as Paladin spells; can replace one."
+                    "Blessed Warrior. You learn two Cleric cantrips. They count as Paladin "
+                    "spells, and you can replace one."
                 )
             }
         ],

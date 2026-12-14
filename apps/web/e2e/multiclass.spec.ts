@@ -30,7 +30,9 @@ async function gain(page: Page, current: string, className: string) {
   const dialog = page.getByRole("dialog", { name: "Level up character" });
   const classes = dialog.getByLabel("Class to advance");
   await expect(classes).toHaveValue(idOf(current));
-  await expect(dialog.getByText(/Wizard requires Intelligence 13/)).toBeVisible();
+  await expect(
+    dialog.getByText(/(Barbarian requires Strength|Wizard requires Intelligence) 13/),
+  ).toBeVisible();
   await classes.selectOption({ label: `${className} 1 · new class` });
   await expect(classes).toHaveValue(idOf(className));
   await dialog.getByRole("button", { name: "Review level up" }).click();

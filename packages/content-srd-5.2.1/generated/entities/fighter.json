@@ -9,14 +9,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "strength",
-        "defaultAbilityScores": {
-          "charisma": 8,
-          "constitution": 13,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 15,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.perception",
           "srd521.skill.survival"

@@ -11,14 +11,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 13,
-          "intelligence": 10,
-          "strength": 10,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.arcana",
           "srd521.skill.deception"

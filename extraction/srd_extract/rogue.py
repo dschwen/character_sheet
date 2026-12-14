@@ -401,14 +401,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 10,
-                    "dexterity": 15,
-                    "constitution": 14,
-                    "intelligence": 13,
-                    "wisdom": 12,
-                    "charisma": 8,
-                },
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",

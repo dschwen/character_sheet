@@ -24,14 +24,6 @@
       },
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 12,
-          "constitution": 14,
-          "dexterity": 10,
-          "intelligence": 8,
-          "strength": 13,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.insight",
           "srd521.skill.religion"
@@ -1087,6 +1079,7 @@
         "heavy"
       ],
       "choiceId": "srd521.choice.cleric.divine-order",
+      "text": "Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.",
       "weaponProficiencies": [
         "martial"
       ]
@@ -1128,7 +1121,8 @@
       "knowledgeChecks": [
         "arcana",
         "religion"
-      ]
+      ],
+      "text": "You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of +1)."
     },
     "id": "srd521.option.cleric.divine-order.thaumaturge",
     "kind": "class-option",

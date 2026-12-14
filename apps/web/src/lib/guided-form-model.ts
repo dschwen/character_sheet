@@ -59,6 +59,7 @@ const inputSchema = z.discriminatedUnion("type", [
       value: text,
       options: option.array(),
       disabled: z.boolean().optional(),
+      appearance: z.literal("card").optional(),
       action,
     })
     .strict(),

@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from srd_extract.option_text import option_text
+
 
 def add_cantrip_alternative(
     class_entity: dict[str, Any],
@@ -77,7 +79,7 @@ def add_cantrip_alternative(
         "name": {"en": name},
         "tags": ["class-option", class_slug, "fighting-style-alternative"],
         "source": feature["source"],
-        "body": {"choiceId": choice["id"], "text": text},
+        "body": {"choiceId": choice["id"], "text": option_text(feature, name, [name])},
         "rules": [],
         "review": {
             "status": "STRUCTURED",

@@ -493,14 +493,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 15,
-                    "dexterity": 8,
-                    "constitution": 14,
-                    "intelligence": 8,
-                    "wisdom": 10,
-                    "charisma": 15,
-                },
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",

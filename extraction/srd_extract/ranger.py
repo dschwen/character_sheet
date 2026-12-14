@@ -14,6 +14,7 @@ from srd_extract.action_rolls import literal, on_hit_damage_rule, require_phrase
 from srd_extract.fighting_style_choices import add_cantrip_alternative
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
+from srd_extract.option_text import option_text
 from srd_extract.progression import progression_feature_ids
 from srd_extract.wizard import (
     ABILITIES,
@@ -28,6 +29,7 @@ CLASS_ID = "srd521.class.ranger"
 SUBCLASS_ID = "srd521.subclass.ranger.hunter"
 FAVORED_ENEMY_ID = "srd521.resource.ranger.favored-enemy"
 HUNTERS_PREY_CHOICE_ID = "srd521.choice.ranger.hunters-prey"
+HUNTERS_PREY = ("Colossus Slayer", "Horde Breaker")
 COLOSSUS_SLAYER_ID = "srd521.option.ranger.hunters-prey.colossus-slayer"
 HORDE_BREAKER_ID = "srd521.option.ranger.hunters-prey.horde-breaker"
 DEFENSIVE_TACTICS_CHOICE_ID = "srd521.choice.ranger.defensive-tactics"
@@ -528,14 +530,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 9,
-                "defaultAbilityScores": {
-                    "strength": 10,
-                    "dexterity": 15,
-                    "constitution": 13,
-                    "intelligence": 8,
-                    "wisdom": 15,
-                    "charisma": 10,
-                },
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -717,6 +711,7 @@ def _hunter_entities(
             "tags": ["subclass-option", "ranger", "hunter", "hunters-prey"],
             "body": {
                 "choiceId": HUNTERS_PREY_CHOICE_ID,
+                "text": option_text(prey, "Colossus Slayer", HUNTERS_PREY),
                 "extraDamage": {"diceCount": 1, "diceSize": 8},
                 "trigger": "weapon-hit-against-damaged-target",
                 "frequency": "once-per-turn",
@@ -731,6 +726,7 @@ def _hunter_entities(
             "tags": ["subclass-option", "ranger", "hunter", "hunters-prey"],
             "body": {
                 "choiceId": HUNTERS_PREY_CHOICE_ID,
+                "text": option_text(prey, "Horde Breaker", HUNTERS_PREY),
                 "grantsAttack": 1,
                 "trigger": "weapon-attack-against-adjacent-second-target",
                 "frequency": "once-per-turn",

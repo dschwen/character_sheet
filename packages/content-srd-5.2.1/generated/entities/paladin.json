@@ -17,14 +17,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "charisma",
-        "defaultAbilityScores": {
-          "charisma": 15,
-          "constitution": 14,
-          "dexterity": 8,
-          "intelligence": 8,
-          "strength": 15,
-          "wisdom": 10
-        },
         "defaultClassSkillIds": [
           "srd521.skill.insight",
           "srd521.skill.persuasion"
@@ -706,7 +698,7 @@
   {
     "body": {
       "choiceId": "srd521.choice.paladin.fighting-style",
-      "text": "You gain a Fighting Style feat of your choice (see “Feats” for feats). Instead of choosing one of those feats, you can choose the option below. Blessed Warrior. You learn two Cleric cantrips of your choice (see the Cleric class’s section for a list of Cleric spells). Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip."
+      "text": "You learn two Cleric cantrips of your choice (see the Cleric class’s section for a list of Cleric spells). Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip."
     },
     "id": "srd521.option.paladin.fighting-style.blessed-warrior",
     "kind": "class-option",

@@ -30,6 +30,7 @@ function setup(level = 4) {
   const { rulesPackage } = loadWebData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, level, "Grappler");
+  draft.abilityScoreMethod = "random";
   draft.abilityScores.strength = 13;
   draft.advancementFeats[0] = grappler("strength");
   return { rulesPackage, catalog, draft };
@@ -74,6 +75,7 @@ describe("source-driven advancement feat choices", () => {
     (classId) => {
       const { rulesPackage, catalog } = setup();
       const draft = defaultBuilderDraft(classId, catalog, 4, "Grappler");
+      draft.abilityScoreMethod = "random";
       draft.abilityScores.strength = 13;
       draft.advancementFeats[0] = grappler("dexterity");
       expect(

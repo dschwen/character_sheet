@@ -446,14 +446,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 11,
-                "defaultAbilityScores": {
-                    "strength": 10,
-                    "dexterity": 13,
-                    "constitution": 14,
-                    "intelligence": 10,
-                    "wisdom": 10,
-                    "charisma": 15,
-                },
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.performance",

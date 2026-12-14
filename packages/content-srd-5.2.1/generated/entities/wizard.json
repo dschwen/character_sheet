@@ -4,14 +4,6 @@
       "armorTraining": [],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "intelligence",
-        "defaultAbilityScores": {
-          "charisma": 10,
-          "constitution": 13,
-          "dexterity": 14,
-          "intelligence": 15,
-          "strength": 8,
-          "wisdom": 12
-        },
         "defaultClassSkillIds": [
           "srd521.skill.arcana",
           "srd521.skill.investigation"

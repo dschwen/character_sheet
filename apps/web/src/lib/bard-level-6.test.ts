@@ -74,7 +74,7 @@ describe("Bard level 6 Magical Discoveries", () => {
     );
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(evaluation.values["hitPoints.maximum"]?.value).toBe(45);
+    expect(evaluation.values["hitPoints.maximum"]?.value).toBe(39);
     expect(advanced.state.currentHitPoints).toBe(13);
     expect(advanced.state.expendedSpellSlots["2"]).toBe(1);
     expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);

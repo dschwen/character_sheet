@@ -468,14 +468,6 @@ def _class_entity(
             "builder": {
                 "supportedLevelMinimum": 1,
                 "supportedLevelMaximum": 10,
-                "defaultAbilityScores": {
-                    "strength": 15,
-                    "dexterity": 13,
-                    "constitution": 14,
-                    "intelligence": 8,
-                    "wisdom": 12,
-                    "charisma": 10,
-                },
                 "defaultAbilityScoreImprovementAbility": "strength",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",

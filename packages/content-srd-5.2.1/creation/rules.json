@@ -1,5 +1,29 @@
 {
   "selectedClass": "=classInfo(draft.classId)",
+  "abilityRules": "=body('srd521.rule.ability-scores')",
+  "scoreText(scores)": "=scores.join(', ')",
+  "suggestedAbilityScores": "=abilityRules.standardArray.byClass[draft.classId]",
+  "abilityScoreList": "=abilities.map(ability => draft.abilityScores[ability])",
+  "pointCost(score)": "=abilityRules.pointCost.costs[`${score}`]",
+  "pointsSpent": "=abilityScoreList.map(score => pointCost(score) ?? 0).sum()",
+  "pointScores": "=keys(abilityRules.pointCost.costs).map(score => number(score))",
+  "abilityScoreMethods": [
+    {
+      "id": "standard-array",
+      "label": "Standard array"
+    },
+    {
+      "id": "point-cost",
+      "label": "Point buy"
+    },
+    {
+      "id": "random",
+      "label": "Rolled scores"
+    }
+  ],
+  "abilityScoreRange": "=draft.abilityScoreMethod == 'point-cost' ? {minimum: min(...pointScores), maximum: max(...pointScores)} : abilityRules.randomGeneration",
+  "usesStandardArray": "=abilityScoreList.sortBy(score => isNumber(score) ? -score : 0) == abilityRules.standardArray.scores",
+  "fitsAbilityMethod(method)": "=method == 'standard-array' ? usesStandardArray : method != 'point-cost' || abilityScoreList.every(score => pointCost(score) != null) && pointsSpent <= abilityRules.pointCost.points",
   "species": "=draft.speciesId in speciesIds ? speciesInfo(draft.speciesId) : null",
   "background": "=draft.backgroundId in backgroundIds ? backgroundInfo(draft.backgroundId) : null",
   "originFeat": "=draft.originFeatId in featIds ? featInfo(draft.originFeatId) : null",
@@ -261,8 +285,16 @@
       "$let": {
         "score": "=draft.abilityScores[ability]"
       },
-      "$when": "=!isInteger(score) || score < 3 || score > 18",
-      "$value": "=`${shortName(ability)} must be a whole number from 3 through 18.`"
+      "$when": "=!isInteger(score) || score < abilityScoreRange.minimum || score > abilityScoreRange.maximum",
+      "$value": "=`${shortName(ability)} must be a whole number from ${abilityScoreRange.minimum} through ${abilityScoreRange.maximum}.`"
+    },
+    {
+      "$when": "=draft.abilityScoreMethod == 'standard-array' && !usesStandardArray",
+      "$value": "=`Assign each standard array score once: ${scoreText(abilityRules.standardArray.scores)}.`"
+    },
+    {
+      "$when": "=draft.abilityScoreMethod == 'point-cost' && pointsSpent > abilityRules.pointCost.points",
+      "$value": "=`Point buy allows ${abilityRules.pointCost.points} points. These ability scores cost ${pointsSpent}.`"
     },
     {
       "$when": "=species == null",

@@ -13,14 +13,6 @@
       ],
       "builder": {
         "defaultAbilityScoreImprovementAbility": "wisdom",
-        "defaultAbilityScores": {
-          "charisma": 10,
-          "constitution": 13,
-          "dexterity": 15,
-          "intelligence": 8,
-          "strength": 10,
-          "wisdom": 15
-        },
         "defaultClassSkillIds": [
           "srd521.skill.perception",
           "srd521.skill.stealth",
@@ -776,7 +768,7 @@
   {
     "body": {
       "choiceId": "srd521.choice.ranger.fighting-style",
-      "text": "You gain a Fighting Style feat of your choice (see “Feats”). Instead of choosing one of those feats, you can choose the option below. Druidic Warrior. You learn two Druid cantrips of your choice (see the Druid class’s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip."
+      "text": "You learn two Druid cantrips of your choice (see the Druid class’s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip."
     },
     "id": "srd521.option.ranger.fighting-style.druidic-warrior",
     "kind": "class-option",
@@ -1666,6 +1658,7 @@
         "diceSize": 8
       },
       "frequency": "once-per-turn",
+      "text": "Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it’s missing any of its Hit Points. You can deal this extra damage only once per turn.",
       "trigger": "weapon-hit-against-damaged-target"
     },
     "id": "srd521.option.ranger.hunters-prey.colossus-slayer",
@@ -1703,6 +1696,7 @@
       "choiceId": "srd521.choice.ranger.hunters-prey",
       "frequency": "once-per-turn",
       "grantsAttack": 1,
+      "text": "Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon’s range, and that you haven’t attacked this turn.",
       "trigger": "weapon-attack-against-adjacent-second-target"
     },
     "id": "srd521.option.ranger.hunters-prey.horde-breaker",

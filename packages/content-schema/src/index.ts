@@ -413,16 +413,6 @@ export const classBuilderMetadataSchema = z
   .object({
     supportedLevelMinimum: z.number().int().min(1).max(20),
     supportedLevelMaximum: z.number().int().min(1).max(20),
-    defaultAbilityScores: z
-      .object({
-        strength: z.number().int().min(3).max(18),
-        dexterity: z.number().int().min(3).max(18),
-        constitution: z.number().int().min(3).max(18),
-        intelligence: z.number().int().min(3).max(18),
-        wisdom: z.number().int().min(3).max(18),
-        charisma: z.number().int().min(3).max(18),
-      })
-      .strict(),
     defaultAbilityScoreImprovementAbility: characterBuilderAbilitySchema,
     defaultClassSkillIds: z.array(entityIdSchema),
     defaultGrantedFeatIds: z.array(entityIdSchema).default([]),
