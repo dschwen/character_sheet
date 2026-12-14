@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
@@ -447,12 +448,12 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -478,7 +479,8 @@ def _class_entity(
                 "id": METAMAGIC_CHOICE_ID,
                 "level": 2,
                 "minimum": 2,
-                "maximum": 2,
+                "maximum": 4,
+                "countByLevel": {str(level): 2 if level < 10 else 4 for level in range(2, 11)},
                 "options": [
                     f"srd521.option.sorcerer.metamagic.{_slug(name.removesuffix(' Spell'))}"
                     for name in METAMAGIC_NAMES
@@ -486,6 +488,8 @@ def _class_entity(
                 "defaultOptionIds": [
                     "srd521.option.sorcerer.metamagic.quickened",
                     "srd521.option.sorcerer.metamagic.subtle",
+                    "srd521.option.sorcerer.metamagic.twinned",
+                    "srd521.option.sorcerer.metamagic.empowered",
                 ],
                 "changeOn": ["level-up"],
                 "replacementMaximum": 1,
@@ -889,6 +893,7 @@ def generate_sorcerer_content(class_root: Path, spell_root: Path, output: Path) 
         by_name["Innate Sorcery"], by_name["Sorcery Incarnate"]
     )
     entities.append(status)
+    add_higher_level_fields(entities)
     current_entities = read_json(output / "entities.json")
     # Preserve independent spell annotations and stable aggregate entity ordering.
     replacements = {entity["id"]: entity for entity in entities if entity["kind"] != "spell"}

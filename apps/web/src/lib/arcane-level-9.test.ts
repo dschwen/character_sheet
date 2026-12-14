@@ -61,8 +61,9 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
     expect(preparedSpells(character)).toHaveLength(14);
     expect(character.build.levels).toHaveLength(9);
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
     const fifth = classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5);
     expect(evaluation.traces[fifth?.traceId ?? ""]?.sourceReferences).toEqual(

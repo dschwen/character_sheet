@@ -454,7 +454,7 @@ def _class_entity(
                 "minimum": traits.skill_choice_count,
                 "maximum": traits.skill_choice_count,
                 "options": list(traits.skill_options),
-                "countByLevel": {str(level): 2 if level < 3 else 3 for level in range(1, 11)},
+                "countByLevel": {str(level): 2 if level < 3 else 3 for level in range(1, 21)},
             },
             "weaponProficiencies": list(traits.weapon_proficiencies),
             "weaponMasteryChange": {"event": "long-rest", "replacementMaximum": 1},

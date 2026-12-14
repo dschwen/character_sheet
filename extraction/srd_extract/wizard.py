@@ -12,6 +12,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.passive_features import potent_cantrip_fields
 from srd_extract.progression import progression_feature_ids
@@ -566,7 +567,7 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits.get("skillProficiencyChoice", {}),
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": {
                 "id": "srd521.choice.class.wizard.starting-equipment",
@@ -621,7 +622,7 @@ def _class_entity(
             },
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "intelligence",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -752,6 +753,7 @@ def generate_wizard_content(
         *_subclass_entities(class_document, evoker_features),
         *spell_entities,
     ]
+    add_higher_level_fields(wizard_entities)
     arcane_recovery = next(feature for feature in features if feature["name"] == "Arcane Recovery")
     sculpt = next(feature for feature in evoker_features if feature["name"] == "Sculpt Spells")
     for entity in wizard_entities:

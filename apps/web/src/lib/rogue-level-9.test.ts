@@ -80,8 +80,9 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
       evaluation.traces["action.sneak-attack.extraDamage.diceCount"]?.sourceReferences,
     ).toContainEqual(expect.objectContaining({ page: 62 }));
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);
     expect(character.build.featIds.filter((id) => id === abilityScoreImprovementId)).toHaveLength(

@@ -56,7 +56,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -527,7 +527,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 3,
+          "10": 3,
+          "11": 3,
+          "12": 3,
+          "13": 3,
+          "14": 3,
+          "15": 3,
+          "16": 3,
+          "17": 3,
+          "18": 3,
+          "19": 3,
           "2": 3,
+          "20": 3,
           "3": 3,
           "4": 3,
           "5": 3,
@@ -1158,7 +1169,9 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
+      "shortRestExhaustionReduction": 1,
       "text": "Primal forces now help fuel you on your journeys, granting you the following benefits. Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1."
     },
     "id": "srd521.class-feature.ranger.tireless",

@@ -273,7 +273,7 @@ corepack pnpm character packages/test-fixtures/characters/wizard-5.json --json
 Character JSON remains the source document: copy one of the reviewed fixtures, give it a new ID and
 name, and edit its choices and play-state. The schemas reject malformed documents, and the engine
 reports rules-invalid choices without changing the input. The implemented builder/advancement caps
-are Bard 11, Barbarian/Fighter 10, and the other nine classes 9; see
+are Bard 11 and level 10 for the other eleven classes; see
 [coverage](docs/coverage/README.md). Lower-level choice gaps remain, and repairing them is the
 next priority before extending progression. Characters start in one class and
 gain [other classes](docs/rules-engine/multiclassing.md) by leveling up.

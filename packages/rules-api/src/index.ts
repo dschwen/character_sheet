@@ -294,10 +294,8 @@ export interface SpellDamageSummary {
   diceCount: number;
   diceSize: number;
   type: string;
-  bonus?: number;
-  bonusAppliesToOneRoll?: boolean;
-  /** The bonus applies only to this type when the caster chooses the type. */
-  bonusType?: string;
+  /** Bonuses that each apply to one damage roll of a casting. */
+  bonuses?: SpellDamageBonus[];
   /** The types that the caster chooses from. */
   types?: string[];
   flatBonus?: number;
@@ -308,7 +306,16 @@ export interface SpellDamageSummary {
   savingThrow?: { ability: string; onSuccess: "half" | "none" };
   onMiss?: "half";
   timing?: string;
-  bonusTraceId?: string;
+}
+
+export interface SpellDamageBonus {
+  amount: number;
+  /** Applies only to this type when the caster chooses the type. */
+  type?: string;
+  /** Applies only to spells cast as this class's spells. */
+  castingClassId?: string;
+  sourceName: string;
+  traceId: string;
 }
 
 export interface SpellHealingSummary {

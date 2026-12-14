@@ -469,6 +469,19 @@
           "sources": ["=shortRestSource"]
         },
         {
+          "$let": {
+            "eased": "=grantedFeatures.filter(entry => entry.body.shortRestExhaustionReduction != null)",
+            "reduction": "=eased.map(entry => entry.body.shortRestExhaustionReduction).sum()"
+          },
+          "$when": "=isShortRest && reduction > 0 && character.state.exhaustion > 0",
+          "path": ["state", "exhaustion"],
+          "value": "=max(0, character.state.exhaustion - reduction)",
+          "reason": "=`${eased.map(entry => nameOf(entry)).join(' and ')} reduces Exhaustion on a Short Rest.`",
+          "operation": "reduce-exhaustion",
+          "inputs": "=[character.state.exhaustion, reduction]",
+          "sources": "=[...eased.flatMap(entry => referencesOf(entry)), shortRestSource]"
+        },
+        {
           "$when": "=!isShortRest",
           "changes": [
             {

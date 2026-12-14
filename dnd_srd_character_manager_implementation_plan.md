@@ -30,7 +30,8 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
   Signed-in players can switch, create, rename and delete characters from the sheet header.
   Browser drafts sync on reconnect. Characters are created in one class and gain other classes
   by leveling up.
-- Implemented creation/advancement caps: Bard 11; Barbarian and Fighter 10; the other nine classes 9.
+- Implemented creation/advancement caps: Bard 11; the other eleven classes 10
+  ([level 10](docs/rules-engine/level-10.md)).
   See the generated [coverage report](docs/coverage/README.md) for exact per-class limits.
   Level-20 content tables do not establish level-20 workflow or mechanic support.
 - All ten level-1–5-eligible SRD feat names have ordinary acquisition paths, and the eight gap
@@ -54,7 +55,8 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 3. Done: feedback of an external reviewer on character creation. [Ability scores](docs/rules-engine/ability-scores.md)
    follow the standard array, point buy or rolled scores, and class, background and option cards
    describe what they offer (release 0.11.0).
-4. Obtain independent review of levels 1–5 and raise the class level limits. Magic items and beta
+4. Obtain independent review of levels 1–5 and raise the class level limits. Level 10 is done for
+   all classes (release 0.12.0); level 11 is next, then 12. Magic items and beta
    hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,

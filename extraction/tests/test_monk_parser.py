@@ -91,7 +91,7 @@ def test_acrobatic_movement_retains_source_and_does_not_grant_a_speed() -> None:
 def test_level_nine_progression_uses_d8_nine_focus_and_fifteen_foot_bonus() -> None:
     row = MonkProgressionRow(9, 4, ("Acrobatic Movement",), 8, 9, 15)
     body = _class_entity({"skillProficiencyChoice": {}}, (row,), (), [])["body"]
-    assert body["builder"]["supportedLevelMaximum"] == 9
+    assert body["builder"]["supportedLevelMaximum"] == 10
     assert body["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert body["progression"][0]["martialArtsDie"] == {"diceCount": 1, "diceSize": 8}
     assert body["progression"][0]["focusPoints"] == 9

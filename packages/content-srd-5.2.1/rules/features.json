@@ -33,7 +33,8 @@
     "cantripBonusesFor(sheet, option, spell)": "=cantripBonuses(sheet).filter(bonus => bonus.classId == option.sourceId && (bonus.spellIds == null || spell.id in bonus.spellIds)).map(bonus => {sourceId: bonus.entry.id, sourceName: nameOf(bonus.entry), amount: bonus.amount, traceId: bonus.traceId})",
     "dieMinimumFor(test)": "=let found = grants('d20Minimums').filter(grant => grant.value.testKinds.some(kind => test.id.startsWith(`${kind}.`))).sortBy(grant => -grant.value.minimum)[0]; found == null || !(test.proficiency.level in ['proficient', 'expertise']) ? null : {value: found.value.minimum, entry: found.entry}",
     "enhancementsOf(action)": "=grants('actionEnhancements').map(grant => {...grant.value, entry: grant.entry}).filter(enhancement => enhancement.actionId == action.id)",
-    "enhancedParameters(action)": "=enhancementsOf(action).reduce((parameters, enhancement) => let ended = enhancement.endsConditionIds ?? []; {...parameters, endsConditionIds: ended.length == 0 ? parameters.endsConditionIds : [...parameters.endsConditionIds, ...ended].unique(), movement: enhancement.movement ?? parameters.movement}, action.parameters ?? {})"
+    "enhancedDice(sheet, action, enhancement)": "=let dice = enhancement.temporaryHitPointDice; dice == null ? action.parameters.temporaryHitPointDice : temporaryDice(dice, rules.calculate(dice.diceSize, `${action.id}.temporaryHitPoints.diceSize`, knownTo(sheet)), null)",
+    "enhancedParameters(sheet, action)": "=enhancementsOf(action).reduce((parameters, enhancement) => let ended = enhancement.endsConditionIds ?? []; let instructions = enhancement.assistedInstructions ?? []; {...parameters, endsConditionIds: ended.length == 0 ? parameters.endsConditionIds : [...parameters.endsConditionIds, ...ended].unique(), movement: enhancement.movement ?? parameters.movement, temporaryHitPointDice: enhancedDice(sheet, action, enhancement) ?? parameters.temporaryHitPointDice, assistedInstructions: instructions.length == 0 ? parameters.assistedInstructions : [...(parameters.assistedInstructions ?? []), ...instructions]}, action.parameters ?? {})"
   },
   "steps": {
     "featureOptions": [
@@ -375,7 +376,7 @@
       {
         "$when": "=grants('actionEnhancements').length > 0",
         "set": {
-          "actions": "=partial.actions.map(action => enhancementsOf(action).length == 0 ? action : {...action, parameters: enhancedParameters(action)})"
+          "actions": "=partial.actions.map(action => enhancementsOf(action).length == 0 ? action : {...action, parameters: enhancedParameters(partial, action)})"
         }
       },
       {

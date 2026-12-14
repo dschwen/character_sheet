@@ -14,10 +14,11 @@
         "title": "=actionTitle(action)",
         "healing": "=action.parameters.healing",
         "bonus": "=action.parameters.checkBonus",
+        "temporary": "=action.parameters.temporaryHitPointDice",
         "fact": "=healing.bonusFact",
         "modifier": "=isText(fact) ? evaluation.facts[fact] ?? fail(`${action.id} is missing its ${fact} roll modifier.`) : 0"
       },
-      "$value": "=bonus.afterRoll == true && isNumber(bonus.diceCount) && isNumber(bonus.diceSize) ? {label: `${title} · ${bonus.mode == 'subtract' ? 'Subtract' : 'Add'} to roll`, diceCount: bonus.diceCount, diceSize: bonus.diceSize, modifier: 0} : isNumber(healing.diceCount) && isNumber(healing.diceSize) ? {label: `${title} · Healing${isNumber(healing.minimum) ? ` (minimum ${healing.minimum} HP)` : ''}`, diceCount: healing.diceCount, diceSize: healing.diceSize, modifier: modifier} : null"
+      "$value": "=bonus.afterRoll == true && isNumber(bonus.diceCount) && isNumber(bonus.diceSize) ? {label: `${title} · ${bonus.mode == 'subtract' ? 'Subtract' : 'Add'} to roll`, diceCount: bonus.diceCount, diceSize: bonus.diceSize, modifier: 0} : isNumber(healing.diceCount) && isNumber(healing.diceSize) ? {label: `${title} · Healing${isNumber(healing.minimum) ? ` (minimum ${healing.minimum} HP)` : ''}`, diceCount: healing.diceCount, diceSize: healing.diceSize, modifier: modifier} : temporary != null ? {label: `${title} · Temporary Hit Points`, diceCount: temporary.diceCount, diceSize: temporary.diceSize, modifier: temporary.bonus, minimumTotal: temporary.minimum} : null"
     },
     "needsCompletedTest(action)": "=action.parameters.checkBonus.afterRoll == true",
     "completedTestKind": "=let test = previousRoll.testId ?? ''; test.startsWith('savingThrow.') ? 'saving-throw' : test == 'initiative' || test.startsWith('abilityCheck.') || test.startsWith('skill.') || test.startsWith('tool.') ? 'ability-check' : null",
@@ -52,7 +53,7 @@
       "$value": "=given.spendsSpellSlot == true ? slots.filter(slot => slot.current > 0).map(slot => {id: slot.id, label: `${slot.id == 'pact' ? 'Pact Magic level' : 'Level'} ${slot.level} · ${slot.current} left${given.restoresResource.perSlotLevel == null ? '' : ` · regain ${slot.level * given.restoresResource.perSlotLevel}`}`}) : given.createsSpellSlot != null ? given.createsSpellSlot.options.filter(option => option.cost <= points).map(option => {id: `${option.slotLevel}`, label: `Level ${option.slotLevel} · costs ${option.cost}`}) : null"
     },
     "slotChoice(action)": "=let choices = slotChoices(action); choices == null ? null : (choices.find(choice => choice.id == controls[`action-${action.id}-slot`]) ?? choices[0]).id",
-    "chosenEffect(action)": "=let options = action.parameters.effectOptions; options == null ? null : (options.find(option => option.id == controls[`action-${action.id}-effect`]) ?? options[0]).id",
+    "chosenEffect(action)": "=let options = action.parameters.effectOptions ?? []; options.length == 0 ? null : (options.find(option => option.id == controls[`action-${action.id}-effect`]) ?? options[0]).id",
     "diceText(count, size, modifier)": "=`${count}d${size}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`",
     "saveText(save)": "=save == null ? '' : ` · DC ${save.difficultyClass} ${save.ability.title()} saving throw${save.onSuccess == 'half' ? ', half on a success' : save.onSuccess == 'none' ? ', none on a success' : ''}`",
     "chosenRoll(action)": "=let rolls = action.parameters.rolls; rolls.find(roll => roll.id == controls[`action-${action.id}-roll`]) ?? rolls[0]",
@@ -65,7 +66,8 @@
         "settings": "=actionSettings(action)",
         "dice": "=actionDice(action)",
         "needsTest": "=needsCompletedTest(action)",
-        "modifier": "=dice.modifier ?? 0"
+        "modifier": "=dice.modifier ?? 0",
+        "givesTemporary": "=action.parameters.temporaryHitPointDice != null"
       },
       "id": "=action.id",
       "title": "=actionTitle(action)",
@@ -77,7 +79,7 @@
         },
         {
           "$when": "=dice != null",
-          "$value": "=`${needsTest ? 'Rolls' : 'Heals'} ${diceText(dice.diceCount, dice.diceSize, modifier)}`"
+          "$value": "=`${needsTest ? 'Rolls' : givesTemporary ? 'Gives' : 'Heals'} ${diceText(dice.diceCount, dice.diceSize, modifier)}${givesTemporary ? ' Temporary Hit Points' : ''}`"
         },
         {
           "$each": "=action.parameters.rolls ?? []",
@@ -115,7 +117,7 @@
           "options": "=action.parameters.rolls.map(roll => {id: roll.id, label: roll.label})"
         },
         {
-          "$when": "=action.parameters.effectOptions != null",
+          "$when": "=(action.parameters.effectOptions ?? []).length > 0",
           "id": "=`${key}-effect`",
           "type": "select",
           "label": "=action.parameters.effectLabel ?? 'Effect'",
@@ -241,7 +243,7 @@
           "$run": "transition",
           "$with": [
             "=proposal",
-            "=joined([`${title} applied.`, gain > 0 ? `Restored ${gain} HP.` : '', isNumber(action.parameters.temporaryHitPoints) ? `You have ${proposal.nextState.temporaryHitPoints} Temporary Hit Points.` : '', amountText(action), movementMessage(action), ...(proposal.guidance ?? [])], ' ')"
+            "=joined([`${title} applied.`, gain > 0 ? `Restored ${gain} HP.` : '', isNumber(action.parameters.temporaryHitPoints) || action.parameters.temporaryHitPointDice != null ? `You have ${proposal.nextState.temporaryHitPoints} Temporary Hit Points.` : '', amountText(action), movementMessage(action), ...(proposal.guidance ?? [])], ' ')"
           ]
         },
         {

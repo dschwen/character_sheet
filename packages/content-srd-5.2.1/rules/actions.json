@@ -6,15 +6,16 @@
     "actionKind": "=request.checkStillFailed == true ? 'refund' : terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && (terms.resourceId == null ? resourceCosts == 0 && (spendsSlot || isFree) : resourceCosts == 1)",
-    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null",
+    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null || terms.endsOneConditionOf != null",
     "resourceCosts": "=[isInteger(terms.spends), terms.variableSpend != null, terms.createsSpellSlot != null].filter(way => way).length",
     "spendsSlot": "=terms.spendsSpellSlot == true",
     "chosenSlot": "=request.slotId == null ? null : slotsOf(current).find(slot => slot.id == request.slotId)",
     "createdSlot": "=terms.createsSpellSlot == null ? null : terms.createsSpellSlot.options.find(option => `${option.slotLevel}` == request.slotId)",
     "spend": "=terms.variableSpend != null ? request.amount : terms.createsSpellSlot != null ? createdSlot.cost ?? 0 : terms.spends",
     "restoredAmount": "=terms.restoresResource.perSlotLevel != null ? terms.restoresResource.perSlotLevel * (chosenSlot.level ?? 0) : terms.restoresResource.amount",
-    "actionDice": "=terms.healing.diceCount != null ? terms.healing : terms.checkBonus",
-    "needsRolls": "=terms.healing.diceCount != null || terms.checkBonus.afterRoll == true",
+    "actionDice": "=terms.healing.diceCount != null ? terms.healing : terms.temporaryHitPointDice ?? terms.checkBonus",
+    "gainedTemporaryHitPoints": "=terms.temporaryHitPointDice == null ? terms.temporaryHitPoints : max(terms.temporaryHitPointDice.minimum, request.rolls.sum() + terms.temporaryHitPointDice.bonus)",
+    "needsRolls": "=terms.healing.diceCount != null || terms.temporaryHitPointDice != null || terms.checkBonus.afterRoll == true",
     "healingBonus": "=current.facts[terms.healing.bonusFact]",
     "healingAmount": "=terms.healing.perResourcePoint != null ? spend * terms.healing.perResourcePoint : max(terms.healing.minimum ?? 0, request.rolls.sum() + healingBonus)",
     "actionSpell": "=current.spells.find(spell => spell.id == terms.spellId)",
@@ -506,7 +507,7 @@
               "sources": "=actionSources"
             },
             {
-              "$when": "=request.effectSelection != null",
+              "$when": "=request.effectSelection != null && terms.activatesEffectId != null",
               "path": ["state", "activeEffectSelections", "=terms.activatesEffectId"],
               "before": "=character.state.activeEffectSelections[terms.activatesEffectId] ?? ''",
               "value": "=request.effectSelection",
@@ -525,12 +526,21 @@
               "sources": "=actionSources"
             },
             {
-              "$when": "=terms.temporaryHitPoints != null",
+              "$when": "=terms.endsOneConditionOf != null",
+              "path": ["state", "conditionIds"],
+              "value": "=character.state.conditionIds.without([request.effectSelection])",
+              "reason": "=`${action.id} ends ${request.effectSelection}.`",
+              "operation": "end-chosen-condition-on-action",
+              "inputs": "=[request.effectSelection]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=gainedTemporaryHitPoints != null",
               "path": ["state", "temporaryHitPoints"],
-              "value": "=max(character.state.temporaryHitPoints, terms.temporaryHitPoints)",
+              "value": "=max(character.state.temporaryHitPoints, gainedTemporaryHitPoints)",
               "reason": "=`${action.id} grants Temporary Hit Points.`",
               "operation": "apply-action-temporary-hit-points",
-              "inputs": "=[character.state.temporaryHitPoints, terms.temporaryHitPoints]",
+              "inputs": "=[character.state.temporaryHitPoints, ...request.rolls, gainedTemporaryHitPoints]",
               "sources": "=actionSources"
             },
             {

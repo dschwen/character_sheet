@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from srd_extract.action_rolls import action_rule, at_least, ref, require_phrases, total
+from srd_extract.higher_levels import add_higher_level_fields, fiendish_resilience_choice
 from srd_extract.io import read_json, write_json
 from srd_extract.passive_features import PREFIX as INVOCATION_PREFIX
 from srd_extract.passive_features import (
@@ -501,12 +502,12 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -541,7 +542,7 @@ def _class_entity(
                 "countByLevel": {
                     str(row.level): row.eldritch_invocations
                     for row in progression
-                    if row.level <= 9
+                    if row.level <= 10
                 },
                 "options": [invocation["id"] for invocation in invocations],
                 "defaultOptionIds": [
@@ -642,7 +643,7 @@ def _fiend_entities(
     by_level: dict[int, list[str]] = {}
     for feature in features:
         by_level.setdefault(feature["level"], []).append(feature["id"])
-    subclass = {
+    subclass: dict[str, Any] = {
         "id": SUBCLASS_ID,
         "kind": "subclass",
         "name": {"en": "Fiend Patron"},
@@ -659,7 +660,16 @@ def _fiend_entities(
         "rules": [],
         "review": _review("Fiend Patron subclass extracted from page 76."),
     }
-    return [subclass, *[_feature_entity(feature, "subclass-feature") for feature in features]]
+    resilience = next(feature for feature in features if feature["name"] == "Fiendish Resilience")
+    choice, options = fiendish_resilience_choice(
+        resilience, _review("Fiendish Resilience damage type choice.")
+    )
+    subclass["body"]["fiendishResilienceChoice"] = choice
+    return [
+        subclass,
+        *[_feature_entity(feature, "subclass-feature") for feature in features],
+        *options,
+    ]
 
 
 def _magical_cunning_ir(feature: dict[str, Any]) -> dict[str, Any]:
@@ -850,6 +860,7 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
         *_fiend_entities(document, fiend),
         *spells,
     ]
+    add_higher_level_fields(entities)
     contact = next(feature for feature in features if feature["name"] == "Contact Patron")
     for entity in entities:
         if entity["id"] == contact["id"]:

@@ -1106,12 +1106,51 @@ export const featureAutomationBodySchema = z
           .strict(),
       )
       .default([]),
+    /** Conditions that cannot affect the character while it has the feature. */
+    conditionImmunities: z.array(entityIdSchema).min(1).optional(),
+    /** The damage type of the option chosen here is one the character resists. */
+    resistanceFromChoiceId: entityIdSchema.optional(),
+    /** How far a Short Rest lowers Exhaustion. */
+    shortRestExhaustionReduction: z.number().int().positive().optional(),
+    /** An ability modifier added to one damage roll of a casting. */
+    spellDamageBonuses: z
+      .array(
+        z
+          .object({
+            ability: z.string().min(1),
+            school: z.string().min(1).optional(),
+            castingClassId: entityIdSchema.optional(),
+            damageTypeFromChoiceId: entityIdSchema.optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
+    /** Casts any spell of a class list without a slot, prepared or not. */
+    spellListCasting: z
+      .object({
+        classId: entityIdSchema,
+        resourceId: entityIdSchema,
+        maximumSpellLevel: z.number().int().min(1).max(9),
+        excludedCastingTimes: z.array(z.string().min(1)).default([]),
+        withoutMaterials: z.boolean().default(false),
+        guidance: z.array(z.string().min(1)).default([]),
+      })
+      .strict()
+      .optional(),
     actionEnhancements: z
       .array(
         z
           .object({
             actionId: z.string().min(1),
             endsConditionIds: z.array(entityIdSchema).default([]),
+            /** Text added to the action's own instructions. */
+            assistedInstructions: z.array(z.string().min(1)).min(1).optional(),
+            /** Dice for Temporary Hit Points that the action now gives. */
+            temporaryHitPointDice: z
+              .object({ diceCount: z.number().int().positive(), diceSize: exprSchema })
+              .strict()
+              .optional(),
             movement: z
               .object({
                 speedFraction: z.number().positive(),

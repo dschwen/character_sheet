@@ -1,0 +1,91 @@
+{
+  "id": "srd521.class-feature.ranger.tireless",
+  "kind": "class-feature",
+  "level": 10,
+  "parentId": "srd521.class.ranger",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "args": [
+          {
+            "kind": "literal",
+            "value": 1
+          },
+          {
+            "kind": "ref",
+            "path": "ability.wisdom.modifier"
+          }
+        ],
+        "kind": "max"
+      },
+      "id": "tireless-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.ranger.tireless",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "use-tireless",
+      "parameters": {
+        "actionEconomy": "magic-action",
+        "label": "Tireless",
+        "resourceId": "srd521.resource.ranger.tireless",
+        "spends": 1,
+        "temporaryHitPointDice": {
+          "bonus": {
+            "kind": "ref",
+            "path": "ability.wisdom.modifier"
+          },
+          "diceCount": 1,
+          "diceSize": {
+            "kind": "literal",
+            "value": 8
+          },
+          "minimum": 1
+        }
+      },
+      "target": "action.tireless",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.ranger.tireless"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Temporary Hit Points require an explicit d8 roll."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0059-b010"
+      ],
+      "page": 59,
+      "quoteHash": "8aa1b59ccd15d03bd5364867b2b50dd14111ddd6bdf41514303463de5e90aeb8",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Primal forces now help fuel you on your journeys, granting you the following benefits. Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1."
+      }
+    ],
+    "title": "Tireless"
+  }
+}

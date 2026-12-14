@@ -233,12 +233,16 @@ describe("evaluateCharacter Sorcerer levels 1–6 vertical slice", () => {
 
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.resistances).toContain("cold");
-    expect(evaluation.values["sorcerer.elementalAffinity.spellDamageBonus"]?.value).toBe(3);
+    expect(
+      evaluation.values[
+        "srd521.subclass-feature.sorcerer.draconic.elemental-affinity.spellDamageBonus"
+      ]?.value,
+    ).toBe(3);
     expect(
       evaluation.spells
         .find((spell) => spell.id === "srd521.spell.ray-of-frost")
         ?.damage.find((damage) => damage.type === "cold"),
-    ).toMatchObject({ bonus: 3, bonusAppliesToOneRoll: true });
+    ).toMatchObject({ bonuses: [{ amount: 3, type: "cold" }] });
   });
 
   it("requires a valid Elemental Affinity choice at Sorcerer level 6", () => {

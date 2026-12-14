@@ -51,7 +51,7 @@ def test_ranger_progression_row_accepts_level_five_values() -> None:
 def test_level_nine_progression_and_separate_expertise_sources() -> None:
     row = RangerProgressionRow(9, 4, (), 4, 9, (4, 3, 2, 0, 0))
     body = _class_entity({"skillProficiencyChoice": {}}, (row,), (), {}, [])["body"]
-    assert body["builder"]["supportedLevelMaximum"] == 9
+    assert body["builder"]["supportedLevelMaximum"] == 10
     assert body["skillProficiencyChoice"]["countByLevel"]["9"] == 3
     assert body["builder"]["expertiseChoice"]["grants"] == [
         {"level": 2, "count": 1, "sourceId": "srd521.class-feature.ranger.deft-explorer"},

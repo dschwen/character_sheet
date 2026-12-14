@@ -9,7 +9,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -416,7 +416,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -1079,6 +1090,35 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.flurry-of-blows",
+          "assistedInstructions": [
+            "Heightened Focus: make three Unarmed Strikes instead of two."
+          ]
+        },
+        {
+          "actionId": "action.patient-defense",
+          "temporaryHitPointDice": {
+            "diceCount": 2,
+            "diceSize": {
+              "key": {
+                "kind": "ref",
+                "path": "classLevel.monk"
+              },
+              "kind": "tableLookup",
+              "table": "srd521.table.monk.martial-arts-die"
+            }
+          }
+        },
+        {
+          "actionId": "action.step-of-the-wind",
+          "assistedInstructions": [
+            "Heightened Focus: you can choose a willing creature within 5 feet that is Large or smaller. It moves with you until the end of your turn and doesn't provoke Opportunity Attacks."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 10,
       "text": "Your Flurry of Blows, Patient Defense, and Step of the Wind gain the following benefits. Flurry of Blows. You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two. Patient Defense. When you expend a Focus Point to use Patient Defense, you gain a number of Temporary Hit Points equal to two rolls of your Martial Arts die. Step of the Wind. When you expend a Focus Point to use Step of the Wind, you can choose a willing creature within 5 feet of yourself that is Large or smaller. You move the creature with you until the end of your turn. The creature’s movement doesn’t provoke Opportunity Attacks."
     },
@@ -1120,6 +1160,7 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
       "text": "Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn’t give you levels of Exhaustion."
     },

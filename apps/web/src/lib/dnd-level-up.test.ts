@@ -998,7 +998,7 @@ describe("guided character level up", () => {
       preview.evaluation?.spells
         .find((spell) => spell.id === "srd521.spell.ray-of-frost")
         ?.damage.find((damage) => damage.type === "cold"),
-    ).toMatchObject({ bonus: 3, bonusAppliesToOneRoll: true });
+    ).toMatchObject({ bonuses: [{ amount: 3, type: "cold" }] });
 
     const advanced = levelUpCharacter(original, draft, rulesPackage, {
       id: original.id,

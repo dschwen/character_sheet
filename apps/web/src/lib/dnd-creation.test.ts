@@ -152,10 +152,12 @@ describe("guided character builder", () => {
         id: "srd521.choice.sorcerer.metamagic",
         level: 2,
         minimum: 2,
-        maximum: 2,
+        maximum: 4,
         defaultOptionIds: [
           "srd521.option.sorcerer.metamagic.quickened",
           "srd521.option.sorcerer.metamagic.subtle",
+          "srd521.option.sorcerer.metamagic.twinned",
+          "srd521.option.sorcerer.metamagic.empowered",
         ],
       }),
       expect.objectContaining({

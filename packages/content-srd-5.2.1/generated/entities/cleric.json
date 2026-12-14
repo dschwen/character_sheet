@@ -29,7 +29,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -446,7 +446,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -943,7 +954,20 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
+      "spellListCasting": {
+        "classId": "srd521.class.cleric",
+        "excludedCastingTimes": [
+          "Reaction"
+        ],
+        "guidance": [
+          "Divine Intervention: you cast the spell as part of one Magic action, whatever its normal casting time."
+        ],
+        "maximumSpellLevel": 5,
+        "resourceId": "srd521.resource.cleric.divine-intervention",
+        "withoutMaterials": true
+      },
       "text": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest."
     },
     "id": "srd521.class-feature.cleric.divine-intervention",

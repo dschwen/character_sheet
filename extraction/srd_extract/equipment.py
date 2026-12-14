@@ -377,17 +377,34 @@ def parse_ammunition_table(raw_page: dict[str, Any]) -> list[dict[str, Any]]:
 def spell_component_gear() -> list[dict[str, Any]]:
     entries = [
         (
-            "find-familiar", "find-familiar-incense", "Find Familiar Incense", 10, True,
-            130, ["p0130-b010", "p0130-b011"],
+            "find-familiar",
+            "find-familiar-incense",
+            "Find Familiar Incense",
+            10,
+            True,
+            130,
+            ["p0130-b010", "p0130-b011"],
             "burning incense worth 10+ GP, which the spell consumes",
         ),
         (
-            "identify", "identify-pearl", "Identify Pearl", 100, False,
-            142, ["p0142-b004"], "a pearl worth 100+ GP",
+            "identify",
+            "identify-pearl",
+            "Identify Pearl",
+            100,
+            False,
+            142,
+            ["p0142-b004"],
+            "a pearl worth 100+ GP",
         ),
         (
-            "revivify", "revivify-diamond", "Revivify Diamond", 300, True,
-            159, ["p0159-b007", "p0159-b008"], "a diamond worth 300+ GP, which the spell consumes",
+            "revivify",
+            "revivify-diamond",
+            "Revivify Diamond",
+            300,
+            True,
+            159,
+            ["p0159-b007", "p0159-b008"],
+            "a diamond worth 300+ GP, which the spell consumes",
         ),
     ]
     return [
@@ -408,8 +425,7 @@ def spell_component_gear() -> list[dict[str, Any]]:
                 "semanticsApproved": False,
                 "testsApproved": False,
                 "notes": (
-                    "Minimum component value for one cast, derived from the spell "
-                    f"on page {page}."
+                    f"Minimum component value for one cast, derived from the spell on page {page}."
                 ),
             },
         }

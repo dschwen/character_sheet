@@ -121,7 +121,11 @@ describe.each(definitions)("$slug level 7 and shared battle blessings", (definit
     expect(request).toMatchObject({ diceCount: 2, diceSize: 8, modifier: 3 });
     expect(resolveDicePoolRoll(request, [2, 5]).total).toBe(10);
     expect(
-      spellDamageRollRequest(spell, { ...damage, bonus: 2 }, definition.classId).modifier,
+      spellDamageRollRequest(
+        spell,
+        { ...damage, bonuses: [{ amount: 2, sourceName: "Test", traceId: "test" }] },
+        definition.classId,
+      ).modifier,
     ).toBe(5);
     expect(evaluation.attackDamageRiders).toEqual([]);
     expect(classSpellcasting(evaluation)).toMatchObject({

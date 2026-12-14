@@ -22,6 +22,7 @@
     "actionRolls(sheet, found)": "=(found.rule.parameters.rolls ?? []).filter(roll => roll.when == null || rules.check(roll.when, `${actionIdOf(found.rule)}.rolls.${roll.id}.applicable`, knownTo(sheet)).result).map(roll => {roll, diceCount: subCalculation(sheet, found, roll.diceCount, `rolls.${roll.id}.diceCount`), diceSize: subCalculation(sheet, found, roll.diceSize, `rolls.${roll.id}.diceSize`), bonus: subCalculation(sheet, found, roll.bonus, `rolls.${roll.id}.bonus`)})",
     "rollSave(sheet, save)": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact), onSuccess: save.onSuccess}",
     "rollTerms(sheet, rolled)": "={id: rolled.roll.id, label: rolled.roll.label, diceCount: numberFrom(rolled.diceCount), diceSize: numberFrom(rolled.diceSize), modifier: rolled.bonus == null ? 0 : numberFrom(rolled.bonus), savingThrow: rollSave(sheet, rolled.roll.savingThrow)}",
+    "temporaryDice(dice, size, bonus)": "={diceCount: dice.diceCount, diceSize: numberFrom(size), bonus: bonus == null ? 0 : numberFrom(bonus), minimum: dice.minimum ?? 0}",
     "actionCalculations(sheet, found)": {
       "$let": {
         "id": "=actionIdOf(found.rule)",
@@ -33,6 +34,8 @@
       "targeting": "=targeting == null ? null : calculation(sheet, {record: found.record, rule: {expression: {kind: 'max', args: [{kind: 'literal', value: targeting.minimumMaximum}, {kind: 'ref', path: targeting.maximumFact}]}}}, `${id}.targeting.maximum`)",
       "temporaryHitPoints": "=subCalculation(sheet, found, parameters.temporaryHitPoints, 'temporaryHitPoints')",
       "amount": "=subCalculation(sheet, found, parameters.amount.value, 'amount')",
+      "temporaryDieSize": "=subCalculation(sheet, found, parameters.temporaryHitPointDice.diceSize, 'temporaryHitPoints.diceSize')",
+      "temporaryBonus": "=subCalculation(sheet, found, parameters.temporaryHitPointDice.bonus, 'temporaryHitPoints.bonus')",
       "extraDamage": "=parameters.extraDamage == null || formula == null ? null : named('extraDamage.diceCount')",
       "healing": "=parameters.healing.diceCount == null || parameters.healing.diceSize != null ? null : named('healing.diceSize')",
       "checkBonus": "=parameters.checkBonus.diceSizeFromExpression == true ? named('checkBonus.diceSize') : null"
@@ -54,10 +57,11 @@
       "targeting": "=targeting == null ? null : {maximum: numberFrom(traces.targeting), rangeFeet: targeting.rangeFeet, requiresSight: targeting.requiresSight, traceId: traces.targeting.id}",
       "rolls": "=rolled.length == 0 ? null : rolled.map(entry => rollTerms(sheet, entry))",
       "temporaryHitPoints": "=traces.temporaryHitPoints == null ? null : numberFrom(traces.temporaryHitPoints)",
+      "temporaryHitPointDice": "=traces.temporaryDieSize == null ? null : temporaryDice(given.temporaryHitPointDice, traces.temporaryDieSize, traces.temporaryBonus)",
       "amount": "=traces.amount == null ? null : {label: given.amount.label, value: numberFrom(traces.amount)}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
-      "effectOptions": "=enhancement != null ? weaponOptionsFor(enhancement) : given.effectSelectionFrom == null ? null : optionsChosenFor(given.effectSelectionFrom).map(id => {id, label: nameOf(findEntity(id))}).sortBy(option => option.label)",
+      "effectOptions": "=enhancement != null ? weaponOptionsFor(enhancement) : given.endsOneConditionOf != null ? optionsOf(given.endsOneConditionOf.filter(id => id in character.state.conditionIds).map(id => findEntity(id))) : given.effectSelectionFrom == null ? null : optionsChosenFor(given.effectSelectionFrom).map(id => {id, label: nameOf(findEntity(id))}).sortBy(option => option.label)",
       "restoresResource": "=restored == null ? null : {resourceId: restored.resourceId, amount: restored.amountFact == null ? restored.amount : scaledAmount(sheet, restored), perSlotLevel: restored.perSlotLevel}",
       "restoresSpellSlots": "=slots == null ? null : {amount: scaledAmount(sheet, slots), slotLevel: factOf(sheet, slots.slotLevelFact)}",
       "createsSpellSlot": "=created == null ? null : {options: created.options.filter(option => classLevels(created.classId) >= option.minimumClassLevel).map(option => {slotLevel: option.slotLevel, cost: option.cost})}",
@@ -179,7 +183,7 @@
                 {
                   "id": "=id",
                   "available": "=applies.result && !lacksOption",
-                  "reasons": "=!applies.result ? ['Action prerequisites are not satisfied.'] : lacksOption ? ['You have no weapon that this action can use.'] : []",
+                  "reasons": "=!applies.result ? ['Action prerequisites are not satisfied.'] : lacksOption ? [parameters.endsOneConditionOf != null ? 'You have none of the conditions that this can end.' : 'You have no weapon that this action can use.'] : []",
                   "actionEconomy": "=found.rule.parameters.actionEconomy",
                   "parameters": "=keys(parameters).length == 0 ? null : parameters",
                   "traceId": "=applies.id"

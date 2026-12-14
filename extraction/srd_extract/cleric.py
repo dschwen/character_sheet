@@ -20,6 +20,7 @@ from srd_extract.action_rolls import (
     require_phrases,
 )
 from srd_extract.battle_blessings import battle_blessing_choice
+from srd_extract.higher_levels import add_higher_level_fields, divine_intervention_rules
 from srd_extract.io import read_json, write_json
 from srd_extract.option_text import option_text
 from srd_extract.progression import progression_feature_ids
@@ -499,12 +500,12 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits.get("skillProficiencyChoice", {}),
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -838,6 +839,7 @@ def generate_cleric_content(
     )
     class_entity["body"]["blessedStrikesChoice"] = choice
     cleric_entities.extend(options)
+    add_higher_level_fields(cleric_entities)
     for entity in cleric_entities:
         target = {
             "srd521.subclass-feature.cleric.life-domain.disciple-of-life": "healed-creature",
@@ -876,6 +878,10 @@ def generate_cleric_content(
         output / "authoring-ir" / "cleric.channel-divinity.json",
         _channel_divinity_ir(channel_divinity),
     )
+    intervention = next(feature for feature in features if feature["name"] == "Divine Intervention")
+    intervention_ir = _feature_ir(intervention, divine_intervention_rules())
+    intervention_ir["review"]["notes"] = ["The free spell-cast workflow spends this use."]
+    write_json(output / "authoring-ir" / "cleric.divine-intervention.json", intervention_ir)
     write_json(
         output / "authoring-ir" / "life-domain.preserve-life.json",
         _preserve_life_ir(preserve_life),

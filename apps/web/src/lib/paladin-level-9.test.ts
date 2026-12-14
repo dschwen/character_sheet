@@ -78,8 +78,9 @@ describe("Paladin level 9", () => {
     );
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
     expect(
       evaluation.savingThrowAuras?.flatMap(

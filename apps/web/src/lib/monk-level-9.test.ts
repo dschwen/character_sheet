@@ -76,8 +76,9 @@ describe("Monk level 9 and shared movement capabilities", () => {
     expect(evaluation.actions.some(({ id }) => id.includes("acrobatic"))).toBe(false);
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
   });
 

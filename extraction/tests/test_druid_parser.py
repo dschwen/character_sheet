@@ -35,6 +35,15 @@ def test_circle_land_is_a_source_linked_long_rest_choice() -> None:
         "bodyNodes": land_nodes,
         "source": [],
     }
+    ward = {
+        "id": "srd521.subclass-feature.druid.circle-of-the-land.nature-s-ward",
+        "level": 10,
+        "name": "Nature’s Ward",
+        "bodyNodes": [
+            node("TableNode", "Arid Fire Temperate Lightning Polar Cold Tropical Poison"),
+        ],
+        "source": [],
+    }
     entities = _circle_entities(
         {
             "nodes": [
@@ -42,13 +51,16 @@ def test_circle_land_is_a_source_linked_long_rest_choice() -> None:
                 node("ParagraphNode", "Circle introduction"),
             ]
         },
-        (feature,),
+        (feature, ward),
     )
     subclass = next(entity for entity in entities if entity["kind"] == "subclass")
     choice = subclass["body"]["landChoice"]
     assert choice["changeOn"] == ["long-rest"]
     assert choice["optionSelection"] == {"sourceFeatureId": feature["id"]}
     assert len(choice["options"]) == 4
+    assert [
+        entity["body"]["damageType"] for entity in entities if entity["id"] in choice["options"]
+    ] == ["fire", "cold", "lightning", "poison"]
 
 
 def test_parse_core_druid_traits() -> None:
@@ -87,7 +99,7 @@ def test_druid_progression_accepts_level_five_row() -> None:
 def test_level_nine_builder_and_progression() -> None:
     row = DruidProgressionRow(9, 4, (), 3, 3, 14, (4, 3, 3, 3, 1, 0, 0, 0, 0))
     body = _class_entity({}, (row,), (), {}, [])["body"]
-    assert body["builder"]["supportedLevelMaximum"] == 9
+    assert body["builder"]["supportedLevelMaximum"] == 10
     assert body["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert body["progression"][0]["spellSlots"]["5"] == 1
     assert body["progression"][0]["preparedSpells"] == 14

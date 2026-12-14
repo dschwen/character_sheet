@@ -335,7 +335,17 @@
         "countByLevel": {
           "1": 2,
           "10": 3,
+          "11": 3,
+          "12": 3,
+          "13": 3,
+          "14": 3,
+          "15": 3,
+          "16": 3,
+          "17": 3,
+          "18": 3,
+          "19": 3,
           "2": 2,
+          "20": 3,
           "3": 3,
           "4": 3,
           "5": 3,
@@ -2226,7 +2236,17 @@
         "countByLevel": {
           "1": 2,
           "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -3691,7 +3711,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.wizard.scholar"
         },
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -4077,7 +4097,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -5356,7 +5387,15 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 10,
+      "spellDamageBonuses": [
+        {
+          "ability": "intelligence",
+          "castingClassId": "srd521.class.wizard",
+          "school": "evocation"
+        }
+      ],
       "text": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell."
     },
     "id": "srd521.subclass-feature.wizard.evoker.empowered-evocation",
@@ -7137,7 +7176,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -7554,7 +7593,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -8051,7 +8101,20 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
+      "spellListCasting": {
+        "classId": "srd521.class.cleric",
+        "excludedCastingTimes": [
+          "Reaction"
+        ],
+        "guidance": [
+          "Divine Intervention: you cast the spell as part of one Magic action, whatever its normal casting time."
+        ],
+        "maximumSpellLevel": 5,
+        "resourceId": "srd521.resource.cleric.divine-intervention",
+        "withoutMaterials": true
+      },
       "text": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest."
     },
     "id": "srd521.class-feature.cleric.divine-intervention",
@@ -9619,7 +9682,7 @@
           "srd521.skill.nature"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -10238,7 +10301,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -11343,7 +11417,8 @@
           "srd521.spell.wall-of-stone"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "fire"
     },
     "id": "srd521.option.druid.land.arid",
     "kind": "subclass-option",
@@ -11397,7 +11472,8 @@
           "srd521.spell.cone-of-cold"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "cold"
     },
     "id": "srd521.option.druid.land.polar",
     "kind": "subclass-option",
@@ -11451,7 +11527,8 @@
           "srd521.spell.tree-stride"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "lightning"
     },
     "id": "srd521.option.druid.land.temperate",
     "kind": "subclass-option",
@@ -11505,7 +11582,8 @@
           "srd521.spell.insect-plague"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "poison"
     },
     "id": "srd521.option.druid.land.tropical",
     "kind": "subclass-option",
@@ -11679,7 +11757,12 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
+      "conditionImmunities": [
+        "srd521.condition.poisoned"
+      ],
       "level": 10,
+      "resistanceFromChoiceId": "srd521.choice.druid.circle-of-land",
       "text": "You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature’s Ward table. Nature’s Ward Land Type Land Type Resistance Resistance Arid Fire Temperate Lightning Polar Cold Tropical Poison"
     },
     "id": "srd521.subclass-feature.druid.circle-of-the-land.nature-s-ward",
@@ -12791,7 +12874,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -13198,7 +13281,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -13861,6 +13955,35 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.flurry-of-blows",
+          "assistedInstructions": [
+            "Heightened Focus: make three Unarmed Strikes instead of two."
+          ]
+        },
+        {
+          "actionId": "action.patient-defense",
+          "temporaryHitPointDice": {
+            "diceCount": 2,
+            "diceSize": {
+              "key": {
+                "kind": "ref",
+                "path": "classLevel.monk"
+              },
+              "kind": "tableLookup",
+              "table": "srd521.table.monk.martial-arts-die"
+            }
+          }
+        },
+        {
+          "actionId": "action.step-of-the-wind",
+          "assistedInstructions": [
+            "Heightened Focus: you can choose a willing creature within 5 feet that is Large or smaller. It moves with you until the end of your turn and doesn't provoke Opportunity Attacks."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 10,
       "text": "Your Flurry of Blows, Patient Defense, and Step of the Wind gain the following benefits. Flurry of Blows. You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two. Patient Defense. When you expend a Focus Point to use Patient Defense, you gain a number of Temporary Hit Points equal to two rolls of your Martial Arts die. Step of the Wind. When you expend a Focus Point to use Step of the Wind, you can choose a willing creature within 5 feet of yourself that is Large or smaller. You move the creature with you until the end of your turn. The creature’s movement doesn’t provoke Opportunity Attacks."
     },
@@ -13902,6 +14025,7 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
       "text": "Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn’t give you levels of Exhaustion."
     },
@@ -14599,7 +14723,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -15064,7 +15188,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -15701,6 +15836,16 @@
   },
   {
     "body": {
+      "auraConditionImmunities": [
+        {
+          "auraId": "srd521.aura.protection",
+          "conditionIds": [
+            "srd521.condition.frightened"
+          ],
+          "recipientStatusId": "srd521.status.feature.aura-of-courage"
+        }
+      ],
+      "automationLevel": "sheet-automated",
       "level": 10,
       "text": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there."
     },
@@ -16694,7 +16839,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -17165,7 +17310,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 3,
+          "10": 3,
+          "11": 3,
+          "12": 3,
+          "13": 3,
+          "14": 3,
+          "15": 3,
+          "16": 3,
+          "17": 3,
+          "18": 3,
+          "19": 3,
           "2": 3,
+          "20": 3,
           "3": 3,
           "4": 3,
           "5": 3,
@@ -17796,7 +17952,9 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
       "level": 10,
+      "shortRestExhaustionReduction": 1,
       "text": "Primal forces now help fuel you on your journeys, granting you the following benefits. Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1."
     },
     "id": "srd521.class-feature.ranger.tireless",
@@ -18875,7 +19033,18 @@
         "expertiseChoice": {
           "countByLevel": {
             "1": 2,
+            "10": 4,
+            "11": 4,
+            "12": 4,
+            "13": 4,
+            "14": 4,
+            "15": 4,
+            "16": 4,
+            "17": 4,
+            "18": 4,
+            "19": 4,
             "2": 2,
+            "20": 4,
             "3": 2,
             "4": 2,
             "5": 2,
@@ -18908,7 +19077,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.rogue.expertise"
         },
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -19279,7 +19448,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 4,
+          "10": 4,
+          "11": 4,
+          "12": 4,
+          "13": 4,
+          "14": 4,
+          "15": 4,
+          "16": 4,
+          "17": 4,
+          "18": 4,
+          "19": 4,
           "2": 4,
+          "20": 4,
           "3": 4,
           "4": 4,
           "5": 4,
@@ -20594,7 +20774,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -20606,13 +20786,26 @@
         "changeOn": [
           "level-up"
         ],
+        "countByLevel": {
+          "10": 4,
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2
+        },
         "defaultOptionIds": [
           "srd521.option.sorcerer.metamagic.quickened",
-          "srd521.option.sorcerer.metamagic.subtle"
+          "srd521.option.sorcerer.metamagic.subtle",
+          "srd521.option.sorcerer.metamagic.twinned",
+          "srd521.option.sorcerer.metamagic.empowered"
         ],
         "id": "srd521.choice.sorcerer.metamagic",
         "level": 2,
-        "maximum": 2,
+        "maximum": 4,
         "minimum": 2,
         "options": [
           "srd521.option.sorcerer.metamagic.careful",
@@ -21036,7 +21229,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -22321,7 +22525,15 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 6,
+      "resistanceFromChoiceId": "srd521.choice.sorcerer.draconic.elemental-affinity",
+      "spellDamageBonuses": [
+        {
+          "ability": "charisma",
+          "damageTypeFromChoiceId": "srd521.choice.sorcerer.draconic.elemental-affinity"
+        }
+      ],
       "text": "Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
     },
     "id": "srd521.subclass-feature.sorcerer.draconic.elemental-affinity",
@@ -23091,7 +23303,7 @@
           "srd521.skill.deception"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -23104,6 +23316,7 @@
         ],
         "countByLevel": {
           "1": 1,
+          "10": 7,
           "2": 3,
           "3": 3,
           "4": 3,
@@ -23532,7 +23745,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -25962,6 +26186,36 @@
         ]
       },
       "description": "Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron’s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims.",
+      "fiendishResilienceChoice": {
+        "changeOn": [
+          "short-rest",
+          "long-rest"
+        ],
+        "defaultOptionIds": [
+          "srd521.option.warlock.fiend.fiendish-resilience.fire"
+        ],
+        "id": "srd521.choice.warlock.fiend.fiendish-resilience",
+        "level": 10,
+        "maximum": 1,
+        "minimum": 1,
+        "optionSelection": {
+          "sourceFeatureId": "srd521.subclass-feature.warlock.fiend.fiendish-resilience"
+        },
+        "options": [
+          "srd521.option.warlock.fiend.fiendish-resilience.acid",
+          "srd521.option.warlock.fiend.fiendish-resilience.bludgeoning",
+          "srd521.option.warlock.fiend.fiendish-resilience.cold",
+          "srd521.option.warlock.fiend.fiendish-resilience.fire",
+          "srd521.option.warlock.fiend.fiendish-resilience.lightning",
+          "srd521.option.warlock.fiend.fiendish-resilience.necrotic",
+          "srd521.option.warlock.fiend.fiendish-resilience.piercing",
+          "srd521.option.warlock.fiend.fiendish-resilience.poison",
+          "srd521.option.warlock.fiend.fiendish-resilience.psychic",
+          "srd521.option.warlock.fiend.fiendish-resilience.radiant",
+          "srd521.option.warlock.fiend.fiendish-resilience.slashing",
+          "srd521.option.warlock.fiend.fiendish-resilience.thunder"
+        ]
+      },
       "parentClassId": "srd521.class.warlock",
       "progression": [
         {
@@ -26129,7 +26383,9 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 10,
+      "resistanceFromChoiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
       "text": "Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose a different one with this feature."
     },
     "id": "srd521.subclass-feature.warlock.fiend.fiendish-resilience",
@@ -34268,7 +34524,16 @@
           "countByLevel": {
             "10": 4,
             "11": 4,
+            "12": 4,
+            "13": 4,
+            "14": 4,
+            "15": 4,
+            "16": 4,
+            "17": 4,
+            "18": 4,
+            "19": 4,
             "2": 2,
+            "20": 4,
             "3": 2,
             "4": 2,
             "5": 2,
@@ -34789,7 +35054,16 @@
           "1": 3,
           "10": 6,
           "11": 6,
+          "12": 6,
+          "13": 6,
+          "14": 6,
+          "15": 6,
+          "16": 6,
+          "17": 6,
+          "18": 6,
+          "19": 6,
           "2": 3,
+          "20": 6,
           "3": 6,
           "4": 6,
           "5": 6,
@@ -70143,6 +70417,472 @@
     ],
     "tags": [
       "character-creation"
+    ]
+  },
+  {
+    "body": {
+      "assistedInstructions": [
+        "Set this status on allies inside a level-10 or higher Paladin's active Aura of Protection.",
+        "Remove it when leaving the aura or when its Paladin is Incapacitated. Recipient Incapacitation does not end this protection.",
+        "Frightened is suppressed, not removed. Leave the condition recorded if its duration has not ended.",
+        "Set Aura of Protection separately with the chosen Paladin's saving-throw bonus; this toggle grants no save bonus."
+      ],
+      "automationLevel": "sheet-automated",
+      "concentration": false,
+      "conditionImmunities": [
+        "srd521.condition.frightened"
+      ],
+      "description": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there.",
+      "duration": "While inside an active Paladin's Aura of Protection",
+      "sourceFeatureId": "srd521.class-feature.paladin.aura-of-courage"
+    },
+    "id": "srd521.status.feature.aura-of-courage",
+    "kind": "status",
+    "name": {
+      "en": "Aura of Courage (other Paladin)"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Source-linked Aura of Courage recipient toggle; range and source status are declared manually.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0055-b010"
+        ],
+        "page": 55,
+        "quoteHash": "be7aac6c7285da9d6cd9e49bcc5f23d966558b2051c8ff817c0811660f71f07f",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "aura",
+      "paladin"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "acid",
+      "text": "Resistance to Acid damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.acid",
+    "kind": "class-option",
+    "name": {
+      "en": "Acid Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "bludgeoning",
+      "text": "Resistance to Bludgeoning damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.bludgeoning",
+    "kind": "class-option",
+    "name": {
+      "en": "Bludgeoning Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "cold",
+      "text": "Resistance to Cold damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.cold",
+    "kind": "class-option",
+    "name": {
+      "en": "Cold Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "fire",
+      "text": "Resistance to Fire damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.fire",
+    "kind": "class-option",
+    "name": {
+      "en": "Fire Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "lightning",
+      "text": "Resistance to Lightning damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.lightning",
+    "kind": "class-option",
+    "name": {
+      "en": "Lightning Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "necrotic",
+      "text": "Resistance to Necrotic damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.necrotic",
+    "kind": "class-option",
+    "name": {
+      "en": "Necrotic Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "piercing",
+      "text": "Resistance to Piercing damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.piercing",
+    "kind": "class-option",
+    "name": {
+      "en": "Piercing Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "poison",
+      "text": "Resistance to Poison damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.poison",
+    "kind": "class-option",
+    "name": {
+      "en": "Poison Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "psychic",
+      "text": "Resistance to Psychic damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.psychic",
+    "kind": "class-option",
+    "name": {
+      "en": "Psychic Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "radiant",
+      "text": "Resistance to Radiant damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.radiant",
+    "kind": "class-option",
+    "name": {
+      "en": "Radiant Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "slashing",
+      "text": "Resistance to Slashing damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.slashing",
+    "kind": "class-option",
+    "name": {
+      "en": "Slashing Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "thunder",
+      "text": "Resistance to Thunder damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.thunder",
+    "kind": "class-option",
+    "name": {
+      "en": "Thunder Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
     ]
   }
 ]

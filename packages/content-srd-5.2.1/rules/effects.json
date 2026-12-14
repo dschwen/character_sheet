@@ -62,7 +62,7 @@
     "isCondition(id)": "=findEntity(id).kind == 'condition'",
     "grantedAuras": "=grantedFeatures.filter(entry => entry.body.savingThrowAura != null)",
     "auraImmunities": "=grantedFeatures.flatMap(entry => (entry.body.auraConditionImmunities ?? []).map(immunity => {entry, immunity, auraSource: grantedAuras.find(source => source.body.savingThrowAura.auraId == immunity.auraId)})).filter(found => found.auraSource != null)",
-    "conditionImmunities": "=[...[...declaredConditionIds.map(id => findEntity(id)), ...activeStatuses].flatMap(source => (source.body.conditionImmunities ?? []).map(id => {id, sources: [source], unless: []})), ...grantedFeatures.flatMap(source => (source.body.activeEffectConditionImmunities ?? []).filter(immunity => immunity.activeEffectId in character.state.activeEffectIds).flatMap(immunity => immunity.conditionIds).map(id => {id, sources: [source], unless: []})), ...auraImmunities.flatMap(found => found.immunity.conditionIds.map(id => {id, sources: [found.entry, found.auraSource], unless: found.auraSource.body.savingThrowAura.inactiveConditionIds}))]",
+    "conditionImmunities": "=[...[...declaredConditionIds.map(id => findEntity(id)), ...activeStatuses, ...grantedFeatures].flatMap(source => (source.body.conditionImmunities ?? []).map(id => {id, sources: [source], unless: []})), ...grantedFeatures.flatMap(source => (source.body.activeEffectConditionImmunities ?? []).filter(immunity => immunity.activeEffectId in character.state.activeEffectIds).flatMap(immunity => immunity.conditionIds).map(id => {id, sources: [source], unless: []})), ...auraImmunities.flatMap(found => found.immunity.conditionIds.map(id => {id, sources: [found.entry, found.auraSource], unless: found.auraSource.body.savingThrowAura.inactiveConditionIds}))]",
     "settledConditions": "=conditionImmunities.reduce((result, immunity) => immunity.id in result.ids && !immunity.unless.some(id => id in result.ids) ? {ids: result.ids.without([immunity.id]), blocked: [...result.blocked, immunity]} : result, {ids: declaredConditionIds.filter(id => isCondition(id)), blocked: []})",
     "activeConditionIds": "=settledConditions.ids",
     "activeConditions": "=activeConditionIds.map(id => findEntity(id))",
@@ -172,6 +172,25 @@
       },
       {
         "facts": "={'condition.incapacitated.active': false, ...object(activeConditionIds.map(id => [`condition.${slugOf(id)}.active`, true]))}"
+      }
+    ],
+    "featureResistances": [
+      {
+        "$each": "=grantedFeatures.filter(entry => entry.body.resistanceFromChoiceId != null).map(entry => {entry, option: findEntity(chosenFor(entry.body.resistanceFromChoiceId)[0])}).filter(found => found.option != null)",
+        "$as": "found",
+        "explain": "=`${found.entry.id}.resistance`",
+        "result": "=found.option.body.damageType",
+        "nodes": [
+          {
+            "id": "choice",
+            "operation": "grant-resistance-to-chosen-damage-type",
+            "inputs": "=[found.option.id]"
+          }
+        ],
+        "sources": "=[...referencesOf(found.entry), ...referencesOf(found.option)]",
+        "append": {
+          "resistances": "=[found.option.body.damageType]"
+        }
       }
     ],
     "statusResistances": [

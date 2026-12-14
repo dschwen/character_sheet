@@ -2,7 +2,7 @@
   "authoringIr": {
     "semanticsApproved": 0,
     "testsApproved": 0,
-    "total": 79
+    "total": 82
   },
   "classes": [
     {
@@ -18,13 +18,13 @@
       "name": "Bard"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.cleric",
       "name": "Cleric"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.druid",
       "name": "Druid"
@@ -36,43 +36,43 @@
       "name": "Fighter"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.monk",
       "name": "Monk"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.paladin",
       "name": "Paladin"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.ranger",
       "name": "Ranger"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.rogue",
       "name": "Rogue"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.sorcerer",
       "name": "Sorcerer"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.warlock",
       "name": "Warlock"
     },
     {
-      "builderMaximum": 9,
+      "builderMaximum": 10,
       "builderMinimum": 1,
       "id": "srd521.class.wizard",
       "name": "Wizard"
@@ -81,7 +81,7 @@
   "counts": {
     "AUTHORED": 2,
     "EXECUTABLE": 0,
-    "STRUCTURED": 1067,
+    "STRUCTURED": 1080,
     "TESTED": 0,
     "TEXT_ONLY": 0,
     "UNCLASSIFIED": 0,
@@ -91,7 +91,7 @@
     "background": 4,
     "class": 12,
     "class-feature": 174,
-    "class-option": 69,
+    "class-option": 81,
     "condition": 15,
     "creature": 95,
     "equipment-ammunition": 5,
@@ -106,7 +106,7 @@
     "rule-table": 14,
     "species": 9,
     "spell": 339,
-    "status": 28,
+    "status": 29,
     "subclass": 12,
     "subclass-feature": 58,
     "subclass-option": 8,
@@ -118,7 +118,7 @@
   "package": "srd-5.2.1",
   "provenance": {
     "editionReference": 2,
-    "pinnedSource": 1067
+    "pinnedSource": 1080
   },
   "referenceRecords": [
     {

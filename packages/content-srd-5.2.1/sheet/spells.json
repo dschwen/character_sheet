@@ -7,7 +7,8 @@
     "carriedComponent(spellId)": "=let component = trackedComponents.find(item => item.spellId == spellId); component == null ? null : {itemId: component.itemId, count: character.loadout.inventory.filter(item => item.entityId == component.itemId).map(item => item.quantity).sum()}",
     "findSpell(id)": "=evaluation.spells.find(spell => spell.id == id)",
     "spellSources(id)": "=findSpell(id).castingOptions ?? []",
-    "spellSourceId(id)": "=controls[`casting-${id}`] ?? spellSources(id)[0].sourceId ?? ''",
+    "ownSources(id)": "=spellSources(id).filter(source => source.fromSpellList != true)",
+    "spellSourceId(id)": "=controls[`casting-${id}`] ?? ownSources(id)[0].sourceId ?? ''",
     "spellSource(id)": "=spellSources(id).find(source => source.sourceId == spellSourceId(id))",
     "slotLevels": "=let slots = evaluation.spellcasting.slots ?? []; slots.map(slot => slot.level).unique().sortBy(level => level).map(level => {level, current: slots.filter(slot => slot.level == level).map(slot => slot.current).sum()})",
     "spellSlots(id)": "=slotLevels.filter(slot => slot.level >= findSpell(id).level)",
@@ -77,12 +78,12 @@
       },
       "$value": [
         {
-          "$when": "=spellSources(id).length > 1",
+          "$when": "=ownSources(id).length > 1",
           "id": "=`casting-${id}`",
           "type": "select",
           "label": "Casting source",
           "value": "=spellSourceId(id)",
-          "options": "=spellSources(id).map(source => {id: source.sourceId, label: label(source.sourceId)})"
+          "options": "=ownSources(id).map(source => {id: source.sourceId, label: label(source.sourceId)})"
         },
         {
           "$when": "=tracksComponents && component != null && spellSource(id).withoutMaterials != true",
@@ -130,7 +131,7 @@
       "familiar": "=id == findFamiliarId ? chosenFamiliar : null"
     },
     "spellHealing(id, slotLevel, source)": "=rules.spellHealingRolls(findSpell(id), evaluation, slotLevel, source).map(roll => {diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: roll.modifier, label: `${findSpell(id).name} · Healing${slotLevel == null ? ' (base/free casting)' : ` (level ${slotLevel} slot)`}${roll.spellHealingBonus > 0 ? ' · includes spell healing bonus' : ''}`})",
-    "spellCardDamage(id, damage)": "=spellDamageRoll(id, damage, spellSource(id) ?? spellSources(id)[0], null, false, true)",
+    "spellCardDamage(id, damage)": "=let source = spellSource(id) ?? spellSources(id)[0]; spellDamageRoll(id, damage, source, null, false, damageBonuses(damage, spellDamageType(id, damage), source))",
     "spellCard(id)": {
       "$let": {
         "spell": "=findSpell(id)",
@@ -159,7 +160,7 @@
       "lines": [
         "=`${spell.castingTime} · ${spell.range} · ${spell.duration}`",
         {
-          "$each": "=spellSources(id).map(entry => label(entry.sourceId)).unique()",
+          "$each": "=ownSources(id).map(entry => label(entry.sourceId)).unique()",
           "$value": "=item"
         },
         {
@@ -201,7 +202,7 @@
           "action": ["cast", "=id", true]
         },
         {
-          "$each": "=spellSources(id).filter(entry => entry.freeCastAtWill == true || entry.freeCastResourceId != null)",
+          "$each": "=ownSources(id).filter(entry => entry.freeCastAtWill == true || entry.freeCastResourceId != null)",
           "$as": "entry",
           "id": "=entry.sourceId",
           "label": "=`${entry.freeCastLabel != null ? entry.freeCastLabel : entry.freeCastAtWill == true ? 'Cast at will' : 'Free cast'} · ${label(entry.sourceId)}`",
@@ -222,11 +223,47 @@
         }
       ]
     },
+    "ownSpells": "=evaluation.spells.filter(spell => ownSources(spell.id).length > 0).sortBy(spell => spell.level, spell => spell.name)",
+    "spellListSources": "=let sources = evaluation.spells.flatMap(spell => (spell.castingOptions ?? []).filter(source => source.fromSpellList == true)); sources.filter((source, index) => sources.findIndex(other => other.sourceId == source.sourceId) == index)",
+    "spellListCard(source)": {
+      "$let": {
+        "key": "=`list-${source.sourceId}`",
+        "spells": "=evaluation.spells.filter(spell => (spell.castingOptions ?? []).some(option => option.sourceId == source.sourceId)).sortBy(spell => spell.level, spell => spell.name)",
+        "chosen": "=spells.find(spell => spell.id == controls[key]) ?? spells[0]"
+      },
+      "id": "=source.sourceId",
+      "title": "=label(source.sourceId)",
+      "detail": "=source.freeCastAvailable ? 'Ready' : 'Used'",
+      "lines": [
+        "Cast any of these spells without preparing it or spending a spell slot.",
+        "=`${chosen.castingTime} · ${chosen.range} · ${chosen.duration}`"
+      ],
+      "fields": [
+        {
+          "id": "=key",
+          "type": "select",
+          "label": "Spell",
+          "value": "=chosen.id",
+          "options": "=spells.map(spell => {id: spell.id, label: `${spell.name} (level ${spell.level})`})"
+        },
+        {
+          "$each": "=ownSources(chosen.id).length > 0 ? [] : spellFields(chosen.id).filter(field => field.id != `component-${chosen.id}`)",
+          "$value": "=item"
+        }
+      ],
+      "primaryAction": {
+        "id": "cast",
+        "label": "=`Cast ${chosen.name}`",
+        "importance": "primary",
+        "disabled": "=spellcastingPrevented || source.freeCastAvailable != true",
+        "action": ["cast", "=chosen.id", false, "=source.sourceId"]
+      }
+    },
     "spellCards": {
       "type": "cards",
       "layout": "action-rows",
       "empty": "No spells on this character.",
-      "cards": "=evaluation.spells.sortBy(spell => spell.level, spell => spell.name).map(spell => spellCard(spell.id))"
+      "cards": "=[...spellListSources.map(source => spellListCard(source)), ...ownSpells.map(spell => spellCard(spell.id))]"
     },
     "preparation": "=rules.spellPreparationEditors(character)"
   },

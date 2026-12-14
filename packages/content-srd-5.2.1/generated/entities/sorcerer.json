@@ -10,7 +10,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -22,13 +22,26 @@
         "changeOn": [
           "level-up"
         ],
+        "countByLevel": {
+          "10": 4,
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 2,
+          "6": 2,
+          "7": 2,
+          "8": 2,
+          "9": 2
+        },
         "defaultOptionIds": [
           "srd521.option.sorcerer.metamagic.quickened",
-          "srd521.option.sorcerer.metamagic.subtle"
+          "srd521.option.sorcerer.metamagic.subtle",
+          "srd521.option.sorcerer.metamagic.twinned",
+          "srd521.option.sorcerer.metamagic.empowered"
         ],
         "id": "srd521.choice.sorcerer.metamagic",
         "level": 2,
-        "maximum": 2,
+        "maximum": 4,
         "minimum": 2,
         "options": [
           "srd521.option.sorcerer.metamagic.careful",
@@ -452,7 +465,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -1737,7 +1761,15 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 6,
+      "resistanceFromChoiceId": "srd521.choice.sorcerer.draconic.elemental-affinity",
+      "spellDamageBonuses": [
+        {
+          "ability": "charisma",
+          "damageTypeFromChoiceId": "srd521.choice.sorcerer.draconic.elemental-affinity"
+        }
+      ],
       "text": "Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
     },
     "id": "srd521.subclass-feature.sorcerer.draconic.elemental-affinity",

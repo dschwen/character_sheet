@@ -389,7 +389,7 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 4 for level in range(1, 10)},
+                "countByLevel": {str(level): 4 for level in range(1, 21)},
             },
             "weaponMasteryChange": {"event": "long-rest"},
             "weaponMasteryChoice": {
@@ -400,7 +400,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",
@@ -433,13 +433,7 @@ def _class_entity(
                         "srd521.skill.survival",
                     ],
                     "requireClassProficiency": False,
-                    "countByLevel": {
-                        **{str(level): 2 for level in range(1, 6)},
-                        "6": 4,
-                        "7": 4,
-                        "8": 4,
-                        "9": 4,
-                    },
+                    "countByLevel": {str(level): 2 if level < 6 else 4 for level in range(1, 21)},
                 },
             },
             "featureSaveAbility": "dexterity",

@@ -482,7 +482,7 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "weaponMasteryChange": {"event": "long-rest"},
             "weaponMasteryChoice": {
@@ -492,7 +492,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -822,6 +822,50 @@ def _extra_attack_ir(feature: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _immunity_aura(
+    feature: dict[str, Any], aura_id: str, condition: str, paladin: str, level: int
+) -> dict[str, Any]:
+    """Let Aura of Protection also prevent a condition; return the status for its recipients."""
+    name = feature["name"]["en"]
+    if f"Immunity to the {condition} condition while in your Aura" not in feature["body"]["text"]:
+        raise ValueError(f"{name} source is missing its {condition} immunity")
+    condition_id = f"srd521.condition.{condition.lower()}"
+    status_id = f"srd521.status.feature.{feature['id'].split('.')[-1]}"
+    feature["body"]["auraConditionImmunities"] = [
+        {"auraId": aura_id, "conditionIds": [condition_id], "recipientStatusId": status_id}
+    ]
+    feature["body"]["automationLevel"] = "sheet-automated"
+    return {
+        "id": status_id,
+        "kind": "status",
+        "name": {"en": f"{name} (other Paladin)"},
+        "tags": ["status", "aura", "paladin"],
+        "source": feature["source"],
+        "body": {
+            "sourceFeatureId": feature["id"],
+            "description": feature["body"]["text"],
+            "duration": f"While inside an active {paladin}'s Aura of Protection",
+            "concentration": False,
+            "conditionImmunities": [condition_id],
+            "assistedInstructions": [
+                f"Set this status on allies inside a level-{level} or higher {paladin}'s "
+                "active Aura of Protection.",
+                "Remove it when leaving the aura or when its Paladin is Incapacitated. "
+                "Recipient Incapacitation does not end this protection.",
+                f"{condition} is suppressed, not removed. Leave the condition recorded if its "
+                "duration has not ended.",
+                "Set Aura of Protection separately with the chosen Paladin's saving-throw "
+                "bonus; this toggle grants no save bonus.",
+            ],
+            "automationLevel": "sheet-automated",
+        },
+        "rules": [],
+        "review": _review(
+            f"Source-linked {name} recipient toggle; range and source status are declared manually."
+        ),
+    }
+
+
 def generate_paladin_content(
     class_extraction_root: Path, spell_extraction_root: Path, output: Path
 ) -> dict[str, Any]:
@@ -886,52 +930,16 @@ def generate_paladin_content(
         "inactiveConditionIds": ["srd521.condition.incapacitated"],
     }
     aura["body"]["automationLevel"] = "sheet-automated"
-    devotion = next(
-        entity
-        for entity in paladin_entities
-        if entity["id"] == "srd521.subclass-feature.paladin.oath-of-devotion.aura-of-devotion"
-    )
-    devotion_status_id = "srd521.status.feature.aura-of-devotion"
-    devotion["body"]["auraConditionImmunities"] = [
-        {
-            "auraId": aura_id,
-            "conditionIds": ["srd521.condition.charmed"],
-            "recipientStatusId": devotion_status_id,
-        }
-    ]
-    devotion["body"]["automationLevel"] = "sheet-automated"
-    paladin_entities.append(
-        {
-            "id": devotion_status_id,
-            "kind": "status",
-            "name": {"en": "Aura of Devotion (other Paladin)"},
-            "tags": ["status", "aura", "paladin"],
-            "source": devotion["source"],
-            "body": {
-                "sourceFeatureId": devotion["id"],
-                "description": devotion["body"]["text"],
-                "duration": "While inside an active Devotion Paladin's Aura of Protection",
-                "concentration": False,
-                "conditionImmunities": ["srd521.condition.charmed"],
-                "assistedInstructions": [
-                    "Set this status on allies inside a level-7 or higher Devotion Paladin's "
-                    "active Aura of Protection.",
-                    "Remove it when leaving the aura or when its Paladin is Incapacitated. "
-                    "Recipient Incapacitation does not end this protection.",
-                    "Charmed is suppressed, not removed. Leave the condition recorded if its "
-                    "duration has not ended.",
-                    "Set Aura of Protection separately with the chosen Paladin's saving-throw "
-                    "bonus; this toggle grants no save bonus.",
-                ],
-                "automationLevel": "sheet-automated",
-            },
-            "rules": [],
-            "review": _review(
-                "Source-linked Aura of Devotion recipient toggle; range and source status "
-                "are declared manually."
-            ),
-        }
-    )
+    for feature_id, condition, paladin, level in (
+        ("subclass-feature.paladin.oath-of-devotion.aura-of-devotion", "Charmed", "Devotion ", 7),
+        ("class-feature.paladin.aura-of-courage", "Frightened", "", 10),
+    ):
+        protection = next(
+            entity for entity in paladin_entities if entity["id"] == f"srd521.{feature_id}"
+        )
+        paladin_entities.append(
+            _immunity_aura(protection, aura_id, condition, f"{paladin}Paladin", level)
+        )
     paladin_entities.append(
         {
             "id": status_id,

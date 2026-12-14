@@ -1,0 +1,59 @@
+{
+  "id": "srd521.class-feature.monk.self-restoration",
+  "kind": "class-feature",
+  "level": 10,
+  "parentId": "srd521.class.monk",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "use-self-restoration",
+      "parameters": {
+        "actionEconomy": "end-of-turn",
+        "assistedInstructions": [
+          "Use this at the end of each of your turns."
+        ],
+        "effectLabel": "Condition to end",
+        "endsOneConditionOf": [
+          "srd521.condition.charmed",
+          "srd521.condition.frightened",
+          "srd521.condition.poisoned"
+        ],
+        "label": "Self-Restoration"
+      },
+      "target": "action.self-restoration",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "The player declares the end of the turn. Food, drink and Exhaustion stay manual."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0052-b003"
+      ],
+      "page": 52,
+      "quoteHash": "d50424572ccbf457dd18d107c52340e0624b218a54bf283681a6e161c7c7ebac",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn’t give you levels of Exhaustion."
+      }
+    ],
+    "title": "Self-Restoration"
+  }
+}

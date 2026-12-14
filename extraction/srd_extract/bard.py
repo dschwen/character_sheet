@@ -440,7 +440,7 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 3 if level < 3 else 6 for level in range(1, 12)},
+                "countByLevel": {str(level): 3 if level < 3 else 6 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
@@ -461,7 +461,7 @@ def _class_entity(
                     "minimumLevel": 2,
                     "requireClassProficiency": False,
                     "eligibleSkillIds": all_skills,
-                    "countByLevel": {str(level): 2 if level < 9 else 4 for level in range(2, 12)},
+                    "countByLevel": {str(level): 2 if level < 9 else 4 for level in range(2, 21)},
                 },
             },
             "spellcastingAbility": "charisma",

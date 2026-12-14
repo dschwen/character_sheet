@@ -79,8 +79,9 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
       expect.arrayContaining([expect.objectContaining({ page: classId === clericId ? 36 : 41 })]),
     );
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);
     expect(

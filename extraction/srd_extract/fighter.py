@@ -504,7 +504,7 @@ def _class_entity(
         **traits,
         "skillProficiencyChoice": {
             **traits.get("skillProficiencyChoice", {}),
-            "countByLevel": {str(level): 2 for level in range(1, 11)},
+            "countByLevel": {str(level): 2 for level in range(1, 21)},
         },
         "weaponMasteryChange": {"event": "long-rest", "replacementMaximum": 1},
         "startingEquipment": {

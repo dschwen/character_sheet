@@ -63,8 +63,9 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
     );
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 9,
+      targetLevel: 10,
     });
     for (const spellId of [contact, eye, "srd521.spell.geas", "srd521.spell.insect-plague"]) {
       expect(preparedSpells(character)).not.toContain(spellId);

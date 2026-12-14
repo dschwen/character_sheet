@@ -12,6 +12,7 @@ from typing import Any
 
 from srd_extract.action_rolls import action_roll, action_rule, by_level, literal, require_phrases
 from srd_extract.battle_blessings import battle_blessing_choice
+from srd_extract.higher_levels import NATURES_WARD_RESISTANCES, add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
 from srd_extract.option_text import option_text
@@ -502,12 +503,12 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits.get("skillProficiencyChoice", {}),
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.animal-handling",
@@ -606,6 +607,12 @@ def _circle_entities(
     spells_feature = next(
         feature for feature in features if feature["name"] == "Circle of the Land Spells"
     )
+    ward = next(feature for feature in features if feature["name"] == "Nature’s Ward")
+    ward_text = " ".join(node["normalizedText"] for node in ward["bodyNodes"])
+    ward_types = {land.title(): damage for land, damage in NATURES_WARD_RESISTANCES.items()}
+    for land, damage in ward_types.items():
+        if f"{land} {damage.title()}" not in ward_text:
+            raise ValueError(f"Nature’s Ward source is missing: {land} {damage.title()}")
     always_prepared_choices: dict[str, dict[str, list[str]]] = {}
     option_entities: list[dict[str, Any]] = []
     for land_heading, option_id in LAND_OPTION_IDS.items():
@@ -638,7 +645,11 @@ def _circle_entities(
                 "name": {"en": land_heading.removesuffix(" Land")},
                 "tags": ["subclass-option", "druid", "circle-of-the-land"],
                 "source": _source_spans([heading_node, table]),
-                "body": {"choiceId": LAND_CHOICE_ID, "alwaysPreparedSpells": by_level},
+                "body": {
+                    "choiceId": LAND_CHOICE_ID,
+                    "alwaysPreparedSpells": by_level,
+                    "damageType": ward_types[land_heading.removesuffix(" Land")],
+                },
                 "rules": [],
                 "review": _review(f"{land_heading} Circle spell option."),
             }
@@ -922,6 +933,7 @@ def generate_druid_content(
         *_circle_entities(class_document, circle_features),
         *spell_entities,
     ]
+    add_higher_level_fields(druid_entities)
     natural_recovery = next(
         feature for feature in circle_features if feature["name"] == "Natural Recovery"
     )

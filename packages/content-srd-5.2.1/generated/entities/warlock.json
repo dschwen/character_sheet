@@ -16,7 +16,7 @@
           "srd521.skill.deception"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -29,6 +29,7 @@
         ],
         "countByLevel": {
           "1": 1,
+          "10": 7,
           "2": 3,
           "3": 3,
           "4": 3,
@@ -457,7 +458,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -2940,6 +2952,36 @@
         ]
       },
       "description": "Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron’s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims.",
+      "fiendishResilienceChoice": {
+        "changeOn": [
+          "short-rest",
+          "long-rest"
+        ],
+        "defaultOptionIds": [
+          "srd521.option.warlock.fiend.fiendish-resilience.fire"
+        ],
+        "id": "srd521.choice.warlock.fiend.fiendish-resilience",
+        "level": 10,
+        "maximum": 1,
+        "minimum": 1,
+        "optionSelection": {
+          "sourceFeatureId": "srd521.subclass-feature.warlock.fiend.fiendish-resilience"
+        },
+        "options": [
+          "srd521.option.warlock.fiend.fiendish-resilience.acid",
+          "srd521.option.warlock.fiend.fiendish-resilience.bludgeoning",
+          "srd521.option.warlock.fiend.fiendish-resilience.cold",
+          "srd521.option.warlock.fiend.fiendish-resilience.fire",
+          "srd521.option.warlock.fiend.fiendish-resilience.lightning",
+          "srd521.option.warlock.fiend.fiendish-resilience.necrotic",
+          "srd521.option.warlock.fiend.fiendish-resilience.piercing",
+          "srd521.option.warlock.fiend.fiendish-resilience.poison",
+          "srd521.option.warlock.fiend.fiendish-resilience.psychic",
+          "srd521.option.warlock.fiend.fiendish-resilience.radiant",
+          "srd521.option.warlock.fiend.fiendish-resilience.slashing",
+          "srd521.option.warlock.fiend.fiendish-resilience.thunder"
+        ]
+      },
       "parentClassId": "srd521.class.warlock",
       "progression": [
         {
@@ -3107,7 +3149,9 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 10,
+      "resistanceFromChoiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
       "text": "Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose a different one with this feature."
     },
     "id": "srd521.subclass-feature.warlock.fiend.fiendish-resilience",
@@ -3169,6 +3213,426 @@
     "tags": [
       "subclass-feature",
       "warlock"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "acid",
+      "text": "Resistance to Acid damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.acid",
+    "kind": "class-option",
+    "name": {
+      "en": "Acid Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "bludgeoning",
+      "text": "Resistance to Bludgeoning damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.bludgeoning",
+    "kind": "class-option",
+    "name": {
+      "en": "Bludgeoning Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "cold",
+      "text": "Resistance to Cold damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.cold",
+    "kind": "class-option",
+    "name": {
+      "en": "Cold Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "fire",
+      "text": "Resistance to Fire damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.fire",
+    "kind": "class-option",
+    "name": {
+      "en": "Fire Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "lightning",
+      "text": "Resistance to Lightning damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.lightning",
+    "kind": "class-option",
+    "name": {
+      "en": "Lightning Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "necrotic",
+      "text": "Resistance to Necrotic damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.necrotic",
+    "kind": "class-option",
+    "name": {
+      "en": "Necrotic Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "piercing",
+      "text": "Resistance to Piercing damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.piercing",
+    "kind": "class-option",
+    "name": {
+      "en": "Piercing Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "poison",
+      "text": "Resistance to Poison damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.poison",
+    "kind": "class-option",
+    "name": {
+      "en": "Poison Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "psychic",
+      "text": "Resistance to Psychic damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.psychic",
+    "kind": "class-option",
+    "name": {
+      "en": "Psychic Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "radiant",
+      "text": "Resistance to Radiant damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.radiant",
+    "kind": "class-option",
+    "name": {
+      "en": "Radiant Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "slashing",
+      "text": "Resistance to Slashing damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.slashing",
+    "kind": "class-option",
+    "name": {
+      "en": "Slashing Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "choiceId": "srd521.choice.warlock.fiend.fiendish-resilience",
+      "damageType": "thunder",
+      "text": "Resistance to Thunder damage."
+    },
+    "id": "srd521.option.warlock.fiend.fiendish-resilience.thunder",
+    "kind": "class-option",
+    "name": {
+      "en": "Thunder Resilience"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Fiendish Resilience damage type choice.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0076-b030"
+        ],
+        "page": 76,
+        "quoteHash": "79f74984e5670b0378fb43a505deba6899fc736f605491085936cb1b597b7897",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "class-option",
+      "warlock",
+      "fiend-patron"
     ]
   },
   {

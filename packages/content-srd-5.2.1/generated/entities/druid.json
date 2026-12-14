@@ -17,7 +17,7 @@
           "srd521.skill.nature"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 9,
+        "supportedLevelMaximum": 10,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -636,7 +636,18 @@
       "skillProficiencyChoice": {
         "countByLevel": {
           "1": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
           "2": 2,
+          "20": 2,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -1741,7 +1752,8 @@
           "srd521.spell.wall-of-stone"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "fire"
     },
     "id": "srd521.option.druid.land.arid",
     "kind": "subclass-option",
@@ -1795,7 +1807,8 @@
           "srd521.spell.cone-of-cold"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "cold"
     },
     "id": "srd521.option.druid.land.polar",
     "kind": "subclass-option",
@@ -1849,7 +1862,8 @@
           "srd521.spell.tree-stride"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "lightning"
     },
     "id": "srd521.option.druid.land.temperate",
     "kind": "subclass-option",
@@ -1903,7 +1917,8 @@
           "srd521.spell.insect-plague"
         ]
       },
-      "choiceId": "srd521.choice.druid.circle-of-land"
+      "choiceId": "srd521.choice.druid.circle-of-land",
+      "damageType": "poison"
     },
     "id": "srd521.option.druid.land.tropical",
     "kind": "subclass-option",
@@ -2077,7 +2092,12 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
+      "conditionImmunities": [
+        "srd521.condition.poisoned"
+      ],
       "level": 10,
+      "resistanceFromChoiceId": "srd521.choice.druid.circle-of-land",
       "text": "You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature’s Ward table. Nature’s Ward Land Type Land Type Resistance Resistance Arid Fire Temperate Lightning Polar Cold Tropical Poison"
     },
     "id": "srd521.subclass-feature.druid.circle-of-the-land.nature-s-ward",

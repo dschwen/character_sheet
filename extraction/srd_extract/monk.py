@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from srd_extract.action_rolls import action_roll, action_rule, literal, ref, require_phrases, total
+from srd_extract.higher_levels import add_higher_level_fields, self_restoration_rules
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.wizard import _slug, _source_spans
@@ -372,12 +373,12 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 2 for level in range(1, 10)},
+                "countByLevel": {str(level): 2 for level in range(1, 21)},
             },
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",
@@ -853,6 +854,7 @@ def generate_monk_content(extraction_root: Path, output: Path) -> dict[str, Any]
         ),
         *_subclass_entities(document, open_hand_features),
     ]
+    add_higher_level_fields(monk_entities)
     for entity in monk_entities:
         if entity["id"] == "srd521.class-feature.monk.empowered-strikes":
             entity["body"]["unarmedStrikeDamageTypes"] = ["force"]
@@ -865,7 +867,12 @@ def generate_monk_content(extraction_root: Path, output: Path) -> dict[str, Any]
     write_json(output / "entities" / "monk.json", monk_entities)
     write_json(output / "entities.json", all_entities)
     by_name = {feature["name"]: feature for feature in features}
+    self_restoration = _feature_ir(by_name["Self-Restoration"], self_restoration_rules())
+    self_restoration["review"]["notes"] = [
+        "The player declares the end of the turn. Food, drink and Exhaustion stay manual."
+    ]
     authoring = {
+        "monk.self-restoration.json": self_restoration,
         "monk.unarmored-defense.json": _unarmored_defense_ir(by_name["Unarmored Defense"]),
         "monk.focus.json": _focus_ir(by_name["Monk’s Focus"]),
         "monk.deflect-attacks.json": _deflect_attacks_ir(by_name["Deflect Attacks"]),

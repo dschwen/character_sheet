@@ -1,0 +1,54 @@
+{
+  "id": "srd521.class-feature.cleric.divine-intervention",
+  "kind": "class-feature",
+  "level": 10,
+  "parentId": "srd521.class.cleric",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "divine-intervention-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.cleric.divine-intervention",
+      "type": "grant-resource"
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "The free spell-cast workflow spends this use."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0038-b003"
+      ],
+      "page": 38,
+      "quoteHash": "bdc1add78dd8981601451b2d631c6180b0bb4158217e29e108be9be4693ade96",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest."
+      }
+    ],
+    "title": "Divine Intervention"
+  }
+}

@@ -12,6 +12,7 @@ from typing import Any
 
 from srd_extract.action_rolls import literal, on_hit_damage_rule, require_phrases
 from srd_extract.fighting_style_choices import add_cantrip_alternative
+from srd_extract.higher_levels import add_higher_level_fields, tireless_rules
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
 from srd_extract.option_text import option_text
@@ -519,7 +520,7 @@ def _class_entity(
             **traits,
             "skillProficiencyChoice": {
                 **traits["skillProficiencyChoice"],
-                "countByLevel": {str(level): 3 for level in range(1, 10)},
+                "countByLevel": {str(level): 3 for level in range(1, 21)},
             },
             "weaponMasteryChange": {"event": "long-rest"},
             "weaponMasteryChoice": {
@@ -529,7 +530,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 9,
+                "supportedLevelMaximum": 10,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -952,6 +953,7 @@ def generate_ranger_content(
         *_hunter_entities(class_document, hunter_features),
         *spell_entities,
     ]
+    add_higher_level_fields(ranger_entities)
     replacement_ids = {entity["id"] for entity in ranger_entities}
     current_entities = read_json(output / "entities.json")
     _preserve_spell_annotations(ranger_entities, current_entities)
@@ -968,7 +970,10 @@ def generate_ranger_content(
     write_json(output / "entities" / "ranger.json", ranger_entities)
     write_json(output / "entities.json", all_entities)
     by_name = {feature["name"]: feature for feature in features}
+    tireless = _feature_ir(by_name["Tireless"], tireless_rules())
+    tireless["review"]["notes"] = ["Temporary Hit Points require an explicit d8 roll."]
     authoring = {
+        "ranger.tireless.json": tireless,
         "ranger.favored-enemy.json": _favored_enemy_ir(by_name["Favored Enemy"]),
         "hunter.colossus-slayer.json": _colossus_slayer_ir(
             next(feature for feature in hunter_features if feature["name"] == "Hunter’s Prey")
