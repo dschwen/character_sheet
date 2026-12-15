@@ -62,7 +62,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.bard.expertise"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {

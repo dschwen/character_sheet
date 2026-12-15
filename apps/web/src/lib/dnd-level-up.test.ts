@@ -1125,7 +1125,7 @@ describe("guided character level up", () => {
     const { rulesPackage } = loadWebData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const finished = buildCharacter(
-      defaultBuilderDraft(fighterId, catalog, 12, "Max Fighter"),
+      defaultBuilderDraft(fighterId, catalog, 13, "Max Fighter"),
       rulesPackage,
       initialOptions,
     );
@@ -1140,8 +1140,8 @@ describe("guided character level up", () => {
 
     expect(levelUpEligibility(finished, catalog)).toMatchObject({
       eligible: false,
-      currentLevel: 12,
-      reason: "Fighter advancement is currently reviewed through level 12.",
+      currentLevel: 13,
+      reason: "Fighter advancement is currently reviewed through level 13.",
     });
     expect(levelUpEligibility(unsupported, catalog)).toMatchObject({
       eligible: false,

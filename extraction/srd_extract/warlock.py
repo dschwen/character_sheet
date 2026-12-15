@@ -518,7 +518,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 12,
+                "supportedLevelMaximum": 13,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",

@@ -58,3 +58,17 @@ def test_mystic_arcanum_takes_its_levels_from_the_text() -> None:
 def test_relentless_rage_needs_its_source_text() -> None:
     with pytest.raises(ValueError, match="source is missing"):
         relentless_rage_rules("Relentless Rage", [{"normalizedText": "Something else."}])
+
+
+def test_fields_read_text_split_into_paragraphs() -> None:
+    feature_id = "srd521.class-feature.barbarian.improved-brutal-strike"
+    phrases, _ = FEATURE_FIELDS[feature_id]
+    nodes = [{"kind": "ParagraphNode", "text": phrase} for phrase in phrases]
+    entity: dict[str, Any] = {"id": feature_id, "body": {"text": {"nodes": nodes}}}
+    add_higher_level_fields([entity])
+    [extra] = entity["body"]["attackRollOptionEffects"]
+    assert extra["sourceId"] == "srd521.class-feature.barbarian.brutal-strike"
+    assert [effect["id"] for effect in extra["effects"]] == ["staggering-blow", "sundering-blow"]
+    nodes.pop()
+    with pytest.raises(ValueError, match="source is missing"):
+        add_higher_level_fields([{"id": feature_id, "body": {"text": {"nodes": nodes}}}])

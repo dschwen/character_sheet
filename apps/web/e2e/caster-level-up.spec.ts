@@ -5,7 +5,7 @@ import { CHARACTER_NAME, expect, openApp, test, walkBuilderSteps } from "./suppo
  * dialog, confirm the prepared-spell growth and sixth-level options are offered, apply
  * the levels up to the reviewed maximum, and confirm only other classes remain.
  */
-test("level a Bard 10 to 12 through the rendered level-up flow", async ({ page }) => {
+test("level a Bard 10 to 13 through the rendered level-up flow", async ({ page }) => {
   await openApp(page);
 
   await page.getByRole("button", { name: "New character" }).click();
@@ -39,12 +39,14 @@ test("level a Bard 10 to 12 through the rendered level-up flow", async ({ page }
   await apply.click();
   await expect(dialog).toBeHidden();
 
-  await levelUpButton.click();
-  await dialog.getByRole("button", { name: "Review level up" }).click();
-  await dialog.getByRole("button", { name: /Apply level 12/ }).click();
-  await expect(dialog).toBeHidden();
+  for (const level of [12, 13]) {
+    await levelUpButton.click();
+    await dialog.getByRole("button", { name: "Review level up" }).click();
+    await dialog.getByRole("button", { name: new RegExp(`Apply level ${String(level)}`) }).click();
+    await expect(dialog).toBeHidden();
+  }
 
-  // Bard is complete at level 12. The next level has to be in another class.
+  // Bard is complete at level 13. The next level has to be in another class.
   await levelUpButton.click();
   const classes = dialog.getByLabel("Class to advance");
   await expect(classes.getByRole("option", { name: /Bard/ })).toHaveCount(0);

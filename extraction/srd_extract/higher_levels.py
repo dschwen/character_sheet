@@ -203,6 +203,79 @@ FEATURE_FIELDS: dict[str, tuple[tuple[str, ...], dict[str, Any]]] = {
             "automationLevel": "roll-assisted",
         },
     ),
+    "srd521.class-feature.barbarian.improved-brutal-strike": (
+        (
+            "The following effects are now among your Brutal Strike options",
+            "Disadvantage on the next saving throw it makes",
+            "can’t make Opportunity Attacks until the start of your next turn",
+            "gains a +5 bonus to the roll",
+            "An attack roll can gain only one Sundering Blow bonus",
+        ),
+        {
+            "attackRollOptionEffects": [
+                {
+                    "sourceId": "srd521.class-feature.barbarian.brutal-strike",
+                    "effects": [
+                        {
+                            "id": "staggering-blow",
+                            "name": "Staggering Blow",
+                            "instructions": (
+                                "The target has Disadvantage on its next saving throw and can't "
+                                "make Opportunity Attacks until the start of your next turn."
+                            ),
+                        },
+                        {
+                            "id": "sundering-blow",
+                            "name": "Sundering Blow",
+                            "instructions": (
+                                "Before the start of your next turn, the next attack roll by "
+                                "another creature against the target gains +5. An attack roll "
+                                "gains only one Sundering Blow bonus."
+                            ),
+                        },
+                    ],
+                }
+            ],
+            "automationLevel": "roll-assisted",
+        },
+    ),
+    "srd521.class-feature.fighter.studied-attacks": (
+        ("make an attack roll against a creature and miss", "Advantage on your next attack roll"),
+        {
+            "attackNotes": [
+                "Studied Attacks: after you miss a creature, you have Advantage on your next "
+                "attack roll against it before the end of your next turn."
+            ],
+            "automationLevel": "roll-assisted",
+        },
+    ),
+    "srd521.class-feature.monk.deflect-energy": (
+        ("use your Deflect Attacks feature against attacks that deal any damage type",),
+        {
+            "actionEnhancements": [
+                {
+                    "actionId": "action.deflect-attacks",
+                    "assistedInstructions": [
+                        "Deflect Energy: an attack of any damage type qualifies, not only "
+                        "Bludgeoning, Piercing, or Slashing."
+                    ],
+                }
+            ],
+            "automationLevel": "roll-assisted",
+        },
+    ),
+    "srd521.class-feature.ranger.relentless-hunter": (
+        ("Taking damage can’t break your Concentration on Hunter’s Mark",),
+        {"concentrationKeptOnDamage": [HUNTERS_MARK_ID], "automationLevel": "state-automated"},
+    ),
+    "srd521.subclass-feature.rogue.thief.use-magic-device": (
+        (
+            "You can attune to up to four magic items at once",
+            "roll 1d6. On a roll of 6, you use the property without expending the charges",
+            "DC 10 plus the spell’s level",
+        ),
+        {"attunementLimit": 4, "automationLevel": "roll-assisted"},
+    ),
     "srd521.class-feature.rogue.improved-cunning-strike": (
         ("up to two Cunning Strike effects", "paying the die cost for each effect"),
         {
@@ -220,8 +293,12 @@ def add_higher_level_fields(entities: Iterable[dict[str, Any]]) -> None:
         if found is None:
             continue
         phrases, fields = found
+        body = entity["body"]
+        text = body["text"]
+        if not isinstance(text, str):
+            text = " ".join(node["text"] for node in text["nodes"])
         for phrase in phrases:
-            if phrase not in entity["body"]["text"]:
+            if phrase not in text:
                 raise ValueError(f"{entity['id']} source is missing: {phrase}")
         entity["body"].update(fields)
 

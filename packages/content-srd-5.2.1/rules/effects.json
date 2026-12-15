@@ -21,7 +21,8 @@
         "isPotion": "=entity.body.statusPotionId != null || entity.body.healingPotion != null"
       }
     ],
-    "gearAttunement": "=attunement(character.loadout, object(magicGear.filter(gear => gear.body.requiresAttunement == true).map(gear => [gear.entity.id, nameOf(gear.entity)])))",
+    "characterAttunementLimit": "=grantedFeatures.reduce((limit, entry) => isNumber(entry.body.attunementLimit) ? max(limit, entry.body.attunementLimit) : limit, attunementLimit)",
+    "gearAttunement": "=attunement(character.loadout, object(magicGear.filter(gear => gear.body.requiresAttunement == true).map(gear => [gear.entity.id, nameOf(gear.entity)])), characterAttunementLimit)",
     "wornGear": "=magicGear.filter(gear => !gear.isPotion && gear.equipped)",
     "crowdedGearIds": "=wornGear.filter((gear, index) => gear.body.wearSlot != null && wornGear.slice(0, index).some(other => other.body.wearSlot == gear.body.wearSlot)).map(gear => gear.id)",
     "usableGear": [
@@ -107,6 +108,7 @@
   "steps": {
     "effects": [
       { "facts": "=inactiveStatusFacts" },
+      { "facts": { "inventory.attunementLimit": "=characterAttunementLimit" } },
       {
         "$each": "=declaredStatuses",
         "$as": "status",

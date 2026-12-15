@@ -77,6 +77,7 @@
     "fitsWeapon(enhancement, weapon)": "=weapon.body.attackType == enhancement.attackType && (enhancement.categories == null || weapon.body.category in enhancement.categories)",
     "weaponEffectsOn(weapon)": "=weaponEffects.filter(found => found.itemId == weapon.item.id && fitsWeapon(found.enhancement, weapon))",
     "weaponOptionsFor(enhancement)": "=weapons.filter(found => fitsWeapon(enhancement, found) && (enhancement.requiresEquipped != true || found.equipped)).map(found => {id: found.item.id, label: nameOf(found.entity)})",
+    "featureAttackNotes": "=grants('attackNotes').map(grant => grant.value)",
     "weaponEffectNotes(found)": "=[found.enhancement.note, ...grantedFeatures.flatMap(entry => entry.body.enhancedWeaponNotes ?? []).filter(note => note.statusId == found.status.id).map(note => note.text)].filter(note => note != null)",
     "weaponAttack(sheet, weapon)": {
       "$let": {
@@ -351,7 +352,7 @@
                     }
                   ],
                   "damageRollChoices": "=attack.choices.length == 0 ? null : attack.choices.map(choice => {sourceId: choice.feat.id, sourceName: nameOf(choice.feat), traceId: choice.id, rollCount: choice.feat.body.weaponDamageRolls, selection: choice.feat.body.chooseDamageRoll, requiresWeaponHit: true, oncePerTurn: true})",
-                  "instructions": "=attack.effects.length == 0 ? null : attack.effects.flatMap(found => [nameOf(found.status), ...weaponEffectNotes(found)])",
+                  "instructions": "=let notes = [...attack.effects.flatMap(found => [nameOf(found.status), ...weaponEffectNotes(found)]), ...featureAttackNotes]; notes.length == 0 ? null : notes",
                   "attackType": "=body.attackType",
                   "properties": "=body.properties",
                   "range": "=body.range == null ? null : {normal: body.range.normal, long: body.range.long}",
@@ -460,6 +461,7 @@
                   "damage": "={...(usesMartialArts ? {diceCount: martialArtsDie.diceCount, diceSize: martialArtsDie.diceSize} : {flat: 1}), bonus: modifier + rage, type: 'bludgeoning', traceId: 'attack.unarmed-strike.damageBonus'}",
                   "attackType": "melee",
                   "properties": "=['unarmed-strike', ...(usesMartialArts ? ['martial-arts'] : [])]",
+                  "instructions": "=featureAttackNotes.length == 0 ? null : featureAttackNotes",
                   "criticalHitThreshold": "=partial.facts['weaponAttacks.criticalHitThreshold']",
                   "criticalHitTraceId": "weaponAttacks.criticalHitThreshold",
                   "traceId": "attack.unarmed-strike.bonus"

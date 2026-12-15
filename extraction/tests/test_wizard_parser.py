@@ -13,7 +13,7 @@ from srd_extract.wizard import (
 def test_wizard_starting_equipment_preserves_package_and_gold_choices() -> None:
     entity = _class_entity({}, (), (), {}, [])
     equipment = entity["body"]["startingEquipment"]
-    assert entity["body"]["builder"]["supportedLevelMaximum"] == 12
+    assert entity["body"]["builder"]["supportedLevelMaximum"] == 13
     assert entity["body"]["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert entity["body"]["builder"]["expertiseChoice"]["requireClassProficiency"] is False
 

@@ -723,7 +723,24 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "attackRollOptionEffects": [
+        {
+          "effects": [
+            {
+              "id": "staggering-blow",
+              "instructions": "The target has Disadvantage on its next saving throw and can't make Opportunity Attacks until the start of your next turn.",
+              "name": "Staggering Blow"
+            },
+            {
+              "id": "sundering-blow",
+              "instructions": "Before the start of your next turn, the next attack roll by another creature against the target gains +5. An attack roll gains only one Sundering Blow bonus.",
+              "name": "Sundering Blow"
+            }
+          ],
+          "sourceId": "srd521.class-feature.barbarian.brutal-strike"
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "parentId": "srd521.class.barbarian",
       "text": {

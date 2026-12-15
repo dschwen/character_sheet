@@ -14,7 +14,7 @@
           "srd521.skill.animal-handling"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "hitPointDie": 12,
@@ -1216,7 +1216,24 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "attackRollOptionEffects": [
+        {
+          "effects": [
+            {
+              "id": "staggering-blow",
+              "instructions": "The target has Disadvantage on its next saving throw and can't make Opportunity Attacks until the start of your next turn.",
+              "name": "Staggering Blow"
+            },
+            {
+              "id": "sundering-blow",
+              "instructions": "Before the start of your next turn, the next attack roll by another creature against the target gains +5. An attack roll gains only one Sundering Blow bonus.",
+              "name": "Sundering Blow"
+            }
+          ],
+          "sourceId": "srd521.class-feature.barbarian.brutal-strike"
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "parentId": "srd521.class.barbarian",
       "text": {
@@ -1927,7 +1944,7 @@
           "srd521.skill.survival"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "fightingStyleChoice": {
@@ -2986,7 +3003,10 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "attackNotes": [
+        "Studied Attacks: after you miss a creature, you have Advantage on your next attack roll against it before the end of your next turn."
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "parentId": "srd521.class.fighter",
       "text": {
@@ -3711,7 +3731,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.wizard.scholar"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -7176,7 +7196,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -9682,7 +9702,7 @@
           "srd521.skill.nature"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -12874,7 +12894,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -14059,6 +14079,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.deflect-attacks",
+          "assistedInstructions": [
+            "Deflect Energy: an attack of any damage type qualifies, not only Bludgeoning, Piercing, or Slashing."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "text": "You can now use your Deflect Attacks feature against attacks that deal any damage type, not just Bludgeoning, Piercing, or Slashing."
     },
@@ -14732,7 +14761,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -16860,7 +16889,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -18008,6 +18037,10 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
+      "concentrationKeptOnDamage": [
+        "srd521.spell.hunter-s-mark"
+      ],
       "level": 13,
       "text": "Taking damage can’t break your Concentration on Hunter’s Mark."
     },
@@ -19098,7 +19131,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.rogue.expertise"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -20727,6 +20760,8 @@
   },
   {
     "body": {
+      "attunementLimit": 4,
+      "automationLevel": "roll-assisted",
       "level": 13,
       "text": "You’ve learned how to maximize use of magic items, granting you the following benefits. Attunement. You can attune to up to four magic items at once. Charges. Whenever you use a magic item property that expends charges, roll 1d6. On a roll of 6, you use the property without expending the charges. Scrolls. You can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell’s level). On a successful check, you cast the spell from the scroll. On a failed check, the scroll disintegrates."
     },
@@ -20802,7 +20837,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -23343,7 +23378,7 @@
           "srd521.skill.deception"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -34731,7 +34766,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.bard.expertise"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {

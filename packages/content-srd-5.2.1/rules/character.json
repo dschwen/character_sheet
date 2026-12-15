@@ -166,6 +166,10 @@
               "message": "=`${id} is not available to this character.`",
               "paths": ["state.concentrationSpellId"]
             }
+          },
+          {
+            "$when": "=valid && grants('concentrationKeptOnDamage').some(grant => grant.value == id)",
+            "facts": { "concentration.keptOnDamage": true }
           }
         ]
       }

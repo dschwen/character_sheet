@@ -56,7 +56,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -1204,6 +1204,10 @@
   },
   {
     "body": {
+      "automationLevel": "state-automated",
+      "concentrationKeptOnDamage": [
+        "srd521.spell.hunter-s-mark"
+      ],
       "level": 13,
       "text": "Taking damage can’t break your Concentration on Hunter’s Mark."
     },

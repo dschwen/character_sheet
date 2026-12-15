@@ -9,7 +9,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -1194,6 +1194,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.deflect-attacks",
+          "assistedInstructions": [
+            "Deflect Energy: an attack of any damage type qualifies, not only Bludgeoning, Piercing, or Slashing."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "text": "You can now use your Deflect Attacks feature against attacks that deal any damage type, not just Bludgeoning, Piercing, or Slashing."
     },

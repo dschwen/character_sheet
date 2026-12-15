@@ -14,7 +14,7 @@
           "srd521.skill.animal-handling"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "hitPointDie": 12,

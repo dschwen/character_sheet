@@ -17,7 +17,7 @@ from srd_extract.content_models import (
     ExtractedFeature,
     typed_record_to_dict,
 )
-from srd_extract.higher_levels import relentless_rage_rules
+from srd_extract.higher_levels import add_higher_level_fields, relentless_rage_rules
 from srd_extract.io import read_json, write_json
 from srd_extract.normalize import normalize_lines
 from srd_extract.passive_features import primal_knowledge_fields
@@ -468,7 +468,7 @@ def _class_entity(
             "startingEquipmentText": traits.starting_equipment_text,
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 12,
+                "supportedLevelMaximum": 13,
                 "defaultAbilityScoreImprovementAbility": "strength",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -1139,6 +1139,7 @@ def generate_barbarian_content(extraction_root: Path, output: Path) -> dict[str,
     unarmored_defense = selected_features[1]
 
     aggregate_path = output / "entities.json"
+    add_higher_level_fields(all_entities)
     existing = read_json(aggregate_path) if aggregate_path.exists() else []
     replacements = {entity["id"]: entity for entity in all_entities}
     existing_ids = {entity["id"] for entity in existing}

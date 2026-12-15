@@ -67,7 +67,7 @@
         "$run": "save",
         "$with": [
           "=next",
-          "=joined([reactionMessage, `${character.name} took ${incomingDamage} damage.`, incomingDamage > 0 && next.state.concentrationSpellId != null ? `Roll a Concentration save against DC ${min(30, max(10, floor(incomingDamage / 2)))}.` : '', saveDamage.explanation, prevented ? `${label(droppingId)} kept ${character.name} at 1 HP.` : '', sharesDamage && incomingDamage > 0 ? `Apply ${incomingDamage} damage to the caster’s sheet.` : ''], ' ')"
+          "=joined([reactionMessage, `${character.name} took ${incomingDamage} damage.`, incomingDamage > 0 && next.state.concentrationSpellId != null ? (evaluation.facts['concentration.keptOnDamage'] == true && next.state.concentrationSpellId == character.state.concentrationSpellId ? 'Taking damage doesn’t break this Concentration.' : `Roll a Concentration save against DC ${min(30, max(10, floor(incomingDamage / 2)))}.`) : '', saveDamage.explanation, prevented ? `${label(droppingId)} kept ${character.name} at 1 HP.` : '', sharesDamage && incomingDamage > 0 ? `Apply ${incomingDamage} damage to the caster’s sheet.` : ''], ' ')"
         ]
       },
       {

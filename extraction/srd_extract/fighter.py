@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 
 SOURCE_ID = "wotc-srd-5.2.1-en"
@@ -608,7 +609,7 @@ def _class_entity(
         },
         "builder": {
             "supportedLevelMinimum": 1,
-            "supportedLevelMaximum": 12,
+            "supportedLevelMaximum": 13,
             "defaultAbilityScoreImprovementAbility": "strength",
             "defaultClassSkillIds": [
                 "srd521.skill.perception",
@@ -1381,6 +1382,7 @@ def generate_fighter_content(extraction_root: Path, output: Path) -> dict[str, A
         asi_entity,
         _grappler_entity(document),
     ]
+    add_higher_level_fields(fighter_entities)
     existing = read_json(output / "entities.json")
     replacements = {entity["id"]: entity for entity in fighter_entities}
     existing_ids = {entity["id"] for entity in existing}

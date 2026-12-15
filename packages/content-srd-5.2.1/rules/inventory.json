@@ -54,16 +54,16 @@
       "$value": "=item == null ? refused('The inventory item is unavailable.') : !item.equippable ? refused(`${item.name} can't be equipped.`) : accepted({...loadout, equippedItemIds: worn ? kept : [...kept, id], inventory: endPowers(loadout.inventory, [id, ...displaced])})"
     },
 
-    "attunementProblem(item, id, name, attuned)": "=item == null ? `Attuned item ${id} is missing from inventory.` : name == null ? `Item ${id} does not require attunement.` : attuned.some(other => other.entityId == item.entityId) ? `You can attune to only one copy of ${name}.` : attuned.length >= attunementLimit ? `You can attune to at most ${attunementLimit} items.` : null",
-    "attunement(loadout, names)": "=loadout.attunedItemIds.unique().reduce((result, id) => let item = loadout.inventory.find(entry => entry.id == id); let reason = attunementProblem(item, id, names[item.entityId], result.attuned); reason == null ? {...result, attuned: [...result.attuned, item]} : {...result, rejected: [...result.rejected, {id, reason}]}, {attuned: [], rejected: []})",
-    "toggleAttuned(loadout, id, catalog)": {
+    "attunementProblem(item, id, name, attuned, limit)": "=item == null ? `Attuned item ${id} is missing from inventory.` : name == null ? `Item ${id} does not require attunement.` : attuned.some(other => other.entityId == item.entityId) ? `You can attune to only one copy of ${name}.` : attuned.length >= limit ? `You can attune to at most ${limit} items.` : null",
+    "attunement(loadout, names, limit)": "=loadout.attunedItemIds.unique().reduce((result, id) => let item = loadout.inventory.find(entry => entry.id == id); let reason = attunementProblem(item, id, names[item.entityId], result.attuned, limit); reason == null ? {...result, attuned: [...result.attuned, item]} : {...result, rejected: [...result.rejected, {id, reason}]}, {attuned: [], rejected: []})",
+    "toggleAttuned(loadout, id, catalog, limit)": {
       "$let": {
         "names": "=object(catalog.filter(item => item.requiresAttunement == true).map(item => [item.id, item.name]))",
         "was": "=id in loadout.attunedItemIds",
         "next": "={...loadout, attunedItemIds: was ? loadout.attunedItemIds.without([id]) : [...loadout.attunedItemIds, id]}",
-        "after": "=attunement(next, names)",
+        "after": "=attunement(next, names, limit)",
         "reason": "=was ? null : after.rejected.find(entry => entry.id == id).reason",
-        "idsBefore": "=attunement(loadout, names).attuned.map(item => item.id)",
+        "idsBefore": "=attunement(loadout, names, limit).attuned.map(item => item.id)",
         "idsAfter": "=after.attuned.map(item => item.id)"
       },
       "$value": "=reason != null ? refused(reason) : accepted({...next, inventory: endPowers(next.inventory, [id, ...idsBefore.without(idsAfter), ...idsAfter.without(idsBefore)])})"

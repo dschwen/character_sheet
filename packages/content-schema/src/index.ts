@@ -736,6 +736,21 @@ const creatureEntrySchema = z
   })
   .strict();
 
+const rollOptionEffectSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    instructions: z.string().min(1),
+    movement: z
+      .object({
+        speedFraction: z.number().positive().max(1),
+        provokesOpportunityAttacks: z.boolean(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
 const perAbilitySchema = z
   .object({
     strength: z.number().int(),
@@ -932,26 +947,26 @@ export const featureAutomationBodySchema = z
               .object({ diceCount: z.number().int().positive(), diceSize: z.number().int().min(2) })
               .strict()
               .optional(),
-            effects: z.array(
-              z
-                .object({
-                  id: z.string().min(1),
-                  name: z.string().min(1),
-                  instructions: z.string().min(1),
-                  movement: z
-                    .object({
-                      speedFraction: z.number().positive().max(1),
-                      provokesOpportunityAttacks: z.boolean(),
-                    })
-                    .strict()
-                    .optional(),
-                })
-                .strict(),
-            ),
+            effects: z.array(rollOptionEffectSchema),
           })
           .strict(),
       )
       .default([]),
+    /** More effects for the attack roll option of another feature. */
+    attackRollOptionEffects: z
+      .array(
+        z
+          .object({ sourceId: entityIdSchema, effects: z.array(rollOptionEffectSchema).min(1) })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
+    /** Reminders shown on every weapon attack and the Unarmed Strike. */
+    attackNotes: z.array(z.string().min(1)).min(1).optional(),
+    /** Concentration on these spells is not broken by taking damage. */
+    concentrationKeptOnDamage: z.array(entityIdSchema).min(1).optional(),
+    /** How many magic items the character can attune to, if more than the usual limit. */
+    attunementLimit: z.number().int().positive().optional(),
     weaponMasteryReplacements: z.array(z.string().min(1)).default([]),
     cantripDamageBonuses: z
       .array(

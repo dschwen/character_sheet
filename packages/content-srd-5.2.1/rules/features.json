@@ -18,7 +18,7 @@
           "speed": "=walkingSpeed(sheet)"
         },
         "$spread": "=found.option",
-        "effects": "=found.option.effects.map(effect => {...effect, movement: effect.movement == null ? null : {...effect.movement, maximumFeet: floor(speed * effect.movement.speedFraction)}})",
+        "effects": "=[...found.option.effects, ...grants('attackRollOptionEffects').filter(grant => grant.value.sourceId == found.entry.id).flatMap(grant => grant.value.effects)].map(effect => {...effect, movement: effect.movement == null ? null : {...effect.movement, maximumFeet: floor(speed * effect.movement.speedFraction)}})",
         "sourceId": "=found.entry.id",
         "sourceName": "=nameOf(found.entry)",
         "traceId": "=`${attack.id}.${found.entry.id}.rollOption.${found.index}`"

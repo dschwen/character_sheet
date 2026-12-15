@@ -8,9 +8,10 @@ export const attunementLimit = () => readRule<number>("attunementLimit");
 export function resolveAttunement(
   loadout: CharacterDocument["loadout"],
   names: Readonly<Record<string, string>>,
+  limit = attunementLimit(),
 ) {
   return readRule<{ attuned: InventoryItem[]; rejected: { id: string; reason: string }[] }>(
     "attunement",
-    [loadout, names],
+    [loadout, names, limit],
   );
 }

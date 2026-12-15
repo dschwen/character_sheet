@@ -14,7 +14,7 @@
           "srd521.skill.survival"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 12,
+        "supportedLevelMaximum": 13,
         "supportedLevelMinimum": 1
       },
       "fightingStyleChoice": {
@@ -1073,7 +1073,10 @@
   },
   {
     "body": {
-      "automationLevel": "structured",
+      "attackNotes": [
+        "Studied Attacks: after you miss a creature, you have Advantage on your next attack roll against it before the end of your next turn."
+      ],
+      "automationLevel": "roll-assisted",
       "level": 13,
       "parentId": "srd521.class.fighter",
       "text": {

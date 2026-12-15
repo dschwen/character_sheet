@@ -5,6 +5,7 @@ import type {
 } from "@dnd/character-model";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
+import { attunementLimit } from "./attunement.js";
 import { changeLoadout, type LoadoutProposal } from "./loadout.js";
 import { readRule } from "./package-rules.js";
 
@@ -88,7 +89,8 @@ export function toggleAttunedItem(
   character: CharacterDocument,
   itemId: string,
   catalog: InventoryCatalogItem[],
+  limit = attunementLimit(),
   updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("toggleAttuned", character, [itemId, catalog], updatedAt);
+  return changeLoadout("toggleAttuned", character, [itemId, catalog, limit], updatedAt);
 }

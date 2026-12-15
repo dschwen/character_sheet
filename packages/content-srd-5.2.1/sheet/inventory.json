@@ -74,7 +74,7 @@
         {
           "$run": "saveInventory",
           "$with": [
-            "=rules.toggleAttunedItem(character, id, equipmentCatalog)",
+            "=rules.toggleAttunedItem(character, id, equipmentCatalog, evaluation.facts['inventory.attunementLimit'])",
             "=`Updated attunement to ${ownedItem(id).name}.`"
           ]
         }
@@ -125,7 +125,7 @@
           "id": "acquire",
           "title": "Equipment",
           "lines": [
-            "=`Attunement ${evaluation.inventory.filter(item => item.attuned).length} / ${rules.attunementLimit}`"
+            "=`Attunement ${evaluation.inventory.filter(item => item.attuned).length} / ${evaluation.facts['inventory.attunementLimit']}`"
           ],
           "fields": [
             {
