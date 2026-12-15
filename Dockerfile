@@ -30,6 +30,8 @@ COPY --from=server-deps /app/node_modules ./node_modules
 COPY --from=build /runtime/ ./
 COPY --from=build /app/apps/web/out ./apps/web/out
 COPY apps/web/scripts/ ./apps/web/scripts/
+# The installed packages, shared by the browser and the server.
+COPY apps/web/src/lib/system-packages.mjs ./apps/web/src/lib/system-packages.mjs
 COPY packages/system-workflows/ ./packages/system-workflows/
 COPY packages/content-srd-5.2.1/ ./packages/content-srd-5.2.1/
 COPY packages/content-dc20-0.10/ ./packages/content-dc20-0.10/
