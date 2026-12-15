@@ -267,12 +267,16 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     });
 
     await editor.getByRole("button", { name: "Athletics +3" }).click();
+    // The GM's roll is secret: the player does not see it.
     await expect
       .poll(async () => {
-        const response = await member.request.get(origin + path + "/rolls");
+        const response = await page.request.get(origin + path + "/rolls");
         return (await response.json()) as unknown;
       })
-      .toMatchObject({ rolls: [{ label: "Athletics", character: "Rook" }] });
+      .toMatchObject({ rolls: [{ label: "Athletics", character: "Rook", secret: true }] });
+    expect(await (await member.request.get(origin + path + "/rolls")).json()).toMatchObject({
+      rolls: [],
+    });
     expect(
       (
         await page.request.post(origin + path + "/commands", {

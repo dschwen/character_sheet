@@ -3494,6 +3494,15 @@ button.builder-choice:disabled {
 .campaign-dice-actions .campaign-die-face {
   width: 10rem;
 }
+.campaign-dice-actions .campaign-roll-visibility {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+}
+.campaign-roll-secret {
+  color: var(--muted);
+}
 .campaign-rolls {
   display: grid;
   gap: 0.5rem;

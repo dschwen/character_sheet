@@ -29,6 +29,7 @@ import { syncCharacterTimers } from "./campaign-status-timers.mjs";
 import {
   diceStyle,
   listCampaignRolls,
+  saveGmRollVisibility,
   recordCampaignRoll,
   saveDiceStyle,
 } from "./campaign-rolls.mjs";
@@ -130,9 +131,15 @@ export function openDatabase(filename) {
       sequence INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id TEXT NOT NULL REFERENCES campaigns,
       user_id TEXT NOT NULL REFERENCES users, request_id TEXT NOT NULL,
       actor_name TEXT NOT NULL, character_name TEXT, color TEXT NOT NULL,
+      low_face TEXT NOT NULL DEFAULT '1', high_face TEXT NOT NULL DEFAULT '20',
+      secret INTEGER NOT NULL DEFAULT 0, dice TEXT,
       label TEXT NOT NULL, expression TEXT NOT NULL, detail TEXT NOT NULL,
       total INTEGER NOT NULL, created_at TEXT NOT NULL,
       UNIQUE(campaign_id,user_id,request_id)
+    );
+    CREATE TABLE IF NOT EXISTS gm_roll_visibility (
+      campaign_id TEXT NOT NULL REFERENCES campaigns, user_id TEXT NOT NULL REFERENCES users,
+      public INTEGER NOT NULL, PRIMARY KEY(campaign_id,user_id)
     );
     CREATE INDEX IF NOT EXISTS campaign_command_history ON campaign_commands(campaign_id);
     CREATE TRIGGER IF NOT EXISTS retain_roll_history AFTER INSERT ON campaign_rolls BEGIN
@@ -149,6 +156,21 @@ export function openDatabase(filename) {
     END;
     CREATE INDEX IF NOT EXISTS campaign_roll_sequence ON campaign_rolls(campaign_id,sequence);
   `);
+  // Rolls kept before secret GM rolls and replays have the defaults of these columns.
+  const rollColumns = new Set(
+    db
+      .prepare("PRAGMA table_info(campaign_rolls)")
+      .all()
+      .map(({ name }) => name),
+  );
+  for (const [column, definition] of [
+    ["low_face", "TEXT NOT NULL DEFAULT '1'"],
+    ["high_face", "TEXT NOT NULL DEFAULT '20'"],
+    ["secret", "INTEGER NOT NULL DEFAULT 0"],
+    ["dice", "TEXT"],
+  ])
+    if (!rollColumns.has(column))
+      db.exec(`ALTER TABLE campaign_rolls ADD COLUMN ${column} ${definition}`);
   initAccounts(db);
   initPasskeys(db);
   initPersonalCharacters(db);
@@ -553,7 +575,15 @@ export function campaignServer(
       return {};
     }
     if (action === "rolls" && !characterAction) {
-      if (!characterId && method === "GET") return listCampaignRolls(db, id);
+      if (!characterId && method === "GET")
+        return listCampaignRolls(db, id, user.id, membership.role);
+      if (characterId === "visibility" && method === "POST") {
+        if (membership.role !== "gm")
+          throw new RequestError(403, "Only the GM chooses whether players see the GM's rolls.");
+        const result = saveGmRollVisibility(db, id, user.id, body);
+        events.notify(id);
+        return result;
+      }
       if (!characterId && method === "POST") {
         const result = transaction(db, () =>
           recordCampaignRoll(db, id, user, membership.role, body),
@@ -563,7 +593,8 @@ export function campaignServer(
       }
       if (characterId === "events" && method === "GET") {
         const readCursor = db.prepare(
-          `SELECT (SELECT coalesce(max(sequence),0) FROM campaign_rolls WHERE campaign_id=m.campaign_id) AS cursor
+          `SELECT (SELECT coalesce(max(r.sequence),0) FROM campaign_rolls r WHERE r.campaign_id=m.campaign_id
+             AND (r.secret=0 OR r.user_id=m.user_id OR m.role='gm')) AS cursor
            FROM active_campaign_members m JOIN sessions s ON s.user_id=m.user_id
            WHERE m.campaign_id=? AND s.hash=? AND s.expires>?`,
         );

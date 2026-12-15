@@ -4,6 +4,7 @@ import {
   rollDice,
   type DicePoolRollRequest,
   type RandomSource,
+  type RolledDice,
 } from "./dice-roll";
 
 export const campaignDieSizes = [4, 6, 8, 10, 12, 20, 100] as const;
@@ -25,6 +26,7 @@ export interface DiceExpressionResult {
   expression: string;
   detail: string;
   total: number;
+  dice?: readonly RolledDice[];
 }
 
 function parseExpression(input: string): DiceExpression {
@@ -94,6 +96,7 @@ export function resolveDiceExpression(
     total,
     expression: `${arithmetic} = ${String(total)}`,
     detail: pools.map(dicePoolRollDetail).join(" · "),
+    dice: groups.map(({ diceSize }, index) => ({ size: diceSize, values: dice[index] ?? [] })),
   };
 }
 

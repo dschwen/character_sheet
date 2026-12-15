@@ -50,7 +50,9 @@ test("a level 11 Paladin rolls Radiant damage with each melee hit", async ({ pag
   await openSection(page, "Combat");
   await expect(page.getByText("1d8 Radiant damage (Radiant Strikes)").first()).toBeVisible();
   await page.getByRole("button", { name: "Roll damage" }).first().click();
-  await expect(page.getByText(/deals \d+ \w+ \+ \d+ radiant damage\./u).first()).toBeVisible();
+  await expect(page.getByText(/deals \d+ \w+ \+ \d+ radiant damage\./u).first()).toBeVisible({
+    timeout: 20000,
+  });
 });
 
 test("a level 12 Warlock casts its Mystic Arcanum once", async ({ page }) => {

@@ -255,6 +255,7 @@ function applyInitiative(context, roll) {
       total,
       expression: `${request.diceCount}d${request.diceSize}`,
       detail: `Kept ${result.kept} from ${dice.join(", ")} · modifier ${proposal.modifier} · DC ${state.difficulty}`,
+      dice: [{ size: request.diceSize, values: dice }],
     });
     if (!receipt) throw new RequestError(409, "This request ID was already used for a roll.");
   }

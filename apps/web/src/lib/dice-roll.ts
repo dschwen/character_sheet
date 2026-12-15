@@ -267,6 +267,20 @@ export function rollDice(
   return resolveDicePoolRoll(request, dice);
 }
 
+/** One size of dice in a roll and the values they showed, in the order they were thrown. */
+export interface RolledDice {
+  size: number;
+  values: readonly number[];
+}
+
+export function rolledDice(result: DiceRollResult): RolledDice[] {
+  if (result.kind === "dice-pool") return [{ size: result.diceSize, values: result.dice }];
+  return [
+    { size: 20, values: result.dice },
+    ...(result.bonusDiceRolls ?? []).map((bonus) => ({ size: bonus.diceSize, values: bonus.dice })),
+  ].filter(({ values }) => values.length > 0);
+}
+
 export function rollExpression(result: DiceRollResult): string {
   if (result.kind === "d20") {
     const bonusTotal = (result.bonusDiceRolls ?? [])

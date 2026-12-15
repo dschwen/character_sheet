@@ -337,13 +337,7 @@ export class DiceRoller {
     );
     group.add(mesh);
 
-    if (type === 'd4') {
-      d4VertexOverlays(vertices, faces, labels, radius, options).forEach(label => group.add(label));
-    } else {
-      faces.slice(0, labels.length).forEach((face, i) => {
-        group.add(faceOverlay(face, options.faceText?.[labels[i]] ?? labels[i], radius, options));
-      });
-    }
+    this._addLabels(group, type, faces, vertices, labels, radius, options);
 
     const shape = convexFromGeometry(geometry);
     const body = new CANNON.Body({ mass: options.mass ?? 1, shape });
@@ -364,6 +358,34 @@ export class DiceRoller {
     return die;
   }
 
+  _addLabels(group, type, faces, vertices, labels, radius, options) {
+    if (type === 'd4') {
+      d4VertexOverlays(vertices, faces, labels, radius, options).forEach(label => group.add(label));
+    } else {
+      faces.slice(0, labels.length).forEach((face, i) => {
+        group.add(faceOverlay(face, options.faceText?.[labels[i]] ?? labels[i], radius, options));
+      });
+    }
+  }
+
+  /** Swaps two labels so that the face or vertex at `index` shows `label`. */
+  _showLabelAt(die, index, label) {
+    const current = die.labels.indexOf(label);
+    if (current < 0) throw new Error(`${die.type} has no face labeled ${label}`);
+    if (current === index) return;
+    const labels = [...die.labels];
+    [labels[index], labels[current]] = [labels[current], labels[index]];
+    for (const child of die.group.children.slice(1)) {
+      die.group.remove(child);
+      child.material.map?.dispose();
+      child.material.bumpMap?.dispose();
+      child.material.dispose();
+      child.geometry.dispose();
+    }
+    this._addLabels(die.group, die.type, die.faces, die.vertices, labels, die.radius, die.options);
+    die.labels = labels;
+  }
+
   removeDie(die) {
     this.world.removeBody(die.body);
     this.scene.remove(die.group);
@@ -377,6 +399,8 @@ export class DiceRoller {
   }
 
   clear() {
+    this._playback?.done();
+    this._playback = undefined;
     [...this.dice].forEach(d => this.removeDie(d));
   }
 
@@ -480,12 +504,59 @@ export class DiceRoller {
   }
 
   async throwAndWait(diceOrSpecs = this.dice, options = {}) {
+    if (options.results) return this._throwToResults(diceOrSpecs, options);
     const targets = this.throwDice(diceOrSpecs, options);
     await this._waitForSettled(targets, options.timeout ?? 7000);
     return targets.map(d => this.getValue(d));
   }
 
+  /**
+   * Simulates the throw before showing it, then labels the face that lands on top of each die
+   * with its given result and plays the recorded motion back.
+   */
+  _throwToResults(diceOrSpecs, { results, ...options }) {
+    const targets = this.throwDice(diceOrSpecs, options);
+    if (results.length !== targets.length) throw new Error('throwAndWait() needs one result per die');
+    const step = 1 / 60;
+    const limit = Math.ceil((options.timeout ?? 7000) / 1000 / step);
+    const frames = [];
+    const settled = () => targets.every(d => d.body.sleepState === CANNON.Body.SLEEPING || (
+      d.body.velocity.lengthSquared() < 0.02 && d.body.angularVelocity.lengthSquared() < 0.02
+    ));
+    do {
+      this.world.step(step);
+      frames.push(targets.map(d => [d.body.position.clone(), d.body.quaternion.clone()]));
+    } while (frames.length < limit && !(frames.length > 10 && settled()));
+    targets.forEach((d, i) => this._showLabelAt(d, this._topIndex(d), String(results[i])));
+    return new Promise(resolve => {
+      this._playback = {
+        targets,
+        frames,
+        start: performance.now(),
+        done: () => resolve(targets.map(d => this.getValue(d)))
+      };
+    });
+  }
+
+  _advancePlayback(now) {
+    const { targets, frames, start, done } = this._playback;
+    const index = Math.min(frames.length - 1, Math.max(0, Math.floor((now - start) / 1000 * 60)));
+    targets.forEach((d, i) => {
+      const [position, quaternion] = frames[index][i];
+      d.body.position.copy(position);
+      d.body.quaternion.copy(quaternion);
+    });
+    if (index === frames.length - 1) {
+      this._playback = undefined;
+      done();
+    }
+  }
+
   getValue(die) {
+    return die.labels[this._topIndex(die)];
+  }
+
+  _topIndex(die) {
     const q = new THREE.Quaternion(
       die.body.quaternion.x,
       die.body.quaternion.y,
@@ -503,7 +574,7 @@ export class DiceRoller {
           bestIndex = i;
         }
       });
-      return die.labels[bestIndex];
+      return bestIndex;
     }
 
     let best = -Infinity;
@@ -515,7 +586,7 @@ export class DiceRoller {
         bestIndex = i;
       }
     });
-    return die.labels[bestIndex];
+    return bestIndex;
   }
 
   async _waitForSettled(targets, timeout) {
@@ -542,7 +613,8 @@ export class DiceRoller {
     if (this._disposed) return;
     const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
-    this.world.step(1 / 60, dt, 4);
+    if (this._playback) this._advancePlayback(now);
+    else this.world.step(1 / 60, dt, 4);
     for (const d of this.dice) {
       d.group.position.copy(d.body.position);
       d.group.quaternion.copy(d.body.quaternion);

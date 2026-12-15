@@ -98,6 +98,10 @@ function rollWithGrants(context) {
       ...bonus.map(({ sides, value }) => `bonus d${sides}: ${value}`),
       ...(base.critical ? [`critical ${base.critical}`] : []),
     ].join(" · "),
+    dice: [
+      { size: request.diceSize, values: dice },
+      ...bonus.map(({ sides, value }) => ({ size: sides, values: [value] })),
+    ],
   };
   const receipt = appendCampaignRoll(db, campaignId, user, command.requestId, actor.name, result);
   if (!receipt) throw new RequestError(409, "This request ID was already used for a roll.");

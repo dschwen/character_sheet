@@ -30,11 +30,9 @@ export function attackCommand(attack) {
       if (!proposal) throw new RequestError(422, attack.unavailable);
       const boosted = withInitiativeGrants(proposal.request, claim?.grants ?? [], inputs.advantage);
       const { diceCount, diceSize } = boosted.proposal.request;
-      const roll = resolveAttack(
-        { ...proposal, request: boosted.proposal },
-        Array.from({ length: diceCount }, () => randomInt(1, diceSize + 1)),
-        rollBonusDice(boosted.bonusDice),
-      );
+      const dice = Array.from({ length: diceCount }, () => randomInt(1, diceSize + 1));
+      const bonus = rollBonusDice(boosted.bonusDice);
+      const roll = resolveAttack({ ...proposal, request: boosted.proposal }, dice, bonus);
       const next = { ...character, state: { ...character.state, ...proposal.changes } };
       const document = parseRulesCharacter(rules, next).character;
       const { revision } = db
@@ -42,7 +40,13 @@ export function attackCommand(attack) {
           "UPDATE characters SET document=?,revision=revision+1 WHERE campaign_id=? AND id=? RETURNING revision",
         )
         .get(JSON.stringify(document), campaignId, actor.id);
-      appendCampaignRoll(db, campaignId, user, randomUUID(), actor.name, roll);
+      appendCampaignRoll(db, campaignId, user, randomUUID(), actor.name, {
+        ...roll,
+        dice: [
+          { size: diceSize, values: dice },
+          ...bonus.map(({ sides, value }) => ({ size: sides, values: [value] })),
+        ],
+      });
       if (claim) spendGrants(context, claim.encounter, claim.grants);
       return { revision, roll };
     },

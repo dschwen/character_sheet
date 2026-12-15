@@ -154,6 +154,39 @@ async function throwPhysicalDiceGroups(
   });
 }
 
+/** Throws dice that land on given values: the rolls of other players, in their style. */
+export function replayDiceFullscreen(
+  groups: readonly { size: number; values: readonly number[] }[],
+  style: DiceStyle,
+): Promise<void> {
+  return enqueueRoll(async () => {
+    const roller = await fullscreenRoller();
+    if (clearTimer !== undefined) clearTimeout(clearTimer);
+    roller.clear();
+    const from = origins[throwIndex % origins.length] ?? "bottom-left";
+    throwIndex += 1;
+    const specs = groups.flatMap(({ size, values }) => dieSpecs(size, values.length, style));
+    const results = groups.flatMap(({ size, values }) =>
+      size === 100
+        ? values.flatMap((value) => [
+            String(Math.floor((value % 100) / 10) * 10).padStart(2, "0"),
+            String(value % 10),
+          ])
+        : values.map(String),
+    );
+    await roller.throwAndWait(specs, {
+      from,
+      toward: from.includes("left") ? "top-right" : "top-left",
+      velocity: 10,
+      lift: 5,
+      spin: 22,
+      spread: 0.75,
+      timeout: 7000,
+      results,
+    });
+  });
+}
+
 function scheduleClear(): void {
   clearTimer = setTimeout(() => {
     void fullscreenRoller().then(

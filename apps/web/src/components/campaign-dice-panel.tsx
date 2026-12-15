@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { campaignRequest } from "../lib/campaign-api";
 import { diceStyleSchema, publishCampaignRoll, rollFeedSchema } from "../lib/campaign-dice";
 import { useCampaignUpdates } from "../lib/campaign-updates";
@@ -13,6 +13,7 @@ import {
 import {
   defaultDiceStyle,
   diceLabelColor,
+  replayDiceFullscreen,
   rollDiceGroupsFullscreen,
   type DiceStyle,
 } from "../lib/fullscreen-dice";
@@ -49,7 +50,41 @@ export function CampaignDicePanel({
   const [expression, setExpression] = useState("d20");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [gmPublicChoice, setGmPublicChoice] = useState<boolean>();
+  const gmRollsPublic = gmPublicChoice ?? latest?.gmRollsPublic;
+  const replayed = useRef<number | undefined>(undefined);
   const roll = latest?.rolls[0];
+
+  // Other members' rolls arrive as data; throw them on this screen in their owner's dice.
+  useEffect(() => {
+    if (!latest) return;
+    const previous = replayed.current;
+    replayed.current = Math.max(previous ?? 0, latest.revision);
+    if (previous === undefined || document.hidden) return;
+    for (const entry of latest.rolls.toReversed()) {
+      if (entry.sequence <= previous || entry.mine || !entry.dice?.length) continue;
+      const { color, lowFace, highFace } = entry;
+      void replayDiceFullscreen(entry.dice, { color, lowFace, highFace }).catch(() => {
+        // Without WebGL the roll still appears in the list.
+      });
+    }
+  }, [latest]);
+
+  async function chooseGmVisibility(visible: boolean) {
+    if (!path) return;
+    const before = gmRollsPublic;
+    setGmPublicChoice(visible);
+    setBusy(true);
+    setMessage("");
+    try {
+      await campaignRequest(`${path}/visibility`, { public: visible }, AbortSignal.timeout(5000));
+    } catch {
+      setGmPublicChoice(before);
+      setMessage("Could not change who sees your rolls.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const changed =
     choice.color !== style.color || dieFaces.some(({ key }) => choice[key] !== style[key]);
   const reachable = connection !== "offline" && connection !== "unavailable";
@@ -163,6 +198,7 @@ export function CampaignDicePanel({
           <span>
             {roll.actor}
             {roll.character ? ` · ${roll.character}` : ""} · {roll.label}
+            {roll.secret ? " · Secret" : ""}
           </span>
         )}
       </summary>
@@ -199,6 +235,19 @@ export function CampaignDicePanel({
             />
           </div>
         </form>
+        {gmRollsPublic !== undefined && (
+          <label className="campaign-roll-visibility">
+            <input
+              type="checkbox"
+              checked={gmRollsPublic}
+              disabled={busy || !reachable}
+              onChange={(event) => {
+                void chooseGmVisibility(event.target.checked);
+              }}
+            />
+            Show my rolls to players
+          </label>
+        )}
         {syncStyle && (
           <form
             onSubmit={(event) => {
@@ -270,6 +319,7 @@ export function CampaignDicePanel({
                   {entry.character ? ` · ${entry.character}` : ""}
                 </strong>{" "}
                 · {entry.label}
+                {entry.secret && <em className="campaign-roll-secret"> · Secret</em>}
                 <br />
                 <span>{entry.expression}</span>
                 {entry.detail && <small>{entry.detail}</small>}

@@ -119,6 +119,7 @@ test("two accounts join a persistent campaign and share an independent character
     const ownerDice = ownerEditor.locator(".campaign-dice");
     await ownerDice.getByText("Campaign dice", { exact: true }).click();
     await gmDice.getByLabel("My dice color").fill("#8b1234");
+    await gmDice.getByLabel("d20 text for 20", { exact: true }).fill("MAX");
     await gmDice.getByRole("button", { name: "Save dice settings" }).click();
     await expect(gmDice.getByText("Dice settings saved.")).toBeVisible();
     await ownerDice.getByLabel("My dice color").fill("#124b8b");
@@ -133,7 +134,7 @@ test("two accounts join a persistent campaign and share an independent character
     const preferences = new URL("/api/dice-preferences", ownerEditor.url()).href;
     const ownStyle = { color: "#124b8b", lowFace: "1", highFace: "CRITICAL HIT" };
     expect(await (await player.request.get(preferences)).json()).toEqual(ownStyle);
-    expect(await (await page.request.get(preferences)).json()).toMatchObject({ highFace: "20" });
+    expect(await (await page.request.get(preferences)).json()).toMatchObject({ highFace: "MAX" });
     const tooLong = await player.request.post(preferences, {
       data: { ...ownStyle, highFace: "x".repeat(25) },
     });
@@ -167,6 +168,18 @@ test("two accounts join a persistent campaign and share an independent character
         draw.call(this, text, x, y, maxWidth);
       };
     });
+    // GM rolls are secret until the GM shows them to the players.
+    const gmFeed = gmDice.getByRole("list", { name: "Recent campaign rolls" });
+    const ownerFeed = ownerDice.getByRole("list", { name: "Recent campaign rolls" });
+    await gmDice.getByLabel("Roll expression").fill("d12");
+    await gmDice.getByRole("button", { name: "Roll dice" }).click();
+    const secretRoll = gmFeed.getByRole("listitem").filter({ hasText: "Morgan · d12" });
+    await expect(secretRoll).toContainText("Secret", { timeout: 20000 });
+    const showRolls = gmDice.getByLabel("Show my rolls to players");
+    await expect(showRolls).not.toBeChecked();
+    await showRolls.check();
+    await expect(showRolls).toBeChecked();
+    await gmDice.getByLabel("Roll expression").fill("d20");
     const quickRoll = gmDice.getByRole("button", { name: "Quick roll", exact: true });
     const quickChoices = gmDice.getByRole("group", { name: "Quick roll dice" });
     await quickRoll.press("Enter");
@@ -199,11 +212,14 @@ test("two accounts join a persistent campaign and share an independent character
     await expect(gmDice.getByLabel("Roll expression")).toHaveValue("d20");
     await expect(page.locator("canvas").first()).toHaveCSS("position", "fixed");
     await expect(page.locator("html")).toHaveAttribute("data-percentile-faces", "drawn");
-    const ownerFeed = ownerDice.getByRole("list", { name: "Recent campaign rolls" });
     const gmRoll = ownerFeed.getByRole("listitem").filter({ hasText: "Morgan · d100" });
     const percentile = gmRoll.locator(".campaign-die");
     await expect(percentile).toHaveText(/^(?:[1-9]\d?|100)$/, { timeout: 20000 });
     await expect(percentile).toHaveCSS("background-color", "rgb(139, 18, 52)");
+    await expect(ownerFeed.getByText("Morgan · d12")).toHaveCount(0);
+    await expect(ownerFeed.getByText("Secret")).toHaveCount(0);
+    // The player's screen throws the GM's dice too.
+    await expect(ownerEditor.locator("canvas").first()).toHaveCSS("position", "fixed");
     const notation = gmDice.getByLabel("Roll expression");
     await notation.fill("2d20,");
     await gmDice.getByRole("button", { name: "Roll dice" }).click();
@@ -220,6 +236,13 @@ test("two accounts join a persistent campaign and share an independent character
     await expect(typedRolls.nth(1)).toContainText(/\d+ \+ 2 = \d+/);
     await expect(typedRolls.nth(2)).toContainText("Morgan · 2d20+2d8");
     await expect(typedRolls.nth(2)).toContainText(/2d20 rolled: \d+, \d+ · 2d8 rolled: \d+, \d+/);
+    // The replayed d20s carry the GM's face text. Later replays have no d20 or d100.
+    const ownerPainted = () =>
+      ownerEditor.evaluate(() => [...(window as unknown as { painted: Set<string> }).painted]);
+    await expect.poll(ownerPainted, { timeout: 30000 }).toContain("MAX");
+    await ownerEditor.evaluate(() => {
+      (window as unknown as { painted: Set<string> }).painted.clear();
+    });
     await openSection(ownerEditor, "Overview");
     const saves = ownerEditor.locator(".panel").filter({
       has: ownerEditor.getByRole("heading", { name: "Saving throws", exact: true }),
@@ -229,7 +252,6 @@ test("two accounts join a persistent campaign and share an independent character
     );
     await saves.getByRole("button", { name: /^Strength\b/u }).click();
     const rollPayload = (await request).postDataJSON() as Record<string, unknown>;
-    const gmFeed = gmDice.getByRole("list", { name: "Recent campaign rolls" });
     const ownerRoll = gmFeed.getByRole("listitem").filter({ hasText: `River · ${original.name}` });
     await expect(ownerRoll.locator(".campaign-die")).toHaveCSS(
       "background-color",
@@ -386,7 +408,7 @@ test("two accounts join a persistent campaign and share an independent character
       bundle_digest: pinnedDigest,
     });
     const saved = reopened.prepare("SELECT document FROM characters").get();
-    expect(reopened.prepare("SELECT COUNT(*) AS n FROM campaign_rolls").get()).toEqual({ n: 5 });
+    expect(reopened.prepare("SELECT COUNT(*) AS n FROM campaign_rolls").get()).toEqual({ n: 6 });
     expect(typeof saved?.document).toBe("string");
     expect(JSON.parse(String(saved?.document))).toMatchObject({
       state: {
@@ -569,6 +591,8 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
       detail: "1d20",
       total: 14,
     };
+    // The GM shows this roll to the players, who receive it when they reconnect.
+    await post(page.request, path + "/rolls/visibility", { public: true });
     await post(page.request, path + "/rolls", rollBeforeReconnect);
     expect(
       await (await page.request.get(origin + `/api/campaigns/${otherCampaign}/rolls`)).json(),

@@ -44,6 +44,8 @@ export interface ThrowOptions {
   height?: number;
   margin?: number;
   timeout?: number;
+  /** The label each die must show. The throw is simulated first and the top faces relabeled. */
+  results?: readonly (string | number)[];
 }
 
 export class DiceRoller {

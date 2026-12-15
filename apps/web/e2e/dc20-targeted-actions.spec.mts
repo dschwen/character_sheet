@@ -179,11 +179,19 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       action: (caster.state.action ?? 0) - 1,
       mana: (caster.state.mana ?? 0) - 1,
     });
-    const feed = (await (await recipient.request.get(origin + path + "/rolls")).json()) as {
+    const feed = (await (await page.request.get(origin + path + "/rolls")).json()) as {
       rolls: { label: string; total: number }[];
     };
     expect(feed.rolls).toHaveLength(1);
-    expect(feed.rolls[0]).toMatchObject({ label: "Cast Heal · Spell", total: cast.total });
+    expect(feed.rolls[0]).toMatchObject({
+      label: "Cast Heal · Spell",
+      total: cast.total,
+      secret: true,
+    });
+    // The roll of the GM is secret from the players.
+    expect(await (await recipient.request.get(origin + path + "/rolls")).json()).toMatchObject({
+      rolls: [],
+    });
 
     const allyPage = await ally.newPage();
     await allyPage.goto(href(allyId));
@@ -234,7 +242,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     expect(afterMass.state.action).toBe((caster.state.action ?? 0) - 3);
     expect(afterMass.build.spells).toEqual(caster.build.spells);
     const massFeed = (await (
-      await ally.request.get(origin + path + "/rolls")
+      await page.request.get(origin + path + "/rolls")
     ).json()) as typeof feed;
     expect(massFeed.rolls).toHaveLength(2);
     expect(massFeed.rolls[0]).toMatchObject({ label: "Cast Mass Heal · Spell", total: mass.total });
@@ -271,7 +279,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       };
       expect((await post(page.request, path + "/commands", noPoints)).status()).toBe(422);
       const latest = (await (
-        await ally.request.get(origin + path + "/rolls")
+        await page.request.get(origin + path + "/rolls")
       ).json()) as typeof feed;
       expect(latest.rolls).toHaveLength(3);
       expect(latest.rolls[0]).toMatchObject({

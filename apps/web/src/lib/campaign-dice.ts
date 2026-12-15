@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { confirmCampaignRequest } from "./campaign-api";
-import { rollDetail, rollExpression, type DiceRollResult } from "./dice-roll";
+import { rolledDice, rollDetail, rollExpression, type DiceRollResult } from "./dice-roll";
 import type { DiceExpressionResult } from "./dice-expression";
 import { submitCampaignCommand } from "./campaign-command";
 
@@ -19,6 +19,11 @@ export const rollFeedSchema = z.object({
       actor: z.string(),
       character: z.string().nullable(),
       color: colorSchema,
+      lowFace: z.string(),
+      highFace: z.string(),
+      secret: z.boolean(),
+      mine: z.boolean(),
+      dice: z.array(z.object({ size: z.number(), values: z.array(z.number()) })).optional(),
       label: z.string(),
       expression: z.string(),
       detail: z.string(),
@@ -26,6 +31,7 @@ export const rollFeedSchema = z.object({
       createdAt: z.iso.datetime(),
     }),
   ),
+  gmRollsPublic: z.boolean().optional(),
 });
 
 const rollReceiptSchema = z.object({
@@ -43,6 +49,7 @@ export async function publishCampaignRoll(
     expression: "kind" in result ? rollExpression(result) : result.expression,
     detail: "kind" in result ? rollDetail(result) : result.detail,
     total: result.total,
+    dice: "kind" in result ? rolledDice(result) : result.dice,
   };
   const requestId = window.crypto.randomUUID();
   if (initiative && characterId) {

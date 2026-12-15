@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { rollD20, rollDice, type RandomSource } from "./dice-roll";
+import {
+  resolveD20Roll,
+  resolveDicePoolRoll,
+  rollD20,
+  rolledDice,
+  rollDice,
+  type RandomSource,
+} from "./dice-roll";
 
 function sequence(...values: number[]): RandomSource {
   let index = 0;
@@ -113,5 +120,27 @@ describe("d20 rolls", () => {
       dice: [1, 6],
       total: 10,
     });
+  });
+});
+
+describe("rolled dice for campaign replays", () => {
+  it("lists the d20s and bonus dice of a test, and the dice of a pool", () => {
+    const test = resolveD20Roll(
+      {
+        label: "Attack",
+        modifier: 2,
+        mode: "advantage",
+        bonusDice: [{ diceCount: 1, diceSize: 4, source: "Bless" }],
+      },
+      [3, 17],
+      [],
+      [[2]],
+    );
+    expect(rolledDice(test)).toEqual([
+      { size: 20, values: [3, 17] },
+      { size: 4, values: [2] },
+    ]);
+    const pool = resolveDicePoolRoll({ label: "Damage", diceCount: 2, diceSize: 6 }, [1, 6]);
+    expect(rolledDice(pool)).toEqual([{ size: 6, values: [1, 6] }]);
   });
 });

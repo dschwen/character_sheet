@@ -33,6 +33,10 @@ describe("campaign dice expressions", () => {
       total: 23,
       expression: "15 + 10 − 2 = 23",
       detail: "2d20 rolled: 6, 9 · 2d8 rolled: 2, 8",
+      dice: [
+        { size: 20, values: [6, 9] },
+        { size: 8, values: [2, 8] },
+      ],
     });
   });
 

@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { scryptSync } from "node:crypto";
+import { randomUUID, scryptSync } from "node:crypto";
 import { once, EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import { test } from "node:test";
@@ -7,6 +7,12 @@ import { campaignServer, createUser, openDatabase } from "./campaign-server.mjs"
 import { authenticateAccount, makeAdmin } from "./campaign-accounts.mjs";
 import { checkStructure, clientAddress, trafficLimits } from "./campaign-security.mjs";
 import { totp } from "./campaign-factor.mjs";
+import {
+  appendCampaignRoll,
+  listCampaignRolls,
+  saveDiceStyle,
+  saveGmRollVisibility,
+} from "./campaign-rolls.mjs";
 
 test("only a trusted peer supplies the client IP, using the last forwarded address", () => {
   const proxy = "192.0.2.1";
@@ -174,4 +180,59 @@ test("proxy mode requires the configured origin and protects sign-in, sessions a
   );
   assert.equal((await security()).status, 401);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM passkeys").get().n, 0);
+});
+
+test("GM rolls stay secret from players unless the GM shows them", () => {
+  const db = openDatabase(":memory:");
+  for (const name of ["Morgan", "River"]) createUser(db, name);
+  const [gm, player] = db.prepare("SELECT id,name FROM users ORDER BY name").all();
+  db.prepare("INSERT INTO campaigns VALUES ('c','Burning Sky')").run();
+  db.prepare("INSERT INTO members VALUES ('c',?,'gm'),('c',?,'player')").run(gm.id, player.id);
+  saveDiceStyle(db, player.id, { color: "#124b8b", lowFace: "oops", highFace: "CRIT" });
+  const roll = (user, requestId, dice) =>
+    appendCampaignRoll(db, "c", user, requestId, null, {
+      label: "d20",
+      expression: "20",
+      detail: "",
+      total: 20,
+      dice,
+    });
+  const twenty = [{ size: 20, values: [20] }];
+  roll(gm, randomUUID(), twenty);
+  roll(player, randomUUID(), twenty);
+  roll(player, randomUUID(), [{ size: 20, values: [21] }]);
+  const seenBy = (user, role) => listCampaignRolls(db, "c", user.id, role);
+
+  const forPlayer = seenBy(player, "player");
+  assert.equal(forPlayer.rolls.length, 2);
+  assert.equal(forPlayer.revision, 3);
+  assert.equal(forPlayer.gmRollsPublic, undefined);
+  assert.deepEqual(forPlayer.rolls[1], {
+    ...forPlayer.rolls[1],
+    mine: true,
+    secret: false,
+    lowFace: "oops",
+    highFace: "CRIT",
+    dice: twenty,
+  });
+  // Dice that cannot be replayed are dropped, but the roll is kept.
+  assert.equal(forPlayer.rolls[0].dice, undefined);
+
+  const forGm = seenBy(gm, "gm");
+  assert.equal(forGm.rolls.length, 3);
+  assert.deepEqual(
+    forGm.rolls.map(({ secret, mine }) => [secret, mine]),
+    [
+      [false, false],
+      [false, false],
+      [true, true],
+    ],
+  );
+  assert.equal(forGm.gmRollsPublic, false);
+
+  assert.throws(() => saveGmRollVisibility(db, "c", gm.id, { public: "yes" }), { status: 400 });
+  saveGmRollVisibility(db, "c", gm.id, { public: true });
+  roll(gm, randomUUID(), twenty);
+  assert.equal(seenBy(player, "player").rolls.length, 3);
+  assert.equal(seenBy(gm, "gm").gmRollsPublic, true);
 });

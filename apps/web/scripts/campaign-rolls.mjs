@@ -12,12 +12,32 @@ const styleSchema = z
     highFace: faceSchema,
   })
   .strict();
+const dieSizes = [4, 6, 8, 10, 12, 20, 100];
+const maximumReplayDice = 40;
+/** The dice of a roll, so other screens can replay it. Percentile dice keep 1 to 100. */
+const diceSchema = z
+  .array(
+    z
+      .object({
+        size: z
+          .number()
+          .int()
+          .refine((size) => dieSizes.includes(size)),
+        values: z.array(z.number().int().min(1)).min(1),
+      })
+      .strict()
+      .refine(({ size, values }) => values.every((value) => value <= size)),
+  )
+  .max(maximumReplayDice)
+  .refine((groups) => groups.flatMap((group) => group.values).length <= maximumReplayDice);
 export const rollInputsSchema = z
   .object({
     label: z.string().trim().min(1).max(240),
     expression: z.string().min(1).max(2000),
     detail: z.string().max(4000),
     total: z.number().int(),
+    // Dice that cannot be replayed are left out; they never reject the roll.
+    dice: z.unknown().optional(),
   })
   .strict();
 const recordedRoll = z
@@ -63,14 +83,45 @@ export function saveDiceStyle(db, userId, body) {
   return diceStyle(db, userId);
 }
 
-export function listCampaignRolls(db, campaignId) {
+/** The rolls a member may see: every public roll, and their own. A GM sees all of them. */
+export const visibleRolls = `campaign_rolls r JOIN members v ON v.campaign_id=r.campaign_id
+  WHERE r.campaign_id=? AND v.user_id=? AND (r.secret=0 OR r.user_id=v.user_id OR v.role='gm')`;
+
+/** Whether the rolls of a GM are shown to the players. They are secret unless the GM chooses. */
+export function gmRollsPublic(db, campaignId, userId) {
+  return !!db
+    .prepare("SELECT public FROM gm_roll_visibility WHERE campaign_id=? AND user_id=?")
+    .get(campaignId, userId)?.public;
+}
+
+export function saveGmRollVisibility(db, campaignId, userId, body) {
+  const parsed = z.object({ public: z.boolean() }).strict().safeParse(body);
+  if (!parsed.success) throw new RequestError(400, "Choose whether players see your rolls.");
+  db.prepare(
+    "INSERT INTO gm_roll_visibility VALUES (?,?,?) ON CONFLICT(campaign_id,user_id) DO UPDATE SET public=excluded.public",
+  ).run(campaignId, userId, parsed.data.public ? 1 : 0);
+  return { public: parsed.data.public };
+}
+
+export function listCampaignRolls(db, campaignId, userId, role) {
   const rolls = db
     .prepare(
-      `SELECT sequence,actor_name AS actor,character_name AS character,color,label,expression,detail,total,created_at AS createdAt
-     FROM campaign_rolls WHERE campaign_id=? ORDER BY sequence DESC LIMIT 30`,
+      `SELECT r.sequence,r.actor_name AS actor,r.character_name AS character,r.color,r.low_face AS lowFace,
+       r.high_face AS highFace,r.label,r.expression,r.detail,r.total,r.dice,r.secret,r.user_id=v.user_id AS mine,
+       r.created_at AS createdAt FROM ${visibleRolls} ORDER BY r.sequence DESC LIMIT 30`,
     )
-    .all(campaignId);
-  return { revision: rolls[0]?.sequence ?? 0, rolls };
+    .all(campaignId, userId)
+    .map(({ dice, secret, mine, ...roll }) => ({
+      ...roll,
+      secret: !!secret,
+      mine: !!mine,
+      ...(dice ? { dice: JSON.parse(dice) } : {}),
+    }));
+  return {
+    revision: rolls[0]?.sequence ?? 0,
+    rolls,
+    ...(role === "gm" ? { gmRollsPublic: gmRollsPublic(db, campaignId, userId) } : {}),
+  };
 }
 
 export function recordCampaignRoll(db, campaignId, user, role, body) {
@@ -101,11 +152,17 @@ export function recordCampaignRoll(db, campaignId, user, role, body) {
 }
 
 export function appendCampaignRoll(db, campaignId, user, requestId, characterName, result) {
-  const { label, expression, detail, total } = result;
+  const { label, expression, detail, total, dice } = result;
+  const role = db
+    .prepare("SELECT role FROM members WHERE campaign_id=? AND user_id=?")
+    .get(campaignId, user.id)?.role;
+  const secret = role === "gm" && !gmRollsPublic(db, campaignId, user.id);
+  const style = diceStyle(db, user.id);
+  const replay = diceSchema.safeParse(dice);
   const inserted = db
     .prepare(
-      `INSERT INTO campaign_rolls (campaign_id,user_id,request_id,actor_name,character_name,color,label,expression,detail,total,created_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(campaign_id,user_id,request_id) DO NOTHING RETURNING sequence`,
+      `INSERT INTO campaign_rolls (campaign_id,user_id,request_id,actor_name,character_name,color,low_face,high_face,secret,dice,label,expression,detail,total,created_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(campaign_id,user_id,request_id) DO NOTHING RETURNING sequence`,
     )
     .get(
       campaignId,
@@ -113,7 +170,11 @@ export function appendCampaignRoll(db, campaignId, user, requestId, characterNam
       requestId,
       user.name,
       characterName,
-      diceColor(db, user.id),
+      style.color,
+      style.lowFace,
+      style.highFace,
+      secret ? 1 : 0,
+      dice !== undefined && replay.success ? JSON.stringify(replay.data) : null,
       label,
       expression,
       detail,
