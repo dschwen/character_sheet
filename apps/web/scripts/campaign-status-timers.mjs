@@ -1,4 +1,8 @@
-import { effectDurationInRounds, expireCharacterRoundEffects, sustainsCast } from "@dnd/rules-core";
+import { commitDocument } from "@dnd/rules-core";
+import { rulesEngineOf } from "../src/lib/system-packages.mjs";
+
+const durationOf = (rules, id) =>
+  rulesEngineOf(rules).read("durationRounds", [rules.entities.find((entity) => entity.id === id)]);
 import { characterDocumentSchema } from "@dnd/character-model";
 import { endLapsedCast } from "./campaign-casting.mjs";
 import { loadEncounter } from "./campaign-encounters.mjs";
@@ -16,7 +20,9 @@ export function syncCharacterTimers(
   const cast = db
     .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(character.id);
-  if (spell && !(cast && sustainsCast(character, { packages: [rules] }, cast.statusId)))
+  const sustained = (statusId) =>
+    rulesEngineOf(rules).read("sustainsCast", [statusId], { character, packages: [rules] });
+  if (spell && !(cast && sustained(cast.statusId)))
     effects.push({ kind: "concentration", id: spell });
   const timers = db
     .prepare("SELECT kind,effect_id AS id FROM campaign_character_timers WHERE character_id=?")
@@ -29,7 +35,7 @@ export function syncCharacterTimers(
       remove.run(character.id, timer.kind, timer.id);
   const add = db.prepare("INSERT OR IGNORE INTO campaign_character_timers VALUES (?,?,?,?)");
   for (const { kind, id } of effects) {
-    const duration = effectDurationInRounds(rules.entities.find((entity) => entity.id === id));
+    const duration = durationOf(rules, id);
     if (duration !== undefined) add.run(character.id, kind, id, round + duration);
   }
 }
@@ -45,7 +51,7 @@ export function syncCastTimer(
     .prepare("SELECT status_id FROM campaign_casts WHERE id=? AND campaign_id=? AND ended=0")
     .get(castId, campaignId);
   if (!row) return;
-  const duration = effectDurationInRounds(rules.entities.find(({ id }) => id === row.status_id));
+  const duration = durationOf(rules, row.status_id);
   if (duration !== undefined)
     db.prepare("INSERT OR IGNORE INTO campaign_cast_timers VALUES (?,?)").run(
       castId,
@@ -96,17 +102,20 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
     const row = load.get(campaignId, id);
     const character = characterDocumentSchema.parse(JSON.parse(row.document));
     const timers = timedOut.get(id) ?? [];
-    const ended = expireCharacterRoundEffects(
-      character,
-      rules,
-      timers.filter(({ kind }) => kind === "status").map(({ effectId }) => effectId),
+    const statusIds = timers
+      .filter(({ kind }) => kind === "status")
+      .map(({ effectId }) => effectId);
+    const concentration =
       endingCasts.has(id) ||
-        timers.some(
-          ({ kind, effectId }) =>
-            kind === "concentration" && effectId === character.state.concentrationSpellId,
-        ),
-      now,
-    );
+      timers.some(
+        ({ kind, effectId }) =>
+          kind === "concentration" && effectId === character.state.concentrationSpellId,
+      );
+    const state = rulesEngineOf(rules).read("expiredState", [statusIds, concentration], {
+      character,
+      packages: [rules],
+    });
+    const ended = commitDocument(character, { state }, now);
     save.run(JSON.stringify(ended), campaignId, id);
     endLapsedCast(db, rules, campaignId, ended);
     syncCharacterTimers(db, rules, campaignId, ended, round);

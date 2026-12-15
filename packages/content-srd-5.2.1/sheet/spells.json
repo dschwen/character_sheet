@@ -18,7 +18,7 @@
     "materialText(id)": {
       "$let": {
         "source": "=spellSourceId(id)",
-        "component": "=rules.resolveMaterialComponent(findSpell(id), evaluation.inventory, source == '' ? null : source)",
+        "component": "=rules.read('spellMaterial', [findSpell(id), evaluation.inventory, source == '' ? null : source])",
         "material": "=component.material"
       },
       "$value": "=component == null || spellSource(id).withoutMaterials == true ? null : component.requiresSpecifiedComponent ? `Material: ${material}. Provide the specified component.` : component.equippedSubstitutes.length > 0 ? `Material: ${material}. Equipped substitute: ${component.equippedSubstitutes.join(', ')}.` : `Material: ${material}. You can provide it or equip a compatible focus or Component Pouch.`"
@@ -30,13 +30,13 @@
     "familiarType": "=fixedFamiliarType ?? controls['familiar-type'] ?? ''",
     "familiarTypes": "=fixedFamiliarType != null ? [fixedFamiliarType] : ['celestial', 'fey', 'fiend']",
     "paysWithSlots(id)": "=findSpell(id).prepared || spellSource(id).usesSpellSlots == true",
-    "familiarHitPoints": "=rules.familiarStatBlock(familiarForm).hitPoints ?? controls['familiar-hp'] ?? 1",
+    "familiarHitPoints": "=rules.read('familiarStatBlock', [familiarForm]).hitPoints ?? controls['familiar-hp'] ?? 1",
     "familiarName": "=(familiarForm == 'other' ? controls['familiar-name'] ?? '' : familiarForm).trim()",
     "chosenFamiliar": "=familiarName.length > 0 && familiarName.length <= 80 && familiarType in familiarTypes && isInteger(familiarHitPoints) && familiarHitPoints > 0 ? {form: familiarName, creatureType: familiarType, maximumHitPoints: familiarHitPoints} : null",
     "familiarFields": {
       "$let": {
         "pact": "=spellSources(findFamiliarId).some(source => source.sourceId == pactOfTheChainId)",
-        "forms": "=pact ? [...rules.ordinaryFamiliarForms(), ...rules.pactFamiliarForms()] : rules.ordinaryFamiliarForms()"
+        "forms": "=pact ? [...rules.read('ordinaryFamiliarForms'), ...rules.read('pactFamiliarForms')] : rules.read('ordinaryFamiliarForms')"
       },
       "$value": [
         {
@@ -60,7 +60,7 @@
           "value": "=familiarHitPoints",
           "min": 1,
           "max": 200,
-          "readOnly": "=rules.familiarStatBlock(familiarForm) == null ? null : true"
+          "readOnly": "=rules.read('familiarStatBlock', [familiarForm]) == null ? null : true"
         },
         {
           "$when": "=familiarForm == 'other'",
@@ -130,7 +130,7 @@
       "restoresHitPointsToOther": "=isChecked(`heal-other-${id}`)",
       "familiar": "=id == findFamiliarId ? chosenFamiliar : null"
     },
-    "spellHealing(id, slotLevel, source)": "=rules.spellHealingRolls(findSpell(id), evaluation, slotLevel, source).map(roll => {diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: roll.modifier, label: `${findSpell(id).name} · Healing${slotLevel == null ? ' (base/free casting)' : ` (level ${slotLevel} slot)`}${roll.spellHealingBonus > 0 ? ' · includes spell healing bonus' : ''}`})",
+    "spellHealing(id, slotLevel, source)": "=rules.read('healingRolls', [findSpell(id), slotLevel, source], {sheet: evaluation}).map(roll => {diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: roll.modifier, label: `${findSpell(id).name} · Healing${slotLevel == null ? ' (base/free casting)' : ` (level ${slotLevel} slot)`}${roll.spellHealingBonus > 0 ? ' · includes spell healing bonus' : ''}`})",
     "spellCardDamage(id, damage)": "=let source = spellSource(id) ?? spellSources(id)[0]; spellDamageRoll(id, damage, source, null, false, damageBonuses(damage, spellDamageType(id, damage), source))",
     "spellCard(id)": {
       "$let": {
@@ -265,7 +265,7 @@
       "empty": "No spells on this character.",
       "cards": "=[...spellListSources.map(source => spellListCard(source)), ...ownSpells.map(spell => spellCard(spell.id))]"
     },
-    "preparation": "=rules.spellPreparationEditors(character)"
+    "preparation": "=rules.read('spellPreparations', [], {character: character})"
   },
   "commands": {
     "rollPool": {
@@ -318,7 +318,7 @@
           "$let": {
             "request": "=castRequest(id, asRitual, freeSource, slotLevel)",
             "ended": "=spell.concentration ? linkedStatuses(character.state.concentrationSpellId) : []",
-            "proposal": "=rules.proposeSpellCast(ended.length > 0 ? rules.endActiveEffects(character, ended) : character, request)",
+            "proposal": "=rules.propose('cast', ended.length > 0 ? stateChange(character, 'withoutEffects', [ended]) : character, request)",
             "guidance": "=proposal.guidance ?? []",
             "manner": "=asRitual ? ' as a ritual' : slotLevel == null ? '' : ` with a level ${slotLevel} slot`"
           },
@@ -357,7 +357,7 @@
     "preparation": {
       "$let": {
         "several": "=preparation.length > 1",
-        "helpOf": "=editor => joined([`${several ? `${editor.className}: ` : ''}${editor.selectedSpellIds.length} / ${editor.requiredSelections} chosen.`, editor.alwaysPreparedSpellIds.length > 0 ? `${editor.alwaysPreparedSpellIds.length} additional always prepared.` : '', editor.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${editor.changeDescription}.`, rules.restSelections(character).some(selection => selection.id == `${editor.classId}.prepared`) ? 'Choose the replacements under Play, Rest & recovery, before you take the rest.' : ''].filter(line => line != ''), ' ')"
+        "helpOf": "=editor => joined([`${several ? `${editor.className}: ` : ''}${editor.selectedSpellIds.length} / ${editor.requiredSelections} chosen.`, editor.alwaysPreparedSpellIds.length > 0 ? `${editor.alwaysPreparedSpellIds.length} additional always prepared.` : '', editor.mode == 'spellbook' ? 'Selected from this character’s spellbook.' : '', `${editor.changeDescription}.`, rules.read('restSelections', [], {character: character}).some(selection => selection.id == `${editor.classId}.prepared`) ? 'Choose the replacements under Play, Rest & recovery, before you take the rest.' : ''].filter(line => line != ''), ' ')"
       },
       "$value": "=preparation.length == 0 ? {type: 'paragraphs', lines: ['This character has no preparation list.']} : {type: 'commands', help: preparation.map(editor => helpOf(editor)).join(' '), commands: preparation.filter(editor => editor.editable).map(editor => {id: several ? `prepare-${shortName(editor.classId)}` : 'prepare', label: several ? `Correct ${editor.className} preparation` : 'Correct preparation', action: ['prepareSpells', editor.classId]})}"
     },

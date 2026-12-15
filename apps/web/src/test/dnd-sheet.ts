@@ -19,7 +19,7 @@ import type {
   GrappledTargetAttackRequest,
   PunchAndGrabRequest,
   resolvePunchAndGrab,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadPackageSheet } from "../lib/declared-sheet";
 import type {
   D20RollRequest,

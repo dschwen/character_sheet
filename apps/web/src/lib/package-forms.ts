@@ -1,7 +1,5 @@
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import type { CharacterEvaluation, LoadedRulesPackage } from "@dnd/rules-api";
-import { evaluateCharacter } from "@dnd/rules-core";
-import dnd from "../../../../packages/content-srd-5.2.1/creation/index.mjs";
 import {
   loadGuidedForms,
   type Draft,
@@ -11,6 +9,7 @@ import { bindCreation, type CreationSession } from "./creation-session";
 import { entityLookup } from "./entity-lookup";
 import { guidedFormModel } from "./guided-form-model";
 import { rulesFunctions } from "./rules-functions";
+import { manifestOf, rulesEngineOf } from "./system-packages.mjs";
 
 /** Choices that a form starts from, such as the character it edits. */
 export type FormOptions = Readonly<Record<string, unknown>>;
@@ -21,7 +20,7 @@ const loaded = new WeakMap<LoadedRulesPackage, GuidedForms>();
 export function packageForms(rulesPackage: LoadedRulesPackage): GuidedForms {
   const known = loaded.get(rulesPackage);
   if (known) return known;
-  const forms = loadGuidedForms(dnd, {
+  const forms = loadGuidedForms(manifestOf(rulesPackage).creation, {
     functions: { ...entityLookup(rulesPackage), rules: rulesFunctions(rulesPackage) },
   });
   loaded.set(rulesPackage, forms);
@@ -43,17 +42,18 @@ export function previewForm(
 ): FormPreview {
   const form = packageForms(rulesPackage).form(id);
   const { manifest } = rulesPackage;
+  const { releases } = manifestOf(rulesPackage);
   const context = {
     now: new Date().toISOString(),
     ruleset: {
-      system: "dnd5e",
-      edition: "2024",
+      system: releases.systemId,
+      edition: releases.edition,
       packages: [{ id: manifest.id, version: manifest.version, sha256: manifest.source.sha256 }],
     },
     ...options,
   };
   const evaluate = (character: CharacterDocument) =>
-    evaluateCharacter({ character, packages: [rulesPackage] });
+    rulesEngineOf(rulesPackage).evaluate({ character, packages: [rulesPackage] });
   try {
     const issues = form.issues(draft, context);
     if (issues.length > 0) return { issues };

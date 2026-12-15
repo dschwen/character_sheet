@@ -12,7 +12,7 @@ import {
   proposeMagicItemUse,
   proposeRest,
   proposeSpellCast,
-} from "./index.js";
+} from "./test/dnd/index.js";
 import { learnedSpells } from "./test/starting-class.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { AttackSummary } from "@dnd/rules-api";
 import {
   barbarianId,

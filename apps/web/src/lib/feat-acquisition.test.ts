@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { featAcquisitionMetadataSchema } from "@dnd/content-schema";
 import {

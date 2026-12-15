@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, eligibleReactionAttack, resolveReactionAttack } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  eligibleReactionAttack,
+  resolveReactionAttack,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { reactionAttackSchema } from "@dnd/content-schema";
 import {
   barbarianId,

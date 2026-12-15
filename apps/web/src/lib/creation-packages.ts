@@ -7,7 +7,7 @@ import { bindCreation, type CreationSession } from "./creation-session";
 import { describeCreation, type CreationNavigation } from "./declared-creation";
 import { openPackageForm } from "./package-forms";
 import type { GameSystemId, SystemCharacter } from "./stored-character";
-import { installedSystems, type SystemRules } from "./system-packages.mjs";
+import { installedSystems, manifestOf, type SystemRules } from "./system-packages.mjs";
 import { systemPresentation } from "./system-presentation";
 
 /**
@@ -85,7 +85,7 @@ export function openSystemCreation(
 export function availableCreationPackages(rulesPackage: LoadedRulesPackage) {
   const creators: [GameSystemId, () => CreationSession][] = [
     [
-      "dnd5e",
+      manifestOf(rulesPackage).releases.systemId,
       () => openPackageForm(rulesPackage, "create", { id: `character-${crypto.randomUUID()}` }),
     ],
     ...[...installedSystems].map(([id, system]): [GameSystemId, () => CreationSession] => [

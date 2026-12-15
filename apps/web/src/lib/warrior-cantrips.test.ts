@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, proposeSpellCast } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeSpellCast,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { featureChoiceEnabled } from "@dnd/content-schema";
 import {
   buildCharacter,

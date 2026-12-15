@@ -36,7 +36,7 @@
       },
       {
         "$run": "save",
-        "$with": ["=rules.setExhaustion(character, value)", "Exhaustion updated."]
+        "$with": ["=stateChange(character, 'exhaustedState', [value])", "Exhaustion updated."]
       }
     ],
     "toggleCondition": {
@@ -48,7 +48,7 @@
           },
           "$run": "save",
           "$with": [
-            "=rules.setConditionActive(character, id, !active, null, breaksConcentration(id))",
+            "=stateChange(character, 'conditionState', [id, !active, breaksConcentration(id)])",
             "=`${label(id)} ${active ? 'ended' : 'applied'}.`"
           ]
         }
@@ -68,7 +68,7 @@
           "$let": {
             "status": "=entity(id)",
             "choice": "=statusChoice(status)",
-            "next": "=value == '' ? {...character, state: {...character.state, activeEffectSelections: object(entries(character.state.activeEffectSelections).filter(entry => entry.key != id).map(entry => [entry.key, entry.value]))}} : choice.changesHitPoints ? rules.setActiveEffectSelectionWithHitPointAdjustment(character, id, value, slotBenefit(status, value) - slotBenefit(status, choice.selected), null, droppingId) : rules.setActiveEffectSelection(character, id, value)"
+            "next": "=value == '' ? {...character, state: {...character.state, activeEffectSelections: object(entries(character.state.activeEffectSelections).filter(entry => entry.key != id).map(entry => [entry.key, entry.value]))}} : choice.changesHitPoints ? stateChange(character, 'effectSelectionState', [id, value, slotBenefit(status, value) - slotBenefit(status, choice.selected), droppingId]) : stateChange(character, 'effectSelectionState', [id, value, 0])"
           },
           "$run": "save",
           "$with": ["=next", "=`${label(id)} updated.`"]
@@ -91,11 +91,11 @@
             "status": "=entity(id)",
             "active": "=isActive(id)",
             "choice": "=statusChoice(status)",
-            "toggled": "=choice.changesHitPoints ? rules.setActiveEffectWithHitPointBonus(character, id, !active, slotBenefit(status, choice.selected), choice.selected, null, droppingId) : rules.setActiveEffectActive(character, id, !active)"
+            "toggled": "=choice.changesHitPoints ? stateChangeIfAny(character, 'effectState', [id, !active, slotBenefit(status, choice.selected), choice.selected, droppingId]) : stateChange(character, 'markedState', [id, !active])"
           },
           "$run": "save",
           "$with": [
-            "=!active && choice.selected != '' && !choice.changesHitPoints ? rules.setActiveEffectSelection(toggled, id, choice.selected) : toggled",
+            "=!active && choice.selected != '' && !choice.changesHitPoints ? stateChange(toggled, 'effectSelectionState', [id, choice.selected, 0]) : toggled",
             "=`${label(id)} ${active ? 'ended' : 'applied'}.`"
           ]
         }
@@ -107,7 +107,7 @@
         {
           "$run": "save",
           "$with": [
-            "=rules.setTemporaryHitPoints(character, max(turnStartAmount(entity(id)), character.state.temporaryHitPoints))",
+            "=stateChange(character, 'temporaryState', [max(turnStartAmount(entity(id)), character.state.temporaryHitPoints)])",
             "=`${label(id)} turn-start Temporary HP applied.`"
           ]
         }
@@ -122,7 +122,7 @@
         {
           "$run": "save",
           "$with": [
-            "=rules.setActiveEffectParameter(character, id, parameter, value)",
+            "=stateChange(character, 'parameterState', [id, parameter, value])",
             "=`${label(id)} updated.`"
           ]
         }
@@ -133,14 +133,11 @@
       "steps": [
         {
           "$let": {
-            "ended": "=rules.endOngoingEffect(character, spellId)",
+            "ended": "=stateChange(character, 'ongoingEndedState', [spellId])",
             "focused": "=character.state.concentrationSpellId == spellId"
           },
           "$run": "save",
-          "$with": [
-            "=focused ? rules.clearConcentrationAndEffects(ended, []) : ended",
-            "=`${label(spellId)} ended.`"
-          ]
+          "$with": ["=focused ? focusEnded(ended, []) : ended", "=`${label(spellId)} ended.`"]
         }
       ]
     },
@@ -165,7 +162,7 @@
           },
           "$run": "save",
           "$with": [
-            "=rules.rollOngoingEffect(character, spellId, entity(spellId).body.ongoingEffect, rollId, rolled.dice)",
+            "=stateChange(character, 'ongoingRolledState', [spellId, entity(spellId).body.ongoingEffect, rollId, rolled.dice])",
             "=`${label(spellId)}: ${rolled.dice.join(', ')}. ${success ? roll.successText : roll.failureText}`"
           ]
         }

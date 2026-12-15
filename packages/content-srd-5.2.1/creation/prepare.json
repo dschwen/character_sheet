@@ -1,6 +1,7 @@
 {
   "definitions": {
-    "preparationOptions": "=rules.spellPreparationEditor(options.character, options.classId)"
+    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {loadout: result.loadout})}",
+    "preparationOptions": "=rules.read('spellPreparation', [options.classId], {character: options.character})"
   },
   "actions": {
     "choosePrepared": [
@@ -24,7 +25,7 @@
     "resultIssues": [],
     "document": {
       "$let": {
-        "proposal": "=rules.proposePreparedSpellLoadout(options.character, draft.spellIds, options.classId)"
+        "proposal": "=loadoutChange(options.character, 'prepareSpells', [draft.spellIds, options.classId])"
       },
       "$value": "=proposal.applicable && proposal.nextCharacter != null ? proposal.nextCharacter : fail(proposal.issues[0] ?? 'Invalid preparation.')"
     },
@@ -32,7 +33,7 @@
       "$let": {
         "fixed": "=preparationOptions.options.filter(spell => spell.alwaysPrepared)"
       },
-      "title": "=rules.spellPreparationEditors(options.character).length > 1 ? `Correct ${preparationOptions.className} preparation` : 'Correct preparation'",
+      "title": "=rules.read('spellPreparations', [], {character: options.character}).length > 1 ? `Correct ${preparationOptions.className} preparation` : 'Correct preparation'",
       "subtitle": "=`${draft.spellIds.length} / ${preparationOptions.requiredSelections} chosen.`",
       "submitLabel": "Save preparation",
       "issues": "=issues",

@@ -6,9 +6,9 @@ import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-
 import { contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
-import { evaluateCharacter } from "./package-rules.js";
-import { proposeRest } from "./rest.js";
-import { proposeSpellCast } from "./spell-transition.js";
+import { evaluateCharacter } from "./test/dnd/package-rules.js";
+import { proposeRest } from "./test/dnd/rest.js";
+import { proposeSpellCast } from "./test/dnd/spell-transition.js";
 import {
   classSpellcasting,
   learnedSpells,

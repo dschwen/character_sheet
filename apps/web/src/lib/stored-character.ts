@@ -1,7 +1,7 @@
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import { z } from "zod";
 import { systemPresentation } from "./system-presentation";
-import { installedSystems, type SystemCharacter } from "./system-packages.mjs";
+import { installedSystems, packageManifest, type SystemCharacter } from "./system-packages.mjs";
 
 export type { SystemCharacter };
 
@@ -24,7 +24,10 @@ export type StoredCharacter = z.infer<typeof storedCharacterSchema>;
 export type GameSystemId = string;
 export const gameSystemSchema = z
   .string()
-  .refine((id) => id === "dnd5e" || installedSystems.has(id), "This game system is not installed.");
+  .refine(
+    (id) => packageManifest(id) !== undefined || installedSystems.has(id),
+    "This game system is not installed.",
+  );
 
 /** True for characters of a system that package data defines. */
 export function isSystemCharacter(character: StoredCharacter): character is SystemCharacter {

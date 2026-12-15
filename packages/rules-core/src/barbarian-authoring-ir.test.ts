@@ -11,7 +11,7 @@ import {
   type Predicate,
 } from "@dnd/content-schema";
 
-import { ExpressionEvaluator } from "./index.js";
+import { ExpressionEvaluator } from "./test/dnd/index.js";
 
 const generatedRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 

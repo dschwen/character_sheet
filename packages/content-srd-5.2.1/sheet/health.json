@@ -3,7 +3,7 @@
     "amount": "=controls['health-amount'] ?? 1",
     "validAmount": "=isInteger(amount) && amount > 0",
     "temporaryAmount": "=controls.temporary ?? character.state.temporaryHitPoints",
-    "lifeStatus": "=rules.deathSaveStatus(character.state)",
+    "lifeStatus": "=rules.read('lifeStatus', [character.state])",
     "isDying": "=lifeStatus == 'dying'",
     "deathSaveRoll": "=testRoll(evaluation.d20Tests['savingThrow.death'], 'Death saving throw')",
     "turnConfirmed": "=controls['death-turn'] ?? false",
@@ -14,13 +14,13 @@
     "saveReactions": "=resolvesSave && incomingOutcome == 'failure' && evaluation.facts['actions.disabled'] != true ? evaluation.inventory.filter(item => item.power.kind == 'saving-throw-reaction' && item.power.available && item.power.ability == incomingAbility) : []",
     "saveReaction": "=saveReactions.find(item => item.id == controls['incoming-reaction'])",
     "reactionMessage": "=saveReaction == null ? '' : `${saveReaction.name} spent 1 charge. The saving throw succeeds.`",
-    "saveDamage": "=resolvesSave && validAmount ? rules.resolveSavingThrowDamage(evaluation, {damage: amount, ability: incomingAbility, outcome: saveReaction == null ? incomingOutcome : 'success', damageOnSuccess: damageOnSuccess == 'none' ? 'none' : 'half'}) : null",
+    "saveDamage": "=resolvesSave && validAmount ? rules.read('savingThrowDamage', [evaluation, {damage: amount, ability: incomingAbility, outcome: saveReaction == null ? incomingOutcome : 'success', damageOnSuccess: damageOnSuccess == 'none' ? 'none' : 'half'}]) : null",
     "resistanceType": "=controls['incoming-resistance'] ?? ''",
     "resistsDamage": "=resistanceType in evaluation.resistances",
     "incomingDamage": "=let damage = saveDamage.damage ?? amount; resistsDamage ? floor(damage / 2) : damage",
     "sharesDamage": "=statuses.some(status => status.body.sharesIncomingDamage == true && isActive(status.id))",
     "options(ids)": "=ids.map(id => {id: id, label: id.title()})",
-    "itemReaction": "=rules.proposeMagicItemUse(character, {mode: 'saving-throw-reaction', itemId: saveReaction.id, ability: incomingAbility, outcome: incomingOutcome})"
+    "itemReaction": "=rules.propose('useItem', character, {mode: 'saving-throw-reaction', itemId: saveReaction.id, ability: incomingAbility, outcome: incomingOutcome})"
   },
   "commands": {
     "undo": [
@@ -61,7 +61,7 @@
       },
       {
         "$let": {
-          "next": "=rules.applyDamage(saveReaction == null ? character : itemReaction.nextCharacter, incomingDamage, null, {maximumHitPoints: maximumHitPoints, critical: controls.critical ?? false, concentrationEffectIds: linkedStatuses(character.state.concentrationSpellId), dropToOneEffectId: droppingId})",
+          "next": "=stateChange(saveReaction == null ? character : itemReaction.nextCharacter, 'damagedState', [incomingDamage, {maximumHitPoints: maximumHitPoints, critical: controls.critical ?? false, concentrationEffectIds: linkedStatuses(character.state.concentrationSpellId), dropToOneEffectId: droppingId}])",
           "prevented": "=droppingId != null && !(droppingId in next.state.activeEffectIds)"
         },
         "$run": "save",
@@ -102,7 +102,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.applyHealing(character, amount, maximumHitPoints)",
+          "=stateChange(character, 'healedState', [amount, maximumHitPoints])",
           "=`${character.name} recovered up to ${amount} Hit Points.`"
         ]
       }
@@ -111,7 +111,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.setTemporaryHitPoints(character, temporaryAmount)",
+          "=stateChange(character, 'temporaryState', [temporaryAmount])",
           "Temporary Hit Points updated."
         ]
       }
@@ -125,7 +125,7 @@
       },
       {
         "$let": {
-          "proposal": "=rules.proposeDeathSavingThrow(character, {kind: 'roll', naturalRoll: roll.kept, total: roll.total, startOfTurnConfirmed: turnConfirmed})"
+          "proposal": "=rules.propose('deathSave', character, {kind: 'roll', naturalRoll: roll.kept, total: roll.total, startOfTurnConfirmed: turnConfirmed})"
         },
         "$when": "=!proposal.applicable",
         "$message": "=proposal.validations[0].message.en ?? 'Death saving throw is unavailable.'"
@@ -136,7 +136,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.commitCharacterState(character, proposal.nextState)",
+          "=rules.commit(character, {state: proposal.nextState})",
           "Death saving throw applied."
         ]
       }

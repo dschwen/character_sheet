@@ -18,7 +18,7 @@ import {
   setExhaustion,
   setHeroicInspiration,
   setTemporaryHitPoints,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadWebData } from "./server-data";
 
 function character(): CharacterDocument {

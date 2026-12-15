@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterDocument } from "@dnd/character-model";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   barbarianId,
   bardId,

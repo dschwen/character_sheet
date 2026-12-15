@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { targetedActionPresentation } from "../../../packages/system-workflows/targeted-actions.mjs";
 import { composeReleases } from "../../../packages/system-workflows/releases.mjs";
@@ -125,7 +125,10 @@ export function parseRulesCharacter(rules, input) {
   let evaluation;
   if (rules.legacyCombat) {
     try {
-      evaluation = evaluateCharacter({ character, packages: [rules.rulesPackage] });
+      evaluation = rulesEngineOf(rules.rulesPackage).evaluate({
+        character,
+        packages: [rules.rulesPackage],
+      });
     } catch {
       throw new RequestError(
         422,

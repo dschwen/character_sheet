@@ -196,7 +196,7 @@
         },
         {
           "$let": {
-            "proposal": "=rules.proposeAction(character, {actionId: id, savingThrowTotal: roll.total})"
+            "proposal": "=rules.propose('action', character, {actionId: id, savingThrowTotal: roll.total})"
           },
           "$run": "transition",
           "$with": [
@@ -212,7 +212,7 @@
         {
           "$run": "transition",
           "$with": [
-            "=rules.proposeAction(character, {actionId: id, checkStillFailed: true, completedD20Test: completedTest})",
+            "=rules.propose('action', character, {actionId: id, checkStillFailed: true, completedD20Test: completedTest})",
             "=`${actionTitle(findAction(id))} did not change the outcome, so its use is kept.`"
           ]
         },
@@ -279,7 +279,7 @@
         },
         {
           "$let": {
-            "proposal": "=rules.proposeAction(character, {actionId: id, amount: settings.adjustable ? settings.amount : null, slotId: slotChoice(action), effectSelection: chosenEffect(action), completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
+            "proposal": "=rules.propose('action', character, {actionId: id, amount: settings.adjustable ? settings.amount : null, slotId: slotChoice(action), effectSelection: chosenEffect(action), completedD20Test: needsTest ? completedTest : null, targeting: targets, rolls: roll.dice})",
             "gain": "=proposal.nextState.currentHitPoints - character.state.currentHitPoints"
           },
           "$run": "transition",

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { proposeSharedCast, sustainsCast } from "@dnd/rules-core";
+import { commitDocument } from "@dnd/rules-core";
+import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 
 export function endCampaignCast(db, campaignId, casterId) {
@@ -33,18 +34,24 @@ export function endLapsedCast(db, rulesPackage, campaignId, character, sheet) {
   const cast = db
     .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(character.id);
-  if (cast && !sustainsCast(character, { packages: [rulesPackage], sheet }, cast.statusId))
+  const input = { character, packages: [rulesPackage], sheet };
+  if (cast && !rulesEngineOf(rulesPackage).read("sustainsCast", [cast.statusId], input))
     endCampaignCast(db, campaignId, character.id);
 }
 
 /** Casts a spell on characters of a campaign. */
 export function applySharedCast(db, rulesPackage, campaignId, caster, targets, spell) {
-  const proposal = proposeSharedCast(
-    { character: JSON.parse(caster.document), packages: [rulesPackage] },
-    { ...spell, targetCount: targets.length },
-    new Date(),
+  const character = JSON.parse(caster.document);
+  const result = rulesEngineOf(rulesPackage).read(
+    "sharedCast",
+    [spell.spellId, spell.slotLevel, targets.length],
+    { character, packages: [rulesPackage] },
   );
-  if ("error" in proposal) throw new RequestError(422, proposal.error);
+  if (result.error !== undefined) throw new RequestError(422, result.error);
+  const proposal = {
+    caster: commitDocument(character, { state: result.state }),
+    statusId: result.statusId,
+  };
   endCampaignCast(db, campaignId, caster.id);
   db.prepare("UPDATE characters SET document=?,revision=revision+1 WHERE id=?").run(
     JSON.stringify(proposal.caster),

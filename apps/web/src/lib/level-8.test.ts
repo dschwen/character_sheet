@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { evaluateCharacter, proposeSpellCast } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeSpellCast,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
   abilityScoreImprovementId,

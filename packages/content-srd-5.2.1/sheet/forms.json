@@ -43,7 +43,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.setActiveEffectParameter(character, formStatus.id, 'equipment', value)",
+          "=stateChange(character, 'parameterState', [formStatus.id, 'equipment', value])",
           "=value == 'worn' ? 'Your equipped items work in this form.' : 'Your equipped items have no effect in this form.'"
         ]
       }
@@ -52,7 +52,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.endActiveEffects(character, [formStatus.id])",
+          "=stateChange(character, 'withoutEffects', [[formStatus.id]])",
           "=`You left the form of the ${label(assumedForm.id)}.`"
         ]
       }

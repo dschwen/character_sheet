@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { onHitExtraDamageSchema } from "@dnd/content-schema";
 import type { CharacterDocument } from "@dnd/character-model";
-import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { ActionUseRequest } from "@dnd/rules-api";
 import {
   barbarianId,

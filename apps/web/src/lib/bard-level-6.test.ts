@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, proposeSpellCast, spellPreparationEditor } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeSpellCast,
+  spellPreparationEditor,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { CharacterDocument } from "@dnd/character-model";
 import {
   bardId,

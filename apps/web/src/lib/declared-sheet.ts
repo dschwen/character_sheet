@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
-import dnd from "../../../../packages/content-srd-5.2.1/sheet/index.mjs";
-import sheetDefinition from "../../../../packages/content-srd-5.2.1/sheet.json";
 import {
   loadSheetProgram,
   type Effects,
@@ -20,9 +18,7 @@ import { sheetBinder } from "./package-sheet";
 import { rulesFunctions } from "./rules-functions";
 import type { SheetContent, SheetRuntime } from "./sheet-content";
 import type { BoundSheet } from "./sheet-packages";
-
-const definition = loadSheetDefinition(sheetDefinition);
-const views = dnd.views as readonly SheetView[];
+import { manifestOf } from "./system-packages.mjs";
 
 const text = z.string();
 const controls = z.record(z.string(), z.union([text, z.number(), z.boolean()]));
@@ -139,7 +135,7 @@ export function loadPackageSheet(
   rulesPackage: LoadedRulesPackage,
   rules: Readonly<Record<string, unknown>> = rulesFunctions(rulesPackage),
 ): SheetProgram {
-  return loadSheetProgram(dnd.program, {
+  return loadSheetProgram(manifestOf(rulesPackage).sheet.program, {
     inputs,
     functions: {
       ...entityLookup(rulesPackage),
@@ -185,6 +181,9 @@ export function bindDeclaredSheet(
     return { sheet, ...binder };
   };
   const idle = open();
+  const manifest = manifestOf(rulesPackage);
+  const definition = loadSheetDefinition(manifest.sheetDefinition);
+  const views = manifest.sheet.views as readonly SheetView[];
   return {
     definition,
     views,

@@ -3,7 +3,7 @@ import {
   evaluateCharacter,
   resolveAttackRollOptions,
   type AttackRollDeclaration,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { characterDocumentSchema } from "@dnd/character-model";
 import {
   barbarianId,

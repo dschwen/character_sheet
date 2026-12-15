@@ -1,5 +1,9 @@
 {
   "definitions": {
+    "stateChange(character, rule, args)": "=rules.commit(character, {state: rules.read(rule, [character.state, ...args])})",
+    "stateChangeIfAny(character, rule, args)": "=let next = rules.read(rule, [character.state, ...args]); next == character.state ? character : rules.commit(character, {state: next})",
+    "focusEnded(character, effectIds)": "=rules.commit(character, {state: rules.read('unfocusedState', [rules.read('withoutEffects', [character.state, effectIds])])})",
+    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {loadout: result.loadout})}",
     "label(id)": "=entity(id).name.en ?? shortName(id)",
     "localized(message)": "=message.en ?? values(message)[0] ?? ''",
     "joined(parts, separator)": "=parts.filter(part => part != null && part != '').join(separator)",
@@ -68,16 +72,16 @@
             "previous": "=character.state",
             "concentrationChanged": "=previous.concentrationSpellId != next.state.concentrationSpellId",
             "ended": "=concentrationChanged ? linkedStatuses(previous.concentrationSpellId).filter(id => id in next.state.activeEffectIds) : []",
-            "afterConcentration": "=ended.length > 0 ? rules.endActiveEffects(next, ended).state : next.state",
+            "afterConcentration": "=ended.length > 0 ? stateChange(next, 'withoutEffects', [ended]).state : next.state",
             "followUps": "=rested ?? false ? [] : statuses.filter(status => isText(status.body.onEndStatusId) && isActive(status.id) && !(status.id in afterConcentration.activeEffectIds)).map(status => status.body.onEndStatusId)",
             "breaksConcentration": "=followUps.some(id => entity(id).body.breaksConcentration == true)",
-            "settled": "=breaksConcentration ? rules.clearConcentrationAndEffects({...next, state: afterConcentration}, linkedStatuses(afterConcentration.concentrationSpellId)).state : afterConcentration",
+            "settled": "=breaksConcentration ? focusEnded({...next, state: afterConcentration}, linkedStatuses(afterConcentration.concentrationSpellId)).state : afterConcentration",
             "applied": "=followUps.length == 0 ? settled : {...settled, activeEffectIds: [...settled.activeEffectIds, ...followUps].unique()}",
             "halted": "=endedByCondition({...next, state: applied})",
-            "finalState": "=halted.length == 0 ? applied : rules.endActiveEffects({...next, state: applied}, halted).state"
+            "finalState": "=halted.length == 0 ? applied : stateChange({...next, state: applied}, 'withoutEffects', [halted]).state"
           },
           "$save": {
-            "character": "=rules.commitCharacterState({...next, metadata: character.metadata}, finalState)",
+            "character": "=rules.commit({...next, metadata: character.metadata}, {state: finalState})",
             "message": "=joined([message, followUps.length > 0 ? `Applied ${followUps.map(id => label(id)).join(', ')}.` : '', halted.length > 0 ? `${halted.map(id => label(id)).join(', ')} ended.` : ''], ' ')",
             "restore": "=restore"
           }

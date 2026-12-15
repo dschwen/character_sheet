@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, resolveSavingThrowDamage, applyDamage } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  resolveSavingThrowDamage,
+  applyDamage,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { featureAutomationBodySchema } from "@dnd/content-schema";
 import {
   buildCharacter,

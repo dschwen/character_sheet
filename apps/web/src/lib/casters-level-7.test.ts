@@ -1,6 +1,11 @@
 import type { CharacterDocument } from "@dnd/character-model";
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, proposeAction, proposeRest, proposeSpellCast } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+  proposeRest,
+  proposeSpellCast,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   buildCharacter,
   characterBuilderCatalog,

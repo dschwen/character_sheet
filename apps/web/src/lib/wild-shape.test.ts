@@ -7,7 +7,7 @@ import {
   proposeRest,
   proposeSpellCast,
   restSelections,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   buildCharacter,
   characterBuilderCatalog,

@@ -1,131 +1,28 @@
 import type { CharacterDocument } from "@dnd/character-model";
-import type {
-  CharacterEvaluation,
-  EvaluateCharacterInput,
-  LoadedRulesPackage,
-  SpellSummary,
-} from "@dnd/rules-api";
-import {
-  addInventoryItem,
-  adjustInventoryQuantity,
-  applyDamage,
-  applyHealing,
-  attunementLimit,
-  clearConcentrationAndEffects,
-  commitCharacterState,
-  deathSaveStatus,
-  eligibleReactionAttack,
-  endActiveEffects,
-  endOngoingEffect,
-  evaluateCharacter,
-  familiarStatBlock,
-  formatEquipmentCost,
-  inventoryCatalog,
-  ordinaryFamiliarForms,
-  pactFamiliarForms,
-  proposeAction,
-  proposeDeathSavingThrow,
-  proposeMagicItemUse,
-  proposePreparedSpellLoadout,
-  proposeRest,
-  restSelections,
-  rollOngoingEffect,
-  proposeSpellCast,
-  purchaseInventoryItem,
-  removeInventoryItem,
-  resolveAttackRollOptions,
-  resolveGrappledTargetAttack,
-  resolveGrappleMovement,
-  resolveMaterialComponent,
-  resolvePunchAndGrab,
-  resolveReactionAttack,
-  resolveSavingThrowDamage,
-  setActiveEffectActive,
-  setActiveEffectParameter,
-  setActiveEffectSelection,
-  setActiveEffectSelectionWithHitPointAdjustment,
-  setActiveEffectWithHitPointBonus,
-  setConditionActive,
-  setCurrency,
-  setExhaustion,
-  setHeroicInspiration,
-  setTemporaryHitPoints,
-  spellHealingRolls,
-  spellPreparationEditor,
-  spellPreparationEditors,
-  toggleAttunedItem,
-  toggleEquippedItem,
-} from "@dnd/rules-core";
+import type { CharacterEvaluation, EvaluationContext, LoadedRulesPackage } from "@dnd/rules-api";
+import { commitDocument } from "@dnd/rules-core";
+import { rulesEngineOf } from "./system-packages.mjs";
 
-/** The rules engine's functions that package formulas can call. They change nothing themselves. */
+/**
+ * What package formulas can ask of the rules engine, by rule name. They change nothing
+ * themselves: `commit` returns a new document for the sheet to save.
+ */
 export function rulesFunctions(rulesPackage: LoadedRulesPackage) {
   const packages = [rulesPackage];
-  /** Lets a formula pass the character where the engine needs the rules as well. */
-  const withRules =
-    <Args extends unknown[], Result>(
-      run: (input: EvaluateCharacterInput, ...args: Args) => Result,
-    ) =>
-    (character: CharacterDocument, ...args: Args) =>
-      run({ character, packages }, ...args);
+  const engine = rulesEngineOf(rulesPackage);
   return {
-    addInventoryItem,
-    adjustInventoryQuantity,
-    applyDamage,
-    applyHealing,
-    attunementLimit: attunementLimit(),
-    clearConcentrationAndEffects,
-    commitCharacterState,
-    deathSaveStatus,
-    eligibleReactionAttack,
-    endActiveEffects,
-    endOngoingEffect,
-    evaluate: withRules(evaluateCharacter),
-    familiarStatBlock,
-    formatEquipmentCost,
-    inventoryCatalog: () => inventoryCatalog(rulesPackage),
-    ordinaryFamiliarForms,
-    pactFamiliarForms,
-    proposeAction: withRules(proposeAction),
-    proposeDeathSavingThrow: withRules(proposeDeathSavingThrow),
-    proposeMagicItemUse: withRules(proposeMagicItemUse),
-    proposePreparedSpellLoadout: (
-      character: CharacterDocument,
-      spellIds: string[],
-      classId?: string,
-    ) => proposePreparedSpellLoadout(character, rulesPackage, spellIds, undefined, classId),
-    proposeRest: withRules(proposeRest),
-    proposeSpellCast: withRules(proposeSpellCast),
-    purchaseInventoryItem,
-    removeInventoryItem,
-    resolveAttackRollOptions,
-    resolveGrappledTargetAttack,
-    resolveGrappleMovement,
-    resolveMaterialComponent: (
-      spell: SpellSummary,
-      inventory: CharacterEvaluation["inventory"],
-      sourceId?: string,
-    ) => resolveMaterialComponent(spell, inventory, rulesPackage, sourceId),
-    resolvePunchAndGrab,
-    resolveReactionAttack,
-    resolveSavingThrowDamage,
-    restSelections: (character: CharacterDocument) => restSelections(character, rulesPackage),
-    rollOngoingEffect,
-    setActiveEffectActive,
-    setActiveEffectParameter,
-    setActiveEffectSelection,
-    setActiveEffectSelectionWithHitPointAdjustment,
-    setActiveEffectWithHitPointBonus,
-    setConditionActive,
-    setCurrency,
-    setExhaustion,
-    setHeroicInspiration,
-    setTemporaryHitPoints,
-    spellHealingRolls,
-    spellPreparationEditor: (character: CharacterDocument, classId?: string) =>
-      spellPreparationEditor(character, rulesPackage, classId),
-    spellPreparationEditors: (character: CharacterDocument) =>
-      spellPreparationEditors(character, rulesPackage),
-    toggleAttunedItem,
-    toggleEquippedItem,
+    evaluate: (character: CharacterDocument, context?: EvaluationContext) =>
+      engine.evaluate({ character, packages, ...(context && { context }) }),
+    read: (
+      definition: string,
+      args: readonly unknown[] = [],
+      input: { character?: CharacterDocument; sheet?: CharacterEvaluation } = {},
+    ) => engine.read(definition, args, { packages, ...input }),
+    propose: (id: string, character: CharacterDocument, request: unknown) =>
+      engine.propose(id, { character, packages }, request),
+    resolve: (id: string, sheet: CharacterEvaluation, request: unknown) =>
+      engine.resolve(id, sheet, request),
+    commit: (character: CharacterDocument, parts: Partial<CharacterDocument>) =>
+      commitDocument(character, parts),
   };
 }

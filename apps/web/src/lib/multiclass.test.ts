@@ -6,7 +6,7 @@ import {
   proposeSpellCast,
   spellPreparationEditor,
   spellPreparationEditors,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { describe, expect, it } from "vitest";
 
 import {

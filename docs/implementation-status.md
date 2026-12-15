@@ -291,8 +291,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
-4. Unify the engines so DC20 and D&D share one sheet format, package registry, rules language,
-   character document and generic host, then extend DC20; see
+4. Run every system on one engine: a generic host and package registry, DC20 rewritten in the
+   shared formats, one character document, then more DC20 content; see
    [Next steps](multi-system-plan.md#next-steps-one-engine-for-every-system).
 5. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.

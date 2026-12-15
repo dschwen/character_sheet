@@ -1,7 +1,7 @@
 {
   "definitions": {
-    "equipmentCatalog": "=rules.inventoryCatalog()",
-    "equipmentOptions": "=equipmentCatalog.map(item => {id: item.id, label: `${item.name} · ${rules.formatEquipmentCost(item)}`})",
+    "equipmentCatalog": "=rules.read('catalog')",
+    "equipmentOptions": "=equipmentCatalog.map(item => {id: item.id, label: `${item.name} · ${rules.read('priceLabel', [item])}`})",
     "catalogItem(id)": "=equipmentCatalog.find(item => item.id == id)",
     "lootItem": "=catalogItem(controls.loot ?? equipmentCatalog[0].id)",
     "lots": "=controls.lots ?? 1",
@@ -29,7 +29,7 @@
           },
           "$run": "save",
           "$with": [
-            "=ended.length > 0 ? rules.endActiveEffects(next, ended) : next",
+            "=ended.length > 0 ? stateChange(next, 'withoutEffects', [ended]) : next",
             "=ended.length > 0 ? `${description} Ended ${ended.map(id => label(id)).join(', ')} because armor was worn.` : description"
           ]
         }
@@ -39,7 +39,7 @@
       {
         "$run": "saveInventory",
         "$with": [
-          "=rules.addInventoryItem(character, lootItem, lots)",
+          "=loadoutChange(character, 'addItem', [lootItem, lots])",
           "=`Added ${lootItem.name}.`"
         ]
       }
@@ -48,7 +48,7 @@
       {
         "$run": "saveInventory",
         "$with": [
-          "=rules.purchaseInventoryItem(character, lootItem, lots)",
+          "=loadoutChange(character, 'buyItem', [lootItem, lots])",
           "=`Purchased ${lootItem.name}.`"
         ]
       }
@@ -62,7 +62,7 @@
           },
           "$run": "saveInventory",
           "$with": [
-            "=rules.toggleEquippedItem(character, id, equipmentCatalog)",
+            "=loadoutChange(character, 'toggleEquipped', [id, equipmentCatalog])",
             "=`${item.equipped ? 'Unequipped' : 'Equipped'} ${item.name}.`"
           ]
         }
@@ -74,7 +74,7 @@
         {
           "$run": "saveInventory",
           "$with": [
-            "=rules.toggleAttunedItem(character, id, equipmentCatalog, evaluation.facts['inventory.attunementLimit'])",
+            "=loadoutChange(character, 'toggleAttuned', [id, equipmentCatalog, evaluation.facts['inventory.attunementLimit']])",
             "=`Updated attunement to ${ownedItem(id).name}.`"
           ]
         }
@@ -86,7 +86,7 @@
         {
           "$run": "saveInventory",
           "$with": [
-            "=rules.adjustInventoryQuantity(character, id, amount)",
+            "=loadoutChange(character, 'changeQuantity', [id, amount])",
             "=`${amount > 0 ? 'Added' : 'Removed'} one ${ownedItem(id).name}.`"
           ]
         }
@@ -98,7 +98,7 @@
         {
           "$run": "saveInventory",
           "$with": [
-            "=rules.removeInventoryItem(character, id)",
+            "=loadoutChange(character, 'removeItem', [id])",
             "=`Removed ${ownedItem(id).name}.`"
           ]
         }
@@ -112,7 +112,10 @@
         },
         {
           "$run": "save",
-          "$with": ["=rules.setCurrency(character, id, value)", "=`Updated ${id.upper()}.`"]
+          "$with": [
+            "=rules.commit(character, {loadout: rules.read('withCoins', [character.loadout, id, value])})",
+            "=`Updated ${id.upper()}.`"
+          ]
         }
       ]
     }

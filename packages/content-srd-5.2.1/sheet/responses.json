@@ -10,7 +10,7 @@
     "reactionAttack(action)": {
       "$let": {
         "id": "=action.id",
-        "attacks": "=listedAttacks.filter(attack => rules.eligibleReactionAttack(action, attack))"
+        "attacks": "=listedAttacks.filter(attack => rules.read('canReactWith', [action, attack]))"
       },
       "attacks": "=attacks",
       "attack": "=attacks.find(attack => attack.id == controls[responseKey(id, 'attack')]) ?? attacks[0]",
@@ -198,7 +198,7 @@
             "settings": "=reactionAttack(action)",
             "attack": "=settings.attack"
           },
-          "$require": "=rules.resolveReactionAttack(evaluation, id, {attackId: attack.id, damageTaken: settings.damageTaken, sourceIsCreature: settings.sourceIsCreature, distanceFeet: settings.distanceFeet, reactionAvailable: settings.reactionAvailable}) != null"
+          "$require": "=rules.resolve('reactionAttack', evaluation, {...{attackId: attack.id, damageTaken: settings.damageTaken, sourceIsCreature: settings.sourceIsCreature, distanceFeet: settings.distanceFeet, reactionAvailable: settings.reactionAvailable}, actionId: id}) != null"
         },
         {
           "$set": "={[responseKey(id, 'reaction')]: false, [responseKey(id, 'creature')]: false}"
@@ -219,7 +219,7 @@
         {
           "$let": {
             "action": "=findAction(id)",
-            "proposal": "=rules.proposeAction(character, {actionId: id, failedSave: isChecked(responseKey(id, 'failed')), completedD20Test: completedTest})"
+            "proposal": "=rules.propose('action', character, {actionId: id, failedSave: isChecked(responseKey(id, 'failed')), completedD20Test: completedTest})"
           },
           "$when": "=!proposal.applicable",
           "$run": "transition",
@@ -254,7 +254,7 @@
             "action": "=findAction(id)",
             "settings": "=saveReroll(action)",
             "other": "=settings.target == 'other'",
-            "proposal": "=rules.proposeAction(character, {actionId: id, failedSavingThrow: {target: settings.target, ability: settings.ability, conditionId: settings.conditionId, failed: settings.failed, reactionAvailable: settings.reactionAvailable, distanceFeet: other ? settings.distanceFeet : null}, completedD20Test: other ? null : completedTest})"
+            "proposal": "=rules.propose('action', character, {actionId: id, failedSavingThrow: {target: settings.target, ability: settings.ability, conditionId: settings.conditionId, failed: settings.failed, reactionAvailable: settings.reactionAvailable, distanceFeet: other ? settings.distanceFeet : null}, completedD20Test: other ? null : completedTest})"
           },
           "$when": "=!proposal.applicable",
           "$run": "transition",

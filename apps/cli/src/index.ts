@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { CharacterEvaluation, LoadedRulesPackage } from "@dnd/rules-api";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { openRules } from "@dnd/rules-core";
+import { pathToFileURL } from "node:url";
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -121,7 +122,11 @@ if (contentRoot === undefined) {
 }
 
 const character = characterDocumentSchema.parse(readJson(resolve(characterPath)));
-const evaluation = evaluateCharacter({
+// The package's manifest lists its rules beside the content.
+const { default: manifest } = (await import(
+  pathToFileURL(resolve(contentRoot, "..", "index.mjs")).href
+)) as { default: { rules: object } };
+const evaluation = openRules(manifest.rules).evaluate({
   character,
   packages: [loadRulesPackage(resolve(contentRoot))],
 });

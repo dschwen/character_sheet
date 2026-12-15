@@ -4,7 +4,7 @@ import {
   proposeSpellCast,
   sharedCastChoices,
   sustainsCast,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { describe, expect, it } from "vitest";
 
 import { loadWebData } from "./server-data";

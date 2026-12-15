@@ -9,7 +9,7 @@
       "steps": [
         {
           "$let": {
-            "proposal": "=rules.proposeMagicItemUse(character, request)"
+            "proposal": "=rules.propose('useItem', character, request)"
           },
           "$when": "=!proposal.applicable",
           "$message": "=proposal.reason"
@@ -24,7 +24,7 @@
           },
           "$run": "save",
           "$with": [
-            "=rules.commitCharacterState(next, next.state)",
+            "=rules.commit(next, {state: next.state})",
             "=gained > 0 ? `${message} ${character.name} regained ${gained} HP.` : message"
           ]
         }

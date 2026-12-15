@@ -13,7 +13,7 @@ import {
   removeInventoryItem,
   toggleEquippedItem,
   type LoadoutProposal,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadWebData } from "./server-data";
 
 const updatedAt = new Date("2026-08-07T12:00:00.000Z");

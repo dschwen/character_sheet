@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
-import { evaluateCharacter, proposeAction, proposeRest, proposeSpellCast } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+  proposeRest,
+  proposeSpellCast,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { ActionUseRequest, SpellCastRequest } from "@dnd/rules-api";
 import {
   bardId,

@@ -4,8 +4,8 @@ import {
   proposeRest,
   restSelections,
   spellPreparationEditor,
-} from "@dnd/rules-core";
-import { validateExpertiseChoices } from "../../../../packages/rules-core/src/build-choices";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
+import { validateExpertiseChoices } from "../../../../packages/rules-core/src/test/dnd/build-choices";
 import {
   buildCharacter,
   characterBuilderCatalog,

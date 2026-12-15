@@ -3,7 +3,7 @@
     "restOptions": "=readForm('restChoices', {character})",
     "restSelections": [
       {
-        "$each": "=rules.restSelections(character)",
+        "$each": "=rules.read('restSelections', [], {character: character})",
         "$as": "selection",
         "$let": {
           "slots": "=selection.selected.map(option => let fieldId = `${selection.id}:${option.id}`; let chosen = controls[fieldId] ?? ''; {fieldId, from: option.id, to: chosen == '' ? option.id : chosen})"
@@ -31,7 +31,7 @@
         "slots": "=spent.filter(slot => slot.count > 0).map(slot => {level: slot.level, count: slot.count})"
       }
     ],
-    "restProposal(event, recoveries)": "=rules.proposeRest(character, {event, spellSlotRecoveries: recoveries, selectionReplacements: restSelections.filter(selection => selection.limits.some(limit => limit.event == event)).flatMap(selection => selection.changes.map(change => {selectionId: selection.id, from: change.from, to: change.to})), featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
+    "restProposal(event, recoveries)": "=rules.propose('rest', character, {event, spellSlotRecoveries: recoveries, selectionReplacements: restSelections.filter(selection => selection.limits.some(limit => limit.event == event)).flatMap(selection => selection.changes.map(change => {selectionId: selection.id, from: change.from, to: change.to})), featureChoiceReplacements: restOptions.filter(choice => event in choice.changeOn && (controls[choice.id] ?? '') != '' && controls[choice.id] != choice.selected).map(choice => {choiceId: choice.id, optionIds: [controls[choice.id]]})})",
     "restName(event)": "=event == 'short-rest' ? 'Short Rest' : 'Long Rest'",
     "cleared(ids)": "=object(ids.map(id => [id, '']))",
     "restNames(limits)": "=limits.map(limit => `${restName(limit.event)}${limits.length > 1 ? ` (up to ${limit.maximum})` : ''}`).join(' or ')"
@@ -77,7 +77,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.setHeroicInspiration(character, !character.state.heroicInspiration)",
+          "=stateChange(character, 'inspiredState', [!character.state.heroicInspiration])",
           "Heroic inspiration updated."
         ]
       }
@@ -86,7 +86,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.clearConcentrationAndEffects(character, linkedStatuses(character.state.concentrationSpellId))",
+          "=focusEnded(character, linkedStatuses(character.state.concentrationSpellId))",
           "Concentration ended."
         ]
       }
@@ -95,7 +95,7 @@
       {
         "$run": "save",
         "$with": [
-          "=rules.endActiveEffects(character, [droppingId])",
+          "=stateChange(character, 'withoutEffects', [[droppingId]])",
           "=`${label(droppingId)} negated instant death.`"
         ]
       }

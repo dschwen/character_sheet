@@ -58,14 +58,14 @@
       "$let": {
         "state": "=grappleState(sourceId)",
         "choice": "=state.choice",
-        "result": "=rules.resolveGrappledTargetAttack(evaluation, {sourceId: sourceId, targetName: state.targetName, targetGrappledByYouConfirmed: true, attack: choice.attack, additionalAdvantage: isChecked(`${sourceId}:advantage`), additionalDisadvantage: isChecked(`${sourceId}:disadvantage`)})"
+        "result": "=rules.resolve('grappledTargetAttack', evaluation, {sourceId: sourceId, targetName: state.targetName, targetGrappledByYouConfirmed: true, attack: choice.attack, additionalAdvantage: isChecked(`${sourceId}:advantage`), additionalDisadvantage: isChecked(`${sourceId}:disadvantage`)})"
       },
       "$value": "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), dieMinimum: null, label: `${choice.label}${choice.attack.kind == 'spell' ? '' : ' attack'} · ${result.sourceName} · target ${result.targetName} (Grappled by you)`, modifier: result.modifier, mode: result.mode, criticalThreshold: result.criticalThreshold}"
     },
     "punchResult(sourceId)": {
       "$let": {
         "state": "=grappleState(sourceId)",
-        "result": "=rules.resolvePunchAndGrab(evaluation, {...grappleSizes(sourceId), attackId: state.unarmed.id, critical: isChecked(`${sourceId}:critical`), damageType: state.damageType, hitCreatureConfirmed: true, attackActionConfirmed: true, ownTurnConfirmed: true, unusedThisTurnConfirmed: true, freeHandConfirmed: true, withinReachConfirmed: true, targetEligibleConfirmed: true})",
+        "result": "=rules.resolve('punchAndGrab', evaluation, {...grappleSizes(sourceId), attackId: state.unarmed.id, critical: isChecked(`${sourceId}:critical`), damageType: state.damageType, hitCreatureConfirmed: true, attackActionConfirmed: true, ownTurnConfirmed: true, unusedThisTurnConfirmed: true, freeHandConfirmed: true, withinReachConfirmed: true, targetEligibleConfirmed: true})",
         "damage": "=result.damage",
         "bonus": "=(damage.flat ?? 0) + damage.bonus"
       },
@@ -148,7 +148,7 @@
       "parameters": ["sourceId"],
       "steps": [
         {
-          "$set": "={[`${sourceId}:status`]: rules.resolveGrappleMovement(evaluation, {...grappleSizes(sourceId), targetGrappledByYouConfirmed: true, distanceFeet: grappleState(sourceId).distance}).instructions}"
+          "$set": "={[`${sourceId}:status`]: rules.resolve('grappleMovement', evaluation, {...grappleSizes(sourceId), targetGrappledByYouConfirmed: true, distanceFeet: grappleState(sourceId).distance}).instructions}"
         }
       ]
     }

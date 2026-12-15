@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, proposeAction } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   barbarianId,
   buildCharacter,

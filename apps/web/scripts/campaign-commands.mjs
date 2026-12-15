@@ -20,7 +20,7 @@ import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encou
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
 import { sheetTargetedCommand } from "./campaign-targeted-actions.mjs";
 import { attackCommand } from "./campaign-attacks.mjs";
-import { sharedCastChoices } from "@dnd/rules-core";
+import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
 const id = z.uuid();
 const sheetRevision = z.number().int().positive();
@@ -59,7 +59,11 @@ function sharedCastCommand({ rulesPackage }, presentation) {
         [confirmation.input]: z.literal(true),
       })
       .strict(),
-    options: (character) => sharedCastChoices({ character, packages: [rulesPackage] }, spellId),
+    options: (character) =>
+      rulesEngineOf(rulesPackage).read("sharedCastChoices", [spellId], {
+        character,
+        packages: [rulesPackage],
+      }),
     apply({ db, campaignId, actor, targets, inputs }) {
       const spell = { spellId, slotLevel: inputs[resource.input] };
       const cast = applySharedCast(db, rulesPackage, campaignId, actor, targets, spell);

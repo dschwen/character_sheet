@@ -7,7 +7,7 @@ import {
   proposeSpellCast,
   spellPreparationEditor,
   proposePreparedSpellLoadout,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   buildCharacter,
   type BuilderClassId,

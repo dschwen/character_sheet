@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, setActiveEffectActive, setConditionActive } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  setActiveEffectActive,
+  setConditionActive,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   buildCharacter,
   characterBuilderCatalog,

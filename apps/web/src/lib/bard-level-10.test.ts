@@ -6,7 +6,7 @@ import {
   proposeRest,
   spellPreparationEditor,
   proposePreparedSpellLoadout,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { preparedSpellListExpansionSchema } from "@dnd/content-schema";
 import {
   bardId,

@@ -6,9 +6,9 @@ import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
-import { proposeAction } from "./action-transition.js";
-import { evaluateCharacter } from "./package-rules.js";
-import { proposeRest } from "./rest.js";
+import { proposeAction } from "./test/dnd/action-transition.js";
+import { evaluateCharacter } from "./test/dnd/package-rules.js";
+import { proposeRest } from "./test/dnd/rest.js";
 
 const packageRoot = new URL("../../content-srd-5.2.1/generated/", import.meta.url);
 const fixturesRoot = new URL("../../test-fixtures/", import.meta.url);

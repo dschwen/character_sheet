@@ -19,7 +19,10 @@ import {
   resolveCampaignPin,
 } from "../../scripts/campaign-rules.mjs";
 import type { CharacterDocument } from "@dnd/character-model";
-import { evaluateCharacter, proposeRest } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeRest,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadWebData } from "./server-data";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
 

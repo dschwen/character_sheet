@@ -10,7 +10,7 @@
         {
           "$run": "save",
           "$with": [
-            "=rules.commitCharacterState(character, {...character.state, familiar: next})",
+            "=rules.commit(character, {state: {...character.state, familiar: next}})",
             "=message"
           ]
         }
@@ -44,7 +44,7 @@
   "blocks": {
     "companions": {
       "$let": {
-        "stats": "=rules.familiarStatBlock(familiar.form)",
+        "stats": "=rules.read('familiarStatBlock', [familiar.form])",
         "present": "=familiar.presence == 'present'",
         "card": {
           "id": "familiar",

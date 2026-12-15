@@ -1,6 +1,5 @@
-import dnd from "../../../../packages/content-srd-5.2.1/presentation.json";
 import type { GameSystemId } from "./stored-character";
-import { installedSystem } from "./system-packages.mjs";
+import { installedSystem, packageManifest } from "./system-packages.mjs";
 
 interface SystemPresentation {
   label: string;
@@ -10,7 +9,7 @@ interface SystemPresentation {
 }
 
 export function systemPresentation(id: GameSystemId): SystemPresentation {
-  return id === "dnd5e" ? dnd : installedSystem(id).presentation;
+  return packageManifest(id)?.presentation ?? installedSystem(id).presentation;
 }
 
 export function characterCaption(system: GameSystemId, campaign: string | null, full = false) {

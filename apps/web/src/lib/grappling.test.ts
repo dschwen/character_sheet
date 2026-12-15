@@ -6,7 +6,7 @@ import {
   resolvePunchAndGrab,
   resolveGrappleMovement,
   type PunchAndGrabRequest,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { EvaluateCharacterInput } from "@dnd/rules-api";
 import {
   buildCharacter,

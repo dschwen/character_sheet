@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Expr } from "@dnd/content-schema";
 
-import { EvaluationError, ExpressionEvaluator } from "./index.js";
+import { EvaluationError, ExpressionEvaluator } from "./test/dnd/index.js";
 
 const literal = (value: number): Expr => ({ kind: "literal", value });
 

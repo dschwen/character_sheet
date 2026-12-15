@@ -316,7 +316,7 @@
             "state": "=attackState(id)",
             "attack": "=state.attack",
             "declared": "=attackDeclaration(id)",
-            "resolved": "=rules.resolveAttackRollOptions(evaluation, id, {benefitSourceIds: declared.benefits.map(option => option.sourceId).filter(source => isChecked(attackKey(id, source))), firstAttackDeclarationConfirmed: isChecked(attackKey(id, 'first')), ownTurnConfirmed: isChecked(attackKey(id, 'turn')), unusedThisTurnConfirmed: isChecked(attackKey(id, 'unused')), additionalAdvantage: state.chosenMode == 'advantage', additionalDisadvantage: state.chosenMode == 'disadvantage', tradeoffSourceId: declared.tradeoff.sourceId, effectId: declared.effect.id})",
+            "resolved": "=rules.resolve('attackRoll', evaluation, {...{benefitSourceIds: declared.benefits.map(option => option.sourceId).filter(source => isChecked(attackKey(id, source))), firstAttackDeclarationConfirmed: isChecked(attackKey(id, 'first')), ownTurnConfirmed: isChecked(attackKey(id, 'turn')), unusedThisTurnConfirmed: isChecked(attackKey(id, 'unused')), additionalAdvantage: state.chosenMode == 'advantage', additionalDisadvantage: state.chosenMode == 'disadvantage', tradeoffSourceId: declared.tradeoff.sourceId, effectId: declared.effect.id}, attackId: id})",
             "tradeoff": "=resolved.tradeoff"
           },
           "$rollCheck": {

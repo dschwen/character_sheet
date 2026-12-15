@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { heroicInspirationGrantSchema } from "@dnd/content-schema";
-import { evaluateCharacter, proposeAction, proposeRest } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+  proposeRest,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { ActionUseRequest } from "@dnd/rules-api";
 import {
   abilityScoreImprovementId,

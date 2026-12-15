@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCharacter, proposeAction, proposeRest } from "@dnd/rules-core";
+import {
+  evaluateCharacter,
+  proposeAction,
+  proposeRest,
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 import type { ActionUseRequest, RollMode } from "@dnd/rules-api";
 import {
   barbarianId,

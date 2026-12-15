@@ -16,7 +16,7 @@ import {
   updateBuilderLevel,
 } from "../test/dnd-forms";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadWebData } from "./server-data";
 
 const options = { id: "repeat-asi", now: new Date("2026-10-10T16:00:00Z") };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { onHitExtraDamageSchema } from "@dnd/content-schema";
-import { evaluateCharacter } from "@dnd/rules-core";
+import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   abilityScoreImprovementId,
   buildCharacter,

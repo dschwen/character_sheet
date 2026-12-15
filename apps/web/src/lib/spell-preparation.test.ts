@@ -4,7 +4,7 @@ import {
   evaluateCharacter,
   proposePreparedSpellLoadout,
   spellPreparationEditor,
-} from "@dnd/rules-core";
+} from "../../../../packages/rules-core/src/test/dnd/index.js";
 
 import { loadWebData } from "./server-data";
 import {

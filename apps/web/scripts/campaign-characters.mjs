@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { clearConcentration } from "@dnd/rules-core";
+import { commitDocument, openRules } from "@dnd/rules-core";
+import { packageManifest } from "../src/lib/system-packages.mjs";
 import { endCampaignCast } from "./campaign-casting.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { removeCharacterFromEncounter, touchEncounter } from "./campaign-encounters.mjs";
@@ -101,7 +102,7 @@ export function personalCharacters(
             .prepare(
               `UPDATE personal_characters SET name=?,document=?,revision=revision+1
               WHERE owner_id=? AND id=? AND revision=?
-              AND coalesce(json_extract(document, '$.system'), 'dnd5e')=?`,
+              AND coalesce(json_extract(document, '$.system'), json_extract(document, '$.ruleset.system'))=?`,
             )
             .run(
               character.name,
@@ -109,7 +110,7 @@ export function personalCharacters(
               user.id,
               character.id,
               prior.revision,
-              character.system ?? "dnd5e",
+              documentSystem(character),
             );
           if (!updated.changes)
             throw new RequestError(
@@ -247,13 +248,20 @@ export function deleteCampaignCharacter(db, campaign, id) {
   removeCharacterFromEncounter(db, campaign, id);
 }
 
+/** Ends the Concentration of a character whose campaign cast stays behind. */
+function withoutConcentration(json) {
+  const character = characterDocumentSchema.parse(JSON.parse(json));
+  const manifest = packageManifest(character.ruleset.system);
+  if (!manifest) throw new Error(`No package is installed for ${character.ruleset.system}.`);
+  const state = openRules(manifest.rules).read("unfocusedState", [character.state]);
+  return commitDocument(character, { state });
+}
+
 export function savePersonalCopy(db, row) {
   const casting = db
     .prepare("SELECT 1 FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(row.id);
-  const document = casting
-    ? JSON.stringify(clearConcentration(characterDocumentSchema.parse(JSON.parse(row.document))))
-    : row.document;
+  const document = casting ? JSON.stringify(withoutConcentration(row.document)) : row.document;
   db.prepare("INSERT INTO personal_characters VALUES (?,?,?,?,?)").run(
     row.id,
     row.owner_id,
