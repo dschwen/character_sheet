@@ -1,4 +1,12 @@
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 import {
   learnedSpells,
   startingClassId,
@@ -13,7 +21,7 @@ test("Revivify spends a diamond with the slot and honors the saved tracking sett
   await openApp(page);
   await selectFixture(page, "Cleric 5");
   await openSection(page, "Combat");
-  await page.getByLabel("Equipment catalog").selectOption(diamondId);
+  await chooseOption(page.getByLabel("Equipment catalog"), diamondId);
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   await openSection(page, "Play");
   const spell = page.locator(".play-spell-list > div").filter({
@@ -71,7 +79,7 @@ test("Identify reports its reusable pearl and leaves it in inventory after a rit
     buffer: Buffer.from(JSON.stringify(wizard)),
   });
   await openSection(page, "Combat");
-  await page.getByLabel("Equipment catalog").selectOption(pearlId);
+  await chooseOption(page.getByLabel("Equipment catalog"), pearlId);
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   await openSection(page, "Play");
   const spell = page.locator(".play-spell-list > div").filter({

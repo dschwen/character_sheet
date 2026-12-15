@@ -1,6 +1,6 @@
 import type { CharacterDocument } from "@dnd/character-model";
 import type { Page } from "@playwright/test";
-import { expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
+import { chooseOption, expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
 
 test("Skills & tools fits its columns to the panel width", async ({ page }) => {
   await openApp(page);
@@ -43,7 +43,7 @@ async function start(page: Page, className: string, level: number) {
     .getByLabel("Choose a starting class")
     .getByRole("button", { name: new RegExp(`Starting class ${className}`) });
   if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
-  await builder.getByLabel("Starting level").selectOption(String(level));
+  await chooseOption(builder.getByLabel("Starting level"), String(level));
   return builder;
 }
 async function saved(page: Page): Promise<CharacterDocument> {
@@ -115,9 +115,7 @@ test("Skilled acquired at level 4 can mix skills/tools and locks earlier acquisi
   await page.getByRole("button", { name: "Level up", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Level up character" });
   const select = dialog.getByLabel("Level 4 Feat");
-  const value = await select.getByRole("option", { name: /^Skilled:/ }).getAttribute("value");
-  if (!value) throw new Error("Missing Skilled option");
-  await select.selectOption(value);
+  await chooseOption(select, /^Skilled:/u);
   const choices = dialog.getByRole("group", { name: "Skilled proficiency choices", exact: true });
   await choices.locator("button.selected").last().click();
   await choices.getByRole("button", { name: "Tool: Lute", exact: true }).click();

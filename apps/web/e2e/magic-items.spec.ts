@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import {
+  chooseOption,
   expect,
+  expectChosen,
   expectStatusOn,
   openApp,
   openSection,
@@ -11,7 +13,7 @@ import {
 } from "./support";
 
 async function addMagicItem(page: Page, slug: string, name: string) {
-  await page.getByLabel("Equipment catalog").selectOption(`srd521.magic-item.${slug}`);
+  await chooseOption(page.getByLabel("Equipment catalog"), `srd521.magic-item.${slug}`);
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   return page.locator(".inventory-row").filter({
     has: page.getByText(name, { exact: true }),
@@ -135,7 +137,7 @@ test("wand charges are per copy, persist, and recharge at a recorded dawn", asyn
   const second = powers.last();
   await expect(first).toContainText("7 / 7 charges");
   await expect(second).toContainText("7 / 7 charges");
-  await first.getByLabel("Charges to spend").selectOption("3");
+  await chooseOption(first.getByLabel("Charges to spend"), "3");
   const before = await savedCharacter(page);
   await first.getByRole("button", { name: "Cast Magic Missile", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("5 darts");
@@ -232,14 +234,14 @@ test("Ring of Evasion turns a declared failed Dexterity save into a success", as
   await openSection(page, "Play");
   const ability = page.getByRole("combobox", { name: "Saving throw ability", exact: true });
   const outcome = page.getByRole("combobox", { name: "Saving throw outcome", exact: true });
-  await ability.selectOption("constitution");
+  await chooseOption(ability, "constitution");
   await expect(reaction).toHaveCount(0);
-  await ability.selectOption("dexterity");
-  await outcome.selectOption("success");
+  await chooseOption(ability, "dexterity");
+  await chooseOption(outcome, "success");
   await expect(reaction).toHaveCount(0);
-  await outcome.selectOption("failure");
+  await chooseOption(outcome, "failure");
   await page.getByLabel("Damage before saving throw (or healing amount)").fill("9");
-  await reaction.selectOption({ label: "Ring of Evasion" });
+  await chooseOption(reaction, { label: "Ring of Evasion" });
   const before = await savedCharacter(page);
   await page.getByRole("button", { name: "Apply 4 damage", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Ring of Evasion spent 1 charge");
@@ -252,13 +254,13 @@ test("Ring of Evasion turns a declared failed Dexterity save into a success", as
   const undo = page.getByRole("button", { name: /Undo last state change/u });
   await undo.click();
   expect(await savedCharacter(page)).toEqual(before);
-  await reaction.selectOption({ label: "Ring of Evasion" });
+  await chooseOption(reaction, { label: "Ring of Evasion" });
   await page.getByRole("button", { name: "Use reaction for save only", exact: true }).click();
-  await expect(outcome).toHaveValue("success");
+  await expectChosen(outcome, "success");
   expect((await savedCharacter(page)).state.currentHitPoints).toBe(before.state.currentHitPoints);
   await undo.click();
-  await expect(outcome).toHaveValue("failure");
-  await reaction.selectOption({ label: "Ring of Evasion" });
+  await expectChosen(outcome, "failure");
+  await chooseOption(reaction, { label: "Ring of Evasion" });
   await page.getByRole("button", { name: "Use reaction for save only", exact: true }).click();
   await page.reload();
   await openSection(page, "Play");
@@ -272,9 +274,10 @@ test("a healing potion is bought and consumed with atomic healing and Undo", asy
   await selectFixture(page, "Fighter 1");
   await openSection(page, "Combat");
   await page.getByLabel("GP", { exact: true }).fill("100");
-  await page
-    .getByLabel("Equipment catalog")
-    .selectOption("srd521.equipment.gear.potion-of-healing");
+  await chooseOption(
+    page.getByLabel("Equipment catalog"),
+    "srd521.equipment.gear.potion-of-healing",
+  );
   await page.getByLabel("Lots", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   expect((await savedCharacter(page)).loadout.currency.gp).toBe(0);

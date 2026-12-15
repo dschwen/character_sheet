@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 
 const action = (page: Page, name: string) =>
   page.locator(".play-action-list > div").filter({ has: page.getByText(name, { exact: true }) });
@@ -15,7 +23,7 @@ test("a Cleric chooses an effect of Divine Spark and rolls Sear Undead", async (
   const before = (await state(page)).expendedResources[uses] ?? 0;
   const spark = action(page, "Divine Spark");
   await expect(spark).toContainText("Hit Points restored: 1d8 + 3");
-  await spark.getByRole("combobox", { name: "Effect" }).selectOption("radiant");
+  await chooseOption(spark.getByRole("combobox", { name: "Effect" }), "radiant");
   await spark.getByRole("button", { name: "Use & roll" }).click();
   await expect(notice(page)).toContainText(
     /Radiant damage: \d+ · DC 14 Constitution saving throw, half on a success/,

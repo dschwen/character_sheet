@@ -1,4 +1,13 @@
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  optionsOf,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 
 test("equipped focuses cover ordinary materials and Pact of the Chain summons a tracked familiar", async ({
   page,
@@ -7,11 +16,11 @@ test("equipped focuses cover ordinary materials and Pact of the Chain summons a 
   await selectFixture(page, "Warlock 5");
   await openSection(page, "Combat");
   const catalog = page.getByLabel("Equipment catalog");
-  await catalog.selectOption("srd521.equipment.gear.arcane-focus");
+  await chooseOption(catalog, "srd521.equipment.gear.arcane-focus");
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   const focus = page.locator(".inventory-row").filter({ hasText: "Arcane Focus" }).last();
   await focus.getByRole("button", { name: "Equip", exact: true }).click();
-  await catalog.selectOption("srd521.equipment.gear.find-familiar-incense");
+  await chooseOption(catalog, "srd521.equipment.gear.find-familiar-incense");
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   await openSection(page, "Play");
   const spell = (name: string) =>
@@ -24,11 +33,11 @@ test("equipped focuses cover ordinary materials and Pact of the Chain summons a 
   await expect(find).toContainText("Provide the specified component.");
   const forms = find.getByRole("combobox", { name: "Familiar form", exact: true });
   const maximumHP = find.getByLabel("Familiar maximum HP");
-  await forms.selectOption("Owl");
+  await chooseOption(forms, "Owl");
   await expect(maximumHP).toHaveValue("1");
-  await forms.selectOption("other");
+  await chooseOption(forms, "other");
   await maximumHP.fill("3");
-  await forms.selectOption("Imp");
+  await chooseOption(forms, "Imp");
   await expect(maximumHP).toHaveValue("21");
   const useIncense = find.getByRole("checkbox", {
     name: "Use tracked Find Familiar Incense (1 carried)",
@@ -38,9 +47,10 @@ test("equipped focuses cover ordinary materials and Pact of the Chain summons a 
   const cast = find.getByRole("button", { name: "Cast at will · Pact of the Chain", exact: true });
   await cast.click();
   expect(await savedCharacter(page)).toEqual(before);
-  await find
-    .getByRole("combobox", { name: "Familiar creature type", exact: true })
-    .selectOption("fiend");
+  await chooseOption(
+    find.getByRole("combobox", { name: "Familiar creature type", exact: true }),
+    "fiend",
+  );
   await cast.click();
   const familiar = page
     .locator(".panel")
@@ -79,9 +89,10 @@ test("drinking a Potion of Invulnerability consumes the dose and enables all-dam
   await openApp(page);
   await selectFixture(page, "Fighter 1");
   await openSection(page, "Combat");
-  await page
-    .getByLabel("Equipment catalog")
-    .selectOption("srd521.magic-item.potion-of-invulnerability");
+  await chooseOption(
+    page.getByLabel("Equipment catalog"),
+    "srd521.magic-item.potion-of-invulnerability",
+  );
   await page.getByRole("button", { name: "Add loot", exact: true }).click();
   await openSection(page, "Play");
   const card = page
@@ -91,7 +102,7 @@ test("drinking a Potion of Invulnerability consumes the dose and enables all-dam
   await card.getByRole("button", { name: "Drink · Bonus Action", exact: true }).click();
   await expect(card).toHaveCount(0);
   const resistance = page.getByRole("combobox", { name: "Apply resistance to incoming damage" });
-  await expect(resistance.locator("option[value='all']")).toHaveCount(1);
+  expect((await optionsOf(resistance)).map(({ value }) => value)).toContain("all");
   await page.getByRole("button", { name: /Undo last state change/u }).click();
   expect(await savedCharacter(page)).toEqual(before);
 });

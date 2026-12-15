@@ -10,7 +10,15 @@ import {
   revokeUserSessions,
   rotateUserKey,
 } from "../scripts/campaign-server.mjs";
-import { accountAction, expect, openSection, savedCharacter, test } from "./support";
+import {
+  accountAction,
+  chooseOption,
+  expect,
+  expectChosen,
+  openSection,
+  savedCharacter,
+  test,
+} from "./support";
 import type { APIRequestContext } from "@playwright/test";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 
@@ -46,7 +54,7 @@ test("two accounts join a persistent campaign and share an independent character
       await accountAction(client, "Campaigns");
     }
     await page.getByLabel("Campaign name").fill("Moonwater");
-    await page.getByRole("combobox", { name: "Game system", exact: true }).selectOption("dnd5e");
+    await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dnd5e");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await page.getByRole("button", { name: "Create invitation", exact: true }).click();
     const code = await page.getByLabel(/Single-use invitation/).inputValue();
@@ -527,10 +535,10 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     const spellDialog = casterPage.getByRole("dialog", { name: "Cast Bless" });
     await casterPage.getByRole("button", { name: "Upcast Bless", exact: true }).click();
     await casterPage.getByRole("menuitem", { name: "Cast +1 level", exact: true }).click();
-    await expect(spellDialog.getByRole("combobox", { name: "Spell slot" })).toHaveValue("2");
+    await expectChosen(spellDialog.getByRole("combobox", { name: "Spell slot" }), "2");
     await spellDialog.getByRole("button", { name: "Close spell dialog" }).click();
     await casterPage.getByRole("button", { name: "Cast Bless", exact: true }).click();
-    await expect(spellDialog.getByRole("combobox", { name: "Spell slot" })).toHaveValue("1");
+    await expectChosen(spellDialog.getByRole("combobox", { name: "Spell slot" }), "1");
     await spellDialog.getByRole("checkbox", { name: fighter.name, exact: true }).check();
     await spellDialog.getByRole("checkbox", { name: /Targets are within/ }).check();
     const request = casterPage.waitForRequest((request) => request.url().endsWith("/commands"));

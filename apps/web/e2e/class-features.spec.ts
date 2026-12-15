@@ -1,4 +1,12 @@
-import { CHARACTER_NAME, expect, openApp, openSection, savedCharacter, test } from "./support";
+import {
+  CHARACTER_NAME,
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  test,
+} from "./support";
 
 test("the sheet shows the rules of every feature and casts an at-will spell", async ({ page }) => {
   await openApp(page);
@@ -10,7 +18,7 @@ test("the sheet shows the rules of every feature and casts an at-will spell", as
     .getByRole("button", { name: /^Starting class Warlock/i })
     .first()
     .click();
-  await dialog.getByLabel("Starting level").selectOption("3");
+  await chooseOption(dialog.getByLabel("Starting level"), "3");
   await dialog.getByRole("button", { name: "Review", exact: true }).click();
   await dialog.getByRole("button", { name: "Create character", exact: true }).click();
   await expect(dialog).toBeHidden();

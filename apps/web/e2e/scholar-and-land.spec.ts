@@ -1,5 +1,7 @@
 import {
+  chooseOption,
   expect,
+  expectChosen,
   levelUpOnce,
   openApp,
   openSection,
@@ -25,7 +27,7 @@ test("Scholar offers Expertise from Skilled and preserves it through reload and 
     .getByLabel("Choose a starting class")
     .getByRole("button", { name: /Starting class Wizard/ })
     .click();
-  await builder.getByLabel("Starting level").selectOption("2");
+  await chooseOption(builder.getByLabel("Starting level"), "2");
   await builder.getByRole("button", { name: "Continue", exact: true }).click();
   await builder.getByRole("button", { name: "Continue", exact: true }).click();
   const skilled = builder.getByRole("group", {
@@ -119,17 +121,17 @@ test("Circle land changes only on a Long Rest and supports Undo, spell-pool relo
   await openSection(page, "Play");
   const before = await savedCharacter(page);
   const picker = page.getByRole("combobox", { name: /Circle Of Land · choose for your next rest/ });
-  await expect(picker).toHaveValue(landId("polar"));
-  await picker.selectOption(landId("tropical"));
+  await expectChosen(picker, landId("polar"));
+  await chooseOption(picker, landId("tropical"));
   expect(await savedCharacter(page)).toEqual(before);
   await page.getByRole("button", { name: /Take a Short Rest/ }).click();
   await expect(page.locator(".notice")).toContainText("Short Rest applied");
-  await expect(picker).toHaveValue(landId("polar"));
+  await expectChosen(picker, landId("polar"));
   const afterShort = await savedCharacter(page);
   expect(afterShort.build).toEqual(before.build);
-  await picker.selectOption(landId("tropical"));
+  await chooseOption(picker, landId("tropical"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
-  await expect(picker).toHaveValue(landId("tropical"));
+  await expectChosen(picker, landId("tropical"));
   const after = await savedCharacter(page);
   expect(after.loadout).toEqual(before.loadout);
   expect({ ...after.build, levels: before.build.levels }).toEqual(before.build);
@@ -139,11 +141,11 @@ test("Circle land changes only on a Long Rest and supports Undo, spell-pool relo
       .find(({ choiceId }) => choiceId === landChoice)?.optionIds,
   ).toEqual([landId("tropical")]);
   await page.getByRole("button", { name: /Undo last state change/ }).click();
-  await expect(picker).toHaveValue(landId("polar"));
+  await expectChosen(picker, landId("polar"));
   expect(await savedCharacter(page)).toEqual(afterShort);
-  await picker.selectOption(landId("tropical"));
+  await chooseOption(picker, landId("tropical"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
-  await expect(picker).toHaveValue(landId("tropical"));
+  await expectChosen(picker, landId("tropical"));
   const saved = await savedCharacter(page);
   await page.reload();
   await openSection(page, "Spells");
@@ -168,26 +170,26 @@ test("a land/preparation collision requires an explicit spell replacement before
     .getByLabel("Choose a starting class")
     .getByRole("button", { name: /Starting class Druid/ })
     .click();
-  await builder.getByLabel("Starting level").selectOption("5");
+  await chooseOption(builder.getByLabel("Starting level"), "5");
   await walkBuilderSteps(builder);
   await openSection(page, "Play");
   const before = await savedCharacter(page);
   expect(preparedSpells(before)).toContain("srd521.spell.fog-cloud");
   const picker = page.getByRole("combobox", { name: /Circle Of Land · choose for your next rest/ });
-  await picker.selectOption(landId("polar"));
+  await chooseOption(picker, landId("polar"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect(page.locator(".notice")).toContainText(
     "Choose replacements for these prepared spells",
   );
   expect(await savedCharacter(page)).toEqual(before);
   await page.locator("summary", { hasText: "Druid prepared spells" }).click();
-  await page
-    .getByRole("combobox", { name: "Fog Cloud", exact: true })
-    .selectOption({ label: "Longstrider" });
-  await picker.selectOption(landId("polar"));
+  await chooseOption(page.getByRole("combobox", { name: "Fog Cloud", exact: true }), {
+    label: "Longstrider",
+  });
+  await chooseOption(picker, landId("polar"));
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect(page.locator(".notice")).toContainText("Long Rest applied");
-  await expect(picker).toHaveValue(landId("polar"));
+  await expectChosen(picker, landId("polar"));
   const prepared = preparedSpells(await savedCharacter(page));
   expect(prepared).toEqual(
     preparedSpells(before).map((id) =>

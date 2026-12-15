@@ -3909,3 +3909,66 @@ button.builder-choice:disabled {
   gap: 0.5rem;
   margin: 0.75rem 0;
 }
+
+.filter-select {
+  position: relative;
+  min-width: 0;
+}
+.filter-select > input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding-right: 1.6rem;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 0.75rem center / 5px 5px
+      no-repeat,
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%) right 0.45rem center / 5px 5px
+      no-repeat,
+    var(--panel);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.filter-select > input[aria-expanded="true"] {
+  cursor: text;
+}
+.filter-select-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 2px);
+  right: 0;
+  left: 0;
+  min-width: min(14rem, 90vw);
+  max-height: 16rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  list-style: none;
+  text-align: left;
+}
+.filter-select-list [role="option"] {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.filter-select-list [role="option"] small {
+  display: block;
+  color: var(--muted);
+}
+.filter-select-list [role="option"][aria-selected="true"] {
+  font-weight: 700;
+}
+.filter-select-list [role="option"].active {
+  background: #edf7f3;
+  box-shadow: inset 3px 0 0 var(--green-bright);
+}
+.filter-select-list [role="option"][aria-disabled="true"] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.filter-select-empty {
+  color: var(--muted);
+}

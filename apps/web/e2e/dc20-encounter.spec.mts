@@ -5,7 +5,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { installedSystem } from "../src/lib/system-packages.mjs";
-import { expect, openSection, test } from "./support";
+import { chooseOption, expect, openSection, test } from "./support";
 
 const rules = installedSystem("dc20").rules();
 
@@ -115,9 +115,10 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
     ] as const) {
       const row = party.getByRole("listitem").filter({ hasText: name });
       await row.getByRole("spinbutton", { name: "Initiative for " + name }).fill(value);
-      await row
-        .getByRole("combobox", { name: "Natural result for " + name })
-        .selectOption(name === "Rook" ? "success" : "failure");
+      await chooseOption(
+        row.getByRole("combobox", { name: "Natural result for " + name }),
+        name === "Rook" ? "success" : "failure",
+      );
       await row.getByRole("button", { name: "Set initiative" }).click();
       await expect(
         row.getByText(`${name} · ${value} (${name === "Rook" ? "success" : "failure"})`),
@@ -292,9 +293,9 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
       const firstDelay = rook.sheet.waitForRequest((request) =>
         request.url().endsWith("/commands"),
       );
-      await rook.sheet
-        .getByRole("combobox", { name: "Delay destination for Rook" })
-        .selectOption({ label: "PC turn 2" });
+      await chooseOption(rook.sheet.getByRole("combobox", { name: "Delay destination for Rook" }), {
+        label: "PC turn 2",
+      });
       await rook.sheet.getByRole("button", { name: "Delay turn for Rook" }).click();
       const delay = (await firstDelay).postDataJSON() as CampaignCommand;
       await expect(order.getByRole("listitem").nth(1)).toHaveAttribute("aria-current", "step");
@@ -338,9 +339,9 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
           })
         ).status(),
       ).toBe(403);
-      await rook.sheet
-        .getByRole("combobox", { name: "Delay destination for Rook" })
-        .selectOption({ label: "After Enemy turn 2 · Goblin captain" });
+      await chooseOption(rook.sheet.getByRole("combobox", { name: "Delay destination for Rook" }), {
+        label: "After Enemy turn 2 · Goblin captain",
+      });
       await rook.sheet
         .getByRole("checkbox", { name: "I can see an enemy taking that turn." })
         .check();

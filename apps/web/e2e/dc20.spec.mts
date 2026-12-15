@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
-import { accountAction, expect, openSection, test } from "./support";
+import { accountAction, chooseOption, expect, openSection, test } from "./support";
 
 const rules = installedSystem("dc20").rules();
 
@@ -35,9 +35,9 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await adept.getByRole("checkbox", { name: "Athletics" }).check();
     await expect(builder.getByText(/Unspent: 2 skill points/)).toBeVisible();
     await builder.getByText("Trades", { exact: true }).click();
-    await builder.getByLabel("Blacksmithing", { exact: true }).selectOption("2");
+    await chooseOption(builder.getByLabel("Blacksmithing", { exact: true }), "2");
     await builder.getByText("Languages", { exact: true }).click();
-    await builder.getByLabel("Elvish", { exact: true }).selectOption("2");
+    await chooseOption(builder.getByLabel("Elvish", { exact: true }), "2");
     const conversion = builder.getByRole("spinbutton", {
       name: "Trade points converted to languages",
     });
@@ -102,7 +102,7 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await expect(rest).toHaveValue("10");
     await page.getByRole("button", { name: "Edit character", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "Edit DC20 character" });
-    await editor.getByLabel("Second ancestry", { exact: true }).selectOption("Elf");
+    await chooseOption(editor.getByLabel("Second ancestry", { exact: true }), "Elf");
     await editor.getByRole("button", { name: "Save changes" }).click();
     await expect(editor).toHaveCount(0);
     await expect(page.getByText(/Human \/ Elf/)).toBeVisible();
@@ -144,8 +144,8 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
         })
       ).status(),
     ).toBe(409);
-    await page.getByLabel("Switch character").selectOption("/");
-    await page.getByLabel("Switch character").selectOption({ label: "Rook · DC20" });
+    await chooseOption(page.getByLabel("Switch character"), "/");
+    await chooseOption(page.getByLabel("Switch character"), { label: "Rook · DC20" });
     await expect(health).toHaveValue("7");
   } finally {
     await page.goto("about:blank").catch(() => undefined);
@@ -184,7 +184,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await page.goto(origin);
     await openSection(page, "Campaigns");
     await page.getByLabel("Campaign name").fill("Moonwater");
-    await page.getByRole("combobox", { name: "Game system", exact: true }).selectOption("dc20");
+    await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
     await expect(page.getByText("DC20 Beta 0.10 · Rules package 11")).toBeVisible();
@@ -210,7 +210,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await builder.getByRole("button", { name: "Create character" }).click();
     const choices = page.getByLabel("Campaign for Rook");
     await expect(choices.getByRole("option", { name: "D&D table" })).toHaveCount(0);
-    await choices.selectOption({ label: "Moonwater" });
+    await chooseOption(choices, { label: "Moonwater" });
     await page.getByRole("button", { name: "Assign Rook" }).click();
     const row = page.locator(".campaign-character-list li").filter({ hasText: "Rook" });
     await expect(row).toBeVisible();

@@ -1,5 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
-import { CHARACTER_NAME, expect, openApp, openSection, savedCharacter, test } from "./support";
+import {
+  CHARACTER_NAME,
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  test,
+} from "./support";
 
 const invocation = (dialog: Locator, name: string) =>
   dialog.getByRole("button", { name: new RegExp(`^Eldritch Invocation ${name}`) });
@@ -14,7 +22,7 @@ async function startWarlock(page: Page, level: number) {
     .getByRole("button", { name: /^Starting class Warlock/i })
     .first()
     .click();
-  await dialog.getByLabel("Starting level").selectOption(String(level));
+  await chooseOption(dialog.getByLabel("Starting level"), String(level));
   return dialog;
 }
 
@@ -64,7 +72,7 @@ test("a Book of Shadows gives spells and changes on a Short Rest", async ({ page
 
   await openSection(page, "Play");
   const book = page.getByRole("group", { name: "Book of Shadows rituals", exact: true });
-  await book.getByRole("combobox").first().selectOption({ label: "Unseen Servant" });
+  await chooseOption(book.getByRole("combobox").first(), { label: "Unseen Servant" });
   await page.getByRole("button", { name: /Take a Short Rest/ }).click();
   await expect.poll(picks).toContain("srd521.spell.unseen-servant");
   expect(await picks()).not.toEqual(before);

@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 
 import {
   CHARACTER_NAME,
+  chooseOption,
   expect,
+  expectChosen,
   openApp,
   openSection,
   savedCharacter,
@@ -29,12 +31,12 @@ async function gain(page: Page, current: string, className: string) {
   await page.getByRole("button", { name: "Level up", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Level up character" });
   const classes = dialog.getByLabel("Class to advance");
-  await expect(classes).toHaveValue(idOf(current));
+  await expectChosen(classes, idOf(current));
   await expect(
     dialog.getByText(/(Barbarian requires Strength|Wizard requires Intelligence) 13/),
   ).toBeVisible();
-  await classes.selectOption({ label: `${className} 1 · new class` });
-  await expect(classes).toHaveValue(idOf(className));
+  await chooseOption(classes, { label: `${className} 1 · new class` });
+  await expectChosen(classes, idOf(className));
   await dialog.getByRole("button", { name: "Review level up" }).click();
   await dialog.getByRole("button", { name: "Apply level 2" }).click();
   await expect(dialog).toBeHidden();
@@ -62,7 +64,7 @@ test("a Bard gains a Warlock level with separate Pact Magic slots", async ({ pag
   const classes = page
     .getByRole("dialog", { name: "Level up character" })
     .getByLabel("Class to advance");
-  await expect(classes).toHaveValue(idOf("Warlock"));
+  await expectChosen(classes, idOf("Warlock"));
   await expect(classes.locator("option").nth(1)).toHaveText("Bard 2");
 });
 
@@ -77,7 +79,7 @@ test("a Cleric and Druid prepares the spells of each class", async ({ page }) =>
   await openSection(page, "Play");
   const druid = page.getByRole("group", { name: "Druid prepared spells", exact: true });
   await expect(page.getByRole("group", { name: "Cleric prepared spells" })).toBeVisible();
-  await druid.getByRole("combobox").first().selectOption({ label: "Longstrider" });
+  await chooseOption(druid.getByRole("combobox").first(), { label: "Longstrider" });
   await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Long Rest applied");
   const after = await savedCharacter(page);

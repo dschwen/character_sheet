@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 import { preparedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
 const detect = "srd521.spell.detect-magic";
@@ -38,19 +46,19 @@ test("a Wizard changes prepared spells with a rest, undoably and persistently", 
   await expect(list.getByRole("combobox")).toHaveCount(9);
   const picker = list.getByRole("combobox", { name: "Detect Magic", exact: true });
   await expect(picker.locator("option", { hasText: /Wish|Healing Word|Fire Bolt/ })).toHaveCount(0);
-  await picker.selectOption({ label: "Lightning Bolt" });
+  await chooseOption(picker, { label: "Lightning Bolt" });
   await expect(list.locator("summary")).toContainText("1 changed");
   expect(await savedCharacter(page)).toEqual(before);
 
   // Memorize Spell replaces one spell on a Short Rest, but not two.
   const second = list.getByRole("combobox").last();
   const original = await second.inputValue();
-  await second.selectOption({ index: 1 });
+  await chooseOption(second, { index: 1 });
   await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Replace no more than 1");
   expect((await savedCharacter(page)).loadout).toEqual(before.loadout);
-  await picker.selectOption({ label: "Lightning Bolt" });
-  await second.selectOption(original);
+  await chooseOption(picker, { label: "Lightning Bolt" });
+  await chooseOption(second, original);
   await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Short Rest applied");
   await expect(lightningCast).toBeEnabled();
@@ -62,7 +70,7 @@ test("a Wizard changes prepared spells with a rest, undoably and persistently", 
   await page.getByRole("button", { name: /Undo last state change/ }).click();
   await expect(lightningCast).toBeDisabled();
   expect(await savedCharacter(page)).toEqual(before);
-  await picker.selectOption({ label: "Lightning Bolt" });
+  await chooseOption(picker, { label: "Lightning Bolt" });
   await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
   await expect(lightningCast).toBeEnabled();
   const saved = await savedCharacter(page);
@@ -87,7 +95,7 @@ test("a Cleric chooses from the full list and keeps always-prepared spells outsi
   await expect(bane.locator("option", { hasText: /^Bless$|Wish|Fireball|Fire Bolt/ })).toHaveCount(
     0,
   );
-  await bane.selectOption({ label: "Sanctuary" });
+  await chooseOption(bane, { label: "Sanctuary" });
   await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Long Rest applied");
   const after = await savedCharacter(page);

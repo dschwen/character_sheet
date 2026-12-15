@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
   CHARACTER_NAME,
+  chooseOption,
   expect,
   openApp,
   openSection,
@@ -18,7 +19,7 @@ async function create(page: Page, className: string) {
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await builder.getByLabel("Character name").fill(CHARACTER_NAME);
   await builder.getByRole("button", { name: new RegExp(`^Starting class ${className}`) }).click();
-  await builder.getByLabel("Starting level").selectOption("10");
+  await chooseOption(builder.getByLabel("Starting level"), "10");
   await walkBuilderSteps(builder);
   await openSection(page, "Play");
 }
@@ -29,7 +30,7 @@ test("a level 10 Cleric casts an unprepared spell with Divine Intervention", asy
   await create(page, "Cleric");
   const before = await state(page);
   const spell = page.getByRole("combobox", { name: "Spell", exact: true });
-  await spell.selectOption("srd521.spell.flame-strike");
+  await chooseOption(spell, "srd521.spell.flame-strike");
   const cast = page.getByRole("button", { name: "Cast Flame Strike" });
   await cast.click();
   await expect(page.getByRole("button", { name: /^Roll .*fire damage$/u }).first()).toBeVisible();

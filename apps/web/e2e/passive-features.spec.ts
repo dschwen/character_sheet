@@ -1,4 +1,5 @@
 import {
+  chooseOption,
   expect,
   openApp,
   openSection,
@@ -23,7 +24,7 @@ test("Sacred Weapon imbues the held weapon until it is ended", async ({ page }) 
   const action = page
     .locator(".play-action-list > div")
     .filter({ has: page.getByText("Sacred Weapon", { exact: true }) });
-  await action.getByRole("combobox", { name: "Weapon" }).selectOption({ label: "Longsword" });
+  await chooseOption(action.getByRole("combobox", { name: "Weapon" }), { label: "Longsword" });
   await action.getByRole("button", { name: "Use", exact: true }).click();
   await expect
     .poll(async () => (await savedCharacter(page)).state.activeEffectIds)
@@ -35,7 +36,7 @@ test("Sacred Weapon imbues the held weapon until it is ended", async ({ page }) 
     .poll(async () => Number((await attack.textContent())?.replace("Attack ", "")))
     .toBeGreaterThan(before);
   await expect(page.getByText("Sacred Weapon", { exact: true }).first()).toBeVisible();
-  await page.getByRole("combobox", { name: "Longsword damage type" }).selectOption("radiant");
+  await chooseOption(page.getByRole("combobox", { name: "Longsword damage type" }), "radiant");
 
   await page.reload();
   await openSection(page, "Play");

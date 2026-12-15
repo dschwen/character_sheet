@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  expectChosen,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 
 const action = (page: Page, name: string) =>
   page.locator(".play-action-list > div").filter({ has: page.getByText(name, { exact: true }) });
@@ -13,14 +22,14 @@ test("a Sorcerer trades spell slots and Sorcery Points", async ({ page }) => {
   const before = await state(page);
   const spent = before.expendedResources[points] ?? 0;
   const create = action(page, "Font of Magic: create a spell slot");
-  await create.getByRole("combobox", { name: "Spell slot" }).selectOption("1");
+  await chooseOption(create.getByRole("combobox", { name: "Spell slot" }), "1");
   await create.getByRole("button", { name: "Use", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Gained a level 1 spell slot");
   const richer = await state(page);
   expect(richer.expendedResources[points]).toBe(spent + 2);
   expect(richer.expendedSpellSlots["1"]).toBe((before.expendedSpellSlots["1"] ?? 0) - 1);
   const convert = action(page, "Font of Magic: spell slot to Sorcery Points");
-  await convert.getByRole("combobox", { name: "Spell slot" }).selectOption("1");
+  await chooseOption(convert.getByRole("combobox", { name: "Spell slot" }), "1");
   await convert.getByRole("button", { name: "Use", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Spent a level 1 spell slot");
   const back = await state(page);
@@ -39,8 +48,8 @@ test("a Druid summons a Fey familiar with Wild Companion until a Long Rest", asy
   const card = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: "Find Familiar", exact: true }) });
-  await card.getByRole("combobox", { name: "Familiar form" }).selectOption("Owl");
-  await expect(card.getByRole("combobox", { name: "Familiar creature type" })).toHaveValue("fey");
+  await chooseOption(card.getByRole("combobox", { name: "Familiar form" }), "Owl");
+  await expectChosen(card.getByRole("combobox", { name: "Familiar creature type" }), "fey");
   await expect(card.getByRole("button", { name: "Ritual" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: /^Cast/ }).first()).toBeEnabled();
   await card.getByRole("button", { name: /Spend Wild Shape/ }).click();

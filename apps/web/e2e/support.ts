@@ -61,6 +61,90 @@ export async function accountAction(page: Page, name: string): Promise<void> {
     .click();
 }
 
+/** Tells a native select from a filterable list, waiting out a page that is still loading. */
+async function isNativeSelect(field: Locator): Promise<boolean> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await field.waitFor();
+      return (await field.evaluate((element) => element.tagName)) === "SELECT";
+    } catch (error) {
+      if (attempt >= 5 || !String(error).includes("Execution context was destroyed")) throw error;
+      await field.page().waitForLoadState();
+    }
+  }
+}
+
+/** Chooses an option, by its id, label, label pattern or index, in a native select or a filterable list. */
+export async function chooseOption(
+  field: Locator,
+  choice: string | RegExp | { label: string } | { index: number },
+): Promise<void> {
+  if (await isNativeSelect(field)) {
+    if (choice instanceof RegExp) {
+      const value = await field.getByRole("option", { name: choice }).first().getAttribute("value");
+      if (value === null) throw new Error(`No option matching ${String(choice)}`);
+      await field.selectOption(value);
+    } else await field.selectOption(choice);
+    return;
+  }
+  const options = await openOptions(field);
+  if (typeof choice === "object" && "index" in choice) {
+    await options.nth(choice.index).click();
+    return;
+  }
+  if (typeof choice === "string") {
+    const byId = options.and(field.page().locator(`[data-value="${choice}"]`));
+    if ((await byId.count()) > 0) {
+      await byId.click();
+      return;
+    }
+  }
+  const label = typeof choice === "string" ? choice : "label" in choice ? choice.label : null;
+  const pattern =
+    label === null
+      ? (choice as RegExp)
+      : new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}`, "u");
+  await options.filter({ hasText: pattern }).first().click();
+}
+
+/** Opens a filterable list and returns its options. */
+async function openOptions(field: Locator): Promise<Locator> {
+  if ((await field.getAttribute("aria-expanded")) !== "true") await field.click();
+  const list = field.page().locator(`[id="${String(await field.getAttribute("aria-controls"))}"]`);
+  return list.getByRole("option");
+}
+
+/** Lists the option ids and labels of a native select or a filterable list. */
+export async function optionsOf(field: Locator): Promise<{ value: string; label: string }[]> {
+  if (await isNativeSelect(field)) {
+    return field.locator("option").evaluateAll((options) =>
+      options.map((option) => ({
+        value: (option as HTMLOptionElement).value,
+        label: option.textContent,
+      })),
+    );
+  }
+  const options = await openOptions(field);
+  await options.first().waitFor();
+  const found = await options.evaluateAll((items) =>
+    items.map((item) => ({
+      value: item.getAttribute("data-value") ?? "",
+      label: [...item.childNodes].map((node) => node.textContent).join(" · "),
+    })),
+  );
+  await field.press("Escape");
+  return found;
+}
+
+/** Checks the chosen option's id in a native select or in a filterable list. */
+export async function expectChosen(field: Locator, value: string): Promise<void> {
+  if (await isNativeSelect(field)) {
+    await expect(field).toHaveValue(value);
+    return;
+  }
+  await expect(field).toHaveAttribute("data-value", value);
+}
+
 /** Finds a button by its name; a status's button is also found as "Enable" or "Disable" and the status's name. */
 export function toggleButton(scope: Page | Locator, name: string): Locator {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");

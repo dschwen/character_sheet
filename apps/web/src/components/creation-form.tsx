@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import type { ChoiceField, CreationFormModel, FormField } from "../lib/creation-form";
+import { FILTER_SELECT_THRESHOLD, FilterSelect } from "./filter-select";
 
 function ChoiceInput({ field }: { field: ChoiceField }) {
   const [query, setQuery] = useState("");
@@ -135,7 +136,23 @@ function FieldInput({ field }: { field: FormField }) {
         >
           <label>
             {field.label}
-            {field.type === "select" ? (
+            {field.type === "select" && field.options.length > FILTER_SELECT_THRESHOLD ? (
+              <FilterSelect
+                label={field.label}
+                describedBy={describedBy}
+                value={field.value}
+                disabled={field.disabled}
+                options={field.options.map(({ id, label, detail, unavailable }) => ({
+                  id,
+                  label,
+                  detail,
+                  disabled: unavailable !== undefined,
+                }))}
+                onChange={(id) => {
+                  field.change(id);
+                }}
+              />
+            ) : field.type === "select" ? (
               <select
                 aria-label={field.label}
                 aria-describedby={describedBy}

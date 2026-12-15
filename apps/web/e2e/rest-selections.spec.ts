@@ -1,4 +1,12 @@
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 
 const wizard = "srd521.class.wizard";
 
@@ -10,7 +18,7 @@ test("a Long Rest replaces one Wizard cantrip and supports Undo and reload", asy
   const group = page.getByRole("group", { name: /^Wizard cantrips/ });
   const pickers = group.getByRole("combobox");
   await expect(pickers).toHaveCount(4);
-  await pickers.first().selectOption({ label: "True Strike" });
+  await chooseOption(pickers.first(), { label: "True Strike" });
   await expect(group).toContainText("Changed 1 of up to 1.");
   await expect(pickers.nth(1)).toBeDisabled();
   expect(await savedCharacter(page)).toEqual(before);
@@ -23,7 +31,7 @@ test("a Long Rest replaces one Wizard cantrip and supports Undo and reload", asy
   await expect
     .poll(async () => (await savedCharacter(page)).build.learnedSpells)
     .toEqual(before.build.learnedSpells);
-  await pickers.first().selectOption({ label: "True Strike" });
+  await chooseOption(pickers.first(), { label: "True Strike" });
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect(group).toContainText("Changed 0 of up to 1.");
   await page.reload();
@@ -38,11 +46,11 @@ test("a Long Rest changes a Fighter's Weapon Mastery, and level up records a rol
   await openSection(page, "Play");
   const before = await savedCharacter(page);
   const group = page.getByRole("group", { name: /^Weapon Mastery/ });
-  await group.getByRole("combobox").first().selectOption({ label: "Maul" });
+  await chooseOption(group.getByRole("combobox").first(), { label: "Maul" });
   await page.getByRole("button", { name: /Take a Short Rest/ }).click();
   await expect(page.locator(".notice")).toContainText("Short Rest applied");
   expect((await savedCharacter(page)).loadout).toEqual(before.loadout);
-  await group.getByRole("combobox").first().selectOption({ label: "Maul" });
+  await chooseOption(group.getByRole("combobox").first(), { label: "Maul" });
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect
     .poll(async () => (await savedCharacter(page)).loadout.selectedWeaponMasteryIds)
@@ -50,7 +58,7 @@ test("a Long Rest changes a Fighter's Weapon Mastery, and level up records a rol
 
   await page.getByRole("button", { name: "Level up", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Level up character" });
-  await dialog.getByRole("combobox", { name: "Fighter 2 Hit Points" }).selectOption("9");
+  await chooseOption(dialog.getByRole("combobox", { name: "Fighter 2 Hit Points" }), "9");
   await dialog.getByRole("button", { name: "Review level up", exact: true }).click();
   await dialog.getByRole("button", { name: "Apply level 2", exact: true }).click();
   await expect(dialog).toBeHidden();

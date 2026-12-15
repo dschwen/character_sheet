@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+} from "./support";
 
 const statusId = "srd521.status.feature.wild-shape";
 const uses = "srd521.resource.druid.wild-shape";
@@ -16,7 +24,7 @@ async function becomeWolf(page: Page) {
   const action = page
     .locator(".play-action-list > div")
     .filter({ has: page.getByText("Wild Shape", { exact: true }) });
-  await action.getByRole("combobox", { name: "Form" }).selectOption(wolf);
+  await chooseOption(action.getByRole("combobox", { name: "Form" }), wolf);
   await action.getByRole("button", { name: "Use", exact: true }).click();
   await expect.poll(async () => (await state(page)).activeEffectIds).toContain(statusId);
 }
@@ -35,11 +43,11 @@ test("a Druid takes the form of a Wolf and leaves it", async ({ page }) => {
   await expect(form).toContainText("Medium Beast · CR 1/4");
   await expect(form).toContainText("AC 12 · Walking 40 ft.");
   await expect(form).toContainText("Pack Tactics.");
-  await form.getByRole("combobox", { name: "Equipped items" }).selectOption("worn");
+  await chooseOption(form.getByRole("combobox", { name: "Equipped items" }), "worn");
   await expect
     .poll(async () => (await state(page)).activeEffectParameters[statusId])
     .toEqual({ equipment: "worn" });
-  await form.getByRole("combobox", { name: "Equipped items" }).selectOption("merged");
+  await chooseOption(form.getByRole("combobox", { name: "Equipped items" }), "merged");
 
   await openSection(page, "Combat");
   await expect(page.getByText("Wolf: Bite", { exact: true }).first()).toBeVisible();
@@ -72,7 +80,7 @@ test("a Druid replaces one known form with a Long Rest", async ({ page }) => {
   await openSection(page, "Play");
   await page.getByText(/^Known forms · 0 changed/).click();
   const known = page.locator("details").filter({ hasText: "Known forms" });
-  await known.getByRole("combobox", { name: "Rat", exact: true }).selectOption({ label: "Cat" });
+  await chooseOption(known.getByRole("combobox", { name: "Rat", exact: true }), { label: "Cat" });
   await expect(known).toContainText("Changed 1 of up to 1.");
   await expect(known.getByRole("combobox", { name: "Wolf", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();

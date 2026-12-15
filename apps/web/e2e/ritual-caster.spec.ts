@@ -1,6 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { CHARACTER_NAME, expect, openApp, openSection, test, walkBuilderSteps } from "./support";
+import {
+  CHARACTER_NAME,
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  optionsOf,
+  test,
+  walkBuilderSteps,
+} from "./support";
 
 const variant2014 = "Ritual Caster (2014 PHB variant)";
 const variant2024 = "Ritual Caster (2024 PHB variant)";
@@ -18,7 +27,7 @@ async function startWizardBuilder(page: Page): Promise<Locator> {
   if ((await wizardChoice.getAttribute("aria-pressed")) !== "true") {
     await wizardChoice.click();
   }
-  await builder.getByLabel("Starting level").selectOption("4");
+  await chooseOption(builder.getByLabel("Starting level"), "4");
   return builder;
 }
 
@@ -40,12 +49,12 @@ async function advanceToFeatStep(builder: Locator): Promise<void> {
 // Enumerate the select's own options so the variant is picked by name, not by position.
 async function pickFeatOption(builder: Locator, needle: string): Promise<void> {
   const featSelect = builder.getByLabel("Level 4 Feat");
-  const labels = await featSelect.locator("option").allTextContents();
+  const labels = (await optionsOf(featSelect)).map(({ label }) => label);
   const index = labels.findIndex((label) => label.includes(needle));
   if (index < 0) {
     throw new Error(`No feat option matching '${needle}'. Options: ${labels.join(", ")}`);
   }
-  await featSelect.selectOption({ index });
+  await chooseOption(featSelect, { index });
 }
 
 // The book editor is the only builder subsection whose text names the variant record; a

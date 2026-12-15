@@ -1,5 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, openApp, openSection, selectFixture, test, walkBuilderSteps } from "./support";
+import {
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  selectFixture,
+  test,
+  walkBuilderSteps,
+} from "./support";
 
 async function create(page: Page, className: string) {
   await openApp(page);
@@ -11,15 +19,10 @@ async function create(page: Page, className: string) {
     .getByLabel("Choose a starting class")
     .getByRole("button", { name: new RegExp(`Starting class ${className}`) });
   if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
-  await builder.getByLabel("Starting level").selectOption("4");
+  await chooseOption(builder.getByLabel("Starting level"), "4");
   await builder.getByRole("button", { name: "Continue" }).click();
   const select = builder.getByLabel("Level 4 Feat");
-  const value = await select
-    .getByRole("option", { name: /^Grappler:/ })
-    .first()
-    .getAttribute("value");
-  if (!value) throw new Error("Missing Grappler");
-  await select.selectOption(value);
+  await chooseOption(select, /^Grappler:/u);
   await walkBuilderSteps(builder);
   await openSection(page, "Combat");
   return page.getByRole("group", { name: "Grappler declared combat benefits", exact: true });
@@ -52,7 +55,7 @@ test("Fighter Punch and Grab shows fixed damage/save feedback, and Fast Wrestler
   const trace = page.getByRole("dialog", { name: "Calculation trace" });
   await expect(trace).toContainText("87");
   await trace.getByRole("button", { name: "Close calculation trace" }).click();
-  await panel.getByLabel("Target current size").selectOption("large");
+  await chooseOption(panel.getByLabel("Target current size"), "large");
   await confirmPunch(panel);
   await panel.getByLabel("Critical hit (double damage dice only)").check();
   await panel.getByRole("button", { name: "Resolve Damage and Grapple" }).click();
@@ -74,7 +77,7 @@ test("Fighter Punch and Grab shows fixed damage/save feedback, and Fast Wrestler
   await panel.getByLabel("Distance to move (feet)").fill("10");
   await panel.getByRole("button", { name: "Show grapple movement cost" }).click();
   await expect(panel.getByRole("status")).toContainText("10 ft. of movement costs 20 ft.");
-  await panel.getByLabel("Target current size").selectOption("small");
+  await chooseOption(panel.getByLabel("Target current size"), "small");
   await expect(panel.getByRole("button", { name: "Show grapple movement cost" })).toBeDisabled();
   await panel.getByLabel("I confirm both current sizes, including transformations").check();
   await panel.getByRole("button", { name: "Show grapple movement cost" }).click();
@@ -88,14 +91,14 @@ test("Monk Punch and Grab rejects oversized targets, rolls critical dice and exp
   const panel = await create(page, "Monk");
   const before = await saved(page);
   await panel.getByLabel("Target creature", { exact: true }).fill("Giant");
-  await panel.getByLabel("My current size").selectOption("small");
-  await panel.getByLabel("Target current size").selectOption("large");
+  await chooseOption(panel.getByLabel("My current size"), "small");
+  await chooseOption(panel.getByLabel("Target current size"), "large");
   await confirmPunch(panel);
   await panel.getByRole("button", { name: "Resolve Damage and Grapple" }).click();
   await expect(panel.getByRole("alert")).toContainText("too large");
   await expect(page.locator(".dice-result")).toHaveCount(0);
-  await panel.getByLabel("My current size").selectOption("large");
-  await panel.getByLabel("Target current size").selectOption("huge");
+  await chooseOption(panel.getByLabel("My current size"), "large");
+  await chooseOption(panel.getByLabel("Target current size"), "huge");
   await confirmPunch(panel);
   await panel.getByRole("button", { name: /Grapple save DC/ }).click();
   const trace = page.getByRole("dialog", { name: "Calculation trace" });
@@ -131,7 +134,7 @@ test("Grappler spell attacks are target-specific and Poisoned cancels their Adva
   await panel.getByLabel("Target creature", { exact: true }).fill("Goblin");
   await expect(button).toBeDisabled();
   const attack = panel.getByRole("combobox", { name: "Declared attack", exact: true });
-  await attack.selectOption({ label: "Spell attack · Wizard" });
+  await chooseOption(attack, { label: "Spell attack · Wizard" });
   await panel
     .getByLabel("This specific creature is currently Grappled by me, not by someone else")
     .check();

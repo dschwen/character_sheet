@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
   CHARACTER_NAME,
+  chooseOption,
   expect,
   openApp,
   openSection,
@@ -16,7 +17,7 @@ async function create(page: Page, className: string) {
   const builder = page.getByRole("dialog", { name: "Create a character" });
   await builder.getByLabel("Character name").fill(CHARACTER_NAME);
   await builder.getByRole("button", { name: new RegExp(`^Starting class ${className}`) }).click();
-  await builder.getByLabel("Starting level").selectOption("14");
+  await chooseOption(builder.getByLabel("Starting level"), "14");
   await walkBuilderSteps(builder);
 }
 

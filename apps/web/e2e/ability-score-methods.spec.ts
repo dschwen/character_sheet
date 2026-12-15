@@ -1,4 +1,4 @@
-import { CHARACTER_NAME, expect, openApp, savedCharacter, test } from "./support";
+import { CHARACTER_NAME, chooseOption, expect, openApp, savedCharacter, test } from "./support";
 
 test("creation explains classes and backgrounds and limits ability scores by method", async ({
   page,
@@ -28,11 +28,11 @@ test("creation explains classes and backgrounds and limits ability scores by met
   const score = (name: string) => scores.getByLabel(name, { exact: true });
   await expect(score("Charisma")).toHaveValue("15");
   await expect(score("Strength")).toHaveValue("8");
-  await score("Strength").selectOption("15");
+  await chooseOption(score("Strength"), "15");
   await expect(score("Charisma")).toHaveValue("8");
 
   const method = builder.getByLabel("Ability score method");
-  await method.selectOption({ label: "Point buy" });
+  await chooseOption(method, { label: "Point buy" });
   await expect(scores).toContainText("27 of 27 points spent");
   await score("Charisma").fill("10");
   await expect(scores).toContainText("29 of 27 points spent");

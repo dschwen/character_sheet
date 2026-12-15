@@ -1,4 +1,12 @@
-import { CHARACTER_NAME, expect, openApp, openSection, test, walkBuilderSteps } from "./support";
+import {
+  CHARACTER_NAME,
+  chooseOption,
+  expect,
+  openApp,
+  openSection,
+  test,
+  walkBuilderSteps,
+} from "./support";
 
 test("a Bard rolls an attack with Advantage and sees identical daggers once", async ({ page }) => {
   await openApp(page);
@@ -15,7 +23,7 @@ test("a Bard rolls an attack with Advantage and sees identical daggers once", as
   await expect(mode).toHaveCount(1);
   const attack = page.getByRole("button", { name: /^Attack \+/u }).first();
   for (const choice of ["advantage", "normal", "disadvantage"]) {
-    await mode.selectOption(choice);
+    await chooseOption(mode, choice);
     await attack.click();
     await expect(page.getByText(/Dagger attack/u).first()).toBeVisible();
     await expect(page.getByText(/invalid_type|Invalid input/u)).toHaveCount(0);

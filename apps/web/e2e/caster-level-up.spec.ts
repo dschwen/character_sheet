@@ -1,4 +1,4 @@
-import { CHARACTER_NAME, expect, openApp, test, walkBuilderSteps } from "./support";
+import { CHARACTER_NAME, chooseOption, expect, openApp, test, walkBuilderSteps } from "./support";
 
 /**
  * Renders the spellcaster level-up path end to end: create a Bard, open the level-up
@@ -18,7 +18,7 @@ test("level a Bard 10 to 14 through the rendered level-up flow", async ({ page }
     .getByRole("button", { name: /Starting class Bard/ });
   await bardChoice.click();
   await expect(bardChoice).toHaveAttribute("aria-pressed", "true");
-  await builder.getByLabel("Starting level").selectOption("10");
+  await chooseOption(builder.getByLabel("Starting level"), "10");
   await walkBuilderSteps(builder);
 
   await expect(page.getByRole("heading", { level: 1, name: CHARACTER_NAME })).toBeVisible();

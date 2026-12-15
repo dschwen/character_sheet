@@ -6,7 +6,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
-import { expect, openSection, test } from "./support";
+import { chooseOption, expect, expectChosen, openSection, test } from "./support";
 
 const rules = installedSystem("dc20").rules();
 
@@ -39,24 +39,28 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await draftPage.getByRole("button", { name: "DC20 Beta 0.10", exact: true }).click();
         const builder = draftPage.getByRole("dialog", { name: "Create a DC20 character" });
         await builder.getByLabel("Character name").fill("Aster");
-        await builder.getByLabel("Class", { exact: true }).selectOption("Cleric");
+        await chooseOption(builder.getByLabel("Class", { exact: true }), "Cleric");
         await builder.getByRole("button", { name: "Cleric Order", exact: true }).click();
-        await builder.getByLabel("Divine Damage type", { exact: true }).selectOption("Radiant");
-        await builder.getByLabel("Domain 1", { exact: true }).selectOption("magic");
-        await builder.getByLabel("Spell tag 1", { exact: true }).selectOption("Healing");
-        await builder
-          .getByLabel("Granted spell 1", { exact: true })
-          .selectOption("dc20.spell.heal");
-        await builder.getByLabel("Domain 2", { exact: true }).selectOption("peace");
-        await builder.getByLabel("Granted defense maneuver", { exact: true }).selectOption("parry");
+        await chooseOption(builder.getByLabel("Divine Damage type", { exact: true }), "Radiant");
+        await chooseOption(builder.getByLabel("Domain 1", { exact: true }), "magic");
+        await chooseOption(builder.getByLabel("Spell tag 1", { exact: true }), "Healing");
+        await chooseOption(
+          builder.getByLabel("Granted spell 1", { exact: true }),
+          "dc20.spell.heal",
+        );
+        await chooseOption(builder.getByLabel("Domain 2", { exact: true }), "peace");
+        await chooseOption(
+          builder.getByLabel("Granted defense maneuver", { exact: true }),
+          "parry",
+        );
         await builder.getByRole("button", { name: "Spells", exact: true }).click();
         for (const spell of ["Cleanse", "Mass Heal", "Bless", "Light"]) {
           await builder.getByRole("checkbox", { name: spell, exact: true }).check();
         }
         await builder.getByRole("button", { name: "Equipment & Notes", exact: true }).click();
-        await builder.getByLabel("Arsenal item 3", { exact: true }).selectOption("tower-shield");
-        await builder.getByLabel("Armor", { exact: true }).selectOption("deflecting-heavy");
-        await builder.getByLabel("Off hand", { exact: true }).selectOption("third");
+        await chooseOption(builder.getByLabel("Arsenal item 3", { exact: true }), "tower-shield");
+        await chooseOption(builder.getByLabel("Armor", { exact: true }), "deflecting-heavy");
+        await chooseOption(builder.getByLabel("Off hand", { exact: true }), "third");
         await builder.getByRole("button", { name: "Review", exact: true }).click();
         await expect(
           builder.getByText("Bless, Cleanse, Light, Mass Heal", { exact: true }),
@@ -335,7 +339,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       const actionPoints = page.getByRole("spinbutton", { name: /^Action points / });
       await expect(actionPoints).toHaveValue("4");
       const timing = equipment.getByLabel("Attack timing", { exact: true });
-      await timing.selectOption("held");
+      await chooseOption(timing, "held");
       const reaction = page.waitForRequest((request) => request.url().endsWith("/commands"));
       await attack.click();
       expect(((await reaction).postDataJSON() as CampaignCommand).inputs).toMatchObject({
@@ -344,7 +348,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       });
       await expect(page.locator(".dice-result")).toContainText(/bonus d6: [1-6]/);
       await expect(actionPoints).toHaveValue("4");
-      await expect(timing).toHaveValue("turn");
+      await expectChosen(timing, "turn");
       await expect(page.getByRole("checkbox", { name: "Use Inspiration Die (d6)" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^Recover Stamina/ })).toHaveCount(0);
       await teamCommand("team.control", { operation: "end" });

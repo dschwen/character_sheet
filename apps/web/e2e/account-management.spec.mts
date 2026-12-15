@@ -5,6 +5,7 @@ import { campaignServer, createUser, openDatabase } from "../scripts/campaign-se
 import { makeAdmin } from "../scripts/campaign-accounts.mjs";
 import {
   accountAction,
+  chooseOption,
   expect,
   openSection,
   savedCharacter,
@@ -51,7 +52,7 @@ test("the header library keeps new and browser characters, automatically syncs e
     await build("Juniper");
     await expect(switcher.locator("option:checked")).toHaveText("Juniper · Browser");
     await build("Cedar");
-    await switcher.selectOption({ label: "Juniper · Browser" });
+    await chooseOption(switcher, { label: "Juniper · Browser" });
     await page.reload();
     await expect(switcher.locator("option:checked")).toHaveText("Juniper · Browser");
     await expect(switcher.getByRole("option", { name: "Cedar · Browser" })).toHaveCount(1);
@@ -95,7 +96,7 @@ test("the header library keeps new and browser characters, automatically syncs e
     await page.goto("about:blank");
     await context.setOffline(false);
     await page.goto(origin);
-    await switcher.selectOption({ label: "Juniper" });
+    await chooseOption(switcher, { label: "Juniper" });
     await expect(switcher.locator("option:checked")).toHaveText("Juniper");
     await expect
       .poll(async () => (await (await page.request.get(alderPath)).json()) as unknown)
@@ -103,7 +104,7 @@ test("the header library keeps new and browser characters, automatically syncs e
         revision: 2,
         character: { state: { conditionIds: ["srd521.condition.blinded"] } },
       });
-    await switcher.selectOption({ label: "Alder" });
+    await chooseOption(switcher, { label: "Alder" });
     await expect(switcher.locator("option:checked")).toHaveText("Alder");
     page.once("dialog", (dialog) => void dialog.accept("Sorrel"));
     await page.getByRole("button", { name: "Rename character", exact: true }).click();
@@ -113,13 +114,13 @@ test("the header library keeps new and browser characters, automatically syncs e
 
     await accountAction(page, "Campaigns");
     await page.getByLabel("Campaign name").fill("Moonwater");
-    await page.getByRole("combobox", { name: "Game system", exact: true }).selectOption("dnd5e");
+    await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dnd5e");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
     await openSection(page, "Play");
     await page.getByRole("button", { name: "Charmed", exact: true }).click();
     await openSection(page, "Campaigns");
-    await page.getByLabel("Campaign for Sorrel").selectOption({ label: "Moonwater" });
+    await chooseOption(page.getByLabel("Campaign for Sorrel"), { label: "Moonwater" });
     await page.getByRole("button", { name: "Assign Sorrel", exact: true }).click();
     await expect(page).toHaveURL(/campaign=.+#campaigns$/);
     const moved = new URL(page.url());
@@ -265,11 +266,11 @@ test("invite-only accounts manage private and campaign characters, reset passwor
       ).status(),
     ).toBe(404);
     await player.getByLabel("Campaign name").fill("Moonwater");
-    await player.getByRole("combobox", { name: "Game system", exact: true }).selectOption("dnd5e");
+    await chooseOption(player.getByRole("combobox", { name: "Game system", exact: true }), "dnd5e");
     await player.getByRole("button", { name: "Create campaign", exact: true }).click();
-    await library
-      .getByRole("combobox", { name: "Campaign for Mara" })
-      .selectOption({ label: "Moonwater" });
+    await chooseOption(library.getByRole("combobox", { name: "Campaign for Mara" }), {
+      label: "Moonwater",
+    });
     await library.getByRole("button", { name: "Assign Mara" }).click();
     await expect(library.getByText("Assigned Mara to the campaign.")).toBeVisible();
     await expect(player.getByRole("link", { name: "Edit campaign sheet" })).toBeVisible();
@@ -278,15 +279,15 @@ test("invite-only accounts manage private and campaign characters, reset passwor
     await library.getByRole("button", { name: "Unassign Mara", exact: true }).click();
     await expect(library.getByText("Mara moved to My characters.")).toBeVisible();
     await expect(player.getByRole("link", { name: "Edit campaign sheet" })).toHaveCount(0);
-    await library
-      .getByRole("combobox", { name: "Campaign for Mara" })
-      .selectOption({ label: "Moonwater" });
+    await chooseOption(library.getByRole("combobox", { name: "Campaign for Mara" }), {
+      label: "Moonwater",
+    });
     await library.getByRole("button", { name: "Assign Mara" }).click();
     await expect(player.getByRole("link", { name: "Edit campaign sheet" })).toBeVisible();
     await library.getByRole("button", { name: "Save open character", exact: true }).click();
-    await library
-      .getByRole("combobox", { name: "Campaign for Kara" })
-      .selectOption({ label: "Moonwater" });
+    await chooseOption(library.getByRole("combobox", { name: "Campaign for Kara" }), {
+      label: "Moonwater",
+    });
     await library.getByRole("button", { name: "Assign Kara", exact: true }).click();
     const deleteKara = player.getByRole("button", {
       name: "Delete campaign character Kara",

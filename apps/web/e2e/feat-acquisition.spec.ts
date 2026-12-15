@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { CharacterDocument } from "@dnd/character-model";
-import { expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
+import { chooseOption, expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
 
 async function start(page: Page, level: number): Promise<Locator> {
   await openApp(page);
@@ -12,7 +12,7 @@ async function start(page: Page, level: number): Promise<Locator> {
     .getByLabel("Choose a starting class")
     .getByRole("button", { name: /Starting class Fighter/ });
   if ((await fighter.getAttribute("aria-pressed")) !== "true") await fighter.click();
-  await dialog.getByLabel("Starting level").selectOption(String(level));
+  await chooseOption(dialog.getByLabel("Starting level"), String(level));
   return dialog;
 }
 async function featStep(dialog: Locator): Promise<Locator> {
@@ -22,9 +22,7 @@ async function featStep(dialog: Locator): Promise<Locator> {
   return select;
 }
 async function choose(select: Locator, name: RegExp): Promise<void> {
-  const value = await select.getByRole("option", { name }).first().getAttribute("value");
-  if (value === null) throw new Error("Missing feat value");
-  await select.selectOption(value);
+  await chooseOption(select, name);
 }
 async function saved(page: Page): Promise<CharacterDocument> {
   return page.evaluate(
@@ -106,8 +104,8 @@ test("a background-granted Magic Initiate can be configured during creation", as
   const builder = await start(page, 1);
   await builder.getByRole("button", { name: /^Background Sage/ }).click();
   const choices = builder.getByRole("group", { name: "Magic Initiate (Wizard) spell choices" });
-  await choices.getByLabel("Spellcasting ability").selectOption("wisdom");
-  await choices.getByLabel("Level 1 spell").selectOption("srd521.spell.magic-missile");
+  await chooseOption(choices.getByLabel("Spellcasting ability"), "wisdom");
+  await chooseOption(choices.getByLabel("Level 1 spell"), "srd521.spell.magic-missile");
   await walkBuilderSteps(builder);
   expect((await saved(page)).build.choices).toEqual(
     expect.arrayContaining([
@@ -130,8 +128,8 @@ test("new Magic Initiate during level up exposes ability and spell choices", asy
   await choose(dialog.getByLabel("Level 4 Feat"), /^Magic Initiate \(Wizard\):/);
   const ability = dialog.getByLabel("Spellcasting ability");
   await expect(ability).toBeEnabled();
-  await ability.selectOption("wisdom");
-  await dialog.getByLabel("Level 1 spell").selectOption("srd521.spell.magic-missile");
+  await chooseOption(ability, "wisdom");
+  await chooseOption(dialog.getByLabel("Level 1 spell"), "srd521.spell.magic-missile");
   await dialog.getByRole("button", { name: "Review level up" }).click();
   await dialog.getByRole("button", { name: "Apply level 4" }).click();
   await expect(dialog).toBeHidden();

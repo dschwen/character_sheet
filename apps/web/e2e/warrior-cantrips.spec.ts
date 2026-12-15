@@ -1,5 +1,5 @@
 import type { CharacterDocument } from "@dnd/character-model";
-import { expect, openApp, test, walkBuilderSteps } from "./support";
+import { chooseOption, expect, openApp, test, walkBuilderSteps } from "./support";
 import { learnedSpells } from "../../../packages/rules-core/src/test/starting-class";
 
 for (const [className, alternative] of [
@@ -18,7 +18,7 @@ for (const [className, alternative] of [
       .getByLabel("Choose a starting class")
       .getByRole("button", { name: new RegExp(`Starting class ${className}`) })
       .click();
-    await builder.getByLabel("Starting level").selectOption("2");
+    await chooseOption(builder.getByLabel("Starting level"), "2");
     const style = builder
       .locator(".skill-choice-section")
       .filter({ has: page.getByRole("heading", { name: "Choose Fighting Style", exact: true }) });

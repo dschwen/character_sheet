@@ -1,8 +1,11 @@
 import {
+  chooseOption,
   expect,
+  expectChosen,
   expectStatusOn,
   openApp,
   openSection,
+  optionsOf,
   savedCharacter,
   selectFixture,
   test,
@@ -104,11 +107,11 @@ test("Aid changes both HP values and preserves its slot through reload and Undo"
   const baseline = (await hp.innerText()).match(/\d+/gu)?.map(Number) ?? [];
   await toggle.click();
   await expect(hp).toHaveText(baseline.map((value) => value + 5).join(" / "));
-  await slot.selectOption("3");
+  await chooseOption(slot, "3");
   await expect(hp).toHaveText(baseline.map((value) => value + 10).join(" / "));
   await page.reload();
   await openSection(page, "Play");
-  await expect(slot).toHaveValue("3");
+  await expectChosen(slot, "3");
   const active = await savedCharacter(page);
   await toggle.click();
   await expect(hp).toHaveText(baseline.join(" / "));
@@ -131,10 +134,10 @@ test("Guidance adds a d4 to the selected skill and clears its selection on remov
   const toggle = toggleButton(page, "Guided");
   const skill = page.getByRole("combobox", { name: "Guided skill" });
   await toggle.click();
-  await skill.selectOption("skill.stealth");
+  await chooseOption(skill, "skill.stealth");
   await page.reload();
   await openSection(page, "Play");
-  await expect(skill).toHaveValue("skill.stealth");
+  await expectChosen(skill, "skill.stealth");
   await openSection(page, "Overview");
   await page.getByRole("button", { name: /^Stealth\b/u }).click();
   await expect(page.locator(".dice-result")).toContainText("Guided 1d4:", { timeout: 20000 });
@@ -144,7 +147,7 @@ test("Guidance adds a d4 to the selected skill and clears its selection on remov
     (await savedCharacter(page)).state.activeEffectSelections["srd521.status.spell.guidance"],
   ).toBeUndefined();
   await toggle.click();
-  await expect(skill).toHaveValue("");
+  await expectChosen(skill, "");
 });
 
 test("other modeled recipient statuses show their bonuses and manual instructions", async ({
@@ -172,9 +175,10 @@ test("other modeled recipient statuses show their bonuses and manual instruction
   await toggle("Frightened").click();
   await toggle("Heroism").click();
   await expect(toggle("Frightened · suppressed")).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Heroism Caster spellcasting modifier" })
-    .selectOption("3");
+  await chooseOption(
+    page.getByRole("combobox", { name: "Heroism Caster spellcasting modifier" }),
+    "3",
+  );
   await toggle("Apply turn start").click();
   expect((await savedCharacter(page)).state.temporaryHitPoints).toBe(3);
   await toggle("Heroism").click();
@@ -214,15 +218,15 @@ test("Barkskin, Enhance Ability, and Protection from Energy apply to the recipie
 
   await toggle("Enhance Ability").click();
   const ability = page.getByRole("combobox", { name: "Enhance Ability ability" });
-  await expect(ability.locator("option[value='constitution']")).toHaveCount(0);
-  await ability.selectOption("dexterity");
+  expect((await optionsOf(ability)).map(({ value }) => value)).not.toContain("constitution");
+  await chooseOption(ability, "dexterity");
   await toggle("Protection from Energy").click();
   const protection = page.getByRole("combobox", { name: "Protection from Energy damage type" });
-  await protection.selectOption("fire");
+  await chooseOption(protection, "fire");
   await page.reload();
   await openSection(page, "Play");
-  await expect(ability).toHaveValue("dexterity");
-  await expect(protection).toHaveValue("fire");
+  await expectChosen(ability, "dexterity");
+  await expectChosen(protection, "fire");
 
   await openSection(page, "Overview");
   const passivePerception = page
@@ -231,7 +235,7 @@ test("Barkskin, Enhance Ability, and Protection from Energy apply to the recipie
     .locator("dd");
   const passiveBaseline = Number(await passivePerception.innerText());
   await openSection(page, "Play");
-  await ability.selectOption("wisdom");
+  await chooseOption(ability, "wisdom");
   await openSection(page, "Overview");
   await expect(passivePerception).toHaveText(String(passiveBaseline + 5));
   await openSection(page, "Play");
@@ -239,7 +243,7 @@ test("Barkskin, Enhance Ability, and Protection from Energy apply to the recipie
   const beforeDamage = await savedCharacter(page);
   const damageAmount = page.getByLabel("Damage or healing amount");
   const resistance = page.getByRole("combobox", { name: "Apply resistance to incoming damage" });
-  await resistance.selectOption("fire");
+  await chooseOption(resistance, "fire");
   await damageAmount.fill("9007199254740992");
   await toggle("Apply damage").click();
   await expect(page.locator(".notice")).toContainText("Enter a safe whole-number damage amount");
@@ -251,10 +255,10 @@ test("Barkskin, Enhance Ability, and Protection from Energy apply to the recipie
   );
   await page.getByRole("button", { name: /Undo last state change/u }).click();
   expect(await savedCharacter(page)).toEqual(beforeDamage);
-  await expect(resistance).toHaveValue("");
+  await expectChosen(resistance, "");
   await page.getByLabel("Resolve damage from a saving throw").check();
-  await page.getByLabel("Saving throw outcome").selectOption("success");
-  await resistance.selectOption("fire");
+  await chooseOption(page.getByLabel("Saving throw outcome"), "success");
+  await chooseOption(resistance, "fire");
   await toggle("Apply 1 damage").click();
   expect((await savedCharacter(page)).state.currentHitPoints).toBe(
     beforeDamage.state.currentHitPoints - 1,
@@ -282,7 +286,7 @@ test("Warding Bond reduces the hit and Death Ward keeps the recipient at 1 HP on
 
   await page.getByLabel("Damage or healing amount").fill("200");
   const resistance = page.getByRole("combobox", { name: "Apply resistance to incoming damage" });
-  await resistance.selectOption("slashing");
+  await chooseOption(resistance, "slashing");
   await toggle("Apply 100 damage").click();
   await expect(page.locator(".notice")).toContainText("Death Ward kept");
   await expect(page.locator(".notice")).toContainText("Apply 100 damage to the caster’s sheet.");
@@ -404,11 +408,12 @@ test("Dragon's Breath takes the caster's choices on its highlighted status card"
     .filter({ has: page.getByRole("heading", { name: "Dragon’s Breath", exact: true }) })
     .filter({ has: page.getByRole("button", { name: "Use", exact: true }) });
   await expect(action).toContainText("Enter the caster's spell save DC on the active status.");
-  await card.getByRole("combobox", { name: "Dragon’s Breath damage type" }).selectOption("fire");
-  await card.getByRole("combobox", { name: "Dragon’s Breath spell slot level" }).selectOption("3");
-  await card
-    .getByRole("combobox", { name: "Dragon’s Breath caster's spell save DC" })
-    .selectOption("15");
+  await chooseOption(card.getByRole("combobox", { name: "Dragon’s Breath damage type" }), "fire");
+  await chooseOption(card.getByRole("combobox", { name: "Dragon’s Breath spell slot level" }), "3");
+  await chooseOption(
+    card.getByRole("combobox", { name: "Dragon’s Breath caster's spell save DC" }),
+    "15",
+  );
   await expect(action).toContainText("15-foot Cone · 4d6 Fire damage");
   await expect(action).toContainText("DC 15 Dexterity saving throw");
   expect(
