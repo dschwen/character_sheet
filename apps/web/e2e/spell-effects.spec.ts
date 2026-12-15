@@ -1,4 +1,13 @@
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  expect,
+  expectStatusOn,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+  toggleButton,
+} from "./support";
 
 test("Mage Armor raises unarmored AC and ends when armor is donned", async ({ page }) => {
   const statusId = "srd521.status.spell.mage-armor";
@@ -6,7 +15,7 @@ test("Mage Armor raises unarmored AC and ends when armor is donned", async ({ pa
   await selectFixture(page, "Fighter 1");
   const armor = page.getByRole("button", { name: /^Armor class /u }).locator("strong");
   const chainMail = page.locator(".inventory-row").filter({ hasText: "Chain Mail" });
-  const toggle = page.getByRole("button", { name: "Mage Armor", exact: true });
+  const toggle = toggleButton(page, "Mage Armor");
 
   await openSection(page, "Play");
   await expect(toggle).toBeDisabled();
@@ -16,18 +25,18 @@ test("Mage Armor raises unarmored AC and ends when armor is donned", async ({ pa
   await expect(armor).toHaveText("12");
   await toggle.click();
   await expect(armor).toHaveText("15");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expectStatusOn(toggle, true);
 
   await page.reload();
   await openSection(page, "Play");
   await expect(armor).toHaveText("15");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expectStatusOn(toggle, true);
   const active = await savedCharacter(page);
   await openSection(page, "Combat");
   await chainMail.getByRole("button", { name: "Equip", exact: true }).click();
   await openSection(page, "Play");
   await expect(armor).toHaveText("17");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expectStatusOn(toggle, false);
   await expect(toggle).toBeDisabled();
   const armored = await savedCharacter(page);
   expect(armored.state.activeEffectIds).not.toContain(statusId);
@@ -41,7 +50,7 @@ test("Mage Armor raises unarmored AC and ends when armor is donned", async ({ pa
   await chainMail.getByRole("button", { name: "Equip", exact: true }).click();
   await chainMail.getByRole("button", { name: "Unequip" }).click();
   await openSection(page, "Play");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expectStatusOn(toggle, false);
   await expect(armor).toHaveText("12");
 });
 
@@ -54,9 +63,9 @@ test("ending Haste replaces its benefits with lethargy until the recipient ends 
   const speed = page.getByRole("button", { name: /^Speed /u }).locator("strong");
   const armor = page.getByRole("button", { name: /^Armor class /u }).locator("strong");
   const fly = page.getByRole("button", { name: /^Fly speed /u }).locator("strong");
-  const haste = page.getByRole("button", { name: "Hasted", exact: true });
+  const haste = toggleButton(page, "Hasted");
   await expect(speed).toHaveText(/^30\s*ft\./u);
-  await page.getByRole("button", { name: "Flying", exact: true }).click();
+  await toggleButton(page, "Flying").click();
   await expect(fly).toHaveText(/^60\s*ft\./u);
   await haste.click();
   await expect(armor).toHaveText("19");
@@ -76,10 +85,10 @@ test("ending Haste replaces its benefits with lethargy until the recipient ends 
   await page.reload();
   await openSection(page, "Play");
   await expect(speed).toHaveText(/^0\s*ft\./u);
-  await page.getByRole("button", { name: "Haste lethargy ×", exact: true }).click();
+  await toggleButton(page, "Haste lethargy").click();
   await expect(speed).toHaveText(/^30\s*ft\./u);
   await expect(fly).toHaveText(/^60\s*ft\./u);
-  await page.getByRole("button", { name: "Flying", exact: true }).click();
+  await toggleButton(page, "Flying").click();
   await expect(fly).toHaveCount(0);
 });
 
@@ -90,7 +99,7 @@ test("Aid changes both HP values and preserves its slot through reload and Undo"
   await selectFixture(page, "Fighter 1");
   await openSection(page, "Play");
   const hp = page.locator(".hp-card strong");
-  const toggle = page.getByRole("button", { name: "Aided", exact: true });
+  const toggle = toggleButton(page, "Aided");
   const slot = page.getByRole("combobox", { name: "Aided slot level" });
   const baseline = (await hp.innerText()).match(/\d+/gu)?.map(Number) ?? [];
   await toggle.click();
@@ -119,7 +128,7 @@ test("Guidance adds a d4 to the selected skill and clears its selection on remov
     .filter({ has: page.getByText("Guidance", { exact: true }) })
     .getByRole("button", { name: "Cast", exact: true })
     .click();
-  const toggle = page.getByRole("button", { name: "Guided", exact: true });
+  const toggle = toggleButton(page, "Guided");
   const skill = page.getByRole("combobox", { name: "Guided skill" });
   await toggle.click();
   await skill.selectOption("skill.stealth");
@@ -148,7 +157,7 @@ test("other modeled recipient statuses show their bonuses and manual instruction
   const baseline = Number(await stealth.innerText());
   await openSection(page, "Play");
   const speed = page.getByRole("button", { name: /^Speed /u }).locator("strong");
-  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  const toggle = (name: string) => toggleButton(page, name);
   await toggle("Longstrider").click();
   await expect(speed).toHaveText(/^40\s*ft\./u);
   await toggle("Longstrider").click();
@@ -195,7 +204,7 @@ test("Barkskin, Enhance Ability, and Protection from Energy apply to the recipie
     .getByRole("button", { name: "Unequip" })
     .click();
   await openSection(page, "Play");
-  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  const toggle = (name: string) => toggleButton(page, name);
   const armor = page.getByRole("button", { name: /^Armor class /u }).locator("strong");
   await expect(armor).toHaveText("12");
   await toggle("Barkskin").click();
@@ -260,7 +269,7 @@ test("Warding Bond reduces the hit and Death Ward keeps the recipient at 1 HP on
   await openApp(page);
   await selectFixture(page, "Fighter 1");
   await openSection(page, "Play");
-  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  const toggle = (name: string) => toggleButton(page, name);
   const armor = page.getByRole("button", { name: /^Armor class /u }).locator("strong");
   await expect(armor).toHaveText("17");
   await toggle("Warding Bond").click();
@@ -269,7 +278,7 @@ test("Warding Bond reduces the hit and Death Ward keeps the recipient at 1 HP on
   await page.reload();
   await openSection(page, "Play");
   const warded = await savedCharacter(page);
-  await expect(toggle("Death Ward")).toHaveAttribute("aria-pressed", "true");
+  await expectStatusOn(toggle("Death Ward"), true);
 
   await page.getByLabel("Damage or healing amount").fill("200");
   const resistance = page.getByRole("combobox", { name: "Apply resistance to incoming damage" });
@@ -277,7 +286,7 @@ test("Warding Bond reduces the hit and Death Ward keeps the recipient at 1 HP on
   await toggle("Apply 100 damage").click();
   await expect(page.locator(".notice")).toContainText("Death Ward kept");
   await expect(page.locator(".notice")).toContainText("Apply 100 damage to the caster’s sheet.");
-  await expect(toggle("Death Ward")).toHaveAttribute("aria-pressed", "false");
+  await expectStatusOn(toggle("Death Ward"), false);
   const after = await savedCharacter(page);
   expect(after.state.currentHitPoints).toBe(1);
   expect(after.state.deathSaveFailures).toBe(0);
@@ -288,7 +297,7 @@ test("Warding Bond reduces the hit and Death Ward keeps the recipient at 1 HP on
   await toggle("Use against instant death").click();
   await expect(page.locator(".notice")).toContainText("Death Ward negated instant death");
   expect((await savedCharacter(page)).state.currentHitPoints).toBe(warded.state.currentHitPoints);
-  await expect(toggle("Death Ward")).toHaveAttribute("aria-pressed", "false");
+  await expectStatusOn(toggle("Death Ward"), false);
   await toggle("Warding Bond").click();
   await expect(armor).toHaveText("17");
   await expect(resistance).toHaveCount(0);
@@ -335,19 +344,16 @@ for (const [spellName, spellId, statusName, statusId] of [
     await page.reload();
     expect((await savedCharacter(page)).state.concentrationSpellId).toBe(spellId);
     await openSection(page, "Play");
-    await expect(page.getByRole("button", { name: statusName, exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expectStatusOn(toggleButton(page, statusName), false);
     // Move to an independent target sheet; casting did not silently apply its status.
     await selectFixture(page, "Fighter 1");
     const targetBefore = await savedCharacter(page);
     const armor = page.getByRole("button", { name: /^Armor class /u }).locator("strong");
     const baseArmor = Number(await armor.textContent());
-    const toggle = page.getByRole("button", { name: statusName, exact: true });
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    const toggle = toggleButton(page, statusName);
+    await expectStatusOn(toggle, false);
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expectStatusOn(toggle, true);
     const targetAfter = await savedCharacter(page);
     expect(targetAfter.state).toEqual({
       ...targetBefore.state,
@@ -369,15 +375,48 @@ for (const [spellName, spellId, statusName, statusId] of [
       await openSection(page, "Play");
     }
     await page.getByRole("button", { name: /Undo last state change/ }).click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expectStatusOn(toggle, false);
     expect(await savedCharacter(page)).toEqual(targetBefore);
     await toggle.click();
     await page.reload();
     await openSection(page, "Play");
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expectStatusOn(toggle, true);
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expectStatusOn(toggle, false);
     expect((await savedCharacter(page)).state).toEqual(targetBefore.state);
     await expect(armor).toHaveText(String(baseArmor));
   });
 }
+
+test("Dragon's Breath takes the caster's choices on its highlighted status card", async ({
+  page,
+}) => {
+  await openApp(page);
+  await selectFixture(page, "Cleric 5");
+  await openSection(page, "Play");
+  await toggleButton(page, "Dragon’s Breath").click();
+  const card = page
+    .locator('.sheet-record[data-active="true"]')
+    .filter({ has: page.getByRole("heading", { name: "Dragon’s Breath", exact: true }) });
+  await expect(card.getByRole("button", { name: "Disable Dragon’s Breath" })).toHaveText("Disable");
+  const action = page
+    .locator(".sheet-record")
+    .filter({ has: page.getByRole("heading", { name: "Dragon’s Breath", exact: true }) })
+    .filter({ has: page.getByRole("button", { name: "Use", exact: true }) });
+  await expect(action).toContainText("Enter the caster's spell save DC on the active status.");
+  await card.getByRole("combobox", { name: "Dragon’s Breath damage type" }).selectOption("fire");
+  await card.getByRole("combobox", { name: "Dragon’s Breath spell slot level" }).selectOption("3");
+  await card
+    .getByRole("combobox", { name: "Dragon’s Breath caster's spell save DC" })
+    .selectOption("15");
+  await expect(action).toContainText("15-foot Cone · 4d6 Fire damage");
+  await expect(action).toContainText("DC 15 Dexterity saving throw");
+  expect(
+    (await savedCharacter(page)).state.activeEffectParameters[
+      "srd521.status.spell.dragon-s-breath"
+    ],
+  ).toEqual({ damageType: "fire", spellSlotLevel: "3", saveDifficultyClass: "15" });
+  await card.getByRole("button", { name: "Disable Dragon’s Breath" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(action).toHaveCount(0);
+});

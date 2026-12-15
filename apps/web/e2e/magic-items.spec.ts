@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  expect,
+  expectStatusOn,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+  toggleButton,
+} from "./support";
 
 async function addMagicItem(page: Page, slug: string, name: string) {
   await page.getByLabel("Equipment catalog").selectOption(`srd521.magic-item.${slug}`);
@@ -96,8 +105,8 @@ test("a worn Ring of Water Walking casts on the wearer without spell slots", asy
   await openSection(page, "Play");
   const before = await savedCharacter(page);
   await cast.click();
-  const status = page.getByRole("button", { name: "Water Walking", exact: true });
-  await expect(status).toHaveAttribute("aria-pressed", "true");
+  const status = toggleButton(page, "Water Walking");
+  await expectStatusOn(status, true);
   expect((await savedCharacter(page)).state.expendedSpellSlots).toEqual(
     before.state.expendedSpellSlots,
   );
@@ -106,7 +115,7 @@ test("a worn Ring of Water Walking casts on the wearer without spell slots", asy
   await cast.click();
   await page.reload();
   await openSection(page, "Play");
-  await expect(status).toHaveAttribute("aria-pressed", "true");
+  await expectStatusOn(status, true);
 });
 
 test("wand charges are per copy, persist, and recharge at a recorded dawn", async ({ page }) => {

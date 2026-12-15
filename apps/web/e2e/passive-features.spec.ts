@@ -1,4 +1,12 @@
-import { expect, openApp, openSection, savedCharacter, selectFixture, test } from "./support";
+import {
+  expect,
+  openApp,
+  openSection,
+  savedCharacter,
+  selectFixture,
+  test,
+  toggleButton,
+} from "./support";
 
 const sacredWeapon = "srd521.status.feature.sacred-weapon";
 
@@ -31,7 +39,7 @@ test("Sacred Weapon imbues the held weapon until it is ended", async ({ page }) 
 
   await page.reload();
   await openSection(page, "Play");
-  await page.getByRole("button", { name: "Sacred Weapon", exact: true }).click();
+  await toggleButton(page, "Sacred Weapon").click();
   await expect
     .poll(async () => (await savedCharacter(page)).state.activeEffectIds)
     .not.toContain(sacredWeapon);

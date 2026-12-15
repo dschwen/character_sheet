@@ -38,6 +38,7 @@ export function SheetActions({
         ({
           id,
           label,
+          name,
           title,
           detail,
           disabled,
@@ -54,7 +55,7 @@ export function SheetActions({
               className={icon ? `button ${importance} icon-button` : `button ${importance}`}
               disabled={disabled}
               title={title ?? (icon ? label : undefined)}
-              aria-label={icon ? label : undefined}
+              aria-label={icon ? label : name}
               aria-pressed={pressed}
               aria-description={detail}
               onClick={() => {
@@ -133,6 +134,7 @@ export function SheetContent({
               <div
                 role={card.groupLabel ? "group" : "article"}
                 aria-label={card.groupLabel}
+                data-active={card.active ? "true" : undefined}
                 className={["sheet-record", actionRow && "sheet-action-row", presentation?.rowClass]
                   .filter(Boolean)
                   .join(" ")}

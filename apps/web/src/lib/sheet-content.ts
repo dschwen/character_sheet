@@ -26,6 +26,8 @@ export interface SheetButton {
   run: () => void | Promise<void>;
   disabled?: boolean | undefined;
   title?: string | undefined;
+  /** Names the button for assistive technology when its label is short. */
+  name?: string | undefined;
   detail?: string | undefined;
   pressed?: boolean | undefined;
   importance?: "primary" | "secondary" | "danger" | undefined;
@@ -47,6 +49,8 @@ export interface SheetCard {
   /** Scrolls to the card once each time this value changes. */
   reveal?: string | undefined;
   status?: string | undefined;
+  /** Highlights the card, such as a status that is turned on. */
+  active?: boolean | undefined;
   lines?: readonly string[] | undefined;
   fields?: readonly FormField[] | undefined;
   primaryAction?: SheetButton | undefined;

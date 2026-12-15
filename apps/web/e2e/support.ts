@@ -61,6 +61,19 @@ export async function accountAction(page: Page, name: string): Promise<void> {
     .click();
 }
 
+/** Finds a button by its name; a status's button is also found as "Enable" or "Disable" and the status's name. */
+export function toggleButton(scope: Page | Locator, name: string): Locator {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return scope.getByRole("button", {
+    name: new RegExp(`^(?:(?:Enable|Disable) )?${escaped}$`, "u"),
+  });
+}
+
+/** Checks whether a status's button says it is on. */
+export async function expectStatusOn(button: Locator, on: boolean): Promise<void> {
+  await expect(button).toHaveAccessibleName(on ? /^Disable /u : /^Enable /u);
+}
+
 export async function selectFixture(page: Page, needle: string): Promise<void> {
   const picker = page.getByLabel("Select sample character");
   const labels = await picker.locator("option").allTextContents();

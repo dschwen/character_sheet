@@ -18,6 +18,8 @@ const option = z
 const buttonSchema = option
   .extend({
     title: text.optional(),
+    /** Names the button for assistive technology when its label is short, such as "Enable". */
+    name: text.optional(),
     pressed: z.boolean().optional(),
     importance: z.enum(["primary", "secondary", "danger"]).optional(),
     /** Shows only this icon; the label names the button for assistive technology and tooltips. */
@@ -35,6 +37,8 @@ const cardShape = {
   groupLabel: text.optional(),
   reveal: text.optional(),
   status: text.optional(),
+  /** Highlights the card, such as a status that is turned on. */
+  active: z.boolean().optional(),
   lines: text.array().optional(),
   fields: fieldSchema.array().optional(),
   primaryAction: buttonSchema.optional(),

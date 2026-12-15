@@ -87,8 +87,12 @@
           "$value": "=`${item.label}: ${diceText(item.diceCount, item.diceSize, item.modifier)}${saveText(item.savingThrow)}`"
         },
         {
+          "$when": "=isInteger(action.parameters.damage.diceCount)",
+          "$value": "=let damage = action.parameters.damage; `${isText(action.parameters.area) ? `${action.parameters.area} · ` : ''}${diceText(damage.diceCount, damage.diceSize, 0)} ${damage.type.title()} damage`"
+        },
+        {
           "$when": "=action.parameters.savingThrow != null",
-          "$value": "=`DC ${action.parameters.savingThrow.difficultyClass} ${action.parameters.savingThrow.ability.title()} saving throw`"
+          "$value": "=let save = action.parameters.savingThrow; `${save.difficultyClass == null ? '' : `DC ${save.difficultyClass} `}${save.ability.title()} saving throw`"
         },
         {
           "$when": "=recovery != null",

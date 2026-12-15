@@ -3693,6 +3693,12 @@ button.builder-choice:disabled {
   margin: 0;
 }
 
+.sheet-record[data-active="true"] {
+  border-color: var(--green-bright);
+  background: #edf7f3;
+  box-shadow: inset 3px 0 0 var(--green-bright);
+}
+
 .panel-wide {
   grid-column: 1 / -1;
 }

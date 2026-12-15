@@ -8,7 +8,7 @@ spells.
 ## The card
 
 - It shows the spell's duration and, for a higher slot, the slot level.
-- **End** dismisses it. Ending the spell you concentrate on also ends Concentration and the
+- **End <spell>** dismisses it. Ending the spell you concentrate on also ends Concentration and the
   statuses it sustains.
 - A Concentration spell's card disappears when Concentration ends, and casting another
   Concentration spell replaces it. Casting the same spell again starts it over.
@@ -16,6 +16,18 @@ spells.
 - When the spell has a status on the sheet, such as Fly, the card offers **On me** to turn it on
   for the caster.
 - A spell without tracked data shows the first sentence of its description.
+
+## Status cards
+
+The status cards on the Play tab (Bless, Fly, Dragon's Breath and others the sheet models) turn on
+with **Enable** and off with **Disable**. Screen readers hear the status's name too, such as
+"Enable Bless", through the button's `name`. A card whose status is on is highlighted; any card in
+package data can set `active` for that.
+
+When a status grants an action, such as Dragon's Breath, its card asks for the action's settings
+once it is on: the damage type, the spell slot level and the caster's spell save DC. Fields appear
+only where `grantedAction` offers a choice. The action stays unavailable until the DC is chosen,
+and then shows its area, damage and save.
 
 ## Tracked data
 

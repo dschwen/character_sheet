@@ -26,6 +26,7 @@
     "turnStartAmount(status)": "=controls[`${status.id}-temporary`] ?? turnStart(status).minimum ?? 0",
     "ongoingShown": "=(character.state.ongoingEffects ?? []).filter(effect => entity(effect.spellId).body.concentration != true || character.state.concentrationSpellId == effect.spellId)",
     "ongoingRoll(effect, roll)": "={...roll, diceCount: roll.diceCountFromCounter == null ? roll.diceCount ?? 1 : effect.counters[roll.diceCountFromCounter] ?? 0}",
+    "grantedFields(status)": "=let granted = status.body.grantedAction; let damage = granted.damage; let chosen = character.state.activeEffectParameters[status.id] ?? {}; let name = label(status.id); granted == null || !isActive(status.id) ? [] : [...((damage.types ?? []).length > 1 ? [{id: `${status.id}-damageType`, type: 'select', label: `${name} damage type`, value: chosen.damageType ?? damage.types[0], options: damage.types.map(type => {id: type, label: type.title()}), action: ['setStatusParameter', status.id, 'damageType']}] : []), ...(isInteger(damage.minimumSlotLevel) && damage.maximumSlotLevel > damage.minimumSlotLevel ? [{id: `${status.id}-spellSlotLevel`, type: 'select', label: `${name} spell slot level`, value: chosen.spellSlotLevel ?? `${damage.minimumSlotLevel}`, options: range(damage.minimumSlotLevel, damage.maximumSlotLevel).map(level => {id: `${level}`, label: `Level ${level}`}), action: ['setStatusParameter', status.id, 'spellSlotLevel']}] : []), ...(granted.difficultyClassParameter == null ? [] : [{id: `${status.id}-${granted.difficultyClassParameter}`, type: 'select', label: `${name} caster's spell save DC`, value: chosen[granted.difficultyClassParameter] ?? '', options: [{id: '', label: 'Choose the DC'}, ...range(8, 30).map(dc => {id: `${dc}`, label: `DC ${dc}`})], action: ['setStatusParameter', status.id, granted.difficultyClassParameter]}])]",
     "firstSentence(text)": "=let parts = text.split('. '); parts.length > 1 ? `${parts[0]}.` : text"
   },
   "commands": {
@@ -108,6 +109,21 @@
           "$with": [
             "=rules.setTemporaryHitPoints(character, max(turnStartAmount(entity(id)), character.state.temporaryHitPoints))",
             "=`${label(id)} turn-start Temporary HP applied.`"
+          ]
+        }
+      ]
+    },
+    "setStatusParameter": {
+      "parameters": ["id", "parameter"],
+      "steps": [
+        {
+          "$require": "=isActive(id) && isText(value)"
+        },
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.setActiveEffectParameter(character, id, parameter, value)",
+            "=`${label(id)} updated.`"
           ]
         }
       ]
@@ -202,6 +218,7 @@
           },
           "id": "=id",
           "title": "=name",
+          "active": "=active",
           "detail": "=!active ? null : body.weaponEnhancement == null ? 'Active' : `Active · ${evaluation.attacks.find(attack => attack.itemId == choice.saved).name ?? 'weapon not in your inventory'}`",
           "lines": "=active ? [...(isText(body.description) ? [body.description] : []), ...(body.assistedInstructions ?? []), ...((body.situationalProtection.creatureTypes ?? []).length > 0 ? ['Incoming attacks have Disadvantage.'] : [])] : []",
           "fields": [
@@ -222,15 +239,20 @@
               "value": "=`${turnStartAmount(status)}`",
               "options": "=range(given.minimum, given.maximum).map(amount => {id: `${amount}`, label: `${amount}`})",
               "action": ["chooseTurnStart", "=id"]
+            },
+            {
+              "$each": "=grantedFields(status)",
+              "$as": "field",
+              "$value": "=field"
             }
           ],
           "commands": [
             {
               "id": "=id",
-              "label": "=id in followUpIds ? `${name} ×` : name",
+              "label": "=active ? 'Disable' : 'Enable'",
+              "name": "=`${active ? 'Disable' : 'Enable'} ${name}`",
               "disabled": "=blocked",
               "title": "=blocked ? `${name} requires an unarmored recipient.` : null",
-              "pressed": "=active",
               "action": ["toggleStatus", "=id"]
             },
             {
