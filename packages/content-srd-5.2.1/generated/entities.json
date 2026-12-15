@@ -49306,6 +49306,33 @@
       "hasHigherLevelEffect": false,
       "healing": [],
       "level": 2,
+      "ongoingEffect": {
+        "counters": [
+          {
+            "id": "duplicates",
+            "initial": 3,
+            "label": "Duplicates"
+          }
+        ],
+        "endsWhenCounterIsZero": "duplicates",
+        "notes": [
+          "Attackers that are Blinded or have Blindsight or Truesight aren't fooled: don't roll for them."
+        ],
+        "rolls": [
+          {
+            "diceCountFromCounter": "duplicates",
+            "diceSize": 6,
+            "failureText": "The attack hits you.",
+            "id": "attack-hits",
+            "label": "A creature hits you",
+            "onSuccess": {
+              "decrement": "duplicates"
+            },
+            "successAtLeast": 3,
+            "successText": "A duplicate is hit instead of you and is destroyed."
+          }
+        ]
+      },
       "range": "Self",
       "ritual": false,
       "savingThrows": [],

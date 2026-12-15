@@ -485,6 +485,12 @@ After the class generators, annotate the damage that each spell rolls when it is
 .venv/bin/python -m srd_extract.spell_damage --output packages/content-srd-5.2.1/generated
 ```
 
+Then annotate what lasting spells track while they run, such as the duplicates of Mirror Image:
+
+```bash
+.venv/bin/python -m srd_extract.spell_effects --output packages/content-srd-5.2.1/generated
+```
+
 Generate Monk content from pages 49–53:
 
 ```bash

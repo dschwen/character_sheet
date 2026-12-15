@@ -58,7 +58,9 @@ See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 covera
 4. Obtain independent review of levels 1–5 and raise the class level limits. Level 10 (release
    0.12.0) and [levels 11 and 12](docs/rules-engine/level-12.md) (release 0.13.0) and
    [level 13](docs/rules-engine/level-13.md) (release 0.14.0) and [level 14](docs/rules-engine/level-14.md)
-   (release 0.15.0) are done for all classes; level 15 is next. Magic items and beta hardening remain in scope.
+   (release 0.15.0) are done for all classes; level 15 is next. Lasting spells show
+   [ongoing effect cards](docs/rules-engine/ongoing-effects.md) (release 0.16.0), with Mirror
+   Image's duplicates tracked; the same page plans the other spells. Magic items and beta hardening remain in scope.
 
 The [handoff backlog](docs/developer-handoff.md#next-work-and-acceptance-criteria) gives entry points,
 dependencies and acceptance criteria. Deliver each slice through source generators, shared schemas

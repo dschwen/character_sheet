@@ -98,6 +98,30 @@ export function clearConcentrationAndEffects(
   return commitCharacterState(character, readRule("unfocusedState", [state]), updatedAt);
 }
 
+/** Ends a lasting spell's card. Concentration, if any, ends separately. */
+export function endOngoingEffect(
+  character: CharacterDocument,
+  spellId: string,
+  updatedAt?: Date,
+): CharacterDocument {
+  return changeState("ongoingEndedState", character, [spellId], updatedAt);
+}
+
+/**
+ * Applies one roll of a lasting spell, such as the d6s of Mirror Image, to what it counts.
+ * `tracked` is the spell's `ongoingEffect` from its package.
+ */
+export function rollOngoingEffect(
+  character: CharacterDocument,
+  spellId: string,
+  tracked: unknown,
+  rollId: string,
+  dice: readonly number[],
+  updatedAt?: Date,
+): CharacterDocument {
+  return changeState("ongoingRolledState", character, [spellId, tracked, rollId, dice], updatedAt);
+}
+
 export function setConditionActive(
   character: CharacterDocument,
   conditionId: string,

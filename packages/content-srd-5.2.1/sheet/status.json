@@ -23,7 +23,10 @@
       "selected": "=saved ?? (isActive(status.id) && needsSkill ? '' : controls[status.id] ?? (needsSkill ? '' : ids[0]) ?? '')"
     },
     "turnStart(status)": "=let given = status.body.turnStartTemporaryHitPoints; isActive(status.id) && isNumber(given.minimum) && isNumber(given.maximum) && isText(given.selectionLabel) ? given : null",
-    "turnStartAmount(status)": "=controls[`${status.id}-temporary`] ?? turnStart(status).minimum ?? 0"
+    "turnStartAmount(status)": "=controls[`${status.id}-temporary`] ?? turnStart(status).minimum ?? 0",
+    "ongoingShown": "=(character.state.ongoingEffects ?? []).filter(effect => entity(effect.spellId).body.concentration != true || character.state.concentrationSpellId == effect.spellId)",
+    "ongoingRoll(effect, roll)": "={...roll, diceCount: roll.diceCountFromCounter == null ? roll.diceCount ?? 1 : effect.counters[roll.diceCountFromCounter] ?? 0}",
+    "firstSentence(text)": "=let parts = text.split('. '); parts.length > 1 ? `${parts[0]}.` : text"
   },
   "commands": {
     "setExhaustion": [
@@ -105,6 +108,49 @@
           "$with": [
             "=rules.setTemporaryHitPoints(character, max(turnStartAmount(entity(id)), character.state.temporaryHitPoints))",
             "=`${label(id)} turn-start Temporary HP applied.`"
+          ]
+        }
+      ]
+    },
+    "endOngoing": {
+      "parameters": ["spellId"],
+      "steps": [
+        {
+          "$let": {
+            "ended": "=rules.endOngoingEffect(character, spellId)",
+            "focused": "=character.state.concentrationSpellId == spellId"
+          },
+          "$run": "save",
+          "$with": [
+            "=focused ? rules.clearConcentrationAndEffects(ended, []) : ended",
+            "=`${label(spellId)} ended.`"
+          ]
+        }
+      ]
+    },
+    "rollOngoing": {
+      "parameters": ["spellId", "rollId"],
+      "steps": [
+        {
+          "$let": {
+            "effect": "=ongoingShown.find(entry => entry.spellId == spellId)",
+            "given": "=(entity(spellId).body.ongoingEffect.rolls ?? []).find(entry => entry.id == rollId)",
+            "roll": "=effect == null || given == null ? null : ongoingRoll(effect, given)"
+          },
+          "$require": "=roll != null && roll.diceCount > 0"
+        },
+        {
+          "$rollPool": "={label: `${label(spellId)}: ${roll.label}`, diceCount: roll.diceCount, diceSize: roll.diceSize, modifier: 0}",
+          "$as": "rolled"
+        },
+        {
+          "$let": {
+            "success": "=rolled.dice.some(die => die >= roll.successAtLeast)"
+          },
+          "$run": "save",
+          "$with": [
+            "=rules.rollOngoingEffect(character, spellId, entity(spellId).body.ongoingEffect, rollId, rolled.dice)",
+            "=`${label(spellId)}: ${rolled.dice.join(', ')}. ${success ? roll.successText : roll.failureText}`"
           ]
         }
       ]
@@ -196,6 +242,50 @@
           ]
         }
       ]
+    },
+    "ongoing": {
+      "$value": {
+        "type": "cards",
+        "cards": [
+          {
+            "$each": "=ongoingShown",
+            "$as": "effect",
+            "$let": {
+              "spell": "=entity(effect.spellId)",
+              "tracked": "=spell.body.ongoingEffect",
+              "linked": "=statuses.filter(status => status.body.sourceSpellId == effect.spellId)"
+            },
+            "id": "=effect.spellId",
+            "title": "=label(effect.spellId)",
+            "detail": "=[spell.body.duration, ...(effect.slotLevel == null || effect.slotLevel == spell.body.level ? [] : [`level ${effect.slotLevel} slot`])].join(' · ')",
+            "lines": "=[...(tracked.counters ?? []).map(counter => `${counter.label}: ${effect.counters[counter.id] ?? 0} of ${counter.initial}`), ...(tracked == null ? [firstSentence(spell.body.description)] : []), ...(tracked.notes ?? [])]",
+            "commands": [
+              {
+                "$each": "=(tracked.rolls ?? []).map(roll => ongoingRoll(effect, roll))",
+                "$as": "roll",
+                "id": "=`${effect.spellId}-${roll.id}`",
+                "label": "=`${roll.label} · roll ${roll.diceCount}d${roll.diceSize}`",
+                "disabled": "=roll.diceCount < 1",
+                "action": ["rollOngoing", "=effect.spellId", "=roll.id"]
+              },
+              {
+                "$each": "=linked",
+                "$as": "status",
+                "id": "=status.id",
+                "label": "=`On me: ${label(status.id)}`",
+                "title": "Turn on the status if the spell affects you",
+                "pressed": "=isActive(status.id)",
+                "action": ["toggleStatus", "=status.id"]
+              },
+              {
+                "id": "=`${effect.spellId}-end`",
+                "label": "=`End ${label(effect.spellId)}`",
+                "action": ["endOngoing", "=effect.spellId"]
+              }
+            ]
+          }
+        ]
+      }
     }
   }
 }

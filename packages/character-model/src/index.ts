@@ -267,6 +267,14 @@ const familiarStateSchema = familiarConfigurationSchema
   .strict()
   .refine((familiar) => familiar.currentHitPoints <= familiar.maximumHitPoints);
 
+const ongoingEffectSchema = z
+  .object({
+    spellId: entityIdSchema,
+    slotLevel: z.number().int().min(1).max(9).optional(),
+    counters: z.record(z.string().min(1), z.number().int().min(0)).prefault({}),
+  })
+  .strict();
+
 const characterStateSchema = z
   .object({
     currentHitPoints: z.number().int(),
@@ -285,6 +293,8 @@ const characterStateSchema = z
       .record(entityIdSchema, z.record(z.string().min(1), z.string().min(1)))
       .prefault({}),
     concentrationSpellId: entityIdSchema.optional(),
+    /** Lasting spells the character cast, with what each one counts, until they end. */
+    ongoingEffects: z.array(ongoingEffectSchema).default([]),
     familiar: familiarStateSchema.optional(),
     heroicInspiration: z.boolean().default(false),
     deathSaveSuccesses: z.number().int().min(0).max(3).default(0),

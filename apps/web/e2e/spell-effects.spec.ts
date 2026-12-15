@@ -322,6 +322,7 @@ for (const [spellName, spellId, statusName, statusId] of [
       ...before.state,
       concentrationSpellId: spellId,
       expendedSpellSlots: { ...before.state.expendedSpellSlots, "1": 3 },
+      ongoingEffects: [{ spellId, slotLevel: 1, counters: {} }],
     });
     expect(cast.state.activeEffectIds).not.toContain(statusId);
     await openSection(page, "Play");

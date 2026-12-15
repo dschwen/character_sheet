@@ -62,6 +62,16 @@
     "columns": "two",
     "panels": [
       {
+        "id": "ongoing",
+        "title": "Ongoing effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "ongoing"
+          }
+        ]
+      },
+      {
         "id": "health",
         "title": "Hit Points",
         "blocks": [
@@ -202,6 +212,16 @@
     "columns": "two",
     "panels": [
       {
+        "id": "ongoing",
+        "title": "Ongoing effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "ongoing"
+          }
+        ]
+      },
+      {
         "id": "defenses",
         "title": "Character vitals",
         "blocks": [
@@ -317,6 +337,16 @@
           }
         ],
         "wide": true
+      },
+      {
+        "id": "ongoing",
+        "title": "Ongoing effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "ongoing"
+          }
+        ]
       },
       {
         "id": "spellList",

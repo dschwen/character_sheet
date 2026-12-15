@@ -336,6 +336,20 @@
           "sources": "=cast.sources"
         },
         {
+          "$let": {
+            "lasting": "=findEntity(request.spellId).body",
+            "tracked": "=lasting.ongoingEffect",
+            "kept": "=(character.state.ongoingEffects ?? []).filter(effect => effect.spellId != request.spellId && !(cast.concentration && findEntity(effect.spellId).body.concentration == true))"
+          },
+          "$when": "=lasting.duration != 'Instantaneous'",
+          "path": ["state", "ongoingEffects"],
+          "value": "=[...kept, {spellId: request.spellId, ...(request.slotLevel == null ? {} : {slotLevel: request.slotLevel}), counters: object((tracked.counters ?? []).map(counter => [counter.id, counter.initial]))}]",
+          "reason": "=`${cast.name} lasts ${lasting.duration.lower()}.`",
+          "operation": "start-ongoing-spell",
+          "inputs": "=[request.spellId, lasting.duration]",
+          "sources": "=cast.sources"
+        },
+        {
           "$when": "=cast.concentration",
           "path": ["state", "concentrationSpellId"],
           "value": "=cast.id",

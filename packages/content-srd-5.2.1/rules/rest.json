@@ -159,6 +159,24 @@
     "canRecover(slot)": "=slot.level <= slot.feature.maximumSlotLevel && restSlot(slot.level) != null && countUpTo(slot) <= restSlot(slot.level).expended && !recoveredSlots.some(other => other.recovery == slot.recovery && other.level == slot.level && other.position < slot.position)",
     "namesOf(features)": "=features.map(feature => feature.name).join(' and ')",
     "recharged(resource)": "=resource.recharge.filter(rule => rule.event == request.event).reduce((total, rule) => rule.amount == 'all' ? resource.expended : min(resource.expended, total + rule.amount), 0)",
+    "shortDurations": [
+      "1 round",
+      "1 minute",
+      "10 minutes",
+      "1 hour",
+      "8 hours",
+      "Up to 1 minute",
+      "Up to 1 hour",
+      "Up to 8 hours",
+      "Concentration, up to 1 minute",
+      "Concentration, up to 10 minutes",
+      "Concentration up to 10 minutes",
+      "Concentration, up to 1 hour",
+      "Concentration, up to 2 hours",
+      "Concentration, up to 8 hours",
+      "Concentration, up to 6 rounds"
+    ],
+    "endedSpells": "=isShortRest ? [] : (character.state.ongoingEffects ?? []).filter(effect => findEntity(effect.spellId).body.duration in shortDurations)",
     "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && (entry.body.endsOnRest == true || !isShortRest && entry.body.endsOnLongRest == true) && entry.id in character.state.activeEffectIds)",
     "restedItems": [
       {
@@ -434,6 +452,15 @@
           "operation": "expire-statuses-on-rest",
           "inputs": "=ended",
           "sources": "=endedStatuses.flatMap(entry => sourcesOf(entry))"
+        },
+        {
+          "$when": "=endedSpells.length > 0",
+          "path": ["state", "ongoingEffects"],
+          "value": "=character.state.ongoingEffects.filter(effect => !(effect.spellId in endedSpells.map(ended => ended.spellId)))",
+          "reason": "A Long Rest outlasts spells of 8 hours or less.",
+          "operation": "expire-spells-on-long-rest",
+          "inputs": "=endedSpells.map(effect => effect.spellId)",
+          "sources": "=[longRestSource]"
         },
         {
           "$when": "=isShortRest && diceHealing > 0",

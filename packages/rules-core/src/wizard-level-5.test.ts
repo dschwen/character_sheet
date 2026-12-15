@@ -153,7 +153,11 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
     expect(proposal.nextState.concentrationSpellId).toBe("srd521.spell.web");
     expect(proposal.changes.map((change) => change.path)).toEqual([
       "state.expendedSpellSlots.2",
+      "state.ongoingEffects",
       "state.concentrationSpellId",
+    ]);
+    expect(proposal.nextState.ongoingEffects).toEqual([
+      { spellId: "srd521.spell.web", slotLevel: 2, counters: {} },
     ]);
     expect(
       Object.values(proposal.traces).every((trace) => trace.sourceReferences[0]?.page === 174),
