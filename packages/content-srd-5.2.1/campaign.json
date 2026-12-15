@@ -1,0 +1,16 @@
+{
+  "encounter": {
+    "type": "descending-initiative"
+  },
+  "effectTimers": {
+    "effects": "timedEffects",
+    "duration": "effectDuration",
+    "expire": "timersExpiredState"
+  },
+  "sharedCasts": {
+    "choices": "sharedCastChoices",
+    "cast": "sharedCast",
+    "sustained": "sustainsCast",
+    "abandoned": "unfocusedState"
+  }
+}

@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
-import { loadSrdPackage, repositoryRoot } from "../../scripts/campaign-rules.mjs";
+import { loadPackageContent, repositoryRoot } from "../../scripts/campaign-rules.mjs";
+import { loadSystemReleases } from "../../scripts/system-releases.mjs";
+import { enginePackages } from "./system-packages.mjs";
 import { classSummary } from "./presentation";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -32,5 +34,9 @@ export function loadWebData(): WebData {
       return { filename, character, label: `${character.name} · ${classSummary(character)}` };
     });
 
-  return { rulesPackage: loadSrdPackage(), fixtures };
+  // The site's own sheet uses the first package on the shared engine.
+  const [first] = enginePackages;
+  const system = first && loadSystemReleases(repositoryRoot).get(first.releases.systemId);
+  if (!system) throw new Error("No package on the shared engine is installed.");
+  return { rulesPackage: loadPackageContent(system.directory), fixtures };
 }

@@ -16,6 +16,7 @@ import { campaignCommandDefinitions, runCampaignCommand } from "./campaign-comma
 import { RequestError } from "./campaign-errors.mjs";
 import {
   campaignRuleVersions,
+  descendingInitiative,
   loadCampaignSystems,
   parseRulesCharacter,
   pinColumns,
@@ -250,7 +251,6 @@ export function campaignServer(
 ) {
   const limits = trafficLimits();
   const systems = loadCampaignSystems();
-  const { rulesPackage } = systems.dnd5e;
   const commands = new Map(
     Object.values(systems)
       .flatMap(campaignRuleVersions)
@@ -513,8 +513,8 @@ export function campaignServer(
         );
       return installedRules;
     }
-    function requireLegacyCombat() {
-      if (!systems[membership.systemId]?.legacyCombat)
+    function requireDescendingInitiative() {
+      if (!descendingInitiative(installedRules))
         throw new RequestError(
           409,
           "Automated encounters and casting are unavailable for this system.",
@@ -607,7 +607,7 @@ export function campaignServer(
     const rulesAvailable = !!installedRules;
     if (action === "encounter" && !characterAction) {
       const team = installedRules?.encounter;
-      if (!team) requireLegacyCombat();
+      if (!team) requireDescendingInitiative();
       const includePermissions = (state) => ({
         ...state,
         canManage: membership.role === "gm",
@@ -657,7 +657,7 @@ export function campaignServer(
           systemId: membership.systemId,
           edition: membership.edition,
           packageVersion: membership.packageVersion,
-          automatedCombat: systems[membership.systemId]?.legacyCombat === true,
+          descendingInitiative: descendingInitiative(installedRules),
           teamEncounter: !!installedRules?.encounter,
           engineVersion: membership.engineVersion,
           bundleDigest: membership.bundleDigest,
@@ -697,7 +697,7 @@ export function campaignServer(
           .run(copy.id, id, user.id, character.id, copy.name, JSON.stringify(copy));
         if (!inserted.changes)
           throw new RequestError(409, "This character has already been imported.");
-        if (rules.legacyCombat) syncCharacterTimers(db, rulesPackage, id, copy);
+        if (rules.campaign?.effectTimers) syncCharacterTimers(db, rules, id, copy);
         touchEncounter(db, id);
         return { id: copy.id };
       });
@@ -834,10 +834,8 @@ export function campaignServer(
             `The server has revision ${current.revision}. Your edits are still open. Export your draft or reload the saved sheet before editing again.`,
           );
         }
-        if (rules.legacyCombat) {
-          endLapsedCast(db, rulesPackage, id, character, evaluation);
-          syncCharacterTimers(db, rulesPackage, id, character);
-        }
+        if (rules.campaign?.sharedCasts) endLapsedCast(db, rules, id, character, evaluation);
+        if (rules.campaign?.effectTimers) syncCharacterTimers(db, rules, id, character);
         if (row.name !== character.name) touchEncounter(db, id);
         return { revision: updated.revision, effects: campaignEffects(db, id, characterId) };
       });

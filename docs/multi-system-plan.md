@@ -163,7 +163,15 @@ deployment, and may reset test characters and campaigns.
 
 DC20 content waits for step 2, so no feature is written twice.
 
-Progress on step 1: `rules-core` opens any package's rules, and the browser, server and command-line tool find D&D through its [manifest](../packages/content-srd-5.2.1/index.mjs) instead of importing its files. Sheets and forms use the generic verbs. Still to do: the server's separate D&D loading (`legacySystem`, `legacyCombat` and the shared-cast and timer commands), and DC20 in the same manifest format.
+Progress on step 1: `rules-core` opens any package's rules, and the browser, server and command-line tool find D&D through its [manifest](../packages/content-srd-5.2.1/index.mjs) instead of importing its files. Sheets and forms use the generic verbs.
+
+The campaign server loads every package on the shared engine the same way. A package's [`campaign.json`](../packages/content-srd-5.2.1/campaign.json) declares what the server does for it:
+
+- `encounter.type`: `descending-initiative` turns on the initiative and encounter commands; DC20's `alternating-teams` turns on team turns.
+- `effectTimers`: the rules that list a character's timed effects (`effects`), give an effect's length in rounds (`duration`) and end expired effects (`expire`).
+- `sharedCasts`: the rules for spells cast on other campaign characters: the choices, the cast, whether the caster still sustains it, and the caster's state when they stop.
+
+The server no longer names D&D state such as concentration. Still to do: DC20 in the same manifest format (step 2).
 
 ### Defining a system with package data
 

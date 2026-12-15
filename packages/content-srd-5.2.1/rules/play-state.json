@@ -69,6 +69,9 @@
       },
       "$value": "=lostMaximum < 0 ? adjustedState(state, lostMaximum, protectingId) : state"
     },
+    "timedEffects(sustainedByCast)": "=[...character.state.activeEffectIds.map(id => {kind: 'status', id}), ...(character.state.concentrationSpellId != null && !sustainedByCast ? [{kind: 'concentration', id: character.state.concentrationSpellId}] : [])]",
+    "effectDuration(id)": "=durationRounds(entities.find(entry => entry.id == id))",
+    "timersExpiredState(timers, castEnded)": "=expiredState(timers.filter(timer => timer.kind == 'status').map(timer => timer.effectId), castEnded || timers.some(timer => timer.kind == 'concentration' && timer.effectId == character.state.concentrationSpellId))",
     "savingThrowDamage(target, request)": {
       "$let": {
         "damage": "=isInteger(request.damage) && request.damage >= 0 ? request.damage : fail('Enter a whole number of damage.')",

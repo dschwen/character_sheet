@@ -5,17 +5,18 @@
   "engineVersion": "0.1.0",
   "releases": [
     {
-      "version": "0.16.0",
+      "version": "0.17.0",
       "files": [
         "generated/manifest.json",
         "generated/entities.json",
         "generated/authoring-ir/",
         "familiar-stat-blocks.json",
         "targeted-actions.json",
+        "campaign.json",
         "multiclassing.json",
         "rules/"
       ],
-      "contentDigest": "8e7488ed551d2bdf4932d58d536cb2e171b5c7c1a851c0ef9df53a44525b0718"
+      "contentDigest": "5aa8cd0a6c26b65f04f2e35df27cb4f2550428f43e1c6b7b520cf235fab2b9cb"
     }
   ]
 }

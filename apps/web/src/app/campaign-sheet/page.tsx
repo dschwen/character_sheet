@@ -5,7 +5,11 @@ export default function CampaignSheetPage() {
   const systems = loadCampaignSystems();
   return (
     <CampaignSheet
-      rulesPackage={systems.dnd5e.rulesPackage}
+      rulesPackages={Object.fromEntries(
+        Object.entries(systems).flatMap(([system, rules]) =>
+          "rulesPackage" in rules ? [[system, rules.rulesPackage]] : [],
+        ),
+      )}
       bundleDigests={Object.fromEntries(
         Object.entries(systems).map(([system, rules]) => [
           system,

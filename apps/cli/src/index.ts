@@ -112,16 +112,31 @@ const characterPath = arguments_.find((argument) => !argument.startsWith("--"));
 if (characterPath === undefined) {
   usage();
 }
+const character = characterDocumentSchema.parse(readJson(resolve(characterPath)));
+
+/** Finds the installed package whose generated manifest has the ID the character names. */
+function installedContent(id: string | undefined): string | undefined {
+  const packages = resolve(process.cwd(), "packages");
+  return readdirSync(packages, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => resolve(packages, name, "generated"))
+    .find((directory) => {
+      try {
+        return packageManifestSchema.parse(readJson(resolve(directory, "manifest.json"))).id === id;
+      } catch {
+        return false;
+      }
+    });
+}
+
 const contentOption = arguments_.indexOf("--content");
 const contentRoot =
   contentOption < 0
-    ? resolve(process.cwd(), "packages/content-srd-5.2.1/generated")
+    ? installedContent(character.ruleset.packages[0]?.id)
     : arguments_[contentOption + 1];
 if (contentRoot === undefined) {
   usage();
 }
-
-const character = characterDocumentSchema.parse(readJson(resolve(characterPath)));
 // The package's manifest lists its rules beside the content.
 const { default: manifest } = (await import(
   pathToFileURL(resolve(contentRoot, "..", "index.mjs")).href

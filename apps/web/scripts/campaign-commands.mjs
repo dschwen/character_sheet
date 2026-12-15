@@ -10,7 +10,7 @@ import {
 } from "./campaign-encounters.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll, rollInputsSchema } from "./campaign-rolls.mjs";
-import { parseRulesCharacter } from "./campaign-rules.mjs";
+import { descendingInitiative, parseRulesCharacter } from "./campaign-rules.mjs";
 import {
   syncCastTimer,
   syncCharacterTimers,
@@ -46,7 +46,9 @@ const initiativeInputs = rollInputsSchema.extend({ total: initiativeScore });
 const encounterInputs = z.object({ operation: encounterOperationSchema }).strict();
 
 /** Casts a spell of the package on campaign characters. */
-function sharedCastCommand({ rulesPackage }, presentation) {
+function sharedCastCommand(rules, presentation) {
+  const { rulesPackage } = rules;
+  const names = rules.campaign.sharedCasts;
   const { entity: spellId, resource, confirmation } = presentation;
   return {
     presentation,
@@ -60,21 +62,22 @@ function sharedCastCommand({ rulesPackage }, presentation) {
       })
       .strict(),
     options: (character) =>
-      rulesEngineOf(rulesPackage).read("sharedCastChoices", [spellId], {
+      rulesEngineOf(rulesPackage).read(names.choices, [spellId], {
         character,
         packages: [rulesPackage],
       }),
     apply({ db, campaignId, actor, targets, inputs }) {
       const spell = { spellId, slotLevel: inputs[resource.input] };
-      const cast = applySharedCast(db, rulesPackage, campaignId, actor, targets, spell);
-      syncCastTimer(db, rulesPackage, campaignId, cast.castId);
-      syncCharacterTimers(db, rulesPackage, campaignId, cast.caster);
+      const cast = applySharedCast(db, rules, campaignId, actor, targets, spell);
+      syncCastTimer(db, rules, campaignId, cast.castId);
+      syncCharacterTimers(db, rules, campaignId, cast.caster);
       return { castId: cast.castId };
     },
   };
 }
 
-const dndCommands = new Map([
+// Commands of an encounter whose participants act in descending order of initiative.
+const descendingInitiativeCommands = new Map([
   [
     "record-initiative",
     {
@@ -109,8 +112,7 @@ const dndCommands = new Map([
             campaignId,
             encounter,
             inputs.operation,
-            (round, initial) =>
-              updateStatusTimers(db, rules.rulesPackage, campaignId, round, initial),
+            (round, initial) => updateStatusTimers(db, rules, campaignId, round, initial),
           ),
         };
       },
@@ -136,7 +138,7 @@ function applySheetUpdate({ db, rules, campaignId, actor }, definition) {
 }
 
 export function campaignCommandDefinitions(rules) {
-  const definitions = new Map(rules.legacyCombat ? dndCommands : []);
+  const definitions = new Map(descendingInitiative(rules) ? descendingInitiativeCommands : []);
   for (const presentation of rules.targetedPresentations ?? [])
     definitions.set(presentation.action, sharedCastCommand(rules, presentation));
   for (const action of rules.sheetTargetedActions ?? []) {

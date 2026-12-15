@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 import { WorkspaceHeader } from "./workspace-header";
 import { ApiError } from "../lib/campaign-api";
+import { characterRules } from "../lib/stored-character";
 import {
   loadStoredSheet,
   type SheetBundleDigests,
@@ -12,10 +13,11 @@ import {
 import { GeneratedCharacterSheet } from "./generated-character-sheet";
 
 export function CampaignSheet({
-  rulesPackage,
+  rulesPackages,
   bundleDigests,
 }: {
-  rulesPackage: LoadedRulesPackage;
+  /** The rules of each system on the shared engine, by system ID. */
+  rulesPackages: Record<string, LoadedRulesPackage>;
   bundleDigests: SheetBundleDigests;
 }) {
   const [snapshot, setSnapshot] = useState<StoredSheetSnapshot>();
@@ -61,5 +63,9 @@ export function CampaignSheet({
         </div>
       </main>
     );
+  // A system not yet on the shared engine binds its sheet without the package.
+  const rulesPackage =
+    rulesPackages[characterRules(snapshot.character).systemId] ?? Object.values(rulesPackages)[0];
+  if (!rulesPackage) throw new Error("No rules package is installed.");
   return <GeneratedCharacterSheet rulesPackage={rulesPackage} snapshot={snapshot} />;
 }

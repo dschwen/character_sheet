@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { rulesEngineOf } from "../src/lib/system-packages.mjs";
+import { packageManifest, rulesEngineOf } from "../src/lib/system-packages.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { targetedActionPresentation } from "../../../packages/system-workflows/targeted-actions.mjs";
 import { composeReleases } from "../../../packages/system-workflows/releases.mjs";
@@ -12,8 +12,9 @@ import { loadSystemReleases, systemRelease } from "./system-releases.mjs";
 
 export { repositoryRoot };
 
-export function loadSrdPackage(root = repositoryRoot) {
-  const generated = resolve(root, "packages/content-srd-5.2.1/generated");
+/** Reads the generated content of a package directory: its manifest, entities and rule records. */
+export function loadPackageContent(directory) {
+  const generated = resolve(directory, "generated");
   const ir = resolve(generated, "authoring-ir");
   return {
     manifest: packageManifestSchema.parse(readJson(resolve(generated, "manifest.json"))),
@@ -25,7 +26,6 @@ export function loadSrdPackage(root = repositoryRoot) {
   };
 }
 
-export const legacySystem = "dnd5e";
 export const pinColumns =
   "r.system_id AS systemId,r.edition,r.package_version AS packageVersion,r.engine_version AS engineVersion,r.bundle_digest AS bundleDigest";
 
@@ -39,30 +39,42 @@ function loadDefinedSystem(releases, system) {
     .map(({ version, definition }) => ({
       ...loadSystem(system, definition),
       ...systemRelease(releases, systemId, version),
-      legacyCombat: false,
     }))
     .reverse();
+  if (!newest) throw new Error(`${systemId} has no release.`);
   return { ...newest, previous };
+}
+
+/** A system whose package runs on the shared engine. Its `campaign` part declares the encounter
+ * type and the rules that time effects and cast spells on other characters. */
+function loadEngineSystem(releases, system, manifest) {
+  return {
+    ...systemRelease(releases, system.systemId),
+    rulesPackage: loadPackageContent(system.directory),
+    schema: characterDocumentSchema,
+    campaign: manifest.campaign,
+    targetedPresentations: targetedActionPresentation.array().parse(manifest.targetedActions),
+  };
 }
 
 export function loadCampaignSystems(root = repositoryRoot) {
   const releases = loadSystemReleases(root);
-  return {
-    [legacySystem]: {
-      ...systemRelease(releases, legacySystem),
-      rulesPackage: loadSrdPackage(root),
-      schema: characterDocumentSchema,
-      legacyCombat: true,
-      targetedPresentations: targetedActionPresentation
-        .array()
-        .parse(readJson(resolve(root, "packages/content-srd-5.2.1/targeted-actions.json"))),
-    },
-    ...Object.fromEntries(
-      [...releases.values()]
-        .filter(({ systemId }) => systemId !== legacySystem)
-        .map((system) => [system.systemId, loadDefinedSystem(releases, system)]),
-    ),
-  };
+  return Object.fromEntries(
+    [...releases.values()].map((system) => {
+      const manifest = packageManifest(system.systemId);
+      return [
+        system.systemId,
+        manifest
+          ? loadEngineSystem(releases, system, manifest)
+          : loadDefinedSystem(releases, system),
+      ];
+    }),
+  );
+}
+
+/** Whether a campaign's encounter orders participants by descending initiative. */
+export function descendingInitiative(rules) {
+  return rules?.campaign?.encounter?.type === "descending-initiative";
 }
 
 export function campaignPin(db, campaignId) {
@@ -117,13 +129,13 @@ export function parseRulesCharacter(rules, input) {
   if (!parsed.success)
     throw new RequestError(
       400,
-      rules.legacyCombat
+      rules.rulesPackage
         ? "Invalid character document."
         : parsed.error.issues.map(({ message }) => message).join(" "),
     );
   const character = parsed.data;
   let evaluation;
-  if (rules.legacyCombat) {
+  if (rules.rulesPackage) {
     try {
       evaluation = rulesEngineOf(rules.rulesPackage).evaluate({
         character,

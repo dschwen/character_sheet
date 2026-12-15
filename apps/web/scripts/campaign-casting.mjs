@@ -30,20 +30,23 @@ export function campaignEffects(db, campaignId, targetId) {
 }
 
 /** Ends the casting of a character who no longer concentrates on its spell. */
-export function endLapsedCast(db, rulesPackage, campaignId, character, sheet) {
+export function endLapsedCast(db, rules, campaignId, character, sheet) {
+  const { rulesPackage } = rules;
   const cast = db
     .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(character.id);
   const input = { character, packages: [rulesPackage], sheet };
-  if (cast && !rulesEngineOf(rulesPackage).read("sustainsCast", [cast.statusId], input))
+  const sustained = rules.campaign.sharedCasts.sustained;
+  if (cast && !rulesEngineOf(rulesPackage).read(sustained, [cast.statusId], input))
     endCampaignCast(db, campaignId, character.id);
 }
 
 /** Casts a spell on characters of a campaign. */
-export function applySharedCast(db, rulesPackage, campaignId, caster, targets, spell) {
+export function applySharedCast(db, rules, campaignId, caster, targets, spell) {
+  const { rulesPackage } = rules;
   const character = JSON.parse(caster.document);
   const result = rulesEngineOf(rulesPackage).read(
-    "sharedCast",
+    rules.campaign.sharedCasts.cast,
     [spell.spellId, spell.slotLevel, targets.length],
     { character, packages: [rulesPackage] },
   );

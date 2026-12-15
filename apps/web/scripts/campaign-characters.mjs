@@ -209,7 +209,7 @@ export function personalCharacters(
         "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document,revision) VALUES (?,?,?,?,?,?,?)",
       ).run(id, campaign.id, user.id, id, row.name, row.document, row.revision + 1);
       db.prepare("DELETE FROM personal_characters WHERE id=?").run(id);
-      if (rules.legacyCombat) syncCharacterTimers(db, rules.rulesPackage, campaign.id, character);
+      if (rules.campaign?.effectTimers) syncCharacterTimers(db, rules, campaign.id, character);
       touchEncounter(db, campaign.id);
     });
     events.notify(user.id);
@@ -253,7 +253,9 @@ function withoutConcentration(json) {
   const character = characterDocumentSchema.parse(JSON.parse(json));
   const manifest = packageManifest(character.ruleset.system);
   if (!manifest) throw new Error(`No package is installed for ${character.ruleset.system}.`);
-  const state = openRules(manifest.rules).read("unfocusedState", [character.state]);
+  const state = openRules(manifest.rules).read(manifest.campaign.sharedCasts.abandoned, [
+    character.state,
+  ]);
   return commitDocument(character, { state });
 }
 

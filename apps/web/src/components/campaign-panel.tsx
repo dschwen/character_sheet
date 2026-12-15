@@ -37,7 +37,7 @@ const rosterSchema = z.object({
   rules: z.object({
     available: z.boolean(),
     packageVersion: z.string(),
-    automatedCombat: z.boolean(),
+    descendingInitiative: z.boolean(),
     teamEncounter: z.boolean(),
   }),
   members: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() })),
@@ -512,7 +512,7 @@ export function CampaignPanel({
       )}
       {campaign && (
         <>
-          {roster?.rules.automatedCombat && (
+          {roster?.rules.descendingInitiative && (
             <LiveCampaignEncounter
               key={campaign.id}
               path={`/api/campaigns/${campaign.id}/encounter`}

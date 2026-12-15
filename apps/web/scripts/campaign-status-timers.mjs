@@ -1,9 +1,13 @@
 import { commitDocument } from "@dnd/rules-core";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
-const durationOf = (rules, id) =>
-  rulesEngineOf(rules).read("durationRounds", [rules.entities.find((entity) => entity.id === id)]);
-import { characterDocumentSchema } from "@dnd/character-model";
+/** Reads a rule that the package's `campaign.effectTimers` names. `rules` is the campaign's system. */
+const timerRule = (rules, name, args, character) =>
+  rulesEngineOf(rules.rulesPackage).read(rules.campaign.effectTimers[name], args, {
+    character,
+    packages: [rules.rulesPackage],
+  });
+const durationOf = (rules, id) => timerRule(rules, "duration", [id]) ?? undefined;
 import { endLapsedCast } from "./campaign-casting.mjs";
 import { loadEncounter } from "./campaign-encounters.mjs";
 
@@ -14,16 +18,17 @@ export function syncCharacterTimers(
   character,
   round = loadEncounter(db, campaignId).timedRounds,
 ) {
-  const effects = character.state.activeEffectIds.map((id) => ({ kind: "status", id }));
-  const spell = character.state.concentrationSpellId;
   // A spell cast on campaign characters has a timer of its own.
   const cast = db
     .prepare("SELECT status_id AS statusId FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(character.id);
-  const sustained = (statusId) =>
-    rulesEngineOf(rules).read("sustainsCast", [statusId], { character, packages: [rules] });
-  if (spell && !(cast && sustained(cast.statusId)))
-    effects.push({ kind: "concentration", id: spell });
+  const sustainedByCast =
+    !!cast &&
+    rulesEngineOf(rules.rulesPackage).read(rules.campaign.sharedCasts.sustained, [cast.statusId], {
+      character,
+      packages: [rules.rulesPackage],
+    });
+  const effects = timerRule(rules, "effects", [sustainedByCast], character);
   const timers = db
     .prepare("SELECT kind,effect_id AS id FROM campaign_character_timers WHERE character_id=?")
     .all(character.id);
@@ -68,13 +73,7 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
     for (const { document } of db
       .prepare("SELECT document FROM characters WHERE campaign_id=?")
       .all(campaignId))
-      syncCharacterTimers(
-        db,
-        rules,
-        campaignId,
-        characterDocumentSchema.parse(JSON.parse(document)),
-        round,
-      );
+      syncCharacterTimers(db, rules, campaignId, rules.schema.parse(JSON.parse(document)), round);
     return;
   }
   const expiredCasts = db
@@ -100,21 +99,9 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
   const now = new Date();
   for (const id of changed) {
     const row = load.get(campaignId, id);
-    const character = characterDocumentSchema.parse(JSON.parse(row.document));
-    const timers = timedOut.get(id) ?? [];
-    const statusIds = timers
-      .filter(({ kind }) => kind === "status")
-      .map(({ effectId }) => effectId);
-    const concentration =
-      endingCasts.has(id) ||
-      timers.some(
-        ({ kind, effectId }) =>
-          kind === "concentration" && effectId === character.state.concentrationSpellId,
-      );
-    const state = rulesEngineOf(rules).read("expiredState", [statusIds, concentration], {
-      character,
-      packages: [rules],
-    });
+    const character = rules.schema.parse(JSON.parse(row.document));
+    const timers = (timedOut.get(id) ?? []).map(({ kind, effectId }) => ({ kind, effectId }));
+    const state = timerRule(rules, "expire", [timers, endingCasts.has(id)], character);
     const ended = commitDocument(character, { state }, now);
     save.run(JSON.stringify(ended), campaignId, id);
     endLapsedCast(db, rules, campaignId, ended);
