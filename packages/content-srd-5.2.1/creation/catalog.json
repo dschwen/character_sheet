@@ -73,9 +73,9 @@
       "rules": "=choice.spellSelection",
       "available": "=progression(classId).filter(row => spellSlotLevel(row) >= spell.level).map(row => row.level)"
     },
-    "$value": "=spell.level > (rules.maximumSpellLevel ?? 9) || (rules.school != null && spell.school != rules.school) ? 99 : spell.level == 0 ? (rules.allowCantrips ? choice.level : 99) : max(choice.level, min(99, ...available))"
+    "$value": "=spell.level > (rules.maximumSpellLevel ?? 9) || (rules.school != null && spell.school != rules.school) ? 99 : rules.castingResourceId != null ? choice.level : spell.level == 0 ? (rules.allowCantrips ? choice.level : 99) : max(choice.level, min(99, ...available))"
   },
-  "spellOptionDescription(choice, spell)": "=`${spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`} · ${choice.spellSelection.alwaysPrepared ? 'Always prepared' : 'Added to spellbook; prepare normally'} · ${choice.spellSelection.sourceClassIds.map(id => shortName(id)).join(' / ')}`",
+  "spellOptionDescription(choice, spell)": "=`${spell.level == 0 ? 'Cantrip' : `Level ${spell.level}`} · ${choice.spellSelection.castingResourceId != null ? 'Cast without a spell slot' : choice.spellSelection.alwaysPrepared ? 'Always prepared' : 'Added to spellbook; prepare normally'} · ${choice.spellSelection.sourceClassIds.map(id => shortName(id)).join(' / ')}`",
   "featureOption(classId, choice, id)": {
     "$let": {
       "content": "=body(id)",

@@ -173,6 +173,15 @@ export interface DamageSummary {
   traceId: string;
 }
 
+export interface AttackHitDamageSummary {
+  sourceId: string;
+  sourceName: string;
+  diceCount: number;
+  diceSize: number;
+  type: string;
+  traceId: string;
+}
+
 export interface AttackSummary {
   grapple?: {
     difficultyClass: number;
@@ -182,6 +191,8 @@ export interface AttackSummary {
     requiresFreeHand: true;
   };
   damageRollChoices?: WeaponDamageRollChoiceSummary[];
+  /** Damage that every hit with this attack adds. */
+  hitDamage?: AttackHitDamageSummary[];
   rollOptions?: AttackRollOptionSummary[];
   advantageSources?: string[];
   disadvantageSources?: string[];
@@ -340,6 +351,8 @@ export interface SpellCastingOptionSummary {
   cantripDamageBonuses?: SpellDamageBonusSummary[];
   attackRollMode?: "normal" | "advantage" | "disadvantage";
   sourceId: string;
+  /** The class whose spell this is, when a feature of the class casts it. */
+  castingClassId?: string;
   ability: string;
   attackBonus: number;
   saveDifficultyClass: number;
@@ -458,6 +471,8 @@ export interface ActionUseRequest {
   rolls?: number[];
   amount?: number;
   failedSave?: boolean;
+  /** The total of the saving throw that the action asks of the character. */
+  savingThrowTotal?: number;
   /** The slot that the action spends or creates: a spell level, or `pact`. */
   slotId?: string;
   /** The option of the started effect, such as the form to assume. */
@@ -596,6 +611,8 @@ export interface CharacterEvaluation {
   spellHealingEffects?: SpellHealingEffectSummary[];
   actions: ActionSummary[];
   resources: ResourceInstance[];
+  /** Uses without a maximum that still reset on a rest. */
+  useCounters?: Pick<ResourceInstance, "id" | "expended" | "recharge" | "traceId">[];
   resistances: string[];
   validations: ValidationMessage[];
   traces: Readonly<Record<string, CalculationTrace>>;

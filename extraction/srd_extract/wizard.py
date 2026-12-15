@@ -622,7 +622,7 @@ def _class_entity(
             },
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "intelligence",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",

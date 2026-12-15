@@ -608,7 +608,7 @@ def _class_entity(
         },
         "builder": {
             "supportedLevelMinimum": 1,
-            "supportedLevelMaximum": 10,
+            "supportedLevelMaximum": 12,
             "defaultAbilityScoreImprovementAbility": "strength",
             "defaultClassSkillIds": [
                 "srd521.skill.perception",
@@ -882,6 +882,19 @@ def _fighter_authoring_ir(
             }
         ],
     )
+    two_extra_attacks = _feature_ir(
+        by_name["Two Extra Attacks"],
+        [
+            {
+                "id": "fighter-two-extra-attacks",
+                "type": "set-attack-count",
+                "target": "attackAction.attacks",
+                "expression": {"kind": "literal", "value": 3},
+                "parameters": {},
+                "automationLevel": "sheet-automated",
+            }
+        ],
+    )
     improved_critical = _feature_ir(
         champion_by_name["Improved Critical"],
         [
@@ -1045,6 +1058,7 @@ def _fighter_authoring_ir(
         "fighter.action-surge.json": action_surge,
         "fighter.tactical-mind.json": tactical_mind,
         "fighter.extra-attack.json": extra_attack,
+        "fighter.two-extra-attacks.json": two_extra_attacks,
         "champion.improved-critical.json": improved_critical,
         "champion.remarkable-athlete.json": remarkable_athlete,
     }

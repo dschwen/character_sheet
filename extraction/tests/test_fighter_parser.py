@@ -34,6 +34,7 @@ def test_indomitable_authoring_and_source_guards() -> None:
         for name in [
             "Action Surge",
             "Tactical Mind",
+            "Two Extra Attacks",
             "Extra Attack",
             "Tactical Shift",
             "Indomitable",
@@ -242,9 +243,9 @@ def test_fighter_starting_equipment_preserves_all_three_source_packages() -> Non
     assert equipment["options"][2]["currencyGp"] == 155
 
 
-def test_fighter_builder_level_ten_boundary() -> None:
+def test_fighter_builder_level_boundary() -> None:
     entity = _class_entity({}, (), {"entries": []}, [])
-    assert entity["body"]["builder"]["supportedLevelMaximum"] == 10
+    assert entity["body"]["builder"]["supportedLevelMaximum"] == 12
     assert entity["body"]["skillProficiencyChoice"]["countByLevel"]["10"] == 2
 
 

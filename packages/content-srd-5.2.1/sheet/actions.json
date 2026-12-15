@@ -67,7 +67,8 @@
         "dice": "=actionDice(action)",
         "needsTest": "=needsCompletedTest(action)",
         "modifier": "=dice.modifier ?? 0",
-        "givesTemporary": "=action.parameters.temporaryHitPointDice != null"
+        "givesTemporary": "=action.parameters.temporaryHitPointDice != null",
+        "recovery": "=action.parameters.recoverySave"
       },
       "id": "=action.id",
       "title": "=actionTitle(action)",
@@ -88,6 +89,10 @@
         {
           "$when": "=action.parameters.savingThrow != null",
           "$value": "=`DC ${action.parameters.savingThrow.difficultyClass} ${action.parameters.savingThrow.ability.title()} saving throw`"
+        },
+        {
+          "$when": "=recovery != null",
+          "$value": "=`DC ${recovery.difficultyClass} ${recovery.ability.title()} saving throw · ${recovery.hitPoints} Hit Points on a success${recovery.used == 0 ? '' : ` · used ${recovery.used} since your last rest`}`"
         },
         {
           "$when": "=action.parameters.amount != null",
@@ -148,6 +153,14 @@
       ],
       "commands": [
         {
+          "$when": "=recovery != null",
+          "id": "save",
+          "label": "=`Roll ${recovery.ability.title()} save`",
+          "disabled": "=!action.available",
+          "action": ["rollRecoverySave", "=action.id"]
+        },
+        {
+          "$when": "=recovery == null",
           "id": "use",
           "label": "=dice == null && actionRolls(action).length == 0 ? 'Use' : 'Use & roll'",
           "disabled": "=!action.available || (needsTest && !canApplyBonus(action)) || slots != null && slots.length == 0",
@@ -164,6 +177,31 @@
     "actionCard(action)": "=responseCard(action) ?? (action.parameters.extraDamage.diceCount == null ? genericAction(action) : extraDamageCard(action))"
   },
   "commands": {
+    "rollRecoverySave": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "title": "=actionTitle(findAction(id))",
+            "recovery": "=findAction(id).parameters.recoverySave"
+          },
+          "$rollCheck": {
+            "request": "=testRoll(evaluation.d20Tests[`savingThrow.${recovery.ability}`], `${title} · DC ${recovery.difficultyClass} ${recovery.ability.title()} saving throw`)"
+          },
+          "$as": "roll"
+        },
+        {
+          "$let": {
+            "proposal": "=rules.proposeAction(character, {actionId: id, savingThrowTotal: roll.total})"
+          },
+          "$run": "transition",
+          "$with": [
+            "=proposal",
+            "=roll.total >= recovery.difficultyClass ? `${title}: ${roll.total} succeeds. You have ${proposal.nextState.currentHitPoints} Hit Points.` : `${title}: ${roll.total} fails against DC ${recovery.difficultyClass}. You stay at 0 Hit Points${recovery.failureEndsEffectId == null ? '' : ` and ${label(recovery.failureEndsEffectId)} ends`}.`"
+          ]
+        }
+      ]
+    },
     "refundAction": {
       "parameters": ["id"],
       "steps": [

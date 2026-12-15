@@ -2,6 +2,7 @@
   "authoringIr": [
     "warlock.contact-patron.json",
     "warlock.magical-cunning.json",
+    "warlock.mystic-arcanum.json",
     "fiend.dark-ones-blessing.json",
     "fiend.dark-ones-own-luck.json",
     "invocation.pact-of-the-blade.json",

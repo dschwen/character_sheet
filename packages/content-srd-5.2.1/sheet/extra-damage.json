@@ -69,7 +69,7 @@
       "id": "=id",
       "title": "=actionTitle(action)",
       "detail": "=`${rule.diceCount - settings.cost}d${rule.diceSize} extra damage`",
-      "lines": "=action.reasons",
+      "lines": "=[...action.reasons, ...(settings.effects.length == 0 || (rule.maximumOptions ?? 0) < 2 ? [] : [`You can combine up to ${rule.maximumOptions} effects.`])]",
       "fields": [
         {
           "id": "=hitKey(id, 'weapon')",

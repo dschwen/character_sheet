@@ -48,6 +48,7 @@
           "state.heroicInspiration": "=character.state.heroicInspiration",
           "state.rage.active": "='srd521.effect.barbarian.rage' in character.state.activeEffectIds",
           "state.concentrating": "=character.state.concentrationSpellId != null",
+          "state.concentrationSpell": "=character.state.concentrationSpellId ?? ''",
           "deathSave.stable": "=lifeStatus(character.state) == 'stable'",
           "deathSave.dead": "=lifeStatus(character.state) == 'dead'",
           "hitPoints.current": "=character.state.currentHitPoints",

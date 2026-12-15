@@ -4,7 +4,7 @@
     "damageText(damage)": "=`${damage.diceCount != null && damage.diceSize != null ? `${damage.diceCount}d${damage.diceSize}` : ''}${damage.bonus == 0 ? '' : signed(damage.bonus)}${damage.flat ?? ''} ${damage.type.title()}`.trim()",
     "findAttack(id)": "=evaluation.attacks.find(attack => attack.id == id)",
     "untraced(entries)": "=(entries ?? []).map(entry => {...entry, traceId: null, damage: entry.damage == null ? null : {...entry.damage, traceId: null}})",
-    "attackLook(attack)": "={...untraced([attack])[0], id: null, itemId: null, damageModes: untraced(attack.damageModes), damageRollChoices: untraced(attack.damageRollChoices), rollOptions: untraced(attack.rollOptions)}",
+    "attackLook(attack)": "={...untraced([attack])[0], id: null, itemId: null, damageModes: untraced(attack.damageModes), damageRollChoices: untraced(attack.damageRollChoices), rollOptions: untraced(attack.rollOptions), hitDamage: untraced(attack.hitDamage)}",
     "attackCopies(attack)": "=let look = attackLook(attack); evaluation.attacks.filter(other => attackLook(other) == look)",
     "listedAttacks": "=evaluation.attacks.filter(attack => attackCopies(attack)[0].id == attack.id)",
     "attackKey(id, name)": "=`attack:${id}:${name}`",
@@ -118,6 +118,19 @@
           "disabled": "=!isChecked(poolKey(id, sourceId, 'hit')) || !isChecked(poolKey(id, sourceId, 'unused')) || !canAct || attackState(id).damageMode.available == false",
           "action": ["rollDamageChoice", "=id", "=sourceId"]
         },
+        {
+          "$each": "=attack.hitDamage ?? []",
+          "$as": "extra",
+          "id": "=`hit-${extra.sourceId}`",
+          "label": "=`Roll ${extra.diceCount}d${extra.diceSize} ${extra.type.title()} (${extra.sourceName})`",
+          "disabled": "=!canAct",
+          "action": [
+            "rollOneHitDamage",
+            "=id",
+            "=extra.sourceId",
+            "=isChecked(poolKey(id, sourceId, 'critical'))"
+          ]
+        },
         "=explainButton('explain', choice.sourceName, choice.traceId)"
       ]
     },
@@ -143,6 +156,14 @@
       "$value": "={...d20Features(evaluation.d20Tests.initiative, evaluation.attackRollBonusDice), dieMinimum: null, testId: id, label: `${attack.name} attack${notes.map(note => ` · ${note}`).join('')}`, modifier: attack.attackBonus, mode: resolved.mode, criticalThreshold: attack.criticalHitThreshold}"
     },
     "damageProblem(id)": "=let state = attackState(id); state.modeMissing ? 'That weapon damage mode is not available.' : state.damageMode.available == false ? state.damageMode.reasons.join(' ') : state.damage.diceCount == null || state.damage.diceSize == null ? `${state.attack.name} has no structured damage dice to roll.` : null",
+    "hitDamageText(attack)": "=(attack.hitDamage ?? []).map(extra => ` + ${extra.diceCount}d${extra.diceSize} ${extra.type.title()}`).join('')",
+    "hitDamageRoll(attack, extra, critical)": {
+      "label": "=`${attack.name} · ${extra.sourceName}${critical ? ' critical' : ''} damage · ${extra.type}`",
+      "diceCount": "=extra.diceCount * (critical ? 2 : 1)",
+      "diceSize": "=extra.diceSize",
+      "modifier": 0,
+      "minimumTotal": 0
+    },
     "weaponDamage(id, critical, type)": {
       "$let": {
         "state": "=attackState(id)",
@@ -165,16 +186,66 @@
           "$let": {
             "state": "=attackState(id)",
             "damage": "=state.damage",
-            "hasDice": "=(damage.diceSize ?? 0) != 0"
+            "hasDice": "=(damage.diceSize ?? 0) != 0",
+            "fixed": "=max(0, (damage.flat ?? 0) + damage.bonus)"
           },
           "$when": "=!hasDice",
-          "$message": "=`${state.attack.name} deals ${max(0, (damage.flat ?? 0) + damage.bonus)} ${state.damageType} damage.`"
+          "$message": "=`${state.attack.name} deals ${fixed} ${state.damageType} damage.`"
+        },
+        {
+          "$when": "=!hasDice",
+          "$run": "rollHitDamage",
+          "$with": ["=state.attack", "=critical", "=[{type: state.damageType, total: fixed}]"]
         },
         {
           "$require": "=hasDice"
         },
         {
-          "$rollPool": "=weaponDamage(id, critical, state.damageType)"
+          "$rollPool": "=weaponDamage(id, critical, state.damageType)",
+          "$as": "rolled"
+        },
+        {
+          "$run": "rollHitDamage",
+          "$with": [
+            "=state.attack",
+            "=critical",
+            "=[{type: state.damageType, total: rolled.total}]"
+          ]
+        }
+      ]
+    },
+    "rollOneHitDamage": {
+      "parameters": ["id", "sourceId", "critical"],
+      "steps": [
+        {
+          "$let": {
+            "attack": "=findAttack(id)"
+          },
+          "$rollPool": "=hitDamageRoll(attack, attack.hitDamage.find(extra => extra.sourceId == sourceId), critical)"
+        }
+      ]
+    },
+    "rollHitDamage": {
+      "parameters": ["attack", "critical", "dealt"],
+      "steps": [
+        {
+          "$let": {
+            "added": "=attack.hitDamage ?? []",
+            "extra": "=added[dealt.length - 1]"
+          },
+          "$when": "=extra == null && added.length > 0",
+          "$message": "=`${attack.name} deals ${dealt.map(damage => `${damage.total} ${damage.type}`).join(' + ')} damage.`"
+        },
+        {
+          "$require": "=extra != null"
+        },
+        {
+          "$rollPool": "=hitDamageRoll(attack, extra, critical)",
+          "$as": "rolled"
+        },
+        {
+          "$run": "rollHitDamage",
+          "$with": ["=attack", "=critical", "=[...dealt, {type: extra.type, total: rolled.total}]"]
         }
       ]
     },
@@ -359,7 +430,7 @@
           },
           "id": "=id",
           "title": "=copies == 1 ? attack.name : `${attack.name} × ${copies}`",
-          "detail": "=`${signed(attack.attackBonus)} to hit · ${damageText(attack.damage)}`",
+          "detail": "=`${signed(attack.attackBonus)} to hit · ${damageText(attack.damage)}${hitDamageText(attack)}`",
           "lines": [
             {
               "$when": "=attack.properties.length > 0",
@@ -372,6 +443,10 @@
             {
               "$when": "=attack.grapple != null",
               "$value": "=`Grapple DC ${attack.grapple.difficultyClass}`"
+            },
+            {
+              "$each": "=attack.hitDamage ?? []",
+              "$value": "=`Every hit adds ${item.diceCount}d${item.diceSize} ${item.type.title()} damage (${item.sourceName})`"
             },
             {
               "$each": "=attack.instructions ?? []",

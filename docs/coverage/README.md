@@ -18,22 +18,22 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 
 | Class | Minimum level | Maximum level |
 | --- | ---: | ---: |
-| Barbarian | 1 | 10 |
-| Bard | 1 | 11 |
-| Cleric | 1 | 10 |
-| Druid | 1 | 10 |
-| Fighter | 1 | 10 |
-| Monk | 1 | 10 |
-| Paladin | 1 | 10 |
-| Ranger | 1 | 10 |
-| Rogue | 1 | 10 |
-| Sorcerer | 1 | 10 |
-| Warlock | 1 | 10 |
-| Wizard | 1 | 10 |
+| Barbarian | 1 | 12 |
+| Bard | 1 | 12 |
+| Cleric | 1 | 12 |
+| Druid | 1 | 12 |
+| Fighter | 1 | 12 |
+| Monk | 1 | 12 |
+| Paladin | 1 | 12 |
+| Ranger | 1 | 12 |
+| Rogue | 1 | 12 |
+| Sorcerer | 1 | 12 |
+| Warlock | 1 | 12 |
+| Wizard | 1 | 12 |
 
 ## Review evidence
 
-- Authoring IR records: 82.
+- Authoring IR records: 86.
 - Semantics approved: 0.
 - Tests approved: 0.
 

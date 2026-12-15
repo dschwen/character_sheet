@@ -60,7 +60,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.rogue.expertise"
         },
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -1095,6 +1095,13 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.sneak-attack",
+          "maximumDamageOptions": 2
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each effect."
     },

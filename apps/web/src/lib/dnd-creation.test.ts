@@ -152,12 +152,14 @@ describe("guided character builder", () => {
         id: "srd521.choice.sorcerer.metamagic",
         level: 2,
         minimum: 2,
-        maximum: 4,
+        maximum: 6,
         defaultOptionIds: [
           "srd521.option.sorcerer.metamagic.quickened",
           "srd521.option.sorcerer.metamagic.subtle",
           "srd521.option.sorcerer.metamagic.twinned",
           "srd521.option.sorcerer.metamagic.empowered",
+          "srd521.option.sorcerer.metamagic.careful",
+          "srd521.option.sorcerer.metamagic.heightened",
         ],
       }),
       expect.objectContaining({
@@ -189,7 +191,7 @@ describe("guided character builder", () => {
       id: "srd521.choice.warlock.eldritch-invocation",
       level: 1,
       minimum: 1,
-      maximum: 7,
+      maximum: 10,
       countByLevel: { 1: 1, 2: 3, 3: 3, 4: 3, 5: 5, 6: 5, 7: 6, 8: 6, 9: 7 },
     });
     expect(

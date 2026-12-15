@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
 from srd_extract.progression import progression_feature_ids
@@ -400,7 +401,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",
@@ -614,8 +615,8 @@ def _sneak_attack_ir(feature: dict[str, Any]) -> dict[str, Any]:
                         "Sneak Attack is once per turn, not only on your turn. "
                         "Confirm it has not been used on this turn. Resolve hit, ally position, "
                         "and attack roll eligibility manually.",
-                        "Select at most one Cunning Strike effect. Remove its die cost before "
-                        "rolling damage; resolve the effect immediately after damage. "
+                        "Cunning Strike effects reduce the dice before you roll damage. "
+                        "Resolve them immediately after damage. "
                         "A critical hit doubles only the remaining damage dice.",
                     ],
                 },
@@ -909,6 +910,7 @@ def generate_rogue_content(extraction_root: Path, output: Path) -> dict[str, Any
         (index for index, entity in enumerate(existing) if entity["id"] == "srd521.class.sorcerer"),
         len(existing),
     )
+    add_higher_level_fields(rogue_entities)
     all_entities = [
         *existing[:insertion_index],
         *rogue_entities,

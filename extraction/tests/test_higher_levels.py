@@ -6,6 +6,8 @@ from srd_extract.higher_levels import (
     FEATURE_FIELDS,
     add_higher_level_fields,
     fiendish_resilience_choice,
+    mystic_arcanum_choices,
+    relentless_rage_rules,
 )
 
 
@@ -27,3 +29,32 @@ def test_fiendish_resilience_offers_every_type_except_force() -> None:
     assert len(types) == 12
     assert "force" not in types
     assert choice["changeOn"] == ["short-rest", "long-rest"]
+
+
+def test_mystic_arcanum_takes_its_levels_from_the_text() -> None:
+    text = (
+        "Choose one level 6 Warlock spell as this arcanum. You can cast your arcanum spell once "
+        "without expending a spell slot, and you must finish a Long Rest before you can cast it "
+        "in this way again. You gain another when you reach Warlock levels 13 (level 7 spell), "
+        "15 (level 8 spell), and 17 (level 9 spell). Whenever you gain a Warlock level, you can "
+        "replace one of your arcanum spells with another Warlock spell of the same level."
+    )
+    feature = {
+        "id": "feature",
+        "name": "Mystic Arcanum",
+        "level": 11,
+        "bodyNodes": [{"normalizedText": text}],
+    }
+    spells = [{"id": f"spell-{level}", "level": level} for level in range(10)]
+    choices = mystic_arcanum_choices(feature, spells, "class")
+    assert [(choice["level"], choice["options"]) for choice in choices.values()] == [
+        (11, ["spell-6"]),
+        (13, ["spell-7"]),
+        (15, ["spell-8"]),
+        (17, ["spell-9"]),
+    ]
+
+
+def test_relentless_rage_needs_its_source_text() -> None:
+    with pytest.raises(ValueError, match="source is missing"):
+        relentless_rage_rules("Relentless Rage", [{"normalizedText": "Something else."}])

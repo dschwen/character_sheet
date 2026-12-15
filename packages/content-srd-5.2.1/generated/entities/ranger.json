@@ -56,7 +56,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {

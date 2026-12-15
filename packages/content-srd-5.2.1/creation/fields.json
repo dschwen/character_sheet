@@ -293,7 +293,7 @@
           "max": "=count",
           "selected": "=featureSelections(choice)",
           "searchable": "=choice.spellSelection != null || choice.optionMinimumLevels != null",
-          "help": "=choice.restChange != null ? [`After a ${shortName(choice.restChange.event)}, you can replace ${choice.restChange.replacementMaximum} of them.`] : choice.spellSelection == null ? null : [choice.spellSelection.alwaysPrepared ? 'Always prepared and separate from your normal spell selections.' : 'Added to your spellbook. Prepare these spells normally.']",
+          "help": "=choice.restChange != null ? [`After a ${shortName(choice.restChange.event)}, you can replace ${choice.restChange.replacementMaximum} of them.`] : choice.spellSelection == null ? null : [choice.spellSelection.castingResourceId != null ? 'You cast this spell without a spell slot, and it does not count as one of your prepared spells.' : choice.spellSelection.alwaysPrepared ? 'Always prepared and separate from your normal spell selections.' : 'Added to your spellbook. Prepare these spells normally.']",
           "options": "=choice.options.filter(option => choice.spellSelection == null && choice.optionMinimumLevels == null || option.minimumClassLevel <= draft.level).map(option => featureOptionField(choice, option))",
           "action": ["chooseFeature", "=choice.id"]
         }

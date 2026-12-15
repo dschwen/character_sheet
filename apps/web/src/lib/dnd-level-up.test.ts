@@ -1124,12 +1124,12 @@ describe("guided character level up", () => {
   it("explains unsupported and fully reviewed advancement limits", () => {
     const { rulesPackage } = loadWebData();
     const catalog = characterBuilderCatalog(rulesPackage);
-    const levelSix = buildCharacter(
-      defaultBuilderDraft(fighterId, catalog, 10, "Max Fighter"),
+    const finished = buildCharacter(
+      defaultBuilderDraft(fighterId, catalog, 12, "Max Fighter"),
       rulesPackage,
       initialOptions,
     );
-    const unsupported = structuredClone(levelSix);
+    const unsupported = structuredClone(finished);
     unsupported.build.levels = unsupported.build.levels.slice(0, 1);
     const firstLevel = unsupported.build.levels[0];
     if (firstLevel === undefined) throw new Error("Expected a first character level.");
@@ -1138,10 +1138,10 @@ describe("guided character level up", () => {
       classId: "srd521.class.artificer",
     };
 
-    expect(levelUpEligibility(levelSix, catalog)).toMatchObject({
+    expect(levelUpEligibility(finished, catalog)).toMatchObject({
       eligible: false,
-      currentLevel: 10,
-      reason: "Fighter advancement is currently reviewed through level 10.",
+      currentLevel: 12,
+      reason: "Fighter advancement is currently reviewed through level 12.",
     });
     expect(levelUpEligibility(unsupported, catalog)).toMatchObject({
       eligible: false,
@@ -1150,8 +1150,8 @@ describe("guided character level up", () => {
     });
     expect(() => createLevelUpDraft(unsupported, catalog)).toThrow("Level-up support currently");
     // Other classes stay open to a Fighter whose own class is fully reviewed.
-    expect(advancement(levelSix, catalog).classIds).not.toContain(fighterId);
-    expect(advancement(levelSix, catalog).eligible).toBe(true);
+    expect(advancement(finished, catalog).classIds).not.toContain(fighterId);
+    expect(advancement(finished, catalog).eligible).toBe(true);
   });
 
   it.each(["barbarian-1.json", "fighter-1.json"])(

@@ -550,7 +550,7 @@
           ]
         },
         {
-          "$each": "=evaluation.resources.filter(resource => resource.expended != 0 && resource.recharge.some(rule => rule.event == request.event))",
+          "$each": "=[...evaluation.resources, ...(evaluation.useCounters ?? [])].filter(resource => resource.expended != 0 && resource.recharge.some(rule => rule.event == request.event))",
           "$as": "resource",
           "path": ["state", "expendedResources", "=resource.id"],
           "before": "=character.state.expendedResources[resource.id] ?? 0",

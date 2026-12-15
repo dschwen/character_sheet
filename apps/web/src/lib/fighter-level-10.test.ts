@@ -70,7 +70,7 @@ describe("Fighter level 10 and declared Heroic Inspiration grants", () => {
       expect.objectContaining({ entityId: featureId, page: 49 }),
     );
     expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
+      eligible: true,
       currentLevel: 10,
     });
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(character)))).toEqual(character);

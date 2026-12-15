@@ -1,11 +1,11 @@
 import { CHARACTER_NAME, expect, openApp, test, walkBuilderSteps } from "./support";
 
 /**
- * Renders the spellcaster level-up path end to end: create a Bard at the builder's
- * reviewed maximum, open the level-up dialog, confirm the prepared-spell growth and
- * sixth-level options are offered, apply the level, and confirm only other classes remain.
+ * Renders the spellcaster level-up path end to end: create a Bard, open the level-up
+ * dialog, confirm the prepared-spell growth and sixth-level options are offered, apply
+ * the levels up to the reviewed maximum, and confirm only other classes remain.
  */
-test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }) => {
+test("level a Bard 10 to 12 through the rendered level-up flow", async ({ page }) => {
   await openApp(page);
 
   await page.getByRole("button", { name: "New character" }).click();
@@ -18,7 +18,6 @@ test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }
     .getByRole("button", { name: /Starting class Bard/ });
   await bardChoice.click();
   await expect(bardChoice).toHaveAttribute("aria-pressed", "true");
-  // Bard advancement is reviewed through level 11, so the builder must offer it.
   await builder.getByLabel("Starting level").selectOption("10");
   await walkBuilderSteps(builder);
 
@@ -40,7 +39,12 @@ test("level a Bard 10 to 11 through the rendered level-up flow", async ({ page }
   await apply.click();
   await expect(dialog).toBeHidden();
 
-  // Bard is complete at level 11. The next level has to be in another class.
+  await levelUpButton.click();
+  await dialog.getByRole("button", { name: "Review level up" }).click();
+  await dialog.getByRole("button", { name: /Apply level 12/ }).click();
+  await expect(dialog).toBeHidden();
+
+  // Bard is complete at level 12. The next level has to be in another class.
   await levelUpButton.click();
   const classes = dialog.getByLabel("Class to advance");
   await expect(classes.getByRole("option", { name: /Bard/ })).toHaveCount(0);

@@ -2,77 +2,77 @@
   "authoringIr": {
     "semanticsApproved": 0,
     "testsApproved": 0,
-    "total": 82
+    "total": 86
   },
   "classes": [
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.barbarian",
       "name": "Barbarian"
     },
     {
-      "builderMaximum": 11,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.bard",
       "name": "Bard"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.cleric",
       "name": "Cleric"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.druid",
       "name": "Druid"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.fighter",
       "name": "Fighter"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.monk",
       "name": "Monk"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.paladin",
       "name": "Paladin"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.ranger",
       "name": "Ranger"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.rogue",
       "name": "Rogue"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.sorcerer",
       "name": "Sorcerer"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.warlock",
       "name": "Warlock"
     },
     {
-      "builderMaximum": 10,
+      "builderMaximum": 12,
       "builderMinimum": 1,
       "id": "srd521.class.wizard",
       "name": "Wizard"

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from srd_extract.fighting_style_choices import add_cantrip_alternative
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.passive_features import sacred_weapon_parameters, sacred_weapon_status
 from srd_extract.progression import progression_feature_ids
@@ -492,7 +493,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -914,6 +915,7 @@ def generate_paladin_content(
         *_subclass_entities(class_document, devotion_features),
         *spell_entities,
     ]
+    add_higher_level_fields(paladin_entities)
     aura = next(
         entity
         for entity in paladin_entities

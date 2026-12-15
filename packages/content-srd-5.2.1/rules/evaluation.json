@@ -2,6 +2,7 @@
   "evaluation": {
     "start": {
       "resources": [],
+      "useCounters": [],
       "actions": [],
       "resistances": [],
       "proficiencies": {
@@ -57,6 +58,7 @@
       "speciesActions",
       "resources",
       "featureCastings",
+      "chosenCastings",
       "spellListCastings",
       "spellDamageBonuses",
       "spellRecovery",
@@ -69,6 +71,7 @@
       "unarmedStrike",
       "formAttacks",
       "unarmedDamage",
+      "attackHitDamage",
       "conditionMovement",
       "conditionEffects",
       "grappleBenefits",
@@ -87,6 +90,6 @@
       "spellBenefits",
       "coverage"
     ],
-    "result": "={...partial, grappleBenefits: partial.grappleBenefits.length == 0 ? null : partial.grappleBenefits, attackRollBonusDice: attackBonusDice, resistances: partial.resistances.unique().sortBy(type => type)}"
+    "result": "={...partial, useCounters: partial.useCounters.length == 0 ? null : partial.useCounters, grappleBenefits: partial.grappleBenefits.length == 0 ? null : partial.grappleBenefits, attackRollBonusDice: attackBonusDice, resistances: partial.resistances.unique().sortBy(type => type)}"
   }
 }

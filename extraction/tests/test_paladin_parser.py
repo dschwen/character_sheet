@@ -29,7 +29,7 @@ def test_level_nine_generation_is_source_linked_and_idempotent(tmp_path: Path) -
     first = (tmp_path / "entities.json").read_bytes()
     entities = read_json(tmp_path / "entities/paladin.json")
     by_id = {entity["id"]: entity for entity in entities}
-    assert by_id["srd521.class.paladin"]["body"]["builder"]["supportedLevelMaximum"] == 10
+    assert by_id["srd521.class.paladin"]["body"]["builder"]["supportedLevelMaximum"] == 12
     abjure = read_json(tmp_path / "authoring-ir/paladin.abjure-foes.json")
     assert abjure["level"] == 9
     assert {span["page"] for span in abjure["source"]} == {55}
@@ -99,7 +99,7 @@ def test_paladin_progression_accepts_level_five_row() -> None:
 def test_level_nine_progression_and_ordinary_preparations() -> None:
     row = PaladinProgressionRow(9, 4, ("Abjure Foes",), 2, 9, (4, 3, 2, 0, 0))
     body = _class_entity({"skillProficiencyChoice": {}}, (row,), (), {}, [])["body"]
-    assert body["builder"]["supportedLevelMaximum"] == 10
+    assert body["builder"]["supportedLevelMaximum"] == 12
     assert body["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert body["progression"][0]["preparedSpells"] == 9
     assert body["progression"][0]["spellSlots"] == {"1": 4, "2": 3, "3": 2}

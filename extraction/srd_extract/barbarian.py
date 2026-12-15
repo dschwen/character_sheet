@@ -17,6 +17,7 @@ from srd_extract.content_models import (
     ExtractedFeature,
     typed_record_to_dict,
 )
+from srd_extract.higher_levels import relentless_rage_rules
 from srd_extract.io import read_json, write_json
 from srd_extract.normalize import normalize_lines
 from srd_extract.passive_features import primal_knowledge_fields
@@ -467,7 +468,7 @@ def _class_entity(
             "startingEquipmentText": traits.starting_equipment_text,
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "strength",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -1185,6 +1186,16 @@ def generate_barbarian_content(extraction_root: Path, output: Path) -> dict[str,
     write_json(
         output / "authoring-ir" / "barbarian.extra-attack.json",
         _extra_attack_ir(extra_attack),
+    )
+    relentless_rage = next(feature for feature in features if feature.name == "Relentless Rage")
+    write_json(
+        output / "authoring-ir" / "barbarian.relentless-rage.json",
+        {
+            **_extra_attack_ir(relentless_rage),
+            "proposedRules": relentless_rage_rules(
+                relentless_rage.name, relentless_rage.body_nodes
+            ),
+        },
     )
     feral_instinct = next(feature for feature in features if feature.name == "Feral Instinct")
     write_json(

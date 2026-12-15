@@ -132,6 +132,15 @@
         },
         {
           "$set": "={[`${sourceId}:status`]: `${findGrapple(sourceId).sourceName}: ${roll.total ?? punch.fixedDamage} Unarmed Strike ${punch.result.damage.type} damage. ${punch.result.instructions}${punch.pool == null && punch.result.critical ? ' Fixed damage has no damage dice to double.' : ''} Do not apply a second ordinary damage roll for this same hit.`, [`${sourceId}:sizes`]: false, [`${sourceId}:critical`]: false, ...clearedHit(sourceId)}"
+        },
+        {
+          "$when": "=(grappleState(sourceId).unarmed.hitDamage ?? []).length > 0",
+          "$run": "rollHitDamage",
+          "$with": [
+            "=grappleState(sourceId).unarmed",
+            "=punch.result.critical",
+            "=[{type: punch.result.damage.type, total: roll.total ?? punch.fixedDamage}]"
+          ]
         }
       ]
     },

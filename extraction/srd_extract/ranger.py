@@ -12,7 +12,12 @@ from typing import Any
 
 from srd_extract.action_rolls import literal, on_hit_damage_rule, require_phrases
 from srd_extract.fighting_style_choices import add_cantrip_alternative
-from srd_extract.higher_levels import add_higher_level_fields, tireless_rules
+from srd_extract.higher_levels import (
+    HUNTERS_MARK_ID,
+    add_higher_level_fields,
+    superior_hunters_prey_rules,
+    tireless_rules,
+)
 from srd_extract.io import read_json, write_json
 from srd_extract.languages import language_grant
 from srd_extract.option_text import option_text
@@ -530,7 +535,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -972,7 +977,17 @@ def generate_ranger_content(
     by_name = {feature["name"]: feature for feature in features}
     tireless = _feature_ir(by_name["Tireless"], tireless_rules())
     tireless["review"]["notes"] = ["Temporary Hit Points require an explicit d8 roll."]
+    mark = next(entity for entity in current_entities if entity["id"] == HUNTERS_MARK_ID)
+    superior_prey = next(
+        feature for feature in hunter_features if feature["name"] == "Superior Hunter’s Prey"
+    )
     authoring = {
+        "hunter.superior-hunters-prey.json": _feature_ir(
+            superior_prey,
+            superior_hunters_prey_rules(superior_prey, mark),
+            kind="subclass-feature",
+            parent_id=SUBCLASS_ID,
+        ),
         "ranger.tireless.json": tireless,
         "ranger.favored-enemy.json": _favored_enemy_ir(by_name["Favored Enemy"]),
         "hunter.colossus-slayer.json": _colossus_slayer_ir(

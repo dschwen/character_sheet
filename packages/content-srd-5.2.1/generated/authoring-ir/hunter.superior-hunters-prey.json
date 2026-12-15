@@ -1,0 +1,74 @@
+{
+  "id": "srd521.subclass-feature.ranger.hunter.superior-hunter-s-prey",
+  "kind": "subclass-feature",
+  "level": 11,
+  "parentId": "srd521.subclass.ranger.hunter",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-superior-hunters-prey",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Once per turn, when you deal damage to the creature marked by your Hunter's Mark, a different creature that you can see within 30 feet of it takes this damage."
+        ],
+        "label": "Superior Hunter’s Prey",
+        "rolls": [
+          {
+            "diceCount": {
+              "kind": "literal",
+              "value": 1
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 6
+            },
+            "id": "damage",
+            "label": "Force damage"
+          }
+        ]
+      },
+      "target": "action.superior-hunters-prey",
+      "type": "grant-action",
+      "when": {
+        "kind": "equals",
+        "left": {
+          "kind": "ref",
+          "path": "state.concentrationSpell"
+        },
+        "right": {
+          "kind": "literal",
+          "value": "srd521.spell.hunter-s-mark"
+        }
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets and situational attack requirements remain assisted."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0061-b008"
+      ],
+      "page": 61,
+      "quoteHash": "a0a5050699ed055a4eca2e8f231040bf8a28054e88de48bce3116d87bfad38a0",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Once per turn when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different creature that you can see within 30 feet of the first creature."
+      }
+    ],
+    "title": "Superior Hunter’s Prey"
+  }
+}

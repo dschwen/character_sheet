@@ -453,7 +453,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -479,8 +479,11 @@ def _class_entity(
                 "id": METAMAGIC_CHOICE_ID,
                 "level": 2,
                 "minimum": 2,
-                "maximum": 4,
-                "countByLevel": {str(level): 2 if level < 10 else 4 for level in range(2, 11)},
+                "maximum": 6,
+                "countByLevel": {
+                    str(level): 2 if level < 10 else 4 if level < 17 else 6
+                    for level in range(2, 21)
+                },
                 "options": [
                     f"srd521.option.sorcerer.metamagic.{_slug(name.removesuffix(' Spell'))}"
                     for name in METAMAGIC_NAMES
@@ -490,6 +493,8 @@ def _class_entity(
                     "srd521.option.sorcerer.metamagic.subtle",
                     "srd521.option.sorcerer.metamagic.twinned",
                     "srd521.option.sorcerer.metamagic.empowered",
+                    "srd521.option.sorcerer.metamagic.careful",
+                    "srd521.option.sorcerer.metamagic.heightened",
                 ],
                 "changeOn": ["level-up"],
                 "replacementMaximum": 1,

@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Any
 
-from srd_extract.action_rolls import action_rule, at_least, literal, ref
+from srd_extract.action_rolls import (
+    action_roll,
+    action_rule,
+    at_least,
+    by_level,
+    literal,
+    ref,
+    require_phrases,
+    total,
+)
 
 MARTIAL_ARTS_DIE = {
     "kind": "tableLookup",
@@ -14,6 +24,10 @@ MARTIAL_ARTS_DIE = {
 }
 DIVINE_INTERVENTION_ID = "srd521.resource.cleric.divine-intervention"
 TIRELESS_ID = "srd521.resource.ranger.tireless"
+RAGE_EFFECT_ID = "srd521.effect.barbarian.rage"
+RELENTLESS_RAGE_ID = "srd521.resource.barbarian.relentless-rage"
+MYSTIC_ARCANUM_ID = "srd521.resource.warlock.mystic-arcanum"
+HUNTERS_MARK_ID = "srd521.spell.hunter-s-mark"
 FIENDISH_RESILIENCE_CHOICE_ID = "srd521.choice.warlock.fiend.fiendish-resilience"
 FIENDISH_RESILIENCE_TYPES = (
     "acid",
@@ -156,6 +170,46 @@ FEATURE_FIELDS: dict[str, tuple[tuple[str, ...], dict[str, Any]]] = {
         ),
         {"automationLevel": "state-automated"},
     ),
+    "srd521.subclass-feature.monk.warrior-of-the-open-hand.fleet-step": (
+        ("Bonus Action other than Step of the Wind", "immediately after that Bonus Action"),
+        {
+            "actionEnhancements": [
+                {
+                    "actionId": "action.step-of-the-wind",
+                    "assistedInstructions": [
+                        "Fleet Step: when you take another Bonus Action, you can also use "
+                        "Step of the Wind immediately after it."
+                    ],
+                }
+            ],
+            "automationLevel": "roll-assisted",
+        },
+    ),
+    "srd521.class-feature.paladin.radiant-strikes": (
+        (
+            "hit a target with an attack roll using a Melee weapon or an Unarmed Strike",
+            "an extra 1d8 Radiant damage",
+        ),
+        {
+            "attackHitDamage": [
+                {
+                    "diceCount": 1,
+                    "diceSize": 8,
+                    "type": "radiant",
+                    "weaponAttackTypes": ["melee"],
+                    "unarmedStrike": True,
+                }
+            ],
+            "automationLevel": "roll-assisted",
+        },
+    ),
+    "srd521.class-feature.rogue.improved-cunning-strike": (
+        ("up to two Cunning Strike effects", "paying the die cost for each effect"),
+        {
+            "actionEnhancements": [{"actionId": "action.sneak-attack", "maximumDamageOptions": 2}],
+            "automationLevel": "roll-assisted",
+        },
+    ),
 }
 
 
@@ -258,3 +312,167 @@ def fiendish_resilience_choice(
         "defaultOptionIds": [f"{prefix}.fire"],
     }
     return choice, options
+
+
+def _equals(path: str, value: bool | int | str) -> dict[str, Any]:
+    return {"kind": "equals", "left": ref(path), "right": {"kind": "literal", "value": value}}
+
+
+def _times(factor: int, value: dict[str, Any]) -> dict[str, Any]:
+    return {"kind": "multiply", "args": [literal(factor), value]}
+
+
+def relentless_rage_rules(name: str, nodes: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A Constitution save at 0 Hit Points whose DC grows with each use until a rest."""
+    require_phrases(
+        name,
+        nodes,
+        [
+            "If you drop to 0 Hit Points while your Rage is active and don’t die outright",
+            "you can make a DC 10 Constitution saving throw",
+            "change to a number equal to twice your Barbarian level",
+            "Each time you use this feature after the first, the DC increases by 5",
+            "When you finish a Short or Long Rest, the DC resets to 10",
+        ],
+    )
+    rule = action_rule(
+        "relentless-rage",
+        "no-action",
+        automation_level="state-automated",
+        label="Relentless Rage",
+        recoverySave={
+            "ability": "constitution",
+            "difficultyClass": total(literal(10), _times(5, ref(f"{RELENTLESS_RAGE_ID}.used"))),
+            "hitPoints": _times(2, ref("classLevel.barbarian")),
+            "countsUseOf": RELENTLESS_RAGE_ID,
+            "failureEndsEffectId": RAGE_EFFECT_ID,
+        },
+        assistedInstructions=[
+            "Use this at once when damage drops you to 0 Hit Points while you rage."
+        ],
+    )
+    rule["when"] = {
+        "kind": "all",
+        "args": [
+            _equals("state.rage.active", True),
+            _equals("hitPoints.current", 0),
+            _equals("deathSave.dead", False),
+        ],
+    }
+    return [
+        {
+            "id": "relentless-rage-uses",
+            "type": "count-uses",
+            "target": RELENTLESS_RAGE_ID,
+            "parameters": {
+                "recharge": [
+                    {"event": "short-rest", "amount": "all"},
+                    {"event": "long-rest", "amount": "all"},
+                ]
+            },
+            "automationLevel": "state-automated",
+        },
+        rule,
+    ]
+
+
+def superior_hunters_prey_rules(
+    feature: dict[str, Any], mark: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The extra damage of Hunter's Mark, dealt to a second creature."""
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "Once per turn when you deal damage to a creature marked by your Hunter’s Mark",
+            "that spell’s extra damage to a different creature",
+            "within 30 feet of the first creature",
+        ],
+    )
+    (damage,) = mark["body"]["damage"]
+    rule = action_rule(
+        "superior-hunters-prey",
+        "no-action",
+        label=feature["name"],
+        rolls=[
+            action_roll(
+                "damage",
+                f"{damage['type'].title()} damage",
+                literal(damage["diceCount"]),
+                literal(damage["diceSize"]),
+            )
+        ],
+        assistedInstructions=[
+            "Once per turn, when you deal damage to the creature marked by your Hunter's Mark, "
+            "a different creature that you can see within 30 feet of it takes this damage."
+        ],
+    )
+    rule["when"] = _equals("state.concentrationSpell", HUNTERS_MARK_ID)
+    return [rule]
+
+
+def _arcanum_ids(spell_level: int) -> tuple[str, str]:
+    return (
+        f"srd521.choice.warlock.mystic-arcanum-level-{spell_level}",
+        f"{MYSTIC_ARCANUM_ID}-level-{spell_level}",
+    )
+
+
+def mystic_arcanum_levels(feature: dict[str, Any]) -> dict[int, int]:
+    """Each spell level of the feature and the Warlock level that grants it."""
+    text = " ".join(node["normalizedText"] for node in feature["bodyNodes"])
+    require_phrases(
+        feature["name"],
+        feature["bodyNodes"],
+        [
+            "Choose one level 6 Warlock spell as this arcanum",
+            "cast your arcanum spell once without expending a spell slot",
+            "must finish a Long Rest before you can cast it in this way again",
+            "Whenever you gain a Warlock level, you can replace one of your arcanum spells",
+        ],
+    )
+    later = re.findall(r"(\d+) \(level (\d) spell\)", text)
+    if [spell for _, spell in later] != ["7", "8", "9"]:
+        raise ValueError("Mystic Arcanum source is missing its later spell levels")
+    return {6: feature["level"], **{int(spell): int(level) for level, spell in later}}
+
+
+def mystic_arcanum_choices(
+    feature: dict[str, Any], spell_list: Iterable[dict[str, Any]], class_id: str
+) -> dict[str, Any]:
+    """One spell choice for each arcanum, as fields of the class."""
+    spells = list(spell_list)
+    return {
+        f"mysticArcanumChoice{spell_level}": {
+            "id": _arcanum_ids(spell_level)[0],
+            "level": class_level,
+            "minimum": 1,
+            "maximum": 1,
+            "options": sorted(spell["id"] for spell in spells if spell["level"] == spell_level),
+            "changeOn": ["level-up"],
+            "replacementMaximum": 1,
+            "spellSelection": {
+                "sourceFeatureId": feature["id"],
+                "castingClassId": class_id,
+                "sourceClassIds": [class_id],
+                "alwaysPrepared": False,
+                "allowCantrips": False,
+                "maximumSpellLevel": spell_level,
+                "castingResourceId": _arcanum_ids(spell_level)[1],
+            },
+        }
+        for spell_level, class_level in mystic_arcanum_levels(feature).items()
+    }
+
+
+def mystic_arcanum_rules(feature: dict[str, Any], class_fact: str) -> list[dict[str, Any]]:
+    """One use of each arcanum per Long Rest, from the level that grants it."""
+    rules = []
+    for spell_level, class_level in mystic_arcanum_levels(feature).items():
+        uses = literal(1) if spell_level == 6 else by_level(class_fact, 0, [(class_level, 1)])
+        rules.append(
+            _long_rest_resource(
+                f"mystic-arcanum-level-{spell_level}", _arcanum_ids(spell_level)[1], uses
+            )
+        )
+    return rules

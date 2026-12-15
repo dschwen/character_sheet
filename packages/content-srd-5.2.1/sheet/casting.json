@@ -3,7 +3,7 @@
     "spellModifier(source)": "=source.ability == null ? 0 : fact(`ability.${source.ability}.modifier`)",
     "damageTypeKey(id)": "=`spell-damage-type-${id}`",
     "spellDamageType(id, damage)": "=let chosen = controls[damageTypeKey(id)]; damage.types == null ? damage.type : chosen in damage.types ? chosen : damage.types[0]",
-    "castingClass(source)": "=entity(source.sourceId).body.freeSpellCasting.classId ?? entity(source.sourceId).body.spellListCasting.classId ?? source.sourceId",
+    "castingClass(source)": "=source.castingClassId ?? source.sourceId",
     "damageBonuses(damage, type, source)": "=(damage.bonuses ?? []).filter(bonus => (bonus.type == null || bonus.type == type) && (bonus.castingClassId == null || bonus.castingClassId == castingClass(source)))",
     "spellDamageRoll(id, damage, source, slotLevel, critical, extras)": {
       "$let": {

@@ -75,10 +75,7 @@ describe("Bard level 11 preparation growth and sixth-level expanded casting", ()
     const action = evaluation.actions.find(({ id }) => id === "action.bardic-inspiration");
     if (!action) throw new Error("Missing Inspiration action");
     expect(action.parameters).toMatchObject({ checkBonus: { diceCount: 1, diceSize: 10 } });
-    expect(levelUpEligibility(character, catalog)).toMatchObject({
-      eligible: false,
-      reason: "Bard advancement is currently reviewed through level 11.",
-    });
+    expect(levelUpEligibility(character, catalog)).toMatchObject({ eligible: true });
     expect(
       evaluation.traces["spellcasting.bard.expandedPreparations"]?.sourceReferences,
     ).toContainEqual(expect.objectContaining({ page: 33 }));

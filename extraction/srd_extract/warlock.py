@@ -10,7 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from srd_extract.action_rolls import action_rule, at_least, ref, require_phrases, total
-from srd_extract.higher_levels import add_higher_level_fields, fiendish_resilience_choice
+from srd_extract.higher_levels import (
+    add_higher_level_fields,
+    fiendish_resilience_choice,
+    mystic_arcanum_choices,
+    mystic_arcanum_rules,
+)
 from srd_extract.io import read_json, write_json
 from srd_extract.passive_features import PREFIX as INVOCATION_PREFIX
 from srd_extract.passive_features import (
@@ -492,6 +497,12 @@ def _class_entity(
     source: list[dict[str, Any]],
 ) -> dict[str, Any]:
     ids = progression_feature_ids(features, ((row.level, row.feature_names) for row in progression))
+    arcana = [feature for feature in features if feature["name"] == "Mystic Arcanum"]
+    for row in progression:
+        for name in row.feature_names:
+            for arcanum in arcana:
+                if name.startswith("Mystic Arcanum ("):
+                    ids[row.level, name] = arcanum["id"]
     return {
         "id": CLASS_ID,
         "kind": "class",
@@ -507,7 +518,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 10,
+                "supportedLevelMaximum": 12,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -538,12 +549,8 @@ def _class_entity(
                 "id": INVOCATION_CHOICE_ID,
                 "level": 1,
                 "minimum": 1,
-                "maximum": 7,
-                "countByLevel": {
-                    str(row.level): row.eldritch_invocations
-                    for row in progression
-                    if row.level <= 10
-                },
+                "maximum": max(row.eldritch_invocations for row in progression),
+                "countByLevel": {str(row.level): row.eldritch_invocations for row in progression},
                 "options": [invocation["id"] for invocation in invocations],
                 "defaultOptionIds": [
                     "srd521.option.warlock.invocation.pact-of-the-chain",
@@ -553,9 +560,19 @@ def _class_entity(
                     "srd521.option.warlock.invocation.one-with-shadows",
                     "srd521.option.warlock.invocation.eldritch-mind",
                     "srd521.option.warlock.invocation.visions-of-distant-realms",
+                    "srd521.option.warlock.invocation.misty-visions",
+                    "srd521.option.warlock.invocation.mask-of-many-faces",
+                    "srd521.option.warlock.invocation.otherworldly-leap",
                 ],
                 "changeOn": ["level-up"],
                 "replacementMaximum": 1,
+            },
+            **{
+                name: choice
+                for arcanum in arcana
+                for name, choice in mystic_arcanum_choices(
+                    arcanum, spell_list.values(), CLASS_ID
+                ).items()
             },
             "progression": [
                 {
@@ -723,6 +740,13 @@ def _magical_cunning_ir(feature: dict[str, Any]) -> dict[str, Any]:
             "notes": ["The one-minute rite is represented as an explicit atomic action."],
         },
     }
+
+
+def _mystic_arcanum_ir(feature: dict[str, Any]) -> dict[str, Any]:
+    ir = _magical_cunning_ir(feature)
+    ir["proposedRules"] = mystic_arcanum_rules(feature, "classLevel.warlock")
+    ir["review"]["notes"] = ["Each arcanum has its own use and its own spell choice."]
+    return ir
 
 
 def _dark_ones_blessing_ir(feature: dict[str, Any]) -> dict[str, Any]:
@@ -898,9 +922,11 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
     write_json(output / "entities.json", all_entities)
     magical_cunning = next(feature for feature in features if feature["name"] == "Magical Cunning")
     luck = next(feature for feature in fiend if feature["name"] == "Dark One’s Own Luck")
+    arcanum = next(feature for feature in features if feature["name"] == "Mystic Arcanum")
     authoring = {
         "warlock.contact-patron.json": _contact_patron_ir(contact),
         "warlock.magical-cunning.json": _magical_cunning_ir(magical_cunning),
+        "warlock.mystic-arcanum.json": _mystic_arcanum_ir(arcanum),
         "fiend.dark-ones-blessing.json": _dark_ones_blessing_ir(
             next(feature for feature in fiend if feature["name"] == "Dark One’s Blessing")
         ),

@@ -40,7 +40,7 @@ def test_sorcerer_progression_row_accepts_level_five_values() -> None:
 def test_level_nine_builder_and_progression() -> None:
     row = SorcererProgressionRow(9, 4, (), 9, 5, 14, (4, 3, 3, 3, 1, 0, 0, 0, 0))
     entity = _class_entity({"skillProficiencyChoice": {}}, (row,), (), {}, [])
-    assert entity["body"]["builder"]["supportedLevelMaximum"] == 10
+    assert entity["body"]["builder"]["supportedLevelMaximum"] == 12
     assert entity["body"]["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert entity["body"]["progression"][0]["spellSlots"]["5"] == 1
     assert entity["body"]["progression"][0]["preparedSpells"] == 14

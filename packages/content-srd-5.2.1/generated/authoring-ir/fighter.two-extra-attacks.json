@@ -1,0 +1,45 @@
+{
+  "id": "srd521.class-feature.fighter.two-extra-attacks",
+  "kind": "class-feature",
+  "level": 11,
+  "parentId": "srd521.class.fighter",
+  "proposedRules": [
+    {
+      "automationLevel": "sheet-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 3
+      },
+      "id": "fighter-two-extra-attacks",
+      "parameters": {},
+      "target": "attackAction.attacks",
+      "type": "set-attack-count"
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0048-b012"
+      ],
+      "page": 48,
+      "quoteHash": "7b2d750ae886631a5c843f8332a68f3bddcbfc4132eb4a60a6ba2e5632e66c4a",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You can attack three times instead of once whenever you take the Attack action on your turn."
+      }
+    ],
+    "title": "Two Extra Attacks"
+  }
+}

@@ -6,7 +6,9 @@
     "actionKind": "=request.checkStillFailed == true ? 'refund' : terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && (terms.resourceId == null ? resourceCosts == 0 && (spendsSlot || isFree) : resourceCosts == 1)",
-    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null || terms.endsOneConditionOf != null",
+    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null || terms.endsOneConditionOf != null || recovery != null",
+    "recovery": "=terms.recoverySave",
+    "recovers": "=recovery != null && request.savingThrowTotal >= recovery.difficultyClass",
     "resourceCosts": "=[isInteger(terms.spends), terms.variableSpend != null, terms.createsSpellSlot != null].filter(way => way).length",
     "spendsSlot": "=terms.spendsSpellSlot == true",
     "chosenSlot": "=request.slotId == null ? null : slotsOf(current).find(slot => slot.id == request.slotId)",
@@ -20,7 +22,7 @@
     "healingAmount": "=terms.healing.perResourcePoint != null ? spend * terms.healing.perResourcePoint : max(terms.healing.minimum ?? 0, request.rolls.sum() + healingBonus)",
     "actionSpell": "=current.spells.find(spell => spell.id == terms.spellId)",
     "restoredSlot": "=slotsOf(current).find(slot => slot.id == 'pact' && slot.level == terms.restoresSpellSlots.slotLevel)",
-    "missesFact": "=terms.resourceId != null && resourceOf(terms.resourceId) == null || terms.alsoSpends != null && resourceOf(terms.alsoSpends.resourceId) == null || terms.spellId != null && actionSpell == null || terms.restoresResource != null && resourceOf(terms.restoresResource.resourceId) == null || terms.restoresSpellSlots != null && restoredSlot == null || (terms.minimumCurrentHitPoints != null || terms.healing.diceCount != null) && !isNumber(currentMaximumHitPoints) || terms.healing.diceCount != null && !isNumber(healingBonus)",
+    "missesFact": "=terms.resourceId != null && resourceOf(terms.resourceId) == null || terms.alsoSpends != null && resourceOf(terms.alsoSpends.resourceId) == null || terms.spellId != null && actionSpell == null || terms.restoresResource != null && resourceOf(terms.restoresResource.resourceId) == null || terms.restoresSpellSlots != null && restoredSlot == null || (recovery != null || terms.minimumCurrentHitPoints != null || terms.healing.diceCount != null) && !isNumber(currentMaximumHitPoints) || terms.healing.diceCount != null && !isNumber(healingBonus)",
     "test": "=request.completedD20Test",
     "knownTest": "=test != null && current.d20Tests[test.testId] != null",
     "usedOnTest": "=action.id in (test.appliedActionIds ?? [])",
@@ -78,6 +80,10 @@
           "amount": {
             "type": "integer",
             "min": 1,
+            "optional": true
+          },
+          "savingThrowTotal": {
+            "type": "integer",
             "optional": true
           },
           "slotId": {
@@ -372,6 +378,12 @@
           "paths": ["=`request.rolls.${roll.index}`"]
         },
         {
+          "$when": "=action != null && (recovery == null) != (request.savingThrowTotal == null)",
+          "code": "ACTION_SAVING_THROW_TOTAL_INVALID",
+          "message": "=recovery == null ? 'This action does not use a saving throw of yours.' : `Roll a ${recovery.ability.title()} saving throw for this action.`",
+          "paths": ["request.savingThrowTotal"]
+        },
+        {
           "$when": "=supported && terms.variableSpend != null && request.amount == null",
           "code": "ACTION_SPEND_AMOUNT_REQUIRED",
           "message": "=`${request.actionId} requires an amount to spend.`",
@@ -456,6 +468,37 @@
               "reason": "=`${action.id} raises current Hit Points to at least ${terms.minimumCurrentHitPoints}.`",
               "operation": "apply-action-minimum-hit-points",
               "inputs": "=[next.state.currentHitPoints, terms.minimumCurrentHitPoints, currentMaximumHitPoints]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=recovery != null",
+              "$let": {
+                "before": "=character.state.expendedResources[recovery.countsUseOf] ?? 0"
+              },
+              "path": ["state", "expendedResources", "=recovery.countsUseOf"],
+              "before": "=before",
+              "value": "=before + 1",
+              "reason": "=`${action.id} counts one more use.`",
+              "operation": "count-action-use",
+              "inputs": "=[before]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=recovers",
+              "path": ["state", "currentHitPoints"],
+              "value": "=min(currentMaximumHitPoints, recovery.hitPoints)",
+              "reason": "=`${action.id} succeeds and sets current Hit Points.`",
+              "operation": "recover-hit-points-after-saving-throw",
+              "inputs": "=[request.savingThrowTotal, recovery.difficultyClass, recovery.hitPoints, currentMaximumHitPoints]",
+              "sources": "=actionSources"
+            },
+            {
+              "$when": "=recovery.failureEndsEffectId != null && !recovers",
+              "path": ["state", "activeEffectIds"],
+              "value": "=character.state.activeEffectIds.without([recovery.failureEndsEffectId])",
+              "reason": "=`${action.id} fails, which ends ${recovery.failureEndsEffectId}.`",
+              "operation": "end-effect-after-failed-saving-throw",
+              "inputs": "=[request.savingThrowTotal, recovery.difficultyClass]",
               "sources": "=actionSources"
             },
             {

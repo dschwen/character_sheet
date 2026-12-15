@@ -28,7 +28,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
   records known forms and applies their statistics. Release 0.9.0 adds the rolls of a spell to its
   [casting result](rules-engine/casting-result.md). Release 0.10.0 fixes G13 with
   [passive features](rules-engine/passive-features.md). Release 0.12.0 takes all classes to
-  [level 10](rules-engine/level-10.md). Release 0.11.0 limits
+  [level 10](rules-engine/level-10.md), and release 0.13.0 to
+  [level 12](rules-engine/level-12.md). Release 0.11.0 limits
   [ability scores](rules-engine/ability-scores.md) by method and describes classes, backgrounds and
   options in the builder. Levels 1–5 still need independent review.
 - Representative level-1–5 healing, ally-buff and spell-preparation browser flows now run at

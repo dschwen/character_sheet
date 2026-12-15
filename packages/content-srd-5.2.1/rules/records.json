@@ -34,6 +34,8 @@
       "targeting": "=targeting == null ? null : calculation(sheet, {record: found.record, rule: {expression: {kind: 'max', args: [{kind: 'literal', value: targeting.minimumMaximum}, {kind: 'ref', path: targeting.maximumFact}]}}}, `${id}.targeting.maximum`)",
       "temporaryHitPoints": "=subCalculation(sheet, found, parameters.temporaryHitPoints, 'temporaryHitPoints')",
       "amount": "=subCalculation(sheet, found, parameters.amount.value, 'amount')",
+      "recoveryDifficulty": "=subCalculation(sheet, found, parameters.recoverySave.difficultyClass, 'recoverySave.difficultyClass')",
+      "recoveryHitPoints": "=subCalculation(sheet, found, parameters.recoverySave.hitPoints, 'recoverySave.hitPoints')",
       "temporaryDieSize": "=subCalculation(sheet, found, parameters.temporaryHitPointDice.diceSize, 'temporaryHitPoints.diceSize')",
       "temporaryBonus": "=subCalculation(sheet, found, parameters.temporaryHitPointDice.bonus, 'temporaryHitPoints.bonus')",
       "extraDamage": "=parameters.extraDamage == null || formula == null ? null : named('extraDamage.diceCount')",
@@ -58,6 +60,7 @@
       "rolls": "=rolled.length == 0 ? null : rolled.map(entry => rollTerms(sheet, entry))",
       "temporaryHitPoints": "=traces.temporaryHitPoints == null ? null : numberFrom(traces.temporaryHitPoints)",
       "temporaryHitPointDice": "=traces.temporaryDieSize == null ? null : temporaryDice(given.temporaryHitPointDice, traces.temporaryDieSize, traces.temporaryBonus)",
+      "recoverySave": "=traces.recoveryDifficulty == null ? null : {...given.recoverySave, difficultyClass: numberFrom(traces.recoveryDifficulty), hitPoints: numberFrom(traces.recoveryHitPoints), used: factOf(sheet, `${given.recoverySave.countsUseOf}.used`)}",
       "amount": "=traces.amount == null ? null : {label: given.amount.label, value: numberFrom(traces.amount)}",
       "extraDamage": "=traces.extraDamage == null ? null : {...extra, diceCount: numberFrom(traces.extraDamage)}",
       "savingThrow": "=save == null ? null : {ability: save.ability, difficultyClass: factOf(sheet, save.difficultyClassFact)}",
@@ -73,12 +76,14 @@
         "type": "set-attack-count",
         "id": "attackAction.attacks",
         "base": 1,
+        "best": "highest",
         "operation": "base-attacks-per-action"
       },
       {
         "type": "set-critical-threshold",
         "id": "weaponAttacks.criticalHitThreshold",
         "base": 20,
+        "best": "lowest",
         "operation": "base-critical-hit-threshold"
       }
     ],
@@ -106,6 +111,27 @@
       }
     ],
     "resources": [
+      {
+        "$each": "=rulesOf('count-uses')",
+        "$as": "found",
+        "$let": {
+          "id": "=actionIdOf(found.rule)",
+          "used": "=character.state.expendedResources[id] ?? 0"
+        },
+        "derive": "=`${id}.used`",
+        "result": "=used",
+        "nodes": [
+          {
+            "id": "used",
+            "operation": "count-uses-since-rest",
+            "inputs": "=[used]"
+          }
+        ],
+        "sources": "=referencesOf(found.record)",
+        "append": {
+          "useCounters": "=[{id, expended: used, recharge: found.rule.parameters.recharge, traceId: `${id}.used`}]"
+        }
+      },
       {
         "$each": "=rulesOf('grant-resource').filter(found => found.rule.expression != null)",
         "$as": "found",
@@ -234,7 +260,7 @@
         "$each": "=attackRuleBases",
         "$as": "value",
         "$let": {
-          "found": "=rulesOf(value.type).filter(found => found.rule.expression != null).slice(-1)[0]"
+          "found": "=rulesOf(value.type).filter(found => found.rule.expression != null).sortBy(found => let amount = numberFrom(calculation(partial, found, value.id)); value.best == 'highest' ? -amount : amount)[0]"
         },
         "$value": [
           {

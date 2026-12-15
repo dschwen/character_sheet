@@ -43,7 +43,7 @@ def test_barbarian_pages_28_to_30_audit(tmp_path: Path) -> None:
     assert reconciliation["valid"] is True
     assert reconciliation["counts"]["unresolved"] == 0
     barbarian = next(entity for entity in entities if entity["id"] == "srd521.class.barbarian")
-    assert barbarian["body"]["builder"]["supportedLevelMaximum"] == 10
+    assert barbarian["body"]["builder"]["supportedLevelMaximum"] == 12
     retaliation = read_json(content / "authoring-ir" / "berserker.retaliation.json")
     assert retaliation["level"] == 10
     assert retaliation["source"][0]["page"] == 30

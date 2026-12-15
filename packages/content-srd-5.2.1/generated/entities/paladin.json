@@ -22,7 +22,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -1211,6 +1211,18 @@
   },
   {
     "body": {
+      "attackHitDamage": [
+        {
+          "diceCount": 1,
+          "diceSize": 8,
+          "type": "radiant",
+          "unarmedStrike": true,
+          "weaponAttackTypes": [
+            "melee"
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "Your strikes now carry supernatural power. When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage."
     },

@@ -37,7 +37,7 @@
           "parent": "=found.choice.requiredOption",
           "picks": "=picksOf(found)",
           "required": "=hasOwner(found) && level >= found.choice.level && rule.sourceFeatureId in ownedFeatures && (parent == null || chosenFor(parent.choiceId).length == 1 && chosenFor(parent.choiceId)[0] == parent.optionId)",
-          "isValid": "=pick => required && pick.classId == class.id && pick.level >= found.choice.level && pick.id in found.choice.options && findEntity(pick.id).body.level <= highestSpellLevel(class, pick.level)"
+          "isValid": "=pick => required && pick.classId == class.id && pick.level >= found.choice.level && pick.id in found.choice.options && (rule.castingResourceId != null || findEntity(pick.id).body.level <= highestSpellLevel(class, pick.level))"
         },
         "choice": "=found.choice",
         "rule": "=rule",
@@ -322,13 +322,15 @@
       }
     ],
     "featureCastings": "=grantedFeatures.flatMap(entry => (entry.body.grantedCastings ?? []).map(casting => {entry, casting, caster: casterOf(casting.classId)})).filter(found => found.caster != null)",
-    "featureCasting(sheet, found)": "=let casting = found.casting; {...castingOption(sheet, found.caster.slug, found.entry.id, found.caster.ability), prepared: casting.usesSpellSlots == true ? null : false, usesSpellSlots: casting.usesSpellSlots, ritual: false, withoutMaterials: casting.withoutMaterials, familiar: casting.familiar, freeCastLabel: casting.label, freeCastGuidance: casting.guidance, freeCastResourceId: casting.resourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == casting.resourceId).current ?? 0) > 0}",
-    "slotlessCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.option.id, found.caster.ability), prepared: false, ritual: false, freeCastGuidance: found.guidance, ...(found.pool == null ? {freeCastAtWill: true, freeCastAvailable: true} : freeCast(found.pool))}",
+    "featureCasting(sheet, found)": "=let casting = found.casting; {...castingOption(sheet, found.caster.slug, found.entry.id, found.caster.ability), castingClassId: found.caster.id, prepared: casting.usesSpellSlots == true ? null : false, usesSpellSlots: casting.usesSpellSlots, ritual: false, withoutMaterials: casting.withoutMaterials, familiar: casting.familiar, freeCastLabel: casting.label, freeCastGuidance: casting.guidance, freeCastResourceId: casting.resourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == casting.resourceId).current ?? 0) > 0}",
+    "slotlessCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.option.id, found.caster.ability), castingClassId: found.caster.id, prepared: false, ritual: false, freeCastGuidance: found.guidance, ...(found.pool == null ? {freeCastAtWill: true, freeCastAvailable: true} : freeCast(found.pool))}",
     "featCastings": "=[...chosenFeats.filter(feat => feat.body.spellListClassId != null).map(feat => initiateCasting(feat)), ...chosenFeats.filter(feat => feat.body.ritualCaster != null).map(feat => feat.body.ritualCaster.spellListSource == 'chosen-class-list' ? ritualBookCasting(feat) : ritualCasting(feat))].map(casting => {...casting, pool: casting.pool == null ? null : {id: casting.pool.id, entry: casting.entry, maximum: 1, recharge: [{event: casting.pool.recharge, amount: 'all'}], node: {id: 'grant', operation: 'grant-free-spell-cast', inputs: [casting.entry.id]}}})",
     "spellDamageBonuses(sheet)": "=grantedFeatures.flatMap(entry => (entry.body.spellDamageBonuses ?? []).map(bonus => {bonus, entry, option: bonus.damageTypeFromChoiceId == null ? null : findEntity(chosenFor(bonus.damageTypeFromChoiceId)[0])})).filter(found => found.bonus.damageTypeFromChoiceId == null || found.option != null).map(found => {...found.bonus, entry: found.entry, option: found.option, type: found.option.body.damageType, amount: modifierOf(sheet, found.bonus.ability), traceId: `${found.entry.id}.spellDamageBonus`})",
+    "chosenCastings": "=casters.flatMap(caster => caster.selections.filter(found => found.rule.castingResourceId != null).flatMap(found => found.valid.map(id => {id, caster, rule: found.rule})))",
+    "chosenCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.rule.sourceFeatureId, found.caster.ability), castingClassId: found.caster.id, prepared: false, ritual: false, freeCastGuidance: [], freeCastResourceId: found.rule.castingResourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == found.rule.castingResourceId).current ?? 0) > 0}",
     "spellListCastings": "=grantedFeatures.filter(entry => entry.body.spellListCasting != null).map(entry => {entry, casting: entry.body.spellListCasting, caster: casterOf(entry.body.spellListCasting.classId)}).filter(found => found.caster != null)",
     "listedSpells(found)": "=spellListOf(found.caster.class).filter(id => let spell = findEntity(id).body; spell.level > 0 && spell.level <= found.casting.maximumSpellLevel && !found.casting.excludedCastingTimes.some(time => time in spell.castingTime.split(' ')))",
-    "spellListCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.entry.id, found.caster.ability), prepared: false, ritual: false, fromSpellList: true, withoutMaterials: found.casting.withoutMaterials, freeCastGuidance: found.casting.guidance, freeCastResourceId: found.casting.resourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == found.casting.resourceId).current ?? 0) > 0}",
+    "spellListCasting(sheet, found)": "={...castingOption(sheet, found.caster.slug, found.entry.id, found.caster.ability), castingClassId: found.caster.id, prepared: false, ritual: false, fromSpellList: true, withoutMaterials: found.casting.withoutMaterials, freeCastGuidance: found.casting.guidance, freeCastResourceId: found.casting.resourceId, freeCastAvailable: (sheet.resources.find(resource => resource.id == found.casting.resourceId).current ?? 0) > 0}",
     "casterSpells(sheet, caster)": {
       "$let": {
         "always": "=alwaysPrepared(sheet, caster)",
@@ -667,6 +669,14 @@
           }
         }
       ]
+    ],
+    "chosenCastings": [
+      {
+        "$when": "=chosenCastings.length > 0 && !partial.validations.some(issue => issue.severity == 'error')",
+        "set": {
+          "spells": "=withSpells(partial, chosenCastings.map(found => {id: found.id, prepared: false, option: chosenCasting(partial, found)}))"
+        }
+      }
     ],
     "spellListCastings": [
       {

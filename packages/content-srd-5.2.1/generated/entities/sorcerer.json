@@ -10,7 +10,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -24,7 +24,17 @@
         ],
         "countByLevel": {
           "10": 4,
+          "11": 4,
+          "12": 4,
+          "13": 4,
+          "14": 4,
+          "15": 4,
+          "16": 4,
+          "17": 6,
+          "18": 6,
+          "19": 6,
           "2": 2,
+          "20": 6,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -37,11 +47,13 @@
           "srd521.option.sorcerer.metamagic.quickened",
           "srd521.option.sorcerer.metamagic.subtle",
           "srd521.option.sorcerer.metamagic.twinned",
-          "srd521.option.sorcerer.metamagic.empowered"
+          "srd521.option.sorcerer.metamagic.empowered",
+          "srd521.option.sorcerer.metamagic.careful",
+          "srd521.option.sorcerer.metamagic.heightened"
         ],
         "id": "srd521.choice.sorcerer.metamagic",
         "level": 2,
-        "maximum": 4,
+        "maximum": 6,
         "minimum": 2,
         "options": [
           "srd521.option.sorcerer.metamagic.careful",

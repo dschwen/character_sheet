@@ -100,7 +100,8 @@ Expertise, spell and preparation additions, the reviewed level-3 subclass, and t
 Score Improvement. It previews the complete rules evaluation before saving and preserves identity,
 inventory, currency, current Hit Points, conditions, and expended resources. This phase supports
 same-class advancement for all twelve SRD classes through level 8.
-All twelve now reach level 9; Fighter, Barbarian, and Bard reach level 10. Bard's Magical
+All twelve now reach level 12; see [level 10](docs/rules-engine/level-10.md) and
+[levels 11 and 12](docs/rules-engine/level-12.md). Bard's Magical
 Secrets expands level-1+ preparation choices to the Cleric, Druid, and Wizard lists. At level 10,
 choose one new preparation and optionally replace one existing spell; the other preparations
 stay on the Bard list. Cantrips remain Bard-only, while Lore's two always-prepared Discoveries
@@ -273,7 +274,7 @@ corepack pnpm character packages/test-fixtures/characters/wizard-5.json --json
 Character JSON remains the source document: copy one of the reviewed fixtures, give it a new ID and
 name, and edit its choices and play-state. The schemas reject malformed documents, and the engine
 reports rules-invalid choices without changing the input. The implemented builder/advancement caps
-are Bard 11 and level 10 for the other eleven classes; see
+are level 12 for all twelve classes; see
 [coverage](docs/coverage/README.md). Lower-level choice gaps remain, and repairing them is the
 next priority before extending progression. Characters start in one class and
 gain [other classes](docs/rules-engine/multiclassing.md) by leveling up.
@@ -384,7 +385,7 @@ Improvement and Fighting Styles on pages 87–88:
 
 This parser validates all 20 progression rows, reconciles every feature reference, extracts the
 Champion subclass and all four SRD Fighting Styles, and generates draft authoring IR for the
-supported Fighter features. Fighter choices and progression currently reach level 10.
+supported Fighter features. Fighter choices and progression currently reach level 12.
 
 Generate the source-linked Light, Two-Handed, and Versatile damage modes:
 

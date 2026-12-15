@@ -14,7 +14,7 @@
           "srd521.skill.animal-handling"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "hitPointDie": 12,
@@ -1927,7 +1927,7 @@
           "srd521.skill.survival"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "fightingStyleChoice": {
@@ -3711,7 +3711,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.wizard.scholar"
         },
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -7176,7 +7176,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -9682,7 +9682,7 @@
           "srd521.skill.nature"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -12874,7 +12874,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -14636,6 +14636,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.step-of-the-wind",
+          "assistedInstructions": [
+            "Fleet Step: when you take another Bonus Action, you can also use Step of the Wind immediately after it."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action."
     },
@@ -14723,7 +14732,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -15879,6 +15888,18 @@
   },
   {
     "body": {
+      "attackHitDamage": [
+        {
+          "diceCount": 1,
+          "diceSize": 8,
+          "type": "radiant",
+          "unarmedStrike": true,
+          "weaponAttackTypes": [
+            "melee"
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "Your strikes now carry supernatural power. When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage."
     },
@@ -16839,7 +16860,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -19077,7 +19098,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.rogue.expertise"
         },
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -20112,6 +20133,13 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.sneak-attack",
+          "maximumDamageOptions": 2
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each effect."
     },
@@ -20774,7 +20802,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -20788,7 +20816,17 @@
         ],
         "countByLevel": {
           "10": 4,
+          "11": 4,
+          "12": 4,
+          "13": 4,
+          "14": 4,
+          "15": 4,
+          "16": 4,
+          "17": 6,
+          "18": 6,
+          "19": 6,
           "2": 2,
+          "20": 6,
           "3": 2,
           "4": 2,
           "5": 2,
@@ -20801,11 +20839,13 @@
           "srd521.option.sorcerer.metamagic.quickened",
           "srd521.option.sorcerer.metamagic.subtle",
           "srd521.option.sorcerer.metamagic.twinned",
-          "srd521.option.sorcerer.metamagic.empowered"
+          "srd521.option.sorcerer.metamagic.empowered",
+          "srd521.option.sorcerer.metamagic.careful",
+          "srd521.option.sorcerer.metamagic.heightened"
         ],
         "id": "srd521.choice.sorcerer.metamagic",
         "level": 2,
-        "maximum": 4,
+        "maximum": 6,
         "minimum": 2,
         "options": [
           "srd521.option.sorcerer.metamagic.careful",
@@ -23303,7 +23343,7 @@
           "srd521.skill.deception"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -23317,7 +23357,17 @@
         "countByLevel": {
           "1": 1,
           "10": 7,
+          "11": 7,
+          "12": 8,
+          "13": 8,
+          "14": 8,
+          "15": 9,
+          "16": 9,
+          "17": 9,
+          "18": 10,
+          "19": 10,
           "2": 3,
+          "20": 10,
           "3": 3,
           "4": 3,
           "5": 5,
@@ -23333,11 +23383,14 @@
           "srd521.option.warlock.invocation.ascendant-step",
           "srd521.option.warlock.invocation.one-with-shadows",
           "srd521.option.warlock.invocation.eldritch-mind",
-          "srd521.option.warlock.invocation.visions-of-distant-realms"
+          "srd521.option.warlock.invocation.visions-of-distant-realms",
+          "srd521.option.warlock.invocation.misty-visions",
+          "srd521.option.warlock.invocation.mask-of-many-faces",
+          "srd521.option.warlock.invocation.otherworldly-leap"
         ],
         "id": "srd521.choice.warlock.eldritch-invocation",
         "level": 1,
-        "maximum": 7,
+        "maximum": 10,
         "minimum": 1,
         "options": [
           "srd521.option.warlock.invocation.agonizing-blast.chill-touch",
@@ -23384,6 +23437,118 @@
         "replacementMaximum": 1
       },
       "hitPointDie": 8,
+      "mysticArcanumChoice6": {
+        "changeOn": [
+          "level-up"
+        ],
+        "id": "srd521.choice.warlock.mystic-arcanum-level-6",
+        "level": 11,
+        "maximum": 1,
+        "minimum": 1,
+        "options": [
+          "srd521.spell.circle-of-death",
+          "srd521.spell.create-undead",
+          "srd521.spell.eyebite",
+          "srd521.spell.true-seeing"
+        ],
+        "replacementMaximum": 1,
+        "spellSelection": {
+          "allowCantrips": false,
+          "alwaysPrepared": false,
+          "castingClassId": "srd521.class.warlock",
+          "castingResourceId": "srd521.resource.warlock.mystic-arcanum-level-6",
+          "maximumSpellLevel": 6,
+          "sourceClassIds": [
+            "srd521.class.warlock"
+          ],
+          "sourceFeatureId": "srd521.class-feature.warlock.mystic-arcanum"
+        }
+      },
+      "mysticArcanumChoice7": {
+        "changeOn": [
+          "level-up"
+        ],
+        "id": "srd521.choice.warlock.mystic-arcanum-level-7",
+        "level": 13,
+        "maximum": 1,
+        "minimum": 1,
+        "options": [
+          "srd521.spell.etherealness",
+          "srd521.spell.finger-of-death",
+          "srd521.spell.forcecage",
+          "srd521.spell.plane-shift"
+        ],
+        "replacementMaximum": 1,
+        "spellSelection": {
+          "allowCantrips": false,
+          "alwaysPrepared": false,
+          "castingClassId": "srd521.class.warlock",
+          "castingResourceId": "srd521.resource.warlock.mystic-arcanum-level-7",
+          "maximumSpellLevel": 7,
+          "sourceClassIds": [
+            "srd521.class.warlock"
+          ],
+          "sourceFeatureId": "srd521.class-feature.warlock.mystic-arcanum"
+        }
+      },
+      "mysticArcanumChoice8": {
+        "changeOn": [
+          "level-up"
+        ],
+        "id": "srd521.choice.warlock.mystic-arcanum-level-8",
+        "level": 15,
+        "maximum": 1,
+        "minimum": 1,
+        "options": [
+          "srd521.spell.befuddlement",
+          "srd521.spell.demiplane",
+          "srd521.spell.dominate-monster",
+          "srd521.spell.glibness",
+          "srd521.spell.power-word-stun"
+        ],
+        "replacementMaximum": 1,
+        "spellSelection": {
+          "allowCantrips": false,
+          "alwaysPrepared": false,
+          "castingClassId": "srd521.class.warlock",
+          "castingResourceId": "srd521.resource.warlock.mystic-arcanum-level-8",
+          "maximumSpellLevel": 8,
+          "sourceClassIds": [
+            "srd521.class.warlock"
+          ],
+          "sourceFeatureId": "srd521.class-feature.warlock.mystic-arcanum"
+        }
+      },
+      "mysticArcanumChoice9": {
+        "changeOn": [
+          "level-up"
+        ],
+        "id": "srd521.choice.warlock.mystic-arcanum-level-9",
+        "level": 17,
+        "maximum": 1,
+        "minimum": 1,
+        "options": [
+          "srd521.spell.astral-projection",
+          "srd521.spell.foresight",
+          "srd521.spell.gate",
+          "srd521.spell.imprisonment",
+          "srd521.spell.power-word-kill",
+          "srd521.spell.true-polymorph",
+          "srd521.spell.weird"
+        ],
+        "replacementMaximum": 1,
+        "spellSelection": {
+          "allowCantrips": false,
+          "alwaysPrepared": false,
+          "castingClassId": "srd521.class.warlock",
+          "castingResourceId": "srd521.resource.warlock.mystic-arcanum-level-9",
+          "maximumSpellLevel": 9,
+          "sourceClassIds": [
+            "srd521.class.warlock"
+          ],
+          "sourceFeatureId": "srd521.class-feature.warlock.mystic-arcanum"
+        }
+      },
       "primaryAbilities": [
         "charisma"
       ],
@@ -23567,7 +23732,7 @@
           "eldritchInvocations": 7,
           "features": [
             {
-              "entityId": null,
+              "entityId": "srd521.class-feature.warlock.mystic-arcanum",
               "name": "Mystic Arcanum (level 6 spell)"
             }
           ],
@@ -23603,7 +23768,7 @@
           "eldritchInvocations": 8,
           "features": [
             {
-              "entityId": null,
+              "entityId": "srd521.class-feature.warlock.mystic-arcanum",
               "name": "Mystic Arcanum (level 7 spell)"
             }
           ],
@@ -23639,7 +23804,7 @@
           "eldritchInvocations": 9,
           "features": [
             {
-              "entityId": null,
+              "entityId": "srd521.class-feature.warlock.mystic-arcanum",
               "name": "Mystic Arcanum (level 8 spell)"
             }
           ],
@@ -23675,7 +23840,7 @@
           "eldritchInvocations": 9,
           "features": [
             {
-              "entityId": null,
+              "entityId": "srd521.class-feature.warlock.mystic-arcanum",
               "name": "Mystic Arcanum (level 9 spell)"
             }
           ],
@@ -34566,7 +34731,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.bard.expertise"
         },
-        "supportedLevelMaximum": 11,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {

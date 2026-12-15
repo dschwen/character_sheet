@@ -9,7 +9,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 10,
+        "supportedLevelMaximum": 12,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -1771,6 +1771,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.step-of-the-wind",
+          "assistedInstructions": [
+            "Fleet Step: when you take another Bonus Action, you can also use Step of the Wind immediately after it."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 11,
       "text": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action."
     },

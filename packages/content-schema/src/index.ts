@@ -276,6 +276,7 @@ export const draftRuleTypeSchema = z.enum([
   "add-candidate-calculation",
   "set-attack-count",
   "set-critical-threshold",
+  "count-uses",
 ]);
 
 export const draftRuleSchema = z
@@ -520,6 +521,8 @@ export const classFeatureChoiceSchema = z
         sourceClassIds: z.array(entityIdSchema).min(1),
         alwaysPrepared: z.boolean(),
         spellbookAddition: z.literal(true).optional(),
+        /** The spell is cast with a use of this resource instead of being prepared or copied. */
+        castingResourceId: entityIdSchema.optional(),
         allowCantrips: z.boolean(),
         school: z.string().min(1).optional(),
         maximumSpellLevel: z.number().int().min(0).max(9).optional(),
@@ -551,12 +554,17 @@ export const classFeatureChoiceSchema = z
       });
     }
     if (
-      choice.spellSelection?.alwaysPrepared !== undefined &&
-      choice.spellSelection.alwaysPrepared === (choice.spellSelection.spellbookAddition === true)
+      choice.spellSelection !== undefined &&
+      [
+        choice.spellSelection.alwaysPrepared,
+        choice.spellSelection.spellbookAddition === true,
+        choice.spellSelection.castingResourceId !== undefined,
+      ].filter(Boolean).length !== 1
     ) {
       context.addIssue({
         code: "custom",
-        message: "Spell choices must grant either preparation or spellbook additions, not both",
+        message:
+          "Spell choices must grant exactly one of preparation, spellbook additions or a casting",
         path: ["spellSelection"],
       });
     }
@@ -968,6 +976,21 @@ export const featureAutomationBodySchema = z
           .strict(),
       )
       .default([]),
+    /** Damage that every hit with a matching attack adds. */
+    attackHitDamage: z
+      .array(
+        z
+          .object({
+            diceCount: z.number().int().positive(),
+            diceSize: z.number().int().min(2),
+            type: z.string().min(1),
+            weaponAttackTypes: z.array(z.enum(["melee", "ranged"])).default([]),
+            unarmedStrike: z.boolean().default(false),
+          })
+          .strict(),
+      )
+      .min(1)
+      .optional(),
     d20Minimums: z
       .array(
         z
@@ -1146,6 +1169,8 @@ export const featureAutomationBodySchema = z
             endsConditionIds: z.array(entityIdSchema).default([]),
             /** Text added to the action's own instructions. */
             assistedInstructions: z.array(z.string().min(1)).min(1).optional(),
+            /** How many options of its extra damage the action can now combine. */
+            maximumDamageOptions: z.number().int().positive().optional(),
             /** Dice for Temporary Hit Points that the action now gives. */
             temporaryHitPointDice: z
               .object({ diceCount: z.number().int().positive(), diceSize: exprSchema })
