@@ -8,7 +8,7 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 | --- | ---: |
 | UNCLASSIFIED | 0 |
 | TEXT_ONLY | 0 |
-| STRUCTURED | 1080 |
+| STRUCTURED | 1082 |
 | EXECUTABLE | 0 |
 | TESTED | 0 |
 | VERIFIED | 0 |
@@ -18,22 +18,22 @@ Counts describe loaded entities, not completeness of SRD extraction. Builder lim
 
 | Class | Minimum level | Maximum level |
 | --- | ---: | ---: |
-| Barbarian | 1 | 13 |
-| Bard | 1 | 13 |
-| Cleric | 1 | 13 |
-| Druid | 1 | 13 |
-| Fighter | 1 | 13 |
-| Monk | 1 | 13 |
-| Paladin | 1 | 13 |
-| Ranger | 1 | 13 |
-| Rogue | 1 | 13 |
-| Sorcerer | 1 | 13 |
-| Warlock | 1 | 13 |
-| Wizard | 1 | 13 |
+| Barbarian | 1 | 14 |
+| Bard | 1 | 14 |
+| Cleric | 1 | 14 |
+| Druid | 1 | 14 |
+| Fighter | 1 | 14 |
+| Monk | 1 | 14 |
+| Paladin | 1 | 14 |
+| Ranger | 1 | 14 |
+| Rogue | 1 | 14 |
+| Sorcerer | 1 | 14 |
+| Warlock | 1 | 14 |
+| Wizard | 1 | 14 |
 
 ## Review evidence
 
-- Authoring IR records: 86.
+- Authoring IR records: 97.
 - Semantics approved: 0.
 - Tests approved: 0.
 
@@ -63,7 +63,7 @@ See `docs/rules-engine` for class-specific assisted mechanics and limits.
 | rule-table | 14 |
 | species | 9 |
 | spell | 339 |
-| status | 29 |
+| status | 31 |
 | subclass | 12 |
 | subclass-feature | 58 |
 | subclass-option | 8 |
@@ -72,7 +72,7 @@ See `docs/rules-engine` for class-specific assisted mechanics and limits.
 
 ## Out-of-SRD edition-reference records
 
-Pinned-source entities: 1080.
+Pinned-source entities: 1082.
 Edition-reference records: 2.
 Authored from explicitly supplied rules text, never extracted from the pinned source.
 See `docs/adr/0013-out-of-source-edition-reference-records.md`.

@@ -48,7 +48,7 @@
       }
     ],
     "proficiencyOf(level, bonus, sources)": "={level, bonus: level == 'none' ? 0 : level == 'expertise' ? bonus * 2 : bonus, sources: sources.unique().sortBy(id => id)}",
-    "saveProficiency(sheet, ability)": "=let sources = [...(ability in (startingClass.body.savingThrowProficiencies ?? []) ? [startingClass.id] : []), ...(formSaves(ability) ? [assumedForm.id] : [])]; proficiencyOf(sources.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), sources)",
+    "saveProficiency(sheet, ability)": "=let sources = [...(ability in (startingClass.body.savingThrowProficiencies ?? []) ? [startingClass.id] : []), ...(formSaves(ability) ? [assumedForm.id] : []), ...grants('savingThrowProficiencies').filter(grant => grant.value == ability).map(grant => grant.entry.id)]; proficiencyOf(sources.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), sources)",
     "skillProficiency(sheet, skill)": "=let trained = [...skillGrants.filter(entry => entry.skillId == skillId(skill)), ...(form.skills[skill] == null ? [] : [{sourceId: assumedForm.id}])]; let expert = chosenExpertise.filter(entry => entry.skillId == skillId(skill)); proficiencyOf(expert.length > 0 ? 'expertise' : trained.length > 0 ? 'proficient' : 'none', factOf(sheet, 'proficiencyBonus'), [...trained, ...expert].map(entry => entry.sourceId))",
     "ownTools": "=toolGrants(character.build, entities)",
     "toolCheck(grant)": "=grant.checkId ?? grant.name.lower().replace(' ', '-')",

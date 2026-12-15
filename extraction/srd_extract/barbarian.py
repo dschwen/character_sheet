@@ -451,6 +451,7 @@ def _class_entity(
             "primaryAbilities": list(traits.primary_abilities),
             "hitPointDie": traits.hit_point_die,
             "savingThrowProficiencies": list(traits.saving_throw_proficiencies),
+            "featureSaveAbility": "strength",
             "skillProficiencyChoice": {
                 "minimum": traits.skill_choice_count,
                 "maximum": traits.skill_choice_count,
@@ -468,7 +469,7 @@ def _class_entity(
             "startingEquipmentText": traits.starting_equipment_text,
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "strength",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -1139,7 +1140,7 @@ def generate_barbarian_content(extraction_root: Path, output: Path) -> dict[str,
     unarmored_defense = selected_features[1]
 
     aggregate_path = output / "entities.json"
-    add_higher_level_fields(all_entities)
+    add_higher_level_fields(all_entities, output)
     existing = read_json(aggregate_path) if aggregate_path.exists() else []
     replacements = {entity["id"]: entity for entity in all_entities}
     existing_ids = {entity["id"] for entity in existing}

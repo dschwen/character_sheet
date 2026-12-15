@@ -1,0 +1,66 @@
+{
+  "id": "srd521.class-feature.cleric.improved-blessed-strikes",
+  "kind": "class-feature",
+  "level": 14,
+  "parentId": "srd521.class-feature.cleric",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "use-potent-spellcasting",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Use this when a Cleric cantrip of yours deals damage to a creature. You or another creature within 60 feet gains the Temporary Hit Points."
+        ],
+        "label": "Potent Spellcasting",
+        "temporaryHitPoints": {
+          "args": [
+            {
+              "kind": "literal",
+              "value": 2
+            },
+            {
+              "kind": "ref",
+              "path": "ability.wisdom.modifier"
+            }
+          ],
+          "kind": "multiply"
+        }
+      },
+      "target": "action.potent-spellcasting",
+      "type": "grant-action",
+      "when": {
+        "entityId": "srd521.option.cleric.blessed-strikes.potent-spellcasting",
+        "kind": "hasEntity"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0038-b004"
+      ],
+      "page": 38,
+      "quoteHash": "784bf6590222a85d32388ed6fbbac0090da33142a86ad9a2796bbdc4fcaa3c65",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "The option you chose for Blessed Strikes grows more powerful. Divine Strike. The extra damage of your Divine Strike increases to 2d8. Potent Spellcasting. When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier."
+      }
+    ],
+    "title": "Improved Blessed Strikes"
+  }
+}

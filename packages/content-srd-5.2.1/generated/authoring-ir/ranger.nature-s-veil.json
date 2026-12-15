@@ -1,0 +1,79 @@
+{
+  "id": "srd521.class-feature.ranger.nature-s-veil",
+  "kind": "class-feature",
+  "level": 14,
+  "parentId": "srd521.class-feature.ranger",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "args": [
+          {
+            "kind": "literal",
+            "value": 1
+          },
+          {
+            "kind": "ref",
+            "path": "ability.wisdom.modifier"
+          }
+        ],
+        "kind": "max"
+      },
+      "id": "nature-s-veil-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.ranger.nature-s-veil",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "use-nature-s-veil",
+      "parameters": {
+        "actionEconomy": "bonus-action",
+        "activatesEffectId": "srd521.status.feature.nature-s-veil",
+        "resourceId": "srd521.resource.ranger.nature-s-veil",
+        "spends": 1
+      },
+      "target": "action.nature-s-veil",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.ranger.nature-s-veil"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0059-b012"
+      ],
+      "page": 59,
+      "quoteHash": "2102b4819537476a878f30b31abb6bb9d452a7b80ff637daa0fc932bcca43e0d",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You invoke spirits of nature to magically hide yourself. As a Bonus Action, you can give yourself the Invisible condition until the end of your next turn. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
+      }
+    ],
+    "title": "Nature’s Veil"
+  }
+}

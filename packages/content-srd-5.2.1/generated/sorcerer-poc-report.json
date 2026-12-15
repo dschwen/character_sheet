@@ -87,7 +87,8 @@
     "srd521.spell.fire-bolt",
     "srd521.spell.haste",
     "srd521.spell.sorcerous-burst",
-    "srd521.status.feature.innate-sorcery"
+    "srd521.status.feature.innate-sorcery",
+    "srd521.status.feature.dragon-wings"
   ],
   "metamagicOptions": 10,
   "progression": [

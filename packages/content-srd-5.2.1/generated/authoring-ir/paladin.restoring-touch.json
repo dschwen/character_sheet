@@ -1,0 +1,57 @@
+{
+  "id": "srd521.class-feature.paladin.restoring-touch",
+  "kind": "class-feature",
+  "level": 14,
+  "parentId": "srd521.class-feature.paladin",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "use-restoring-touch",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Spend 5 points for each condition you remove with Lay On Hands: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned."
+        ],
+        "label": "Restoring Touch",
+        "resourceId": "srd521.resource.paladin.lay-on-hands",
+        "variableSpend": {
+          "minimum": 5
+        }
+      },
+      "target": "action.restoring-touch",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.paladin.lay-on-hands"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0055-b012"
+      ],
+      "page": 55,
+      "quoteHash": "4af65aca4194230df36f813377cf2413de38fe603c8c0f9fc21933d36137be4c",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned. You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions you remove; those points don’t also restore Hit Points to the creature."
+      }
+    ],
+    "title": "Restoring Touch"
+  }
+}

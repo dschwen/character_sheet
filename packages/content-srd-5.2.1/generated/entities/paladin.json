@@ -22,7 +22,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -1256,6 +1256,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.lay-on-hands",
+          "assistedInstructions": [
+            "Restoring Touch: you can also remove Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned from the creature. Each condition costs 5 points of the pool that don't restore Hit Points; use Restoring Touch to spend them."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 14,
       "text": "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned. You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions you remove; those points don’t also restore Hit Points to the creature."
     },

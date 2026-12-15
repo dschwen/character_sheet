@@ -1,0 +1,55 @@
+{
+  "id": "srd521.class-feature.monk.disciplined-survivor",
+  "kind": "class-feature",
+  "level": 14,
+  "parentId": "srd521.class-feature.monk",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-disciplined-survivor",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Reroll a failed saving throw. You must use the new roll."
+        ],
+        "failedSaveReroll": {},
+        "resourceId": "srd521.resource.monk.focus-points",
+        "spends": 1
+      },
+      "target": "action.disciplined-survivor",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.monk.focus-points"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0052-b005"
+      ],
+      "page": 52,
+      "quoteHash": "cee64e92f6b713e61033a298da762daaef11c92ffa298a9ce5adbc66a5267980",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Your physical and mental discipline grant you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll."
+      }
+    ],
+    "title": "Disciplined Survivor"
+  }
+}

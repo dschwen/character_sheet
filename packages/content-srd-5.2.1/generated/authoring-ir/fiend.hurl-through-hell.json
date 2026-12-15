@@ -1,0 +1,122 @@
+{
+  "id": "srd521.subclass-feature.warlock.fiend.hurl-through-hell",
+  "kind": "subclass-feature",
+  "level": 14,
+  "parentId": "srd521.subclass-feature.warlock.fiend",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "hurl-through-hell-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.warlock.hurl-through-hell",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-hurl-through-hell",
+      "parameters": {
+        "actionEconomy": "on-hit",
+        "assistedInstructions": [
+          "Once per turn when you hit a creature with an attack roll. On a failed save it has the Incapacitated condition until the end of your next turn."
+        ],
+        "resourceId": "srd521.resource.warlock.hurl-through-hell",
+        "rolls": [
+          {
+            "diceCount": {
+              "kind": "literal",
+              "value": 8
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 10
+            },
+            "id": "damage",
+            "label": "Psychic damage on a failed save (not a Fiend)"
+          }
+        ],
+        "savingThrow": {
+          "ability": "charisma",
+          "difficultyClassFact": "spellcasting.warlock.saveDifficultyClass"
+        },
+        "spends": 1
+      },
+      "target": "action.hurl-through-hell",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.warlock.hurl-through-hell"
+      }
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "use-hurl-through-hell-restore",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "label": "Hurl Through Hell: restore with a Pact Magic slot",
+        "restoresResource": {
+          "amount": 1,
+          "resourceId": "srd521.resource.warlock.hurl-through-hell"
+        },
+        "spendsSpellSlot": true
+      },
+      "target": "action.hurl-through-hell-restore",
+      "type": "grant-action",
+      "when": {
+        "args": [
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "ref",
+              "path": "srd521.resource.warlock.hurl-through-hell.current"
+            },
+            "op": "lt",
+            "right": {
+              "kind": "ref",
+              "path": "srd521.resource.warlock.hurl-through-hell.maximum"
+            }
+          }
+        ],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0076-b031"
+      ],
+      "page": 76,
+      "quoteHash": "395d49c4913b492a49bbdf2f7819e8e775f4b2ceb232ca5747ed79294a32aa1d",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or the target disappears and hurtles through a nightmare landscape. The target takes 8d10 Psychic damage if it isn’t a Fiend, and it has the Incapacitated condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space. Once you use this feature, you can’t use it again until you finish a Long Rest unless you expend a Pact Magic spell slot (no action required) to restore your use of it."
+      }
+    ],
+    "title": "Hurl Through Hell"
+  }
+}

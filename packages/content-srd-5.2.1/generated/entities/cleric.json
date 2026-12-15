@@ -29,7 +29,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -1000,6 +1000,13 @@
   },
   {
     "body": {
+      "attackDamageRiderDice": [
+        {
+          "diceCount": 2,
+          "sourceId": "srd521.option.cleric.blessed-strikes.divine-strike"
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 14,
       "text": "The option you chose for Blessed Strikes grows more powerful. Divine Strike. The extra damage of your Divine Strike increases to 2d8. Potent Spellcasting. When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier."
     },

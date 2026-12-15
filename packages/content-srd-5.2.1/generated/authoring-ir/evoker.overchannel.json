@@ -1,0 +1,281 @@
+{
+  "id": "srd521.subclass-feature.wizard.evoker.overchannel",
+  "kind": "subclass-feature",
+  "level": 14,
+  "parentId": "srd521.subclass-feature.wizard.evoker",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "id": "overchannel-uses",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.wizard.overchannel",
+      "type": "count-uses"
+    },
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-overchannel",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "assistedInstructions": [
+          "Use this when you cast a Wizard spell of levels 1–5 that deals damage: it deals maximum damage on this turn. The first use after a Long Rest is free; later uses deal Necrotic damage to you that ignores Resistance and Immunity."
+        ],
+        "chooseRoll": true,
+        "countsUseOf": "srd521.resource.wizard.overchannel",
+        "label": "Overchannel",
+        "rolls": [
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 1
+                },
+                {
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "srd521.resource.wizard.overchannel.used"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 1
+                    }
+                  ],
+                  "kind": "add"
+                }
+              ],
+              "kind": "multiply"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 12
+            },
+            "id": "level-1",
+            "label": "Necrotic damage to you for a level 1 spell",
+            "when": {
+              "kind": "compare",
+              "left": {
+                "kind": "ref",
+                "path": "srd521.resource.wizard.overchannel.used"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "literal",
+                "value": 1
+              }
+            }
+          },
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 2
+                },
+                {
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "srd521.resource.wizard.overchannel.used"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 1
+                    }
+                  ],
+                  "kind": "add"
+                }
+              ],
+              "kind": "multiply"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 12
+            },
+            "id": "level-2",
+            "label": "Necrotic damage to you for a level 2 spell",
+            "when": {
+              "kind": "compare",
+              "left": {
+                "kind": "ref",
+                "path": "srd521.resource.wizard.overchannel.used"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "literal",
+                "value": 1
+              }
+            }
+          },
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 3
+                },
+                {
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "srd521.resource.wizard.overchannel.used"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 1
+                    }
+                  ],
+                  "kind": "add"
+                }
+              ],
+              "kind": "multiply"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 12
+            },
+            "id": "level-3",
+            "label": "Necrotic damage to you for a level 3 spell",
+            "when": {
+              "kind": "compare",
+              "left": {
+                "kind": "ref",
+                "path": "srd521.resource.wizard.overchannel.used"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "literal",
+                "value": 1
+              }
+            }
+          },
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 4
+                },
+                {
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "srd521.resource.wizard.overchannel.used"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 1
+                    }
+                  ],
+                  "kind": "add"
+                }
+              ],
+              "kind": "multiply"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 12
+            },
+            "id": "level-4",
+            "label": "Necrotic damage to you for a level 4 spell",
+            "when": {
+              "kind": "compare",
+              "left": {
+                "kind": "ref",
+                "path": "srd521.resource.wizard.overchannel.used"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "literal",
+                "value": 1
+              }
+            }
+          },
+          {
+            "diceCount": {
+              "args": [
+                {
+                  "kind": "literal",
+                  "value": 5
+                },
+                {
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "path": "srd521.resource.wizard.overchannel.used"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 1
+                    }
+                  ],
+                  "kind": "add"
+                }
+              ],
+              "kind": "multiply"
+            },
+            "diceSize": {
+              "kind": "literal",
+              "value": 12
+            },
+            "id": "level-5",
+            "label": "Necrotic damage to you for a level 5 spell",
+            "when": {
+              "kind": "compare",
+              "left": {
+                "kind": "ref",
+                "path": "srd521.resource.wizard.overchannel.used"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "literal",
+                "value": 1
+              }
+            }
+          }
+        ]
+      },
+      "target": "action.overchannel",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0082-b037"
+      ],
+      "page": 82,
+      "quoteHash": "4675efa45d5b3a580eb26da73991469e58507dbbfe0b9dd237ced1d983a2219d",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1–5 that deals damage, you can deal maximum damage with that spell on the turn you cast it. The first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it. This damage ignores Resistance and Immunity. Each time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12."
+      }
+    ],
+    "title": "Overchannel"
+  }
+}

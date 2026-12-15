@@ -535,7 +535,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.perception",
@@ -958,7 +958,7 @@ def generate_ranger_content(
         *_hunter_entities(class_document, hunter_features),
         *spell_entities,
     ]
-    add_higher_level_fields(ranger_entities)
+    add_higher_level_fields(ranger_entities, output)
     replacement_ids = {entity["id"] for entity in ranger_entities}
     current_entities = read_json(output / "entities.json")
     _preserve_spell_annotations(ranger_entities, current_entities)

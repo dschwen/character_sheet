@@ -1,0 +1,114 @@
+{
+  "id": "srd521.subclass-feature.barbarian.path-of-the-berserker.intimidating-presence",
+  "kind": "subclass-feature",
+  "level": 14,
+  "parentId": "srd521.subclass.barbarian.path-of-the-berserker",
+  "proposedRules": [
+    {
+      "automationLevel": "state-automated",
+      "expression": {
+        "kind": "literal",
+        "value": 1
+      },
+      "id": "intimidating-presence-resource",
+      "parameters": {
+        "recharge": [
+          {
+            "amount": "all",
+            "event": "long-rest"
+          }
+        ]
+      },
+      "target": "srd521.resource.barbarian.intimidating-presence",
+      "type": "grant-resource"
+    },
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-intimidating-presence",
+      "parameters": {
+        "actionEconomy": "bonus-action",
+        "assistedInstructions": [
+          "Each creature you choose in a 30-foot Emanation makes the save. On a failure it has the Frightened condition for 1 minute and repeats the save at the end of each of its turns, ending the effect on a success."
+        ],
+        "resourceId": "srd521.resource.barbarian.intimidating-presence",
+        "savingThrow": {
+          "ability": "wisdom",
+          "difficultyClassFact": "classFeature.barbarian.saveDifficultyClass"
+        },
+        "spends": 1
+      },
+      "target": "action.intimidating-presence",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.barbarian.intimidating-presence"
+      }
+    },
+    {
+      "automationLevel": "state-automated",
+      "id": "use-intimidating-presence-restore",
+      "parameters": {
+        "actionEconomy": "no-action",
+        "label": "Intimidating Presence: restore with a Rage",
+        "resourceId": "srd521.resource.barbarian.rage",
+        "restoresResource": {
+          "amount": 1,
+          "resourceId": "srd521.resource.barbarian.intimidating-presence"
+        },
+        "spends": 1
+      },
+      "target": "action.intimidating-presence-restore",
+      "type": "grant-action",
+      "when": {
+        "args": [
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "ref",
+              "path": "srd521.resource.barbarian.intimidating-presence.current"
+            },
+            "op": "lt",
+            "right": {
+              "kind": "ref",
+              "path": "srd521.resource.barbarian.intimidating-presence.maximum"
+            }
+          },
+          {
+            "kind": "resourceAvailable",
+            "minimum": 1,
+            "resourceId": "srd521.resource.barbarian.rage"
+          }
+        ],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0030-b015"
+      ],
+      "page": 30,
+      "quoteHash": "4ceba76694c738f1a456c22082bc338f67e19a72364dffab93d60eba1200a81a",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "As a Bonus Action, you can strike terror into others with your menacing presence and primal power. When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency Bonus). On a failed save, a creature has the Frightened condition for 1 minute. At the end of each of the Frightened creature’s turns, the creature repeats the save, ending the effect on itself on a success. Once you use this feature, you can’t use it again until you finish a Long Rest unless you expend a use of your Rage (no action required) to restore your use of it."
+      }
+    ],
+    "title": "Intimidating Presence"
+  }
+}

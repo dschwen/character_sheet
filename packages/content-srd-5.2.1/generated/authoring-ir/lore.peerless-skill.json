@@ -1,0 +1,72 @@
+{
+  "id": "srd521.subclass-feature.bard.lore.peerless-skill",
+  "kind": "subclass-feature",
+  "level": 14,
+  "parentId": "srd521.subclass-feature.bard.lore",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "expression": {
+        "key": {
+          "kind": "ref",
+          "path": "classLevel.bard"
+        },
+        "kind": "tableLookup",
+        "table": "srd521.table.bard.bardic-inspiration-die"
+      },
+      "id": "use-peerless-skill",
+      "parameters": {
+        "actionEconomy": "failed-ability-check-trigger",
+        "assistedInstructions": [
+          "Use this on an ability check or attack roll that failed. Bardic Inspiration keeps its use if the roll still fails. For an attack roll, add the die yourself."
+        ],
+        "checkBonus": {
+          "afterRoll": true,
+          "appliesTo": [
+            "ability-check"
+          ],
+          "diceCount": 1,
+          "diceSizeFromExpression": true,
+          "mode": "add"
+        },
+        "refundIfCheckStillFails": true,
+        "resourceId": "srd521.resource.bard.bardic-inspiration",
+        "spends": 1
+      },
+      "target": "action.peerless-skill",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.bard.bardic-inspiration"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0035-b023"
+      ],
+      "page": 35,
+      "quoteHash": "60373525865ecf6891b6a3780d7bfd403406bb1cc37ff0780cbdd2d5df31b5fb",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "When you make an ability check or attack roll and fail, you can expend one use of Bardic Inspiration; roll the Bardic Inspiration die, and add the number rolled to the d20, potentially turning a failure into a success. On a failure, the Bardic Inspiration isn’t expended."
+      }
+    ],
+    "title": "Peerless Skill"
+  }
+}

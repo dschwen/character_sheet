@@ -1,0 +1,99 @@
+{
+  "id": "srd521.class-feature.rogue.devious-strikes",
+  "kind": "class-feature",
+  "level": 14,
+  "parentId": "srd521.class-feature.rogue",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "id": "cunning-strike-daze",
+      "parameters": {
+        "actionEconomy": "on-sneak-attack",
+        "assistedInstructions": [
+          "On a failed save, on its next turn the target can only move, take an action, or take a Bonus Action."
+        ],
+        "savingThrow": {
+          "ability": "constitution",
+          "difficultyClassFact": "classFeature.rogue.saveDifficultyClass"
+        },
+        "sneakAttackDiceCost": 2
+      },
+      "target": "action.cunning-strike.daze",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    },
+    {
+      "automationLevel": "roll-assisted",
+      "id": "cunning-strike-knock-out",
+      "parameters": {
+        "actionEconomy": "on-sneak-attack",
+        "assistedInstructions": [
+          "On a failed save, set Unconscious on the target's sheet for 1 minute or until it takes damage. It repeats the save at the end of each of its turns."
+        ],
+        "savingThrow": {
+          "ability": "constitution",
+          "difficultyClassFact": "classFeature.rogue.saveDifficultyClass"
+        },
+        "sneakAttackDiceCost": 6
+      },
+      "target": "action.cunning-strike.knock-out",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    },
+    {
+      "automationLevel": "roll-assisted",
+      "id": "cunning-strike-obscure",
+      "parameters": {
+        "actionEconomy": "on-sneak-attack",
+        "assistedInstructions": [
+          "On a failed save, set Blinded on the target's sheet until the end of its next turn."
+        ],
+        "savingThrow": {
+          "ability": "dexterity",
+          "difficultyClassFact": "classFeature.rogue.saveDifficultyClass"
+        },
+        "sneakAttackDiceCost": 3
+      },
+      "target": "action.cunning-strike.obscure",
+      "type": "grant-action",
+      "when": {
+        "args": [],
+        "kind": "all"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0063-b008"
+      ],
+      "page": 63,
+      "quoteHash": "dde324e5fd803da7e1b44b300fd5534e1fd4a4d31bc0e7f4f4f4f43328100bbb",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "You’ve practiced new ways to use your Sneak Attack deviously. The following effects are now among your Cunning Strike options. Daze (Cost: 2d6). The target must succeed on a Constitution saving throw, or on its next turn, it can do only one of the following: move or take an action or a Bonus Action. Knock Out (Cost: 6d6). The target must succeed on a Constitution saving throw, or it has the Unconscious condition for 1 minute or until it takes any damage. The Unconscious target repeats the save at the end of each of its turns, ending the effect on itself on a success. Obscure (Cost: 3d6). The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn."
+      }
+    ],
+    "title": "Devious Strikes"
+  }
+}

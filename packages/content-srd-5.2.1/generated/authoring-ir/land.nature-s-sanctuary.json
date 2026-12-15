@@ -1,0 +1,55 @@
+{
+  "id": "srd521.subclass-feature.druid.circle-of-the-land.nature-s-sanctuary",
+  "kind": "subclass-feature",
+  "level": 14,
+  "parentId": "srd521.subclass-feature.druid.circle-of-the-land",
+  "proposedRules": [
+    {
+      "automationLevel": "roll-assisted",
+      "id": "use-nature-s-sanctuary",
+      "parameters": {
+        "actionEconomy": "magic-action",
+        "assistedInstructions": [
+          "Spectral trees fill a 15-foot Cube on the ground within 120 feet for 1 minute. You and your allies have Half Cover there, and your allies gain your Nature's Ward Resistance. As a Bonus Action, move the Cube up to 60 feet."
+        ],
+        "label": "Nature's Sanctuary",
+        "resourceId": "srd521.resource.druid.wild-shape",
+        "spends": 1
+      },
+      "target": "action.nature-s-sanctuary",
+      "type": "grant-action",
+      "when": {
+        "kind": "resourceAvailable",
+        "resourceId": "srd521.resource.druid.wild-shape"
+      }
+    }
+  ],
+  "review": {
+    "extraction": "approved",
+    "notes": [
+      "Targets, areas and durations remain with the player."
+    ],
+    "semantics": "needs-review",
+    "tests": "draft"
+  },
+  "schemaVersion": "0.1.0",
+  "source": [
+    {
+      "blocks": [
+        "p0046-b040"
+      ],
+      "page": 46,
+      "quoteHash": "cb01e1292706a909f3d591218f790492a384670fc73c814b7dd6dc1c2c145997",
+      "sourceId": "wotc-srd-5.2.1-en"
+    }
+  ],
+  "text": {
+    "nodes": [
+      {
+        "kind": "ParagraphNode",
+        "text": "As a Magic action, you can expend a use of your Wild Shape and cause spectral trees and vines to appear in a 15-foot Cube on the ground within 120 feet of yourself. They last there for 1 minute or until you have the Incapacitated condition or die. You and your allies have Half Cover while in that area, and your allies gain the current Resistance of your Nature’s Ward while there. As a Bonus Action, you can move the Cube up to 60 feet to ground within 120 feet of yourself."
+      }
+    ],
+    "title": "Nature’s Sanctuary"
+  }
+}

@@ -6,8 +6,9 @@
     "actionKind": "=request.checkStillFailed == true ? 'refund' : terms.grantsHeroicInspiration != null ? 'inspiration' : terms.savingThrowReroll != null ? 'reroll' : 'resource'",
     "costsResource": "=terms.resourceId != null || terms.spends != null || terms.variableSpend != null",
     "supported": "=actionKind == 'resource' && (terms.resourceId == null ? resourceCosts == 0 && (spendsSlot || isFree) : resourceCosts == 1)",
-    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null || terms.endsOneConditionOf != null || recovery != null",
+    "isFree": "=terms.activatesEffectId != null || terms.rolls != null || terms.temporaryHitPoints != null || terms.endsOneConditionOf != null || terms.countsUseOf != null || recovery != null",
     "recovery": "=terms.recoverySave",
+    "countedUse": "=terms.countsUseOf ?? (recovery == null ? null : recovery.countsUseOf)",
     "recovers": "=recovery != null && request.savingThrowTotal >= recovery.difficultyClass",
     "resourceCosts": "=[isInteger(terms.spends), terms.variableSpend != null, terms.createsSpellSlot != null].filter(way => way).length",
     "spendsSlot": "=terms.spendsSpellSlot == true",
@@ -33,7 +34,7 @@
     "rerollTerms": "=terms.savingThrowReroll",
     "rerollTriggered": "=failed != null && failed.failed && failed.reactionAvailable && failed.conditionId in rerollTerms.conditionIds && (failed.target == 'other' ? failed.distanceFeet != null && failed.distanceFeet <= rerollTerms.rangeFeet : (failed.distanceFeet ?? 0) == 0)",
     "targetsWithin": "=` within ${terms.targeting.rangeFeet} feet`",
-    "rerollBonus": "=current.facts[terms.failedSaveReroll.bonusFact]"
+    "rerollBonus": "=terms.failedSaveReroll.bonusFact == null ? 0 : current.facts[terms.failedSaveReroll.bonusFact]"
   },
   "transitions": {
     "action": {
@@ -471,11 +472,11 @@
               "sources": "=actionSources"
             },
             {
-              "$when": "=recovery != null",
+              "$when": "=countedUse != null",
               "$let": {
-                "before": "=character.state.expendedResources[recovery.countsUseOf] ?? 0"
+                "before": "=character.state.expendedResources[countedUse] ?? 0"
               },
-              "path": ["state", "expendedResources", "=recovery.countsUseOf"],
+              "path": ["state", "expendedResources", "=countedUse"],
               "before": "=before",
               "value": "=before + 1",
               "reason": "=`${action.id} counts one more use.`",

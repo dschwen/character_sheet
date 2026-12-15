@@ -378,7 +378,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",
@@ -854,7 +854,7 @@ def generate_monk_content(extraction_root: Path, output: Path) -> dict[str, Any]
         ),
         *_subclass_entities(document, open_hand_features),
     ]
-    add_higher_level_fields(monk_entities)
+    add_higher_level_fields(monk_entities, output)
     for entity in monk_entities:
         if entity["id"] == "srd521.class-feature.monk.empowered-strikes":
             entity["body"]["unarmedStrikeDamageTypes"] = ["force"]

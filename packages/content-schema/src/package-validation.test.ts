@@ -73,7 +73,7 @@ describe("bootstrap content package", () => {
     expect(packageManifestSchema.parse(manifest).id).toBe("srd-5.2.1");
     const parsedEntities = contentEntitySchema.array().parse(entities);
     const entityIds = parsedEntities.map((entity) => entity.id);
-    expect(parsedEntities).toHaveLength(1082);
+    expect(parsedEntities).toHaveLength(1084);
     expect(entityIds[0]).toBe("srd521.class.barbarian");
     expect(entityIds).toContain("srd521.class-feature.barbarian.rage");
     expect(entityIds).toEqual(
@@ -403,10 +403,10 @@ describe("bootstrap content package", () => {
 
     expect(metadata).toHaveLength(12);
     expect(metadata.find(({ id }) => id === "srd521.class.fighter")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
     });
     expect(metadata.find(({ id }) => id === "srd521.class.barbarian")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "strength",
     });
     const mindlessRage = entities.find(
@@ -428,7 +428,7 @@ describe("bootstrap content package", () => {
       ],
     });
     expect(metadata.find(({ id }) => id === "srd521.class.bard")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "charisma",
       defaultClassSkillIds: [
         "srd521.skill.performance",
@@ -446,15 +446,15 @@ describe("bootstrap content package", () => {
       },
     });
     expect(metadata.find(({ id }) => id === "srd521.class.monk")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "dexterity",
       defaultClassSkillIds: ["srd521.skill.acrobatics", "srd521.skill.insight"],
     });
     expect(metadata.find(({ id }) => id === "srd521.class.cleric")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
     });
     expect(metadata.find(({ id }) => id === "srd521.class.druid")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
     });
     expect(
       featureAutomationBodySchema.parse(
@@ -469,7 +469,7 @@ describe("bootstrap content package", () => {
       ),
     ).toMatchObject({ unarmedStrikeDamageTypes: ["force"] });
     expect(metadata.find(({ id }) => id === "srd521.class.paladin")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "charisma",
       defaultClassSkillIds: ["srd521.skill.insight", "srd521.skill.persuasion"],
     });
@@ -500,7 +500,7 @@ describe("bootstrap content package", () => {
       ],
     });
     expect(metadata.find(({ id }) => id === "srd521.class.ranger")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "wisdom",
       expertiseChoice: {
         sourceId: "srd521.class-feature.ranger.deft-explorer",
@@ -524,7 +524,7 @@ describe("bootstrap content package", () => {
       ]),
     );
     expect(metadata.find(({ id }) => id === "srd521.class.rogue")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "dexterity",
       expertiseChoice: {
         sourceId: "srd521.class-feature.rogue.expertise",
@@ -534,7 +534,7 @@ describe("bootstrap content package", () => {
       },
     });
     expect(metadata.find(({ id }) => id === "srd521.class.sorcerer")?.builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
       defaultAbilityScoreImprovementAbility: "charisma",
       defaultClassSkillIds: ["srd521.skill.arcana", "srd521.skill.persuasion"],
     });
@@ -587,7 +587,7 @@ describe("bootstrap content package", () => {
     });
     const warlock = entities.find((entity) => entity.id === "srd521.class.warlock");
     const warlockBody = z.record(z.string(), z.unknown()).parse(warlock?.body);
-    expect(warlockBody.builder).toMatchObject({ supportedLevelMaximum: 13 });
+    expect(warlockBody.builder).toMatchObject({ supportedLevelMaximum: 14 });
     expect(warlockBody.spellPreparationChange).toEqual({
       event: "level-up",
       replacementMaximum: 1,
@@ -744,7 +744,7 @@ describe("bootstrap content package", () => {
       .parse(JSON.parse(readFileSync(new URL("entities/wizard.json", root), "utf8")));
     const wizard = entities.find((entity) => entity.id === "srd521.class.wizard");
     expect(z.record(z.string(), z.unknown()).parse(wizard?.body).builder).toMatchObject({
-      supportedLevelMaximum: 13,
+      supportedLevelMaximum: 14,
     });
     const spells = entities.filter((entity) => entity.kind === "spell");
     const wizardBody = z

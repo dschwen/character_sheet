@@ -505,7 +505,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -839,7 +839,7 @@ def generate_cleric_content(
     )
     class_entity["body"]["blessedStrikesChoice"] = choice
     cleric_entities.extend(options)
-    add_higher_level_fields(cleric_entities)
+    add_higher_level_fields(cleric_entities, output)
     for entity in cleric_entities:
         target = {
             "srd521.subclass-feature.cleric.life-domain.disciple-of-life": "healed-creature",

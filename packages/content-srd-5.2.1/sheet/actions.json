@@ -56,7 +56,7 @@
     "chosenEffect(action)": "=let options = action.parameters.effectOptions ?? []; options.length == 0 ? null : (options.find(option => option.id == controls[`action-${action.id}-effect`]) ?? options[0]).id",
     "diceText(count, size, modifier)": "=`${count}d${size}${modifier == 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` − ${-modifier}`}`",
     "saveText(save)": "=save == null ? '' : ` · DC ${save.difficultyClass} ${save.ability.title()} saving throw${save.onSuccess == 'half' ? ', half on a success' : save.onSuccess == 'none' ? ', none on a success' : ''}`",
-    "chosenRoll(action)": "=let rolls = action.parameters.rolls; rolls.find(roll => roll.id == controls[`action-${action.id}-roll`]) ?? rolls[0]",
+    "chosenRoll(action)": "=let rolls = action.parameters.rolls ?? []; rolls.find(roll => roll.id == controls[`action-${action.id}-roll`]) ?? rolls[0]",
     "actionRolls(action)": "=let rolls = action.parameters.rolls ?? []; action.parameters.chooseRoll == true && rolls.length > 0 ? [chosenRoll(action)] : rolls",
     "amountText(action)": "=let amount = action.parameters.amount; amount == null ? '' : `${amount.label}: ${amount.value}.`",
     "genericAction(action)": {
@@ -114,7 +114,7 @@
           "max": 9999
         },
         {
-          "$when": "=action.parameters.chooseRoll == true",
+          "$when": "=action.parameters.chooseRoll == true && (action.parameters.rolls ?? []).length > 0",
           "id": "=`${key}-roll`",
           "type": "select",
           "label": "Effect",

@@ -622,7 +622,7 @@ def _class_entity(
             },
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "intelligence",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -753,7 +753,7 @@ def generate_wizard_content(
         *_subclass_entities(class_document, evoker_features),
         *spell_entities,
     ]
-    add_higher_level_fields(wizard_entities)
+    add_higher_level_fields(wizard_entities, output)
     arcane_recovery = next(feature for feature in features if feature["name"] == "Arcane Recovery")
     sculpt = next(feature for feature in evoker_features if feature["name"] == "Sculpt Spells")
     for entity in wizard_entities:

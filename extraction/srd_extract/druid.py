@@ -508,7 +508,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "wisdom",
                 "defaultClassSkillIds": [
                     "srd521.skill.animal-handling",
@@ -933,7 +933,7 @@ def generate_druid_content(
         *_circle_entities(class_document, circle_features),
         *spell_entities,
     ]
-    add_higher_level_fields(druid_entities)
+    add_higher_level_fields(druid_entities, output)
     natural_recovery = next(
         feature for feature in circle_features if feature["name"] == "Natural Recovery"
     )

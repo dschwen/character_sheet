@@ -493,7 +493,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.insight",
@@ -915,7 +915,7 @@ def generate_paladin_content(
         *_subclass_entities(class_document, devotion_features),
         *spell_entities,
     ]
-    add_higher_level_fields(paladin_entities)
+    add_higher_level_fields(paladin_entities, output)
     aura = next(
         entity
         for entity in paladin_entities

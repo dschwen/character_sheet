@@ -609,7 +609,7 @@ def _class_entity(
         },
         "builder": {
             "supportedLevelMinimum": 1,
-            "supportedLevelMaximum": 13,
+            "supportedLevelMaximum": 14,
             "defaultAbilityScoreImprovementAbility": "strength",
             "defaultClassSkillIds": [
                 "srd521.skill.perception",
@@ -1382,7 +1382,7 @@ def generate_fighter_content(extraction_root: Path, output: Path) -> dict[str, A
         asi_entity,
         _grappler_entity(document),
     ]
-    add_higher_level_fields(fighter_entities)
+    add_higher_level_fields(fighter_entities, output)
     existing = read_json(output / "entities.json")
     replacements = {entity["id"]: entity for entity in fighter_entities}
     existing_ids = {entity["id"] for entity in existing}

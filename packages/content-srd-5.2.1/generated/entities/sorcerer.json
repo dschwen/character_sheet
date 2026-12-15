@@ -10,7 +10,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -2569,6 +2569,48 @@
       "status",
       "feature",
       "sorcerer"
+    ]
+  },
+  {
+    "body": {
+      "assistedInstructions": [
+        "End Dragon Wings after 1 hour or when you dismiss them."
+      ],
+      "concentration": false,
+      "description": "Draconic wings give you a Fly Speed of 60 feet for 1 hour or until you dismiss them (no action required).",
+      "duration": "1 hour",
+      "endsOnRest": true,
+      "sourceFeatureId": "srd521.subclass-feature.sorcerer.draconic.dragon-wings",
+      "speedOverrides": {
+        "speed.fly": 60
+      }
+    },
+    "id": "srd521.status.feature.dragon-wings",
+    "kind": "status",
+    "name": {
+      "en": "Dragon Wings"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Status started by Dragon Wings.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0070-b011"
+        ],
+        "page": 70,
+        "quoteHash": "afeb8f81796613b05b2795985efebdcde036bb89764bf9594b7d8f1461bc24dc",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "feature"
     ]
   }
 ]

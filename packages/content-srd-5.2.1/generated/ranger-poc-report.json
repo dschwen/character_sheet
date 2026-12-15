@@ -80,7 +80,8 @@
     "srd521.spell.goodberry",
     "srd521.spell.hunter-s-mark",
     "srd521.spell.longstrider",
-    "srd521.spell.spike-growth"
+    "srd521.spell.spike-growth",
+    "srd521.status.feature.nature-s-veil"
   ],
   "progression": [
     {

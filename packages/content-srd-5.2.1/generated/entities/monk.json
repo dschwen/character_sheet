@@ -9,7 +9,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -1236,7 +1236,16 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 14,
+      "savingThrowProficiencies": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
       "text": "Your physical and mental discipline grant you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll."
     },
     "id": "srd521.class-feature.monk.disciplined-survivor",

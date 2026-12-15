@@ -310,7 +310,7 @@
         "$each": "=optionFeatures.flatMap(entry => (entry.body.attackDamageRiders ?? []).map((rider, index) => {entry, rider, index}))",
         "$as": "found",
         "$let": {
-          "rider": "=found.rider",
+          "rider": "=let raised = grants('attackDamageRiderDice').filter(grant => grant.value.sourceId == found.entry.id).map(grant => grant.value.diceCount); raised.length == 0 ? found.rider : {...found.rider, diceCount: max(found.rider.diceCount, ...raised)}",
           "traceId": "=`${found.entry.id}.attackDamageRider.${found.index}`"
         },
         "$value": {

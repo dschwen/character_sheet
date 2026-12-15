@@ -245,7 +245,7 @@ def test_fighter_starting_equipment_preserves_all_three_source_packages() -> Non
 
 def test_fighter_builder_level_boundary() -> None:
     entity = _class_entity({}, (), {"entries": []}, [])
-    assert entity["body"]["builder"]["supportedLevelMaximum"] == 13
+    assert entity["body"]["builder"]["supportedLevelMaximum"] == 14
     assert entity["body"]["skillProficiencyChoice"]["countByLevel"]["10"] == 2
 
 

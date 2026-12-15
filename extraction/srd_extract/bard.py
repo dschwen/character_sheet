@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from srd_extract.higher_levels import add_higher_level_fields
 from srd_extract.io import read_json, write_json
 from srd_extract.progression import progression_feature_ids
 from srd_extract.ranger import _level_features
@@ -445,7 +446,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.performance",
@@ -804,6 +805,7 @@ def generate_bard_content(class_root: Path, spell_root: Path, output: Path) -> d
                     "allowCantrips": True,
                 },
             }
+    add_higher_level_fields(entities, output)
     replacements = {entity["id"]: entity for entity in entities if entity["kind"] != "spell"}
     existing_ids = {entity["id"] for entity in existing}
     all_entities = [replacements.get(entity["id"], entity) for entity in existing]

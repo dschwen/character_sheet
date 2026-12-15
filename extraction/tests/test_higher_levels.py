@@ -1,11 +1,14 @@
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from srd_extract.higher_levels import (
     FEATURE_FIELDS,
+    FEATURE_RECORDS,
     add_higher_level_fields,
     fiendish_resilience_choice,
+    higher_level_records,
     mystic_arcanum_choices,
     relentless_rage_rules,
 )
@@ -72,3 +75,31 @@ def test_fields_read_text_split_into_paragraphs() -> None:
     nodes.pop()
     with pytest.raises(ValueError, match="source is missing"):
         add_higher_level_fields([{"id": feature_id, "body": {"text": {"nodes": nodes}}}])
+
+
+def _feature(feature_id: str, text: str) -> dict[str, Any]:
+    return {
+        "id": feature_id,
+        "kind": "class-feature",
+        "name": {"en": "Feature"},
+        "source": [{"page": 1}],
+        "body": {"level": 14, "text": text},
+    }
+
+
+def test_records_need_the_source_text(tmp_path: Path) -> None:
+    feature_id = "srd521.class-feature.ranger.nature-s-veil"
+    phrases, filename, rules = FEATURE_RECORDS[feature_id]
+    entities = [_feature(feature_id, " ".join(phrases))]
+    add_higher_level_fields(entities, tmp_path)
+    assert (tmp_path / "authoring-ir" / filename).exists()
+    [record] = higher_level_records(entities).values()
+    assert record["proposedRules"] == rules
+    assert record["parentId"] == "srd521.class-feature.ranger"
+    [status] = [entity for entity in entities if entity["kind"] == "status"]
+    assert status["body"]["grantsConditions"] == ["srd521.condition.invisible"]
+    assert status["source"] == [{"page": 1}]
+    add_higher_level_fields(entities)
+    assert len(entities) == 2
+    with pytest.raises(ValueError, match="source is missing"):
+        higher_level_records([_feature(feature_id, " ".join(phrases[:-1]))])

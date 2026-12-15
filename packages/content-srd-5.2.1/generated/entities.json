@@ -14,9 +14,10 @@
           "srd521.skill.animal-handling"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
+      "featureSaveAbility": "strength",
       "hitPointDie": 12,
       "primaryAbilities": [
         "strength"
@@ -1944,7 +1945,7 @@
           "srd521.skill.survival"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "fightingStyleChoice": {
@@ -3731,7 +3732,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.wizard.scholar"
         },
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -7196,7 +7197,7 @@
           "srd521.skill.religion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -8167,6 +8168,13 @@
   },
   {
     "body": {
+      "attackDamageRiderDice": [
+        {
+          "diceCount": 2,
+          "sourceId": "srd521.option.cleric.blessed-strikes.divine-strike"
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 14,
       "text": "The option you chose for Blessed Strikes grows more powerful. Divine Strike. The extra damage of your Divine Strike increases to 2d8. Potent Spellcasting. When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier."
     },
@@ -9702,7 +9710,7 @@
           "srd521.skill.nature"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -12894,7 +12902,7 @@
           "srd521.skill.insight"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -14121,7 +14129,16 @@
   },
   {
     "body": {
+      "automationLevel": "sheet-automated",
       "level": 14,
+      "savingThrowProficiencies": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
       "text": "Your physical and mental discipline grant you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll."
     },
     "id": "srd521.class-feature.monk.disciplined-survivor",
@@ -14761,7 +14778,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -15962,6 +15979,15 @@
   },
   {
     "body": {
+      "actionEnhancements": [
+        {
+          "actionId": "action.lay-on-hands",
+          "assistedInstructions": [
+            "Restoring Touch: you can also remove Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned from the creature. Each condition costs 5 points of the pool that don't restore Hit Points; use Restoring Touch to spend them."
+          ]
+        }
+      ],
+      "automationLevel": "roll-assisted",
       "level": 14,
       "text": "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned. You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions you remove; those points don’t also restore Hit Points to the creature."
     },
@@ -16889,7 +16915,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -19072,6 +19098,48 @@
   },
   {
     "body": {
+      "assistedInstructions": [
+        "End Nature's Veil at the end of your next turn."
+      ],
+      "concentration": false,
+      "description": "You have the Invisible condition until the end of your next turn.",
+      "duration": "Until the end of your next turn",
+      "endsOnRest": true,
+      "grantsConditions": [
+        "srd521.condition.invisible"
+      ],
+      "sourceFeatureId": "srd521.class-feature.ranger.nature-s-veil"
+    },
+    "id": "srd521.status.feature.nature-s-veil",
+    "kind": "status",
+    "name": {
+      "en": "Nature's Veil"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Status started by Nature’s Veil.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0059-b012"
+        ],
+        "page": 59,
+        "quoteHash": "2102b4819537476a878f30b31abb6bb9d452a7b80ff637daa0fc932bcca43e0d",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "feature"
+    ]
+  },
+  {
+    "body": {
       "armorTraining": [
         "light"
       ],
@@ -19131,7 +19199,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.rogue.expertise"
         },
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "conditionalWeaponProficiencies": [
@@ -20837,7 +20905,7 @@
           "srd521.skill.persuasion"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -23378,7 +23446,7 @@
           "srd521.skill.deception"
         ],
         "defaultGrantedFeatIds": [],
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -34766,7 +34834,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.bard.expertise"
         },
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "cantripChange": {
@@ -71083,6 +71151,48 @@
       "class-option",
       "warlock",
       "fiend-patron"
+    ]
+  },
+  {
+    "body": {
+      "assistedInstructions": [
+        "End Dragon Wings after 1 hour or when you dismiss them."
+      ],
+      "concentration": false,
+      "description": "Draconic wings give you a Fly Speed of 60 feet for 1 hour or until you dismiss them (no action required).",
+      "duration": "1 hour",
+      "endsOnRest": true,
+      "sourceFeatureId": "srd521.subclass-feature.sorcerer.draconic.dragon-wings",
+      "speedOverrides": {
+        "speed.fly": 60
+      }
+    },
+    "id": "srd521.status.feature.dragon-wings",
+    "kind": "status",
+    "name": {
+      "en": "Dragon Wings"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Status started by Dragon Wings.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0070-b011"
+        ],
+        "page": 70,
+        "quoteHash": "afeb8f81796613b05b2795985efebdcde036bb89764bf9594b7d8f1461bc24dc",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "feature"
     ]
   }
 ]

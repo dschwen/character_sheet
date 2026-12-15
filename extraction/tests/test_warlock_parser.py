@@ -51,7 +51,7 @@ def test_warlock_level_seven_adds_invocation_and_fourth_level_pact_slots() -> No
 def test_level_nine_builder_and_pact_progression() -> None:
     row = WarlockProgressionRow(9, 4, (), 7, 3, 10, 2, 5)
     body = _class_entity({"skillProficiencyChoice": {}}, (row,), (), (), {}, [])["body"]
-    assert body["builder"]["supportedLevelMaximum"] == 13
+    assert body["builder"]["supportedLevelMaximum"] == 14
     assert body["skillProficiencyChoice"]["countByLevel"]["9"] == 2
     assert body["eldritchInvocationChoice"]["countByLevel"]["9"] == 7
     assert body["alwaysPreparedSpells"]["9"] == ["srd521.spell.contact-other-plane"]

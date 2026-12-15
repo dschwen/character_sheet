@@ -401,7 +401,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "dexterity",
                 "defaultClassSkillIds": [
                     "srd521.skill.acrobatics",
@@ -910,7 +910,7 @@ def generate_rogue_content(extraction_root: Path, output: Path) -> dict[str, Any
         (index for index, entity in enumerate(existing) if entity["id"] == "srd521.class.sorcerer"),
         len(existing),
     )
-    add_higher_level_fields(rogue_entities)
+    add_higher_level_fields(rogue_entities, output)
     all_entities = [
         *existing[:insertion_index],
         *rogue_entities,

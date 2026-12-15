@@ -518,7 +518,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -884,7 +884,7 @@ def generate_warlock_content(class_root: Path, spell_root: Path, output: Path) -
         *_fiend_entities(document, fiend),
         *spells,
     ]
-    add_higher_level_fields(entities)
+    add_higher_level_fields(entities, output)
     contact = next(feature for feature in features if feature["name"] == "Contact Patron")
     for entity in entities:
         if entity["id"] == contact["id"]:

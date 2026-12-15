@@ -453,7 +453,7 @@ def _class_entity(
             "startingEquipment": _starting_equipment(),
             "builder": {
                 "supportedLevelMinimum": 1,
-                "supportedLevelMaximum": 13,
+                "supportedLevelMaximum": 14,
                 "defaultAbilityScoreImprovementAbility": "charisma",
                 "defaultClassSkillIds": [
                     "srd521.skill.arcana",
@@ -898,7 +898,7 @@ def generate_sorcerer_content(class_root: Path, spell_root: Path, output: Path) 
         by_name["Innate Sorcery"], by_name["Sorcery Incarnate"]
     )
     entities.append(status)
-    add_higher_level_fields(entities)
+    add_higher_level_fields(entities, output)
     current_entities = read_json(output / "entities.json")
     # Preserve independent spell annotations and stable aggregate entity ordering.
     replacements = {entity["id"]: entity for entity in entities if entity["kind"] != "spell"}

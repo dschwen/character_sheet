@@ -2,77 +2,77 @@
   "authoringIr": {
     "semanticsApproved": 0,
     "testsApproved": 0,
-    "total": 86
+    "total": 97
   },
   "classes": [
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.barbarian",
       "name": "Barbarian"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.bard",
       "name": "Bard"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.cleric",
       "name": "Cleric"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.druid",
       "name": "Druid"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.fighter",
       "name": "Fighter"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.monk",
       "name": "Monk"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.paladin",
       "name": "Paladin"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.ranger",
       "name": "Ranger"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.rogue",
       "name": "Rogue"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.sorcerer",
       "name": "Sorcerer"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.warlock",
       "name": "Warlock"
     },
     {
-      "builderMaximum": 13,
+      "builderMaximum": 14,
       "builderMinimum": 1,
       "id": "srd521.class.wizard",
       "name": "Wizard"
@@ -81,7 +81,7 @@
   "counts": {
     "AUTHORED": 2,
     "EXECUTABLE": 0,
-    "STRUCTURED": 1080,
+    "STRUCTURED": 1082,
     "TESTED": 0,
     "TEXT_ONLY": 0,
     "UNCLASSIFIED": 0,
@@ -106,7 +106,7 @@
     "rule-table": 14,
     "species": 9,
     "spell": 339,
-    "status": 29,
+    "status": 31,
     "subclass": 12,
     "subclass-feature": 58,
     "subclass-option": 8,
@@ -118,7 +118,7 @@
   "package": "srd-5.2.1",
   "provenance": {
     "editionReference": 2,
-    "pinnedSource": 1080
+    "pinnedSource": 1082
   },
   "referenceRecords": [
     {

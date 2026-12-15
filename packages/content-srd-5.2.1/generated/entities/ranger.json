@@ -56,7 +56,7 @@
           "requireClassProficiency": false,
           "sourceId": "srd521.class-feature.ranger.deft-explorer"
         },
-        "supportedLevelMaximum": 13,
+        "supportedLevelMaximum": 14,
         "supportedLevelMinimum": 1
       },
       "fightingStyleCantripChoice": {
@@ -2235,6 +2235,48 @@
       "level-2",
       "transmutation",
       "ranger"
+    ]
+  },
+  {
+    "body": {
+      "assistedInstructions": [
+        "End Nature's Veil at the end of your next turn."
+      ],
+      "concentration": false,
+      "description": "You have the Invisible condition until the end of your next turn.",
+      "duration": "Until the end of your next turn",
+      "endsOnRest": true,
+      "grantsConditions": [
+        "srd521.condition.invisible"
+      ],
+      "sourceFeatureId": "srd521.class-feature.ranger.nature-s-veil"
+    },
+    "id": "srd521.status.feature.nature-s-veil",
+    "kind": "status",
+    "name": {
+      "en": "Nature's Veil"
+    },
+    "review": {
+      "extractionApproved": true,
+      "notes": "Status started by Nature’s Veil.",
+      "semanticsApproved": false,
+      "status": "STRUCTURED",
+      "testsApproved": false
+    },
+    "rules": [],
+    "source": [
+      {
+        "blocks": [
+          "p0059-b012"
+        ],
+        "page": 59,
+        "quoteHash": "2102b4819537476a878f30b31abb6bb9d452a7b80ff637daa0fc932bcca43e0d",
+        "sourceId": "wotc-srd-5.2.1-en"
+      }
+    ],
+    "tags": [
+      "status",
+      "feature"
     ]
   }
 ]
