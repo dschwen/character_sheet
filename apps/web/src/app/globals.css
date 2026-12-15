@@ -371,6 +371,45 @@ a:focus-visible {
   position: relative;
   z-index: 1;
 }
+.hero-rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+/* A roll, not an explanation: a gold outline sets it apart from the value cards. */
+.hero-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 16px 6px 10px;
+  border: 1px solid #d9bd84;
+  border-radius: 999px;
+  color: white;
+  background: rgb(217 189 132 / 10%);
+  cursor: pointer;
+}
+.hero-roll:hover {
+  background: rgb(217 189 132 / 22%);
+}
+.hero-roll svg {
+  width: 22px;
+  height: 22px;
+  color: #d9bd84;
+}
+.hero-roll span {
+  color: rgb(255 255 255 / 75%);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero-roll strong {
+  font:
+    700 20px/1 Georgia,
+    serif;
+}
 .eyebrow,
 .panel-heading > span,
 .drawer-heading span {

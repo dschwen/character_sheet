@@ -189,17 +189,21 @@
             {
               "id": "more",
               "label": "=`Add one ${item.name}`",
+              "icon": "plus",
               "action": ["changeQuantity", "=item.id", 1]
             },
             {
               "$when": "=item.quantity > 1",
               "id": "less",
               "label": "=`Remove one ${item.name}`",
+              "icon": "minus",
               "action": ["changeQuantity", "=item.id", -1]
             },
             {
               "id": "remove",
               "label": "=`Remove ${item.name}`",
+              "icon": "delete",
+              "importance": "danger",
               "action": ["removeItem", "=item.id"]
             }
           ]

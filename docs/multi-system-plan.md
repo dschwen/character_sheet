@@ -168,6 +168,8 @@ The D&D sheet has many panels that react to each other, such as an attack whose 
 - `blocks` describe what a panel shows. A field without an `action` stores its value under its own ID.
 - `commands` are the steps a button runs. A step can roll dice, save the character, set fields, show a message or open a form. `$require` stops the command when its condition is false, and `$fail` stops it with a message.
 
+A button with an `icon` (such as `plus`, `minus` or `delete`) shows only the icon; its label becomes the accessible name and tooltip. The `rolls` of the summary appear as roll buttons under the character's name, apart from the value cards that open explanations. The D&D sheet puts its initiative roll there.
+
 Formulas call the rules engine as `rules.name(…)`, using the [functions the host provides](../apps/web/src/lib/rules-functions.ts). The [host](../apps/web/src/lib/declared-sheet.ts) carries out each step and contains no D&D rules. Digests leave the sheet out because the pinned rules engine checks every saved character.
 
 ### Rules that change a character

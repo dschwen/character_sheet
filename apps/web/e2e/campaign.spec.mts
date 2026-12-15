@@ -701,7 +701,7 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
     await playerRoster.close();
     await expect(targetPage.getByRole("button", { name: "Blinded", exact: true })).toBeVisible();
     const initiativeButton = targetPage.getByRole("button", {
-      name: /^Initiative .*click to roll/,
+      name: /^Roll initiative [+−-]?\d+$/u,
     });
     const initiativePost = () =>
       targetPage.waitForResponse(

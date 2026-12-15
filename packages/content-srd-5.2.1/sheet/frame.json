@@ -3,15 +3,6 @@
   "quickActions": [
     {
       "$let": {
-        "test": "=ownEvaluation.d20Tests.initiative"
-      },
-      "$when": "=test != null",
-      "id": "initiative",
-      "label": "=`Initiative ${signed(test.modifier)} · click to roll`",
-      "action": ["rollCheck", "=testRoll(test, 'Initiative')", true]
-    },
-    {
-      "$let": {
         "advancement": "=readForm('advancement', {character})"
       },
       "id": "level-up",
@@ -24,6 +15,19 @@
   "summary": {
     "type": "facts",
     "layout": "vitals",
+    "rolls": [
+      {
+        "$let": {
+          "test": "=ownEvaluation.d20Tests.initiative"
+        },
+        "$when": "=test != null",
+        "id": "initiative",
+        "label": "Initiative",
+        "value": "=signed(test.modifier)",
+        "title": "Roll initiative",
+        "action": ["rollCheck", "=testRoll(test, 'Initiative')", true]
+      }
+    ],
     "values": [
       {
         "label": "Hit Points",

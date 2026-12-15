@@ -3,6 +3,7 @@ import type { Effects, OpenSheet } from "../../../../packages/system-workflows/s
 import { actionSchema, bindField, fieldSchema, type BoundAction } from "./guided-form-model";
 import type { SheetButton, SheetCard, SheetContent } from "./sheet-content";
 import type { SheetCheck } from "./sheet-checks";
+import { iconNames } from "./icons";
 
 const text = z.string();
 const option = z
@@ -19,6 +20,8 @@ const buttonSchema = option
     title: text.optional(),
     pressed: z.boolean().optional(),
     importance: z.enum(["primary", "secondary", "danger"]).optional(),
+    /** Shows only this icon; the label names the button for assistive technology and tooltips. */
+    icon: z.enum(iconNames).optional(),
     menu: z
       .object({ label: text, disabled: z.boolean().optional(), options: option.array() })
       .strict()
@@ -102,6 +105,12 @@ const contentSchema = z.discriminatedUnion("type", [
         })
         .strict()
         .array(),
+      /** Rolls shown beside the character's name, apart from the values. */
+      rolls: z
+        .object({ id: text, label: text, value: text, title: text, action: actionSchema })
+        .strict()
+        .array()
+        .optional(),
     })
     .strict(),
   z.object({ type: z.literal("paragraphs"), lines: text.array() }).strict(),
@@ -201,9 +210,18 @@ export function sheetBinder({ sheet, effects, change, report }: Binding) {
               })),
             },
           };
-        case "facts":
+        case "facts": {
+          const { rolls, ...facts } = block;
           return {
-            ...block,
+            ...facts,
+            ...(rolls && {
+              rolls: rolls.map(({ action, ...entry }) => ({
+                ...entry,
+                roll: () => {
+                  start(action);
+                },
+              })),
+            }),
             values: block.values.map(({ action, ...value }) => ({
               ...value,
               ...(action && {
@@ -213,6 +231,7 @@ export function sheetBinder({ sheet, effects, change, report }: Binding) {
               }),
             })),
           };
+        }
         case "paragraphs":
           return block;
       }

@@ -726,12 +726,14 @@ export function GeneratedCharacterSheet({
           )}
           <button
             type="button"
-            className="button secondary"
+            className="button secondary icon-button"
+            aria-label="New character"
+            title="New character"
             onClick={() => {
               setCreating(true);
             }}
           >
-            New character
+            <ActionIcon name="new-character" />
           </button>
           <input
             type="file"
@@ -745,12 +747,14 @@ export function GeneratedCharacterSheet({
           />
           <button
             type="button"
-            className="button secondary"
+            className="button secondary icon-button"
+            aria-label="Import JSON"
+            title="Import JSON"
             onClick={() => {
               importInput.current?.click();
             }}
           >
-            Import JSON
+            <ActionIcon name="upload" />
           </button>
           {sheet?.quickActions && <SheetActions commands={sheet.quickActions(runtime)} />}
           {character && (
@@ -794,7 +798,9 @@ export function GeneratedCharacterSheet({
               </button>
               <button
                 type="button"
-                className="button primary"
+                className="button primary icon-button"
+                aria-label="Export"
+                title="Export JSON"
                 onClick={() => {
                   const url = URL.createObjectURL(
                     new Blob([JSON.stringify(character, null, 2)], { type: "application/json" }),
@@ -806,7 +812,7 @@ export function GeneratedCharacterSheet({
                   URL.revokeObjectURL(url);
                 }}
               >
-                Export
+                <ActionIcon name="download" />
               </button>
             </>
           )}

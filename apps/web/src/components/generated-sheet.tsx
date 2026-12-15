@@ -16,6 +16,7 @@ import type {
 } from "../../../../packages/system-workflows/sheet-presentation";
 import { CampaignRequestUnconfirmed } from "../lib/campaign-api";
 import type { SheetContent as Content } from "../lib/sheet-content";
+import { ActionIcon } from "./action-icon";
 import { SheetContent } from "./sheet-content";
 import { SheetChecks } from "./sheet-checks";
 import { SheetNavigation } from "./sheet-navigation";
@@ -406,6 +407,24 @@ export function GeneratedSheet({
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {summaryContent?.type === "facts" && summaryContent.rolls && (
+            <div className="hero-rolls">
+              {summaryContent.rolls.map(({ id, label, value, title, roll }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="hero-roll"
+                  title={title}
+                  aria-label={`${title} ${value}`}
+                  onClick={roll}
+                >
+                  <ActionIcon name="d20" />
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {summaryContent ? (
           <SheetContent block={summaryContent} />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SheetButton, SheetContent as Content } from "../lib/sheet-content";
+import { ActionIcon } from "./action-icon";
 import { FormFields } from "./creation-form";
 import { SheetChecks } from "./sheet-checks";
 import { SplitSheetAction } from "./split-sheet-action";
@@ -34,22 +35,34 @@ export function SheetActions({
     <div className={className ? `generated-sheet-actions ${className}` : "generated-sheet-actions"}>
       {feedback && <p role="alert">{feedback}</p>}
       {commands.map(
-        ({ id, label, title, detail, disabled, pressed, importance = "secondary", run, menu }) => {
+        ({
+          id,
+          label,
+          title,
+          detail,
+          disabled,
+          pressed,
+          importance = "secondary",
+          run,
+          menu,
+          icon,
+        }) => {
           const control = (
             <button
               key={id}
               type="button"
-              className={`button ${importance}`}
+              className={icon ? `button ${importance} icon-button` : `button ${importance}`}
               disabled={disabled}
-              title={title}
+              title={title ?? (icon ? label : undefined)}
+              aria-label={icon ? label : undefined}
               aria-pressed={pressed}
               aria-description={detail}
               onClick={() => {
                 execute(run);
               }}
             >
-              {label}
-              {detail && (
+              {icon ? <ActionIcon name={icon} /> : label}
+              {detail && !icon && (
                 <small className="sheet-action-caption" aria-hidden="true">
                   {detail}
                 </small>

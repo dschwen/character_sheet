@@ -1,3 +1,4 @@
+import type { IconName } from "./icons";
 import type { FormField } from "./creation-form";
 import type { SheetCheckPanel } from "./sheet-checks";
 import type { CreationSession } from "./creation-session";
@@ -28,6 +29,7 @@ export interface SheetButton {
   detail?: string | undefined;
   pressed?: boolean | undefined;
   importance?: "primary" | "secondary" | "danger" | undefined;
+  icon?: IconName | undefined;
   menu?:
     | {
         label: string;
@@ -76,6 +78,9 @@ export type SheetContent =
         inspect?: (() => void) | undefined;
         presentationClass?: string | undefined;
       }[];
+      rolls?:
+        | readonly { id: string; label: string; value: string; title: string; roll: () => void }[]
+        | undefined;
     }
   | { type: "paragraphs"; lines: readonly string[] };
 
