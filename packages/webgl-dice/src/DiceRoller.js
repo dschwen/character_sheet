@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { layoutLabel } from './label-layout.js';
+import { opposedLabels, rotatedLabels } from './relabel.js';
 import { getDieDefinition, defaultLabels, DICE_TYPES } from './polyhedra.js';
 
 function labelFont(pixels) {
@@ -322,8 +323,9 @@ export class DiceRoller {
     const radius = options.radius ?? 1;
     const { geometry, faces, vertices } = getDieDefinition(type, radius);
     const expected = Number(type.slice(1));
-    const labels = options.labels ?? defaultLabels(type);
-    if (labels.length !== expected) throw new Error(`${type} requires exactly ${expected} labels`);
+    const given = options.labels ?? defaultLabels(type);
+    if (given.length !== expected) throw new Error(`${type} requires exactly ${expected} labels`);
+    const labels = type === 'd4' ? given : opposedLabels(faces.slice(0, expected).map(f => f.normal), given);
 
     const group = new THREE.Group();
     const mesh = new THREE.Mesh(
@@ -368,13 +370,11 @@ export class DiceRoller {
     }
   }
 
-  /** Swaps two labels so that the face or vertex at `index` shows `label`. */
+  /** Turns the label layout so that the face or vertex at `index` shows `label`. */
   _showLabelAt(die, index, label) {
-    const current = die.labels.indexOf(label);
-    if (current < 0) throw new Error(`${die.type} has no face labeled ${label}`);
-    if (current === index) return;
-    const labels = [...die.labels];
-    [labels[index], labels[current]] = [labels[current], labels[index]];
+    if (die.labels[index] === label) return;
+    const points = die.type === 'd4' ? die.vertices : die.faces.map(face => face.normal);
+    const labels = rotatedLabels(points.slice(0, die.labels.length), die.labels, index, label);
     for (const child of die.group.children.slice(1)) {
       die.group.remove(child);
       child.material.map?.dispose();

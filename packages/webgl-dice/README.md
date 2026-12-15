@@ -81,9 +81,15 @@ Returns the die objects that were thrown.
 Equivalent to `throwDice()` but resolves with the result labels once all thrown
 dice settle (or the timeout is reached).
 
+With `results: ['20', '3']`, one label per die, the throw is simulated before it is shown. The
+label layout of each die is then turned by one of its rotations so that the given label lands on
+top, and the recorded motion plays back. Use it to show a roll whose result is already known.
+
 ## Custom face values
 
 The label count must match the die: 4, 6, 8, 10, 12, or 20.
+Give labels in ascending order. Except on the d4, each pair of opposite faces takes the lowest
+and highest label still unused, so opposite faces add up to the same total, as on real dice.
 
 ```js
 roller.addDie('d6', {

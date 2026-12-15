@@ -112,7 +112,7 @@ Open **Campaign dice** from the roster or a campaign sheet. Rolls made by player
 
 In **Roll expression**, enter a single die like `d6` or a sum like `2d20+2d8`. Add or subtract a modifier with notation like `4d4+6` or `d20-2`. Commas submit separate totals and feed entries, as in `2d20, 3d8+2`. Choose a die from **Quick roll** to roll it immediately, including percentile dice.
 
-The 3D dice of another member's roll are thrown on every open campaign screen, in the roller's color and d20 texts, and land on the values of the roll. They are replayed from the stored result: the throw is simulated first and the face that lands on top shows the rolled value. Rolls without dice, such as a total entered by hand, appear only in the feed. A tab in the background skips the throw.
+The 3D dice of another member's roll are thrown on every open campaign screen, in the roller's color and d20 texts, and land on the values of the roll. They are replayed from the stored result: the throw is simulated first, then the whole label layout is turned by a rotation of the die so that the face on top shows the rolled value. Opposite faces keep the same total, as on real dice: 7 on a d6, 21 on a d20. Rolls without dice, such as a total entered by hand, appear only in the feed. A tab in the background skips the throw.
 
 GM rolls are secret: only the GM sees them, marked **Secret**. This includes rolls the server makes for the GM, such as spell checks and initiative. Turn on **Show my rolls to players** in the GM's dice box to share them; the choice is kept per campaign and applies to rolls made after it changes. Players' own rolls always appear for everyone.
 

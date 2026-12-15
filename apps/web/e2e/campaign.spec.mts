@@ -182,6 +182,8 @@ test("two accounts join a persistent campaign and share an independent character
     await gmDice.getByLabel("Roll expression").fill("d20");
     const quickRoll = gmDice.getByRole("button", { name: "Quick roll", exact: true });
     const quickChoices = gmDice.getByRole("group", { name: "Quick roll dice" });
+    // The dice box is busy until the visibility choice is saved.
+    await expect(quickRoll).toBeEnabled();
     await quickRoll.press("Enter");
     await expect(quickChoices.getByRole("button")).toHaveText([
       "d4",
