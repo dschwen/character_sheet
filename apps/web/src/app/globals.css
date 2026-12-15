@@ -557,6 +557,20 @@ button.vital-card:hover {
 .two-column {
   grid-template-columns: 1.3fr 1fr;
 }
+/* Ordinary panels stack in two columns that flow independently. */
+.sheet-flow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.sheet-flow-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+}
 .play-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -2794,6 +2808,14 @@ button.builder-choice:disabled {
   .two-column,
   .play-grid {
     grid-template-columns: 1fr;
+  }
+  .sheet-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sheet-flow-column {
+    display: contents;
   }
   .overview-grid .panel:last-child {
     grid-column: auto;

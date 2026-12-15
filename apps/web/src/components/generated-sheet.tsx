@@ -393,6 +393,34 @@ export function GeneratedSheet({
     }
   }
 
+  const visiblePanels = panels.filter((panel) =>
+    panel.blocks.some(
+      (block) => block.type !== "projection" || content?.[block.source] !== undefined,
+    ),
+  );
+  const renderPanel = (panel: (typeof panels)[number], order?: number) => (
+    <section
+      key={panel.id}
+      className={[
+        "panel",
+        panel.wide && "panel-wide",
+        panel.blocks.some((block) => block.type === "roll-rows" && block.masteryPath) &&
+          "skill-checks-panel",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={order === undefined ? undefined : { order }}
+      aria-label={panel.title}
+    >
+      <header className="panel-heading">
+        <h2>{panel.title}</h2>
+      </header>
+      {panel.blocks.map((block, index) => (
+        <React.Fragment key={index}>{renderBlock(block)}</React.Fragment>
+      ))}
+    </section>
+  );
+
   return (
     <>
       <section className="character-hero">
@@ -451,34 +479,54 @@ export function GeneratedSheet({
       <div
         className={`sheet-grid ${active?.columns === "three" ? "overview-grid" : "two-column"} generated-sheet`}
       >
-        {panels
-          .filter((panel) =>
-            panel.blocks.some(
-              (block) => block.type !== "projection" || content?.[block.source] !== undefined,
-            ),
-          )
-          .map((panel) => (
-            <section
-              key={panel.id}
-              className={[
-                "panel",
-                panel.wide && "panel-wide",
-                panel.blocks.some((block) => block.type === "roll-rows" && block.masteryPath) &&
-                  "skill-checks-panel",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              aria-label={panel.title}
-            >
-              <header className="panel-heading">
-                <h2>{panel.title}</h2>
-              </header>
-              {panel.blocks.map((block, index) => (
-                <React.Fragment key={index}>{renderBlock(block)}</React.Fragment>
+        {flowSegments(visiblePanels, active?.columns !== "three").map((segment) =>
+          segment.kind === "panel" ? (
+            renderPanel(segment.panel)
+          ) : (
+            <div key={segment.key} className="sheet-flow">
+              {segment.columns.map((column, index) => (
+                <div key={index} className="sheet-flow-column">
+                  {column.map(({ panel, order }) => renderPanel(panel, order))}
+                </div>
               ))}
-            </section>
-          ))}
+            </div>
+          ),
+        )}
       </div>
     </>
   );
+}
+
+type FlowSegment<T> =
+  | { kind: "panel"; panel: T }
+  | { kind: "flow"; key: string; columns: { panel: T; order: number }[][] };
+
+/**
+ * Splits panels into wide panels and runs of ordinary panels. A run is dealt into two columns in
+ * reading order, so each column stacks its panels without the gaps that grid rows leave. Narrow
+ * screens show one column, ordered by `order`.
+ */
+function flowSegments<T extends { id: string; wide?: boolean | undefined }>(
+  panels: readonly T[],
+  flow: boolean,
+): FlowSegment<T>[] {
+  if (!flow) return panels.map((panel) => ({ kind: "panel", panel }));
+  const segments: FlowSegment<T>[] = [];
+  let run: T[] = [];
+  const close = () => {
+    if (run.length > 0) {
+      const columns: { panel: T; order: number }[][] = [[], []];
+      run.forEach((panel, order) => columns[order % 2]?.push({ panel, order }));
+      segments.push({ kind: "flow", key: `flow-${run[0]?.id ?? ""}`, columns });
+    }
+    run = [];
+  };
+  for (const panel of panels) {
+    if (panel.wide) {
+      close();
+      segments.push({ kind: "panel", panel });
+    } else run.push(panel);
+  }
+  close();
+  return segments;
 }
