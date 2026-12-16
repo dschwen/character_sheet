@@ -467,6 +467,24 @@
         }
       }
     ],
+    "validations": [
+      {
+        "$each": "=buildIssues",
+        "issue": {
+          "code": "DC20_BUILD",
+          "message": "=item.message",
+          "paths": "=item.path == null ? [] : [`build.${item.path}`]"
+        }
+      },
+      {
+        "$each": "=resourceDefinitions.filter(resource => !accepts(resource.id, state[resource.id]))",
+        "issue": {
+          "code": "DC20_RESOURCE",
+          "message": "=`${item.label} is outside the character’s limits.`",
+          "paths": "=[`state.${item.id}`]"
+        }
+      }
+    ],
     "equipment": [
       {
         "set": {
@@ -494,7 +512,7 @@
       "checks": [],
       "updates": []
     },
-    "steps": ["facts", "resources", "checks", "equipment", "updates"],
+    "steps": ["facts", "resources", "checks", "validations", "equipment", "updates"],
     "result": "=partial"
   }
 }

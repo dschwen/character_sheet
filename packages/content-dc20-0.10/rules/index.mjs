@@ -3,5 +3,6 @@ import catalogs from "./catalogs.json" with { type: "json" };
 import character from "./character.json" with { type: "json" };
 import evaluation from "./evaluation.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
+import build from "./build.json" with { type: "json" };
 
-export default { parts: [catalogs, character, evaluation, attacks] };
+export default { parts: [catalogs, character, evaluation, attacks, build] };

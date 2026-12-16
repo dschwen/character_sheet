@@ -1,0 +1,55 @@
+{
+  "setName": [
+    {
+      "name": "=value"
+    }
+  ],
+  "setBuild": {
+    "parameters": ["next"],
+    "steps": [
+      {
+        "build": "=prepared(next)"
+      }
+    ]
+  },
+  "setValue": {
+    "parameters": ["keys"],
+    "steps": [
+      {
+        "$run": "setBuild",
+        "$with": ["=setAt(draft.build, keys, value)"]
+      }
+    ]
+  },
+  "setNumber": {
+    "parameters": ["keys"],
+    "steps": [
+      {
+        "$run": "setBuild",
+        "$with": ["=setAt(draft.build, keys, number(value))"]
+      }
+    ]
+  },
+  "setSlot": {
+    "parameters": ["keys", "index"],
+    "steps": [
+      {
+        "$run": "setBuild",
+        "$with": [
+          "=let chosen = valueAt(keys) ?? []; setAt(draft.build, keys, value == '' ? chosen.filter((id, position) => position != index) : index < chosen.length ? chosen.map((id, position) => position == index ? value : id) : [...chosen, value])"
+        ]
+      }
+    ]
+  },
+  "setRank": {
+    "parameters": ["keys", "name"],
+    "steps": [
+      {
+        "$run": "setBuild",
+        "$with": [
+          "=let others = (valueAt(keys) ?? []).filter(entry => entry.name != name); setAt(draft.build, keys, value == '' ? others : [...others, {name: name, rank: number(value)}])"
+        ]
+      }
+    ]
+  }
+}

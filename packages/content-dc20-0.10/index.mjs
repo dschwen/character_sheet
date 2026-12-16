@@ -7,8 +7,9 @@ import sheetFile from "./sheet.json" with { type: "json" };
 import campaign from "./campaign.json" with { type: "json" };
 import rules from "./rules/index.mjs";
 import sheet from "./sheet/index.mjs";
+import forms from "./creation/index.mjs";
 
-// The former engine still reads these files for creation and campaign play.
+// The former engine still reads these files for campaign play and server checks.
 const files = {
   "creation.json": creation,
   "spells.json": spells,
@@ -27,4 +28,13 @@ const sheetDefinition = {
   ],
 };
 
-export default { releases, presentation, rules, sheet, sheetDefinition, campaign, files };
+export default {
+  releases,
+  presentation,
+  rules,
+  sheet,
+  creation: forms,
+  sheetDefinition,
+  campaign,
+  files,
+};

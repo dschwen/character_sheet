@@ -1,0 +1,17 @@
+{
+  "start": [
+    {
+      "name": "=options.character.name ?? ''",
+      "build": "=prepared(options.character.build ?? defaultBuild)"
+    }
+  ],
+  "issues": "=formIssues",
+  "form": {
+    "title": "Create a DC20 character",
+    "subtitle": "DC20 Beta 0.10 · Level 1",
+    "submitLabel": "Create character",
+    "steps": "=[...shownSteps.map((step, index) => {id: step.id, label: step.label, fields: [...(index == 0 ? [nameField] : []), ...sectionFields(step.sections), ...(index == shownSteps.length - 1 ? sections.filter(section => !creationSteps.some(other => section.id in other.sections)).map(sectionField) : [])]}), reviewStep]",
+    "issues": "=issues"
+  },
+  "document": "=characterDocument"
+}

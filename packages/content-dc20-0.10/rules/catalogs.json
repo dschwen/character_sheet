@@ -1820,14 +1820,16 @@
     },
     "taggedWith(tag)": "=tag == null ? [] : catalogs.taggedSpells.filter(spell => tag in spell.tags)",
     "heavyEquipment": "=hasDomain('peace')",
+    "arsenalItems": "=[...catalogs.arsenal, ...(heavyEquipment ? catalogs.heavyShields : [])]",
     "combinedCatalogs": {
       "orderArmor": "=[...catalogs.armor, ...(heavyEquipment ? catalogs.heavyArmor : [])]",
-      "orderArsenal": "=[...catalogs.arsenal, ...(heavyEquipment ? catalogs.heavyShields : [])]",
+      "orderArsenal": "=arsenalItems",
       "maneuvers": "=[...catalogs.attackManeuvers, ...catalogs.defenseManeuvers]",
       "tagged-first": "=taggedWith(build.order.first.tag)",
       "tagged-second": "=taggedWith(build.order.second.tag)",
       "orderSpells": "=uniqueById([...catalogs.divineSpells, ...(build.order.first.domain == 'magic' ? taggedWith(build.order.first.tag) : []), ...(build.order.second.domain == 'magic' ? taggedWith(build.order.second.tag) : [])])",
-      "adeptSkills": "=catalogs.skills.filter(skill => skill.id in (build.skills ?? []))"
+      "adeptSkills": "=catalogs.skills.filter(skill => skill.id in (build.skills ?? []))",
+      "held": "=arsenalSlots.map((slot, index) => let item = arsenalItems.find(entry => entry.id == build.equipment.arsenal[slot]); {id: slot, label: item == null ? `Arsenal item ${index + 1}` : `${item.label ?? item.id} · item ${index + 1}`})"
     },
     "uniqueById(items)": "=items.filter((item, index) => items.findIndex(other => other.id == item.id) == index)",
     "catalog(id)": "=combinedCatalogs[id] ?? catalogs[id] ?? fail(`Unknown catalog ${id}.`)",

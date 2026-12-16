@@ -1,0 +1,636 @@
+{
+  "definitions": {
+    "valueAt(keys)": "=keys.reduce((value, key) => value[key], build)",
+    "optionsOf(id)": "=catalog(id).map(item => {id: item.id, label: item.label ?? item.id})",
+    "buildGroups": {
+      "spells": {
+        "applies": "=build.className == 'Cleric'",
+        "unavailable": "This class has no supported spell loadout.",
+        "defaults": []
+      },
+      "equipment": {
+        "applies": "=build.className == 'Cleric'",
+        "unavailable": "This class has no starting equipment kit.",
+        "defaults": {
+          "arsenal": {
+            "first": "short-sword",
+            "second": "orb",
+            "third": "buckler"
+          },
+          "armor": "defensive",
+          "tools": "herbalist",
+          "held": ["first", "second"]
+        }
+      },
+      "order": {
+        "applies": "=build.className == 'Cleric'",
+        "unavailable": "This class has no Cleric Order.",
+        "defaults": {
+          "divineDamage": "",
+          "first": {
+            "domain": ""
+          },
+          "second": {
+            "domain": ""
+          }
+        }
+      }
+    },
+    "buildSections": [
+      {
+        "id": "identity",
+        "label": "",
+        "budgets": [],
+        "help": "=[]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "className",
+            "keys": ["className"],
+            "label": "Class",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('classes')"
+          },
+          {
+            "id": "ancestries",
+            "keys": ["ancestries"],
+            "label": "Ancestries",
+            "type": "multiple",
+            "active": true,
+            "min": 1,
+            "slots": ["Ancestry", "Second ancestry"],
+            "options": "=optionsOf('ancestries')",
+            "max": "=min(2, optionsOf('ancestries').length)"
+          }
+        ]
+      },
+      {
+        "id": "attributes",
+        "label": "Starting attributes",
+        "budgets": ["attributes"],
+        "help": "=[...(build.method == 'point-buy' ? [`Start at −2 and spend 12 points. Maximum 3 per attribute.`] : []), ...(build.method == 'standard' ? [`Assign 3, 1, 0 and −2, then add two points. Maximum 3 per attribute.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "method",
+            "keys": ["method"],
+            "label": "Method",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('attributeMethods')"
+          },
+          {
+            "id": "attributes.Might",
+            "keys": ["attributes", "Might"],
+            "label": "Might",
+            "type": "integer",
+            "active": true,
+            "min": -2,
+            "select": true,
+            "max": 3
+          },
+          {
+            "id": "attributes.Agility",
+            "keys": ["attributes", "Agility"],
+            "label": "Agility",
+            "type": "integer",
+            "active": true,
+            "min": -2,
+            "select": true,
+            "max": 3
+          },
+          {
+            "id": "attributes.Intelligence",
+            "keys": ["attributes", "Intelligence"],
+            "label": "Intelligence",
+            "type": "integer",
+            "active": true,
+            "min": -2,
+            "select": true,
+            "max": 3
+          },
+          {
+            "id": "attributes.Charisma",
+            "keys": ["attributes", "Charisma"],
+            "label": "Charisma",
+            "type": "integer",
+            "active": true,
+            "min": -2,
+            "select": true,
+            "max": 3
+          }
+        ]
+      },
+      {
+        "id": "background",
+        "label": "Background masteries",
+        "budgets": ["skills", "trades", "languages"],
+        "help": "=[]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "skills",
+            "keys": ["skills"],
+            "label": "Skills",
+            "type": "multiple",
+            "active": true,
+            "min": 0,
+            "options": "=optionsOf('skills')",
+            "max": "=min((8 + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length)), optionsOf('skills').length)"
+          },
+          {
+            "id": "adeptSkills",
+            "keys": ["adeptSkills"],
+            "label": "Adept skills (2 more points each)",
+            "type": "multiple",
+            "active": "=((build.skills ?? []).length > 0)",
+            "min": 0,
+            "optional": true,
+            "prune": true,
+            "options": "=optionsOf('adeptSkills')",
+            "max": "=min((build.skills ?? []).length, optionsOf('adeptSkills').length)"
+          },
+          {
+            "id": "skillConversions",
+            "keys": ["skillConversions"],
+            "label": "Skill points converted to trades",
+            "type": "integer",
+            "active": true,
+            "min": 0,
+            "max": "=(8 + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length))"
+          },
+          {
+            "id": "tradeConversions",
+            "keys": ["tradeConversions"],
+            "label": "Trade points converted to languages",
+            "type": "integer",
+            "active": true,
+            "min": 0,
+            "max": "=(19 + (4 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length))"
+          }
+        ]
+      },
+      {
+        "id": "trades",
+        "label": "Trades",
+        "collapsible": true,
+        "budgets": [],
+        "help": "=[...((build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? [`Adept costs 2 points for Knowledge Trades and 3 points for other trades.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "trades",
+            "keys": ["trades"],
+            "label": "Trade mastery",
+            "type": "ranked",
+            "active": true,
+            "options": "=optionsOf('trades')",
+            "ranks": "=[{value: 1, cost: 1, label: 'Novice (1 point)'}, {value: 2, cost: 3, label: (build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? 'Adept (2–3 points)' : 'Adept (3 points)'}]"
+          }
+        ]
+      },
+      {
+        "id": "languages",
+        "label": "Languages",
+        "collapsible": true,
+        "budgets": [],
+        "help": "=[...(true ? [`Common is fluent by default.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "languages",
+            "keys": ["languages"],
+            "label": "Language fluency",
+            "type": "ranked",
+            "active": true,
+            "options": "=optionsOf('languages')",
+            "ranks": "=[{value: 1, cost: 1, label: 'Limited (1 point)'}, {value: 2, cost: 2, label: 'Fluent (2 points)'}]"
+          }
+        ]
+      },
+      {
+        "id": "adjustments",
+        "label": "Equipment and feature adjustments",
+        "collapsible": true,
+        "budgets": [],
+        "help": "=[]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "bonuses.health",
+            "keys": ["bonuses", "health"],
+            "label": "Health",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.precision",
+            "keys": ["bonuses", "precision"],
+            "label": "Precision defense",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.area",
+            "keys": ["bonuses", "area"],
+            "label": "Area defense",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.speed",
+            "keys": ["bonuses", "speed"],
+            "label": "Speed",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.stamina",
+            "keys": ["bonuses", "stamina"],
+            "label": "Stamina",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.mana",
+            "keys": ["bonuses", "mana"],
+            "label": "Mana",
+            "type": "integer",
+            "active": true,
+            "min": -99,
+            "max": 99
+          },
+          {
+            "id": "bonuses.physicalReduction",
+            "keys": ["bonuses", "physicalReduction"],
+            "label": "Physical damage reduction",
+            "type": "integer",
+            "active": true,
+            "min": 0,
+            "max": 999
+          },
+          {
+            "id": "bonuses.elementalReduction",
+            "keys": ["bonuses", "elementalReduction"],
+            "label": "Elemental damage reduction",
+            "type": "integer",
+            "active": true,
+            "min": 0,
+            "max": 999
+          },
+          {
+            "id": "bonuses.mysticalReduction",
+            "keys": ["bonuses", "mysticalReduction"],
+            "label": "Mystical damage reduction",
+            "type": "integer",
+            "active": true,
+            "min": 0,
+            "max": 999
+          }
+        ]
+      },
+      {
+        "id": "notes",
+        "label": "",
+        "budgets": [],
+        "help": "=[...(true ? [`Record equipment, spells, maneuvers and class features here. The beta grants five ancestry points for traits recorded at the table.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "notes",
+            "keys": ["notes"],
+            "label": "Character notes",
+            "type": "text",
+            "active": true,
+            "multiline": true,
+            "maxLength": 12000
+          }
+        ]
+      },
+      {
+        "id": "spells",
+        "label": "Known spells",
+        "group": "spells",
+        "budgets": [],
+        "help": "=[...(true ? [`Choose 4 spells from your class spell list.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "spells",
+            "keys": ["spells"],
+            "label": "Spells",
+            "type": "multiple",
+            "active": true,
+            "min": 4,
+            "options": "=optionsOf('orderSpells')",
+            "max": "=min(4, optionsOf('orderSpells').length)"
+          }
+        ]
+      },
+      {
+        "id": "starting-equipment",
+        "label": "Starting equipment",
+        "group": "equipment",
+        "budgets": [],
+        "help": "=[...(true ? [`Choose three arsenal items, a set of light armor, and trade tools.`] : []), ...(true ? [`Choose which items you hold. Your armor and held items contribute to your defenses.`] : [])]",
+        "unexpected": "Remove choices that no longer apply.",
+        "fields": [
+          {
+            "id": "equipment.arsenal.first",
+            "keys": ["equipment", "arsenal", "first"],
+            "label": "Arsenal item 1",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('orderArsenal')"
+          },
+          {
+            "id": "equipment.arsenal.second",
+            "keys": ["equipment", "arsenal", "second"],
+            "label": "Arsenal item 2",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('orderArsenal')"
+          },
+          {
+            "id": "equipment.arsenal.third",
+            "keys": ["equipment", "arsenal", "third"],
+            "label": "Arsenal item 3",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('orderArsenal')"
+          },
+          {
+            "id": "equipment.armor",
+            "keys": ["equipment", "armor"],
+            "label": "Armor",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('orderArmor')"
+          },
+          {
+            "id": "equipment.tools",
+            "keys": ["equipment", "tools"],
+            "label": "Trade tools",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('tools')"
+          },
+          {
+            "id": "equipment.held",
+            "keys": ["equipment", "held"],
+            "label": "Held items",
+            "type": "multiple",
+            "active": true,
+            "min": 0,
+            "slots": ["Main hand", "Off hand"],
+            "options": "=optionsOf('held')",
+            "max": "=min(2, optionsOf('held').length)"
+          }
+        ]
+      },
+      {
+        "id": "cleric-order",
+        "label": "Cleric Order",
+        "group": "order",
+        "budgets": [],
+        "help": "=[...(true ? [`Choose two domains. You can choose Magic twice.`] : []), ...((build.order.first.domain ?? '') != '' ? [`${catalogEntry('domains', build.order.first.domain).label ?? build.order.first.domain ?? ''}. ${catalogEntry('domains', build.order.first.domain).detail ?? ''}`] : []), ...((build.order.second.domain ?? '') != '' ? [`${catalogEntry('domains', build.order.second.domain).label ?? build.order.second.domain ?? ''}. ${catalogEntry('domains', build.order.second.domain).detail ?? ''}`] : [])]",
+        "unexpected": "Review the choices granted by this domain.",
+        "fields": [
+          {
+            "id": "order.divineDamage",
+            "keys": ["order", "divineDamage"],
+            "label": "Divine Damage type",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('divineDamage')"
+          },
+          {
+            "id": "order.first.domain",
+            "keys": ["order", "first", "domain"],
+            "label": "Domain 1",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('domains').filter(option => option.id != build.order.second.domain || option.id in ['magic'])"
+          },
+          {
+            "id": "order.first.tag",
+            "keys": ["order", "first", "tag"],
+            "label": "Spell tag 1",
+            "type": "choice",
+            "active": "=build.order.first.domain == 'magic'",
+            "options": "=optionsOf('spellTags')"
+          },
+          {
+            "id": "order.first.spell",
+            "keys": ["order", "first", "spell"],
+            "label": "Granted spell 1",
+            "type": "choice",
+            "active": "=(build.order.first.domain == 'magic' && (build.order.first.tag ?? '') != '')",
+            "options": "=optionsOf('tagged-first')"
+          },
+          {
+            "id": "order.first.maneuver",
+            "keys": ["order", "first", "maneuver"],
+            "label": "Granted attack maneuver",
+            "type": "choice",
+            "active": "=build.order.first.domain == 'war'",
+            "options": "=optionsOf('attackManeuvers')"
+          },
+          {
+            "id": "order.first.maneuver",
+            "keys": ["order", "first", "maneuver"],
+            "label": "Granted defense maneuver",
+            "type": "choice",
+            "active": "=build.order.first.domain == 'peace'",
+            "options": "=optionsOf('defenseManeuvers')"
+          },
+          {
+            "id": "order.second.domain",
+            "keys": ["order", "second", "domain"],
+            "label": "Domain 2",
+            "type": "choice",
+            "active": true,
+            "options": "=optionsOf('domains').filter(option => option.id != build.order.first.domain || option.id in ['magic'])"
+          },
+          {
+            "id": "order.second.tag",
+            "keys": ["order", "second", "tag"],
+            "label": "Spell tag 2",
+            "type": "choice",
+            "active": "=build.order.second.domain == 'magic'",
+            "options": "=optionsOf('spellTags')"
+          },
+          {
+            "id": "order.second.spell",
+            "keys": ["order", "second", "spell"],
+            "label": "Granted spell 2",
+            "type": "choice",
+            "active": "=(build.order.second.domain == 'magic' && (build.order.second.tag ?? '') != '')",
+            "options": "=optionsOf('tagged-second')"
+          },
+          {
+            "id": "order.second.maneuver",
+            "keys": ["order", "second", "maneuver"],
+            "label": "Granted attack maneuver",
+            "type": "choice",
+            "active": "=build.order.second.domain == 'war'",
+            "options": "=optionsOf('attackManeuvers')"
+          },
+          {
+            "id": "order.second.maneuver",
+            "keys": ["order", "second", "maneuver"],
+            "label": "Granted defense maneuver",
+            "type": "choice",
+            "active": "=build.order.second.domain == 'peace'",
+            "options": "=optionsOf('defenseManeuvers')"
+          }
+        ]
+      }
+    ],
+    "activeSections": "=buildSections.filter(section => section.group == null || buildGroups[section.group].applies)",
+    "activeFields": "=activeSections.flatMap(section => section.fields.filter(field => field.active))",
+    "fieldValid(field, value)": "=value == null && field.optional == true ? true : field.type == 'text' ? isText(value) && value.length <= field.maxLength : field.type == 'integer' ? isInteger(value) && value >= field.min && value <= field.max : field.type == 'choice' ? field.options.some(option => option.id == value) : !isList(value) ? false : field.type == 'multiple' ? value.length >= field.min && value.length <= field.max && value.unique().length == value.length && value.every(id => field.options.some(option => option.id == id)) : value.map(entry => entry.name).unique().length == value.length && value.every(entry => field.options.some(option => option.id == entry.name) && field.ranks.some(rank => rank.value == entry.rank))",
+    "fieldIssues": "=activeFields.filter(field => !fieldValid(field, valueAt(field.keys))).map(field => {path: field.id, message: `Review ${field.label.lower()}.`})",
+    "invalidFields": "=fieldIssues.map(issue => issue.path)",
+    "measure(term)": "=let field = activeFields.find(candidate => candidate.id == term.field); let value = valueAt(term.field.split('.')); term.factor * (term.measure == 'value' ? (isNumber(value) ? value : 0) : term.measure == 'count' ? (isList(value) ? value.length : 0) : (isList(value) && field != null ? value.map(entry => field.ranks.find(rank => rank.value == entry.rank).cost ?? 0).sum() : 0))",
+    "budgetDefinitions": [
+      {
+        "id": "attributes",
+        "label": "attribute points",
+        "amount": 4,
+        "gains": [],
+        "spends": [
+          {
+            "field": "attributes.Might",
+            "measure": "value",
+            "factor": 1
+          },
+          {
+            "field": "attributes.Agility",
+            "measure": "value",
+            "factor": 1
+          },
+          {
+            "field": "attributes.Intelligence",
+            "measure": "value",
+            "factor": 1
+          },
+          {
+            "field": "attributes.Charisma",
+            "measure": "value",
+            "factor": 1
+          }
+        ],
+        "equality": true,
+        "message": "Spend all 12 points. The four attributes must add up to 4."
+      },
+      {
+        "id": "skills",
+        "label": "skill points",
+        "amount": "=(5 + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length))",
+        "gains": [
+          {
+            "field": "attributes.Intelligence",
+            "measure": "value",
+            "factor": 1
+          }
+        ],
+        "spends": [
+          {
+            "field": "skills",
+            "measure": "count",
+            "factor": 1
+          },
+          {
+            "field": "skillConversions",
+            "measure": "value",
+            "factor": 1
+          },
+          {
+            "field": "adeptSkills",
+            "measure": "count",
+            "factor": 2
+          }
+        ],
+        "equality": false,
+        "message": "Background skill choices and conversions exceed the starting skill budget."
+      },
+      {
+        "id": "trades",
+        "label": "trade points",
+        "amount": "=(3 + ((build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? (build.trades ?? []).filter(entry => entry.rank == 2 && entry.name in ['Arcana', 'Engineering', 'History', 'Nature', 'Occultism', 'Religion']).length : 0))",
+        "gains": [
+          {
+            "field": "skillConversions",
+            "measure": "value",
+            "factor": 2
+          }
+        ],
+        "spends": [
+          {
+            "field": "trades",
+            "measure": "rank-cost",
+            "factor": 1
+          },
+          {
+            "field": "tradeConversions",
+            "measure": "value",
+            "factor": 1
+          }
+        ],
+        "equality": false,
+        "message": "Trade mastery and conversions exceed the starting trade budget."
+      },
+      {
+        "id": "languages",
+        "label": "language points",
+        "amount": 2,
+        "gains": [
+          {
+            "field": "tradeConversions",
+            "measure": "value",
+            "factor": 2
+          }
+        ],
+        "spends": [
+          {
+            "field": "languages",
+            "measure": "rank-cost",
+            "factor": 1
+          }
+        ],
+        "equality": false,
+        "message": "Language choices exceed the starting language budget."
+      }
+    ],
+    "budgetBalances": "=budgetDefinitions.filter(budget => ![...budget.gains, ...budget.spends].some(term => term.field in invalidFields)).map(budget => {...budget, remaining: budget.amount + budget.gains.map(measure).sum() - budget.spends.map(measure).sum()})",
+    "budgetIssues": "=budgetBalances.filter(budget => budget.remaining < 0 || (budget.equality && budget.remaining != 0)).map(budget => {message: budget.message})",
+    "standardFields": [
+      "attributes.Might",
+      "attributes.Agility",
+      "attributes.Intelligence",
+      "attributes.Charisma"
+    ],
+    "standardIssues": "=let sorted = standardFields.map(field => valueAt(field.split('.'))).sortBy(value => -value); build.method == 'standard' && !standardFields.some(field => field in invalidFields) && [3, 1, 0, -2].some((minimum, index) => sorted[index] < minimum) ? [{message: 'Assign 3, 1, 0 and −2, then add exactly two points without exceeding 3.'}] : []",
+    "groupIssues": "=entries(buildGroups).filter(group => build[group.key] != null && !group.value.applies).map(group => {path: group.key, message: group.value.unavailable})",
+    "staleIssues": "=activeSections.flatMap(section => let active = section.fields.filter(field => field.active).map(field => field.id); let stale = section.fields.find(field => !(field.id in active) && valueAt(field.keys) != null); stale == null ? [] : [{path: stale.id, message: section.unexpected}])",
+    "distinctPaths": ["spells", "order.first.spell", "order.second.spell"],
+    "distinctIssues": "=let chosen = distinctPaths.flatMap(path => let value = valueAt(path.split('.')); isList(value) ? value : value == null || value == '' ? [] : [value]); chosen.unique().length == chosen.length ? [] : [{message: 'Choose a different spell for each learned spell.'}]",
+    "buildIssues": "=[...fieldIssues, ...budgetIssues, ...standardIssues, ...groupIssues, ...staleIssues, ...distinctIssues]",
+    "unspent": "=object(budgetBalances.map(budget => [budget.id, `${budget.remaining} ${budget.label}`]))",
+    "removeAt(value, keys)": "=keys.length == 1 ? object(entries(value).filter(entry => entry.key != keys[0]).map(entry => [entry.key, entry.value])) : value[keys[0]] == null ? value : {...value, [keys[0]]: removeAt(value[keys[0]], keys.slice(1))}",
+    "finishedBuild": "=let inactive = buildSections.flatMap(section => section.fields).filter(field => !(field.id in activeFields.map(active => active.id)) && valueAt(field.keys) != null); let empty = activeFields.filter(field => field.optional == true && (valueAt(field.keys) ?? []).length == 0); let groups = keys(buildGroups).filter(id => !buildGroups[id].applies); [...inactive.map(field => field.keys), ...empty.map(field => field.keys), ...groups.map(id => [id])].reduce((value, keys) => removeAt(value, keys), {...build, level: 1})",
+    "fittedState(previous)": "=object(resourceDefinitions.map(resource => let before = (previous ?? []).find(entry => entry.id == resource.id); let value = before == null || before.value == null ? resource.max : max(before.value + resource.max - before.max, min(before.value, resource.keep)); [resource.id, max(resource.min, min(value, resource.max))]))"
+  }
+}

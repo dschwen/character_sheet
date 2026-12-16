@@ -1,5 +1,12 @@
 {
   "initiative": "=rollOf(check('initiative'))",
+  "quickActions": [
+    {
+      "id": "edit-character",
+      "label": "Edit character",
+      "action": ["openEdit"]
+    }
+  ],
   "summary": {
     "type": "facts",
     "layout": "vitals",

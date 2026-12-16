@@ -144,6 +144,14 @@
         "$undo": true
       }
     ],
+    "openEdit": [
+      {
+        "$openForm": {
+          "id": "edit",
+          "options": "={character, id: character.id}"
+        }
+      }
+    ],
     "openTargetedAction": {
       "parameters": ["id"],
       "steps": [

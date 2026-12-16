@@ -1,0 +1,17 @@
+{
+  "start": [
+    {
+      "name": "=options.character.name ?? ''",
+      "build": "=prepared(options.character.build ?? defaultBuild)"
+    }
+  ],
+  "issues": "=formIssues",
+  "form": {
+    "title": "Edit DC20 character",
+    "subtitle": "DC20 Beta 0.10 · Level 1",
+    "submitLabel": "Save changes",
+    "steps": "=[{id: 'build', label: 'Edit DC20 character', fields: [nameField, ...sections.map(sectionField)]}]",
+    "issues": "=issues"
+  },
+  "document": "=characterDocument"
+}

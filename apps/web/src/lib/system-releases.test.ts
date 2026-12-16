@@ -63,7 +63,7 @@ describe("released game systems", () => {
     ]);
     expect(Object.fromEntries(unreleased)).toEqual({
       // DC20's rules on the shared engine join a release when campaigns switch to them.
-      dc20: ["generated/", "presentation.json", "releases.json", "rules/", "sheet/"],
+      dc20: ["creation/", "generated/", "presentation.json", "releases.json", "rules/", "sheet/"],
       // The forms and the sheet only prepare a character, and the rules check every saved one.
       // `generated` also holds extraction reports and copies split by type.
       dnd5e: [

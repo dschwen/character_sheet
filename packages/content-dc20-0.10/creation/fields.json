@@ -1,0 +1,104 @@
+{
+  "groupsOf(build)": "=rules.read('buildGroups', [], {character: {build: build, state: {}}})",
+  "shownBuild": "=let groups = groupsOf(draft.build); object(entries(draft.build).filter(entry => !(entry.key in keys(groups)) || groups[entry.key].applies).map(entry => [entry.key, entry.value]))",
+  "input": "={character: {build: shownBuild, state: {}}}",
+  "read(name)": "=rules.read(name, [], input)",
+  "sections": "=read('activeSections')",
+  "unspent": "=read('unspent')",
+  "signed(value)": "=value >= 0 ? `+${value}` : `${value}`",
+  "valueAt(keys)": "=keys.reduce((value, key) => value[key], draft.build)",
+  "cardFields": [
+    "attributes.Might",
+    "attributes.Agility",
+    "attributes.Intelligence",
+    "attributes.Charisma"
+  ],
+  "searchableFields": ["spells"],
+  "label(option)": "=option.label ?? option.id",
+  "inputField(field)": "=let value = valueAt(field.keys); field.type == 'text' ? {id: field.id, label: field.label, type: 'text', value: value ?? '', multiline: field.multiline, maxLength: field.maxLength, action: ['setValue', field.keys]} : field.type == 'integer' ? (field.select == true ? {id: field.id, label: field.label, type: 'select', appearance: field.id in cardFields ? 'card' : null, value: `${value ?? ''}`, options: range(field.min, field.max).map(number => {id: `${number}`, label: field.id in cardFields ? signed(number) : `${number}`}), action: ['setNumber', field.keys]} : {id: field.id, label: field.label, type: 'integer', value: isInteger(value) ? value : number('NaN'), min: field.min, max: field.max, action: ['setValue', field.keys]}) : field.type == 'choice' ? choiceField(field, value) : field.type == 'multiple' ? (field.slots == null ? listField(field, value ?? []) : slotField(field, value ?? [])) : rankedField(field, value ?? [])",
+  "choiceField(field, value)": "=let available = field.options.some(option => option.id == value); {id: field.id, label: field.label, type: 'select', value: available ? value : '', options: available ? field.options : [{id: '', label: 'Choose an option', unavailable: 'Required'}, ...field.options], action: ['setValue', field.keys]}",
+  "listField(field, chosen)": "={id: field.id, label: field.label, type: 'choices', layout: 'checks', showLabel: true, options: [...field.options, ...chosen.filter(id => !field.options.some(option => option.id == id)).map(id => {id: id, label: `${id.split('.')[id.split('.').length - 1].replace('-', ' ')} (no longer available)`})], selected: chosen, max: field.max, searchable: field.id in searchableFields, action: ['setValue', field.keys]}",
+  "slotField(field, chosen)": "={id: field.id, label: field.label, type: 'group', layout: 'grid', fields: field.slots.map((slot, index) => {id: slot, label: slot, type: 'select', disabled: index > chosen.length, value: chosen[index] ?? '', options: [...(index >= field.min ? [{id: '', label: 'None'}] : []), ...field.options.map(option => {...option, unavailable: option.id in chosen && chosen[index] != option.id ? 'Already selected' : null})], action: ['setSlot', field.keys, index]})}",
+  "rankedField(field, chosen)": "={id: field.id, label: field.label, type: 'group', layout: 'grid', fields: field.options.map(option => {id: option.id, label: label(option), type: 'select', value: `${chosen.find(entry => entry.name == option.id).rank ?? ''}`, options: [{id: '', label: 'None'}, ...field.ranks.map(rank => {id: `${rank.value}`, label: rank.label})], action: ['setRank', field.keys, option.id]})}",
+  "sectionField(section)": "=let balances = section.budgets.filter(id => unspent[id] != null).map(id => unspent[id]); {id: section.id, label: section.label, type: 'group', layout: 'grid', appearance: section.collapsible == true ? 'collapsible' : section.label != '' ? 'fieldset' : 'plain', help: [...section.help, ...(balances.length > 0 ? [`Unspent: ${balances.join(' · ')}`] : [])], fields: section.fields.filter(field => field.active).map(inputField)}",
+  "nameField": "={id: 'name', label: 'Character name', type: 'text', value: draft.name, required: true, maxLength: 80, action: ['setName']}",
+  "creationSteps": [
+    {
+      "id": "identity",
+      "label": "Identity",
+      "sections": ["identity"]
+    },
+    {
+      "id": "cleric-order",
+      "label": "Cleric Order",
+      "sections": ["cleric-order"]
+    },
+    {
+      "id": "abilities",
+      "label": "Abilities",
+      "sections": ["attributes"]
+    },
+    {
+      "id": "proficiencies",
+      "label": "Proficiencies",
+      "sections": ["background", "trades", "languages"]
+    },
+    {
+      "id": "spells",
+      "label": "Spells",
+      "sections": ["spells"]
+    },
+    {
+      "id": "equipment",
+      "label": "Equipment & Notes",
+      "sections": ["starting-equipment", "adjustments", "notes"]
+    }
+  ],
+  "sectionFields(ids)": "=sections.filter(section => section.id in ids).map(sectionField)",
+  "shownSteps": "=creationSteps.filter((step, index) => index == 0 || sections.some(section => section.id in step.sections))",
+  "summaryEntries": "=sections.flatMap(section => section.fields.filter(field => field.active && (field.type == 'choice' || field.type == 'multiple'))).flatMap(field => let value = valueAt(field.keys); let selected = field.options.filter(option => option.id == value || (isList(value) && option.id in value)); selected.length == 0 ? [] : [{label: field.label, value: selected.map(label).join(', ')}])",
+  "reviewStep": "={id: 'review', label: 'Review', fields: [{id: 'summary', label: draft.name.trim() == '' ? 'Unnamed character' : draft.name.trim(), type: 'summary', entries: summaryEntries}]}",
+  "formIssues": "=[...(draft.name.trim() == '' ? ['Enter a character name.'] : []), ...read('buildIssues').map(issue => issue.message)]",
+  "defaultBuild": {
+    "level": 1,
+    "className": "Champion",
+    "ancestries": ["Human"],
+    "method": "point-buy",
+    "attributes": {
+      "Might": 3,
+      "Agility": 1,
+      "Intelligence": 0,
+      "Charisma": 0
+    },
+    "skills": [],
+    "trades": [],
+    "languages": [],
+    "skillConversions": 0,
+    "tradeConversions": 0,
+    "bonuses": {
+      "health": 0,
+      "precision": 0,
+      "area": 0,
+      "speed": 0,
+      "stamina": 0,
+      "mana": 0,
+      "physicalReduction": 0,
+      "elementalReduction": 0,
+      "mysticalReduction": 0
+    },
+    "notes": ""
+  },
+  "prepared(build)": "=entries(groupsOf(build)).reduce((value, group) => group.value.applies && value[group.key] == null ? {...value, [group.key]: group.value.defaults} : value, build)",
+  "setAt(value, keys, next)": "=keys.length == 1 ? {...(value ?? {}), [keys[0]]: next} : {...(value ?? {}), [keys[0]]: setAt((value ?? {})[keys[0]], keys.slice(1), next)}",
+  "finished": "=rules.read('finishedBuild', [], input)",
+  "previousResources": "=options.character == null ? null : rules.evaluate(options.character).resources",
+  "characterDocument": {
+    "system": "dc20",
+    "edition": "0.10",
+    "schemaVersion": "0.1.0",
+    "id": "=options.character.id ?? options.id",
+    "name": "=draft.name.trim()",
+    "build": "=finished",
+    "state": "=rules.read('fittedState', [previousResources], {character: {build: finished, state: {}}})"
+  }
+}

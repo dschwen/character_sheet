@@ -11,7 +11,8 @@ import type {
 } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 import type { z } from "zod";
-import { completeForm, packageForms, previewForm } from "../lib/package-forms";
+import { completeForm, packageForms, previewForm, type FormPreview } from "../lib/package-forms";
+import { requireDnd } from "../lib/stored-character";
 import type { FormField } from "../lib/creation-form";
 import { guidedFormModel } from "../lib/guided-form-model";
 import { abilities, type Ability } from "../lib/presentation";
@@ -385,16 +386,21 @@ export function offeredOptions(draft: Draft, catalog: BuilderCatalog, id: string
 }
 
 const saving = ({ id, now }: SaveOptions) => ({ id, now: now.toISOString() });
+/** A preview whose character, if any, is a D&D document. */
+const dndPreview = ({ character, ...preview }: FormPreview) => ({
+  ...preview,
+  ...(character && { character: requireDnd(character) }),
+});
 export const previewBuilderCharacter = (
   draft: Draft,
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
-) => previewForm(rulesPackage, "create", { ...draft }, saving(options));
+) => dndPreview(previewForm(rulesPackage, "create", { ...draft }, saving(options)));
 export const buildCharacter = (
   draft: Draft,
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
-) => completeForm(rulesPackage, "create", { ...draft }, saving(options));
+) => requireDnd(completeForm(rulesPackage, "create", { ...draft }, saving(options)));
 
 interface Advancement {
   eligible: boolean;
@@ -436,13 +442,17 @@ export const previewLevelUp = (
   draft: Draft,
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
-) => previewForm(rulesPackage, "advance", { ...draft }, { ...saving(options), character });
+) =>
+  dndPreview(previewForm(rulesPackage, "advance", { ...draft }, { ...saving(options), character }));
 export const levelUpCharacter = (
   character: CharacterDocument,
   draft: Draft,
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
-) => completeForm(rulesPackage, "advance", { ...draft }, { ...saving(options), character });
+) =>
+  requireDnd(
+    completeForm(rulesPackage, "advance", { ...draft }, { ...saving(options), character }),
+  );
 
 export const proficiencyBonusAtLevel = (level: number, catalog: BuilderCatalog) =>
   read(catalog, "proficiencyBonus", {}, [level]) as number;

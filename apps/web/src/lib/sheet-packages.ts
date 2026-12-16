@@ -59,10 +59,6 @@ export function bindSheet(
   if (!isSystemCharacter(character)) return bindDeclaredSheet(character, rulesPackage);
   const former = bindSystemSheet(character, version);
   if (manifestOf(rulesPackage).releases.systemId !== character.system) return former;
-  // The sheet runs on the shared engine; editing still opens the former creation form.
-  return {
-    ...bindDeclaredSheet(character, rulesPackage),
-    ...(former.edit && { edit: former.edit }),
-    updateResources: former.updateResources,
-  };
+  // The sheet runs on the shared engine; offline resource changes still use the former one.
+  return { ...bindDeclaredSheet(character, rulesPackage), updateResources: former.updateResources };
 }
