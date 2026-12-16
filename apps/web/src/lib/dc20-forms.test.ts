@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { openRules } from "@dnd/rules-core";
 import rules from "../../../../packages/content-dc20-0.10/rules/index.mjs";
-import { evaluateCreation } from "../../../../packages/system-workflows/creation.mjs";
 import { packageForms, previewForm } from "./package-forms";
 import { loadWebData } from "./server-data";
-import { installedSystems } from "./system-packages.mjs";
 
 type Build = Record<string, unknown>;
 
@@ -23,22 +21,19 @@ const issuesOf = (build: Build) =>
       packages: [],
     } as never)
     .map(({ message }) => message);
-// The checks of release 11 on the former engine.
-const formerCreation = installedSystems.get("dc20")?.rules().creation;
-const formerIssuesOf = (build: Build) =>
-  formerCreation
-    ? evaluateCreation(formerCreation, build).issues.map(({ message }) => message)
-    : [];
 
 const first = recorded[0]?.[1] ?? {};
-const invalid: [string, Build][] = [
+// Each build with the messages release 11 gave on the former engine.
+const invalid: [string, Build, string[]][] = [
   [
     "overspent attributes",
     { ...first, attributes: { Might: 3, Agility: 3, Intelligence: 0, Charisma: 0 } },
+    ["Spend all 12 points. The four attributes must add up to 4."],
   ],
   [
     "an attribute above 3",
     { ...first, attributes: { Might: 4, Agility: 0, Intelligence: 0, Charisma: 0 } },
+    ["Review might."],
   ],
   [
     "a broken standard array",
@@ -47,6 +42,7 @@ const invalid: [string, Build][] = [
       method: "standard",
       attributes: { Might: 2, Agility: 2, Intelligence: 1, Charisma: -1 },
     },
+    ["Assign 3, 1, 0 and −2, then add exactly two points without exceeding 3."],
   ],
   [
     "too many trades",
@@ -57,6 +53,7 @@ const invalid: [string, Build][] = [
         { name: "Alchemy", rank: 1 },
       ],
     },
+    ["Trade mastery and conversions exceed the starting trade budget."],
   ],
   [
     "too many languages",
@@ -67,13 +64,19 @@ const invalid: [string, Build][] = [
         { name: "Dwarvish", rank: 1 },
       ],
     },
+    ["Review language fluency."],
   ],
-  ["an unknown class", { ...first, className: "Pirate" }],
+  ["an unknown class", { ...first, className: "Pirate" }, ["Review class."]],
   [
     "a Cleric Order on a Champion",
     { ...first, className: "Champion", order: { divineDamage: "Fire" } },
+    ["This class has no Cleric Order."],
   ],
-  ["adept skills without the skill", { ...first, skills: ["Stealth"], adeptSkills: ["Athletics"] }],
+  [
+    "adept skills without the skill",
+    { ...first, skills: ["Stealth"], adeptSkills: ["Athletics"] },
+    ["Review adept skills (2 more points each)."],
+  ],
 ];
 
 describe("DC20 builds on the shared rules engine", () => {
@@ -84,7 +87,6 @@ describe("DC20 builds on the shared rules engine", () => {
       build.className !== "Cleric" || ["order", "spells", "equipment"].every((id) => id in build),
   );
   it.each(complete)("%s passes the same checks as release 11", (_id, build) => {
-    expect(issuesOf(build)).toEqual(formerIssuesOf(build));
     expect(issuesOf(build)).toEqual([]);
   });
 
@@ -113,9 +115,8 @@ describe("DC20 builds on the shared rules engine", () => {
     ]);
   });
 
-  it.each(invalid)("reports %s like release 11", (_name, build) => {
-    expect(issuesOf(build).length).toBeGreaterThan(0);
-    expect(new Set(issuesOf(build))).toEqual(new Set(formerIssuesOf(build)));
+  it.each(invalid)("reports %s like release 11", (_name, build, messages) => {
+    expect(issuesOf(build)).toEqual(messages);
   });
 });
 

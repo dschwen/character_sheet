@@ -1,190 +1,4 @@
 {
-  "timing": {
-    "input": "timing",
-    "label": "Timing",
-    "options": [
-      {
-        "id": "turn",
-        "label": "On your turn",
-        "activeTurn": true
-      },
-      {
-        "id": "reaction",
-        "label": "As a Reaction"
-      },
-      {
-        "id": "held",
-        "label": "Held Action · AP already spent",
-        "prepaid": ["action"]
-      }
-    ]
-  },
-  "attack": {
-    "id": "sheet.weapon-attack",
-    "items": "arsenal",
-    "where": {
-      "property": "kind",
-      "equals": "weapon"
-    },
-    "check": "attack",
-    "resource": "action",
-    "cost": 1,
-    "damage": {
-      "property": "damage",
-      "type": "damageType",
-      "stepBonus": "impact"
-    },
-    "damageStep": 5,
-    "criticalBonus": 2,
-    "sourcePages": [31, 36, 43, 135],
-    "defense": {
-      "label": "PD",
-      "max": 99
-    },
-    "outcomes": {
-      "hits": ["Hit", "Heavy hit", "Brutal hit"],
-      "miss": "Miss",
-      "critical": {
-        "label": "Critical hit",
-        "note": "Bypasses damage reduction"
-      },
-      "criticalMiss": {
-        "label": "Critical miss",
-        "note": "Resolve Exposed at the table"
-      }
-    },
-    "unavailable": "The weapon must be held and the character needs 1 AP.",
-    "benefits": true
-  },
-  "targetedActions": {
-    "sheet.heal-target": {
-      "presentation": {
-        "entity": "dc20.spell.heal",
-        "action": "sheet.heal-target",
-        "placement": "entity",
-        "title": "Cast Heal",
-        "submit": "Roll Spell Check and heal",
-        "retry": "Confirm Heal",
-        "close": "Close Heal dialog",
-        "resource": {
-          "input": "cast",
-          "label": "Cast",
-          "option": "Base Heal · 1 AP and 1 MP"
-        },
-        "confirmation": {
-          "input": "eligibleConfirmed",
-          "label": "I can act and the living target is within {range} spaces"
-        },
-        "info": "The spell uses a DC 15 Spell Check. Resolve enhancements, situational modifiers, and critical-failure conditions at the table.",
-        "unavailable": "{actor} needs 1 AP, 1 MP, and an eligible target.",
-        "waitForSync": "Wait for the sheet to sync before casting Heal.",
-        "success": "{actor} restored {healed} HP to {targets} with Heal (Spell Check {total})."
-      },
-      "sourcePage": 100,
-      "eligibility": {
-        "path": "lists.spells",
-        "includes": "dc20.spell.heal"
-      },
-      "target": {
-        "maximum": 1,
-        "range": 5,
-        "when": [
-          {
-            "kind": "compare",
-            "op": "gt",
-            "left": {
-              "kind": "ref",
-              "path": "state.health"
-            },
-            "right": {
-              "kind": "ref",
-              "path": "facts.deathThreshold"
-            }
-          }
-        ]
-      },
-      "cost": {
-        "action": 1,
-        "mana": 1
-      },
-      "effect": {
-        "kind": "healing",
-        "resource": "health",
-        "duration": "instantaneous",
-        "check": "spell",
-        "difficulty": 15,
-        "failure": 2,
-        "success": 3,
-        "step": 5,
-        "perStep": 1,
-        "criticalBonus": 2
-      }
-    },
-    "sheet.mass-heal": {
-      "presentation": {
-        "entity": "dc20.spell.mass-heal",
-        "action": "sheet.mass-heal",
-        "placement": "entity",
-        "title": "Cast Mass Heal",
-        "submit": "Roll Spell Check and heal",
-        "retry": "Confirm Mass Heal",
-        "close": "Close Mass Heal dialog",
-        "resource": {
-          "input": "cast",
-          "label": "Cast",
-          "option": "Base Mass Heal · 2 AP and 1 MP"
-        },
-        "confirmation": {
-          "input": "eligibleConfirmed",
-          "label": "I can act and all selected creatures are alive and in a {sphereDiameter}-space-diameter sphere within {range} spaces"
-        },
-        "info": "One DC 15 Spell Check sets how much HP each target can regain. Resolve enhancements, situational modifiers, and critical-failure conditions at the table.",
-        "unavailable": "{actor} needs 2 AP, 1 MP, and an eligible target.",
-        "waitForSync": "Wait for the sheet to sync before casting Mass Heal.",
-        "success": "{actor} restored a combined {healed} HP to {targets} with Mass Heal (Spell Check {total})."
-      },
-      "sourcePage": 102,
-      "eligibility": {
-        "path": "lists.spells",
-        "includes": "dc20.spell.mass-heal"
-      },
-      "target": {
-        "maximum": 60,
-        "range": 5,
-        "sphereDiameter": 2,
-        "when": [
-          {
-            "kind": "compare",
-            "op": "gt",
-            "left": {
-              "kind": "ref",
-              "path": "state.health"
-            },
-            "right": {
-              "kind": "ref",
-              "path": "facts.deathThreshold"
-            }
-          }
-        ]
-      },
-      "cost": {
-        "action": 2,
-        "mana": 1
-      },
-      "effect": {
-        "kind": "healing",
-        "resource": "health",
-        "duration": "instantaneous",
-        "check": "spell",
-        "difficulty": 15,
-        "failure": 1,
-        "success": 2,
-        "step": 5,
-        "perStep": 1,
-        "criticalBonus": 0
-      }
-    }
-  },
   "encounter": {
     "schemaVersion": 1,
     "type": "alternating-teams",
@@ -258,5 +72,51 @@
     "label": "Delay turn",
     "destinations": ["party-turn", "after-opposition"],
     "visibilityConfirmation": "I can see an enemy taking that turn."
+  },
+  "timing": {
+    "input": "timing",
+    "label": "Timing",
+    "options": [
+      {
+        "id": "turn",
+        "label": "On your turn",
+        "activeTurn": true
+      },
+      {
+        "id": "reaction",
+        "label": "As a Reaction"
+      },
+      {
+        "id": "held",
+        "label": "Held Action · AP already spent",
+        "prepaid": ["action"]
+      }
+    ]
+  },
+  "sheet": {
+    "checks": "checks",
+    "updates": "updates",
+    "updateIds": [
+      "refresh-action-points",
+      "heal-from-rest",
+      "recover-rest-points",
+      "finish-long-rest",
+      "recover-stamina"
+    ]
+  },
+  "rolledActions": [
+    {
+      "id": "sheet.weapon-attack",
+      "propose": "weaponAttack",
+      "resolve": "attackOutcome",
+      "benefits": true,
+      "unavailable": "The weapon must be held and the character needs 1 AP."
+    }
+  ],
+  "targetedRolls": {
+    "choices": "healingChoices",
+    "target": "healingTarget",
+    "propose": "healingCast",
+    "resolve": "healingOutcome"
   }
 }

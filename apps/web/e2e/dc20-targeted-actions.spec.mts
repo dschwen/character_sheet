@@ -4,11 +4,17 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
-import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { chooseOption, expect, expectChosen, openSection, test } from "./support";
+import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
+import { defaultBuild, makeDc20Character } from "../src/test/dc20-rules.mjs";
 
-const rules = installedSystem("dc20").rules();
+// A saved DC20 character.
+const dc20Document = characterDocumentShape({
+  systemId: "dc20",
+  edition: "0.10",
+  schemaVersion: "0.1.0",
+});
 
 test("Heal and Mass Heal use the shared target dialog and refresh recipients' sheets", async ({
   page,
@@ -70,7 +76,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await expect(draftPage.getByRole("heading", { name: "Aster", exact: true })).toBeVisible();
         const download = draftPage.waitForEvent("download");
         await draftPage.getByRole("button", { name: "Export", exact: true }).click();
-        return rules.schema.parse(
+        return dc20Document.parse(
           JSON.parse(await readFile(await (await download).path(), "utf8")) as unknown,
         );
       } finally {
@@ -96,10 +102,10 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       await send<{ code: string }>(page.request, path + "/invite", {}),
     );
 
-    const defaults = rules.creation.defaults;
-    const target = rules.makeCharacter("Rush", defaults);
+    const defaults = defaultBuild;
+    const target = makeDc20Character("Rush", defaults);
     target.state.health = 1;
-    const other = rules.makeCharacter("Vale", defaults);
+    const other = makeDc20Character("Vale", defaults);
     const maximumHealth = other.state.health ?? 0;
     other.state.health = maximumHealth - 1;
     const { id: casterId } = await send<{ id: string }>(page.request, path + "/characters", {
@@ -112,7 +118,17 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
       character: other,
     });
     const { id: unlearnedId } = await send<{ id: string }>(page.request, path + "/characters", {
-      character: rules.makeCharacter("Unlearned Cleric", { ...defaults, className: "Cleric" }),
+      // A Cleric who knows neither Heal nor a domain that grants it.
+      character: makeDc20Character("Unlearned Cleric", {
+        ...defaults,
+        className: "Cleric",
+        spells: ["cleanse", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id),
+        order: {
+          divineDamage: "Radiant",
+          first: { domain: "knowledge" },
+          second: { domain: "life" },
+        },
+      }),
     });
     const unavailable = await page.request.get(
       `${origin}${path}/characters/${unlearnedId}/action-options?action=sheet.heal-target`,
@@ -177,7 +193,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await post(page.request, path + "/commands", { ...command, requestId: randomUUID() })
       ).status(),
     ).toBe(409);
-    const saved = rules.schema.parse(
+    const saved = dc20Document.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
     expect(saved.state).toEqual({
@@ -242,7 +258,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
       String((caster.state.mana ?? 0) - 2),
     );
-    const afterMass = rules.schema.parse(
+    const afterMass = dc20Document.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
     expect(afterMass.state.action).toBe((caster.state.action ?? 0) - 3);

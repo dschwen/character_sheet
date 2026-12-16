@@ -12,15 +12,11 @@ import {
   delayedIds,
   delayTeamTurn,
 } from "../../../packages/system-workflows/delayed-initiative.mjs";
-import {
-  evaluateSheet,
-  proposeSheetAction,
-  resolveSheetRoll,
-} from "../../../packages/system-workflows/sheet.mjs";
+import { resolveCheckRoll } from "../../../packages/system-workflows/check-roll.mjs";
 import { initiativeScore, loadEncounter, saveEncounter } from "./campaign-encounters.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
-import { parseRulesCharacter } from "./campaign-rules.mjs";
+import { parseRulesCharacter, proposeCheck, proposeUpdate } from "./campaign-rules.mjs";
 
 const id = z.uuid();
 const characterIds = z
@@ -54,22 +50,17 @@ function refreshParty({ db, rules, campaignId }, ids, actionId) {
   const save = db.prepare(
     "UPDATE characters SET document=?,revision=revision+1 WHERE campaign_id=? AND id=?",
   );
-  const definition = rules.sheetDefinition.actions[actionId];
   for (const id of ids) {
     const row = find.get(campaignId, id);
     if (!row) continue;
     const { character } = parseRulesCharacter(rules, JSON.parse(row.document));
-    const proposal = proposeSheetAction(
-      evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character)),
-      definition,
-    );
-    if (proposal?.type !== "update")
+    const changes = proposeUpdate(rules, character, actionId);
+    if (!changes)
       throw new RequestError(422, "The encounter could not refresh this character’s resources.");
-    if (Object.entries(proposal.changes).every(([id, value]) => character.state[id] === value))
-      continue;
+    if (Object.entries(changes).every(([id, value]) => character.state[id] === value)) continue;
     const next = parseRulesCharacter(rules, {
       ...character,
-      state: { ...character.state, ...proposal.changes },
+      state: { ...character.state, ...changes },
     }).character;
     save.run(JSON.stringify(next), campaignId, id);
   }
@@ -235,19 +226,14 @@ function applyInitiative(context, roll) {
     throw new RequestError(400, "Natural die overrides require the initiative benefits rules.");
   if (roll) {
     const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
-    const view = evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character));
-    const proposal = proposeSheetAction(
-      view,
-      rules.sheetDefinition.actions[definition.initiative.action],
-      inputs.advantage,
-    );
+    const proposal = proposeCheck(rules, character, definition.initiative.action, inputs.advantage);
     if (proposal?.type !== "roll")
       throw new RequestError(422, "This character cannot roll initiative.");
     const { request } = proposal;
     const dice = Array.from({ length: request.diceCount }, () =>
       randomInt(1, request.diceSize + 1),
     );
-    const result = resolveSheetRoll(proposal, dice);
+    const result = resolveCheckRoll(proposal, dice);
     total = result.total;
     critical = result.critical;
     const receipt = appendCampaignRoll(db, campaignId, user, command.requestId, actor.name, {

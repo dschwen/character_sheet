@@ -1,0 +1,5442 @@
+{
+ "commands": [
+  "sheet.heal-target",
+  "sheet.mass-heal",
+  "team.control",
+  "team.initiative",
+  "team.set-initiative",
+  "team.roll-with-benefits",
+  "team.resolve-incoming-attack",
+  "team.delay-turn",
+  "sheet.weapon-attack",
+  "sheet.refresh-action-points",
+  "sheet.heal-from-rest",
+  "sheet.recover-rest-points",
+  "sheet.finish-long-rest",
+  "sheet.recover-stamina"
+ ],
+ "encounter": [
+  {
+   "turn": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phase": "turns",
+    "difficulty": 13,
+    "participants": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A",
+      "result": {
+       "total": 13,
+       "success": true,
+       "critical": "success"
+      }
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "B",
+      "result": {
+       "total": 2,
+       "success": false,
+       "critical": "failure"
+      }
+     }
+    ],
+    "firstSide": "party",
+    "slots": [
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": "Goblins"
+     },
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000002"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": ""
+     }
+    ],
+    "turn": 0,
+    "round": 1,
+    "elapsedRounds": 0
+   },
+   "grants": [
+    [
+     {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": {
+       "type": "bonus-die",
+       "sides": 6
+      }
+     },
+     {
+      "id": "first-round-advantage",
+      "label": "First-round advantage",
+      "trigger": "critical-success",
+      "duration": "first-round",
+      "effect": {
+       "type": "advantage",
+       "amount": 1
+      }
+     }
+    ],
+    [
+     {
+      "id": "first-incoming-attack",
+      "label": "Advantage on the first incoming attack",
+      "trigger": "critical-failure",
+      "duration": "first-round",
+      "effect": {
+       "type": "incoming-advantage"
+      }
+     }
+    ]
+   ],
+   "delays": [
+    {
+     "slot": 1,
+     "destination": "after-opposition"
+    },
+    {
+     "slot": 2,
+     "destination": "party-turn"
+    }
+   ]
+  },
+  {
+   "turn": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phase": "turns",
+    "difficulty": 13,
+    "participants": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A",
+      "result": {
+       "total": 13,
+       "success": true,
+       "critical": "success"
+      }
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "B",
+      "result": {
+       "total": 2,
+       "success": false,
+       "critical": "failure"
+      }
+     }
+    ],
+    "firstSide": "party",
+    "slots": [
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": "Goblins"
+     },
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000002"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": ""
+     }
+    ],
+    "turn": 1,
+    "round": 1,
+    "elapsedRounds": 0
+   },
+   "grants": [
+    [
+     {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": {
+       "type": "bonus-die",
+       "sides": 6
+      }
+     },
+     {
+      "id": "first-round-advantage",
+      "label": "First-round advantage",
+      "trigger": "critical-success",
+      "duration": "first-round",
+      "effect": {
+       "type": "advantage",
+       "amount": 1
+      }
+     }
+    ],
+    [
+     {
+      "id": "first-incoming-attack",
+      "label": "Advantage on the first incoming attack",
+      "trigger": "critical-failure",
+      "duration": "first-round",
+      "effect": {
+       "type": "incoming-advantage"
+      }
+     }
+    ]
+   ],
+   "delays": []
+  },
+  {
+   "turn": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phase": "turns",
+    "difficulty": 13,
+    "participants": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A",
+      "result": {
+       "total": 13,
+       "success": true,
+       "critical": "success"
+      }
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "B",
+      "result": {
+       "total": 2,
+       "success": false,
+       "critical": "failure"
+      }
+     }
+    ],
+    "firstSide": "party",
+    "slots": [
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": "Goblins"
+     },
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000002"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": ""
+     }
+    ],
+    "turn": 2,
+    "round": 1,
+    "elapsedRounds": 0
+   },
+   "grants": [
+    [
+     {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": {
+       "type": "bonus-die",
+       "sides": 6
+      }
+     },
+     {
+      "id": "first-round-advantage",
+      "label": "First-round advantage",
+      "trigger": "critical-success",
+      "duration": "first-round",
+      "effect": {
+       "type": "advantage",
+       "amount": 1
+      }
+     }
+    ],
+    [
+     {
+      "id": "first-incoming-attack",
+      "label": "Advantage on the first incoming attack",
+      "trigger": "critical-failure",
+      "duration": "first-round",
+      "effect": {
+       "type": "incoming-advantage"
+      }
+     }
+    ]
+   ],
+   "delays": []
+  },
+  {
+   "turn": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phase": "turns",
+    "difficulty": 13,
+    "participants": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A",
+      "result": {
+       "total": 13,
+       "success": true,
+       "critical": "success"
+      }
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "B",
+      "result": {
+       "total": 2,
+       "success": false,
+       "critical": "failure"
+      }
+     }
+    ],
+    "firstSide": "party",
+    "slots": [
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": "Goblins"
+     },
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000002"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": ""
+     }
+    ],
+    "turn": 3,
+    "round": 1,
+    "elapsedRounds": 0
+   },
+   "grants": [
+    [
+     {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": {
+       "type": "bonus-die",
+       "sides": 6
+      }
+     },
+     {
+      "id": "first-round-advantage",
+      "label": "First-round advantage",
+      "trigger": "critical-success",
+      "duration": "first-round",
+      "effect": {
+       "type": "advantage",
+       "amount": 1
+      }
+     }
+    ],
+    [
+     {
+      "id": "first-incoming-attack",
+      "label": "Advantage on the first incoming attack",
+      "trigger": "critical-failure",
+      "duration": "first-round",
+      "effect": {
+       "type": "incoming-advantage"
+      }
+     }
+    ]
+   ],
+   "delays": []
+  },
+  {
+   "turn": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phase": "turns",
+    "difficulty": 13,
+    "participants": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "A",
+      "result": {
+       "total": 13,
+       "success": true,
+       "critical": "success"
+      }
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "B",
+      "result": {
+       "total": 2,
+       "success": false,
+       "critical": "failure"
+      }
+     }
+    ],
+    "firstSide": "party",
+    "slots": [
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": "Goblins"
+     },
+     {
+      "side": "party",
+      "party": [
+       "00000000-0000-4000-8000-000000000002"
+      ],
+      "label": ""
+     },
+     {
+      "side": "opposition",
+      "party": [],
+      "label": ""
+     }
+    ],
+    "turn": 0,
+    "round": 2,
+    "elapsedRounds": 1
+   },
+   "grants": [
+    [
+     {
+      "id": "inspiration",
+      "label": "Inspiration Die (d6)",
+      "trigger": "success",
+      "duration": "encounter",
+      "effect": {
+       "type": "bonus-die",
+       "sides": 6
+      }
+     }
+    ],
+    []
+   ],
+   "delays": [
+    {
+     "slot": 1,
+     "destination": "after-opposition"
+    },
+    {
+     "slot": 2,
+     "destination": "party-turn"
+    }
+   ]
+  }
+ ],
+ "characters": [
+  {
+   "id": "champion",
+   "sheet": {
+    "facts": {
+     "prime": 3,
+     "combatMastery": 1,
+     "combatCheck": 4,
+     "maximumHealth": 11,
+     "precision": 10,
+     "area": 12,
+     "saveDc": 14,
+     "initiative": 2,
+     "deathThreshold": -4,
+     "speed": 5,
+     "jump": 1,
+     "maneuvers": 2,
+     "spells": 0
+    },
+    "values": {
+     "prime": {
+      "value": 3,
+      "traceId": "prime"
+     },
+     "combatMastery": {
+      "value": 1,
+      "traceId": "combatMastery"
+     },
+     "combatCheck": {
+      "value": 4,
+      "traceId": "combatCheck"
+     },
+     "maximumHealth": {
+      "value": 11,
+      "traceId": "maximumHealth"
+     },
+     "precision": {
+      "value": 10,
+      "traceId": "precision"
+     },
+     "area": {
+      "value": 12,
+      "traceId": "area"
+     },
+     "saveDc": {
+      "value": 14,
+      "traceId": "saveDc"
+     },
+     "initiative": {
+      "value": 2,
+      "traceId": "initiative"
+     },
+     "deathThreshold": {
+      "value": -4,
+      "traceId": "deathThreshold"
+     },
+     "speed": {
+      "value": 5,
+      "traceId": "speed"
+     },
+     "jump": {
+      "value": 1,
+      "traceId": "jump"
+     },
+     "maneuvers": {
+      "value": 2,
+      "traceId": "maneuvers"
+     },
+     "spells": {
+      "value": 0,
+      "traceId": "spells"
+     }
+    },
+    "traces": {
+     "prime": {
+      "id": "prime",
+      "result": 3,
+      "nodes": [
+       {
+        "id": "prime.formula",
+        "operation": "dc20-prime",
+        "inputs": [],
+        "label": "Prime modifier",
+        "output": 3
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatMastery": {
+      "id": "combatMastery",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "combatMastery.formula",
+        "operation": "dc20-combatMastery",
+        "inputs": [],
+        "label": "Combat mastery",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatCheck": {
+      "id": "combatCheck",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "combatCheck.formula",
+        "operation": "dc20-combatCheck",
+        "inputs": [],
+        "label": "Combat check",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maximumHealth": {
+      "id": "maximumHealth",
+      "result": 11,
+      "nodes": [
+       {
+        "id": "maximumHealth.formula",
+        "operation": "dc20-maximumHealth",
+        "inputs": [],
+        "label": "Maximum health",
+        "output": 11
+       }
+      ],
+      "sourceReferences": []
+     },
+     "precision": {
+      "id": "precision",
+      "result": 10,
+      "nodes": [
+       {
+        "id": "precision.formula",
+        "operation": "dc20-precision",
+        "inputs": [],
+        "label": "Precision defense",
+        "output": 10
+       }
+      ],
+      "sourceReferences": []
+     },
+     "area": {
+      "id": "area",
+      "result": 12,
+      "nodes": [
+       {
+        "id": "area.formula",
+        "operation": "dc20-area",
+        "inputs": [],
+        "label": "Area defense",
+        "output": 12
+       }
+      ],
+      "sourceReferences": []
+     },
+     "saveDc": {
+      "id": "saveDc",
+      "result": 14,
+      "nodes": [
+       {
+        "id": "saveDc.formula",
+        "operation": "dc20-saveDc",
+        "inputs": [],
+        "label": "Save DC",
+        "output": 14
+       }
+      ],
+      "sourceReferences": []
+     },
+     "initiative": {
+      "id": "initiative",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "initiative.formula",
+        "operation": "dc20-initiative",
+        "inputs": [],
+        "label": "Initiative",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "deathThreshold": {
+      "id": "deathThreshold",
+      "result": -4,
+      "nodes": [
+       {
+        "id": "deathThreshold.formula",
+        "operation": "dc20-deathThreshold",
+        "inputs": [],
+        "label": "Death threshold",
+        "output": -4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "speed": {
+      "id": "speed",
+      "result": 5,
+      "nodes": [
+       {
+        "id": "speed.formula",
+        "operation": "dc20-speed",
+        "inputs": [],
+        "label": "Speed",
+        "output": 5
+       }
+      ],
+      "sourceReferences": []
+     },
+     "jump": {
+      "id": "jump",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "jump.formula",
+        "operation": "dc20-jump",
+        "inputs": [],
+        "label": "Jump",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maneuvers": {
+      "id": "maneuvers",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "maneuvers.formula",
+        "operation": "dc20-maneuvers",
+        "inputs": [],
+        "label": "Class-table maneuvers",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "spells": {
+      "id": "spells",
+      "result": 0,
+      "nodes": [
+       {
+        "id": "spells.formula",
+        "operation": "dc20-spells",
+        "inputs": [],
+        "label": "Class-table spells",
+        "output": 0
+       }
+      ],
+      "sourceReferences": []
+     }
+    },
+    "resources": [
+     {
+      "id": "health",
+      "label": "Health",
+      "min": -4,
+      "max": 11,
+      "keep": 1,
+      "value": 5
+     },
+     {
+      "id": "action",
+      "label": "Action points",
+      "min": 0,
+      "max": 4,
+      "keep": 1,
+      "value": 3
+     },
+     {
+      "id": "stamina",
+      "label": "Stamina points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 1
+     },
+     {
+      "id": "mana",
+      "label": "Mana points",
+      "min": 0,
+      "max": 0,
+      "keep": 1,
+      "value": 0
+     },
+     {
+      "id": "grit",
+      "label": "Grit points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 1
+     },
+     {
+      "id": "rest",
+      "label": "Rest points",
+      "min": 0,
+      "max": 11,
+      "keep": 1,
+      "value": 4
+     }
+    ],
+    "updates": [
+     {
+      "id": "refresh-action-points",
+      "label": "Refresh action points",
+      "changes": {
+       "action": 4
+      },
+      "available": true
+     },
+     {
+      "id": "heal-from-rest",
+      "label": "Spend a Rest Point to heal",
+      "changes": {
+       "health": 6,
+       "rest": 3
+      },
+      "available": true
+     },
+     {
+      "id": "recover-rest-points",
+      "label": "Recover Rest Points",
+      "changes": {
+       "rest": 11
+      },
+      "available": true
+     },
+     {
+      "id": "finish-long-rest",
+      "label": "Finish long rest",
+      "changes": {
+       "mana": 0,
+       "grit": 2,
+       "stamina": 2
+      },
+      "available": true
+     },
+     {
+      "id": "recover-stamina",
+      "label": "Recover Stamina after combat or a Short Rest",
+      "changes": {
+       "stamina": 2
+      },
+      "available": true
+     }
+    ],
+    "items": {
+     "arsenal": [],
+     "armor": [],
+     "tools": [],
+     "domains": []
+    },
+    "spells": []
+   },
+   "checks": [
+    {
+     "check": {
+      "id": "initiative",
+      "label": "Initiative",
+      "rollLabel": "Initiative",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "attack",
+      "label": "Attack check",
+      "rollLabel": "Attack",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "martial",
+      "label": "Martial check",
+      "rollLabel": "Martial",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "spell",
+      "label": "Spell check",
+      "rollLabel": "Spell",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-save",
+      "label": "Might save",
+      "rollLabel": "Might save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-check",
+      "label": "Might check",
+      "rollLabel": "Might check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-save",
+      "label": "Agility save",
+      "rollLabel": "Agility save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-check",
+      "label": "Agility check",
+      "rollLabel": "Agility check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-save",
+      "label": "Intelligence save",
+      "rollLabel": "Intelligence save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-check",
+      "label": "Intelligence check",
+      "rollLabel": "Intelligence check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-save",
+      "label": "Charisma save",
+      "rollLabel": "Charisma save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-check",
+      "label": "Charisma check",
+      "rollLabel": "Charisma check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "athletics",
+      "label": "Athletics",
+      "rollLabel": "Athletics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 5
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 6,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 17
+      },
+      {
+       "kept": 20,
+       "total": 25,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intimidation",
+      "label": "Intimidation",
+      "rollLabel": "Intimidation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "acrobatics",
+      "label": "Acrobatics",
+      "rollLabel": "Acrobatics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "trickery",
+      "label": "Trickery",
+      "rollLabel": "Trickery",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "stealth",
+      "label": "Stealth",
+      "rollLabel": "Stealth",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "investigation",
+      "label": "Investigation",
+      "rollLabel": "Investigation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "medicine",
+      "label": "Medicine",
+      "rollLabel": "Medicine",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "survival",
+      "label": "Survival",
+      "rollLabel": "Survival",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "animal",
+      "label": "Animal",
+      "rollLabel": "Animal",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "insight",
+      "label": "Insight",
+      "rollLabel": "Insight",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "influence",
+      "label": "Influence",
+      "rollLabel": "Influence",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "awareness",
+      "label": "Awareness",
+      "rollLabel": "Awareness",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 5
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 6,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 17
+      },
+      {
+       "kept": 20,
+       "total": 25,
+       "critical": "success"
+      }
+     ]
+    }
+   ],
+   "targeted": [
+    {
+     "action": "sheet.heal-target",
+     "choices": [],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": false
+    },
+    {
+     "action": "sheet.mass-heal",
+     "choices": [],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": false
+    }
+   ],
+   "rolled": [
+    {
+     "id": "sheet.weapon-attack",
+     "results": [
+      false,
+      false
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dead",
+   "sheet": {
+    "facts": {
+     "prime": 3,
+     "combatMastery": 1,
+     "combatCheck": 4,
+     "maximumHealth": 11,
+     "precision": 10,
+     "area": 12,
+     "saveDc": 14,
+     "initiative": 2,
+     "deathThreshold": -4,
+     "speed": 5,
+     "jump": 1,
+     "maneuvers": 2,
+     "spells": 0
+    },
+    "values": {
+     "prime": {
+      "value": 3,
+      "traceId": "prime"
+     },
+     "combatMastery": {
+      "value": 1,
+      "traceId": "combatMastery"
+     },
+     "combatCheck": {
+      "value": 4,
+      "traceId": "combatCheck"
+     },
+     "maximumHealth": {
+      "value": 11,
+      "traceId": "maximumHealth"
+     },
+     "precision": {
+      "value": 10,
+      "traceId": "precision"
+     },
+     "area": {
+      "value": 12,
+      "traceId": "area"
+     },
+     "saveDc": {
+      "value": 14,
+      "traceId": "saveDc"
+     },
+     "initiative": {
+      "value": 2,
+      "traceId": "initiative"
+     },
+     "deathThreshold": {
+      "value": -4,
+      "traceId": "deathThreshold"
+     },
+     "speed": {
+      "value": 5,
+      "traceId": "speed"
+     },
+     "jump": {
+      "value": 1,
+      "traceId": "jump"
+     },
+     "maneuvers": {
+      "value": 2,
+      "traceId": "maneuvers"
+     },
+     "spells": {
+      "value": 0,
+      "traceId": "spells"
+     }
+    },
+    "traces": {
+     "prime": {
+      "id": "prime",
+      "result": 3,
+      "nodes": [
+       {
+        "id": "prime.formula",
+        "operation": "dc20-prime",
+        "inputs": [],
+        "label": "Prime modifier",
+        "output": 3
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatMastery": {
+      "id": "combatMastery",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "combatMastery.formula",
+        "operation": "dc20-combatMastery",
+        "inputs": [],
+        "label": "Combat mastery",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatCheck": {
+      "id": "combatCheck",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "combatCheck.formula",
+        "operation": "dc20-combatCheck",
+        "inputs": [],
+        "label": "Combat check",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maximumHealth": {
+      "id": "maximumHealth",
+      "result": 11,
+      "nodes": [
+       {
+        "id": "maximumHealth.formula",
+        "operation": "dc20-maximumHealth",
+        "inputs": [],
+        "label": "Maximum health",
+        "output": 11
+       }
+      ],
+      "sourceReferences": []
+     },
+     "precision": {
+      "id": "precision",
+      "result": 10,
+      "nodes": [
+       {
+        "id": "precision.formula",
+        "operation": "dc20-precision",
+        "inputs": [],
+        "label": "Precision defense",
+        "output": 10
+       }
+      ],
+      "sourceReferences": []
+     },
+     "area": {
+      "id": "area",
+      "result": 12,
+      "nodes": [
+       {
+        "id": "area.formula",
+        "operation": "dc20-area",
+        "inputs": [],
+        "label": "Area defense",
+        "output": 12
+       }
+      ],
+      "sourceReferences": []
+     },
+     "saveDc": {
+      "id": "saveDc",
+      "result": 14,
+      "nodes": [
+       {
+        "id": "saveDc.formula",
+        "operation": "dc20-saveDc",
+        "inputs": [],
+        "label": "Save DC",
+        "output": 14
+       }
+      ],
+      "sourceReferences": []
+     },
+     "initiative": {
+      "id": "initiative",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "initiative.formula",
+        "operation": "dc20-initiative",
+        "inputs": [],
+        "label": "Initiative",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "deathThreshold": {
+      "id": "deathThreshold",
+      "result": -4,
+      "nodes": [
+       {
+        "id": "deathThreshold.formula",
+        "operation": "dc20-deathThreshold",
+        "inputs": [],
+        "label": "Death threshold",
+        "output": -4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "speed": {
+      "id": "speed",
+      "result": 5,
+      "nodes": [
+       {
+        "id": "speed.formula",
+        "operation": "dc20-speed",
+        "inputs": [],
+        "label": "Speed",
+        "output": 5
+       }
+      ],
+      "sourceReferences": []
+     },
+     "jump": {
+      "id": "jump",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "jump.formula",
+        "operation": "dc20-jump",
+        "inputs": [],
+        "label": "Jump",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maneuvers": {
+      "id": "maneuvers",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "maneuvers.formula",
+        "operation": "dc20-maneuvers",
+        "inputs": [],
+        "label": "Class-table maneuvers",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "spells": {
+      "id": "spells",
+      "result": 0,
+      "nodes": [
+       {
+        "id": "spells.formula",
+        "operation": "dc20-spells",
+        "inputs": [],
+        "label": "Class-table spells",
+        "output": 0
+       }
+      ],
+      "sourceReferences": []
+     }
+    },
+    "resources": [
+     {
+      "id": "health",
+      "label": "Health",
+      "min": -4,
+      "max": 11,
+      "keep": 1,
+      "value": -4
+     },
+     {
+      "id": "action",
+      "label": "Action points",
+      "min": 0,
+      "max": 4,
+      "keep": 1,
+      "value": 3
+     },
+     {
+      "id": "stamina",
+      "label": "Stamina points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 0
+     },
+     {
+      "id": "mana",
+      "label": "Mana points",
+      "min": 0,
+      "max": 0,
+      "keep": 1,
+      "value": 0
+     },
+     {
+      "id": "grit",
+      "label": "Grit points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 1
+     },
+     {
+      "id": "rest",
+      "label": "Rest points",
+      "min": 0,
+      "max": 11,
+      "keep": 1,
+      "value": 4
+     }
+    ],
+    "updates": [
+     {
+      "id": "refresh-action-points",
+      "label": "Refresh action points",
+      "changes": {
+       "action": 4
+      },
+      "available": true
+     },
+     {
+      "id": "heal-from-rest",
+      "label": "Spend a Rest Point to heal",
+      "changes": {
+       "health": -3,
+       "rest": 3
+      },
+      "available": false
+     },
+     {
+      "id": "recover-rest-points",
+      "label": "Recover Rest Points",
+      "changes": {
+       "rest": 11
+      },
+      "available": true
+     },
+     {
+      "id": "finish-long-rest",
+      "label": "Finish long rest",
+      "changes": {
+       "mana": 0,
+       "grit": 2,
+       "stamina": 2
+      },
+      "available": true
+     },
+     {
+      "id": "recover-stamina",
+      "label": "Recover Stamina after combat or a Short Rest",
+      "changes": {
+       "stamina": 2
+      },
+      "available": true
+     }
+    ],
+    "items": {
+     "arsenal": [],
+     "armor": [],
+     "tools": [],
+     "domains": []
+    },
+    "spells": []
+   },
+   "checks": [
+    {
+     "check": {
+      "id": "initiative",
+      "label": "Initiative",
+      "rollLabel": "Initiative",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "attack",
+      "label": "Attack check",
+      "rollLabel": "Attack",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "martial",
+      "label": "Martial check",
+      "rollLabel": "Martial",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "spell",
+      "label": "Spell check",
+      "rollLabel": "Spell",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-save",
+      "label": "Might save",
+      "rollLabel": "Might save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-check",
+      "label": "Might check",
+      "rollLabel": "Might check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-save",
+      "label": "Agility save",
+      "rollLabel": "Agility save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-check",
+      "label": "Agility check",
+      "rollLabel": "Agility check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-save",
+      "label": "Intelligence save",
+      "rollLabel": "Intelligence save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-check",
+      "label": "Intelligence check",
+      "rollLabel": "Intelligence check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-save",
+      "label": "Charisma save",
+      "rollLabel": "Charisma save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-check",
+      "label": "Charisma check",
+      "rollLabel": "Charisma check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "athletics",
+      "label": "Athletics",
+      "rollLabel": "Athletics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intimidation",
+      "label": "Intimidation",
+      "rollLabel": "Intimidation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "acrobatics",
+      "label": "Acrobatics",
+      "rollLabel": "Acrobatics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "trickery",
+      "label": "Trickery",
+      "rollLabel": "Trickery",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "stealth",
+      "label": "Stealth",
+      "rollLabel": "Stealth",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "investigation",
+      "label": "Investigation",
+      "rollLabel": "Investigation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "medicine",
+      "label": "Medicine",
+      "rollLabel": "Medicine",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "survival",
+      "label": "Survival",
+      "rollLabel": "Survival",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "animal",
+      "label": "Animal",
+      "rollLabel": "Animal",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "insight",
+      "label": "Insight",
+      "rollLabel": "Insight",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "influence",
+      "label": "Influence",
+      "rollLabel": "Influence",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "awareness",
+      "label": "Awareness",
+      "rollLabel": "Awareness",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    }
+   ],
+   "targeted": [
+    {
+     "action": "sheet.heal-target",
+     "choices": [],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": false
+    },
+    {
+     "action": "sheet.mass-heal",
+     "choices": [],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": false
+    }
+   ],
+   "rolled": [
+    {
+     "id": "sheet.weapon-attack",
+     "results": [
+      false,
+      false
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cleric",
+   "rejected": [
+    "Review spells.",
+    "Review arsenal item 1.",
+    "Review arsenal item 2.",
+    "Review arsenal item 3.",
+    "Review armor.",
+    "Review trade tools.",
+    "Review held items.",
+    "Review divine damage type.",
+    "Review domain 1.",
+    "Review domain 2."
+   ]
+  },
+  {
+   "id": "learned",
+   "rejected": [
+    "Review arsenal item 1.",
+    "Review arsenal item 2.",
+    "Review arsenal item 3.",
+    "Review armor.",
+    "Review trade tools.",
+    "Review held items.",
+    "Review divine damage type.",
+    "Review domain 1.",
+    "Review domain 2."
+   ]
+  },
+  {
+   "id": "equipped",
+   "rejected": [
+    "Review divine damage type.",
+    "Review domain 1.",
+    "Review domain 2."
+   ]
+  },
+  {
+   "id": "magic",
+   "sheet": {
+    "facts": {
+     "prime": 3,
+     "combatMastery": 1,
+     "combatCheck": 4,
+     "maximumHealth": 10,
+     "precision": 12,
+     "area": 13,
+     "saveDc": 14,
+     "initiative": 2,
+     "deathThreshold": -4,
+     "speed": 5,
+     "jump": 1,
+     "maneuvers": 0,
+     "spells": 4
+    },
+    "values": {
+     "prime": {
+      "value": 3,
+      "traceId": "prime"
+     },
+     "combatMastery": {
+      "value": 1,
+      "traceId": "combatMastery"
+     },
+     "combatCheck": {
+      "value": 4,
+      "traceId": "combatCheck"
+     },
+     "maximumHealth": {
+      "value": 10,
+      "traceId": "maximumHealth"
+     },
+     "precision": {
+      "value": 12,
+      "traceId": "precision"
+     },
+     "area": {
+      "value": 13,
+      "traceId": "area"
+     },
+     "saveDc": {
+      "value": 14,
+      "traceId": "saveDc"
+     },
+     "initiative": {
+      "value": 2,
+      "traceId": "initiative"
+     },
+     "deathThreshold": {
+      "value": -4,
+      "traceId": "deathThreshold"
+     },
+     "speed": {
+      "value": 5,
+      "traceId": "speed"
+     },
+     "jump": {
+      "value": 1,
+      "traceId": "jump"
+     },
+     "maneuvers": {
+      "value": 0,
+      "traceId": "maneuvers"
+     },
+     "spells": {
+      "value": 4,
+      "traceId": "spells"
+     }
+    },
+    "traces": {
+     "prime": {
+      "id": "prime",
+      "result": 3,
+      "nodes": [
+       {
+        "id": "prime.formula",
+        "operation": "dc20-prime",
+        "inputs": [],
+        "label": "Prime modifier",
+        "output": 3
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatMastery": {
+      "id": "combatMastery",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "combatMastery.formula",
+        "operation": "dc20-combatMastery",
+        "inputs": [],
+        "label": "Combat mastery",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatCheck": {
+      "id": "combatCheck",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "combatCheck.formula",
+        "operation": "dc20-combatCheck",
+        "inputs": [],
+        "label": "Combat check",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maximumHealth": {
+      "id": "maximumHealth",
+      "result": 10,
+      "nodes": [
+       {
+        "id": "maximumHealth.formula",
+        "operation": "dc20-maximumHealth",
+        "inputs": [],
+        "label": "Maximum health",
+        "output": 10
+       }
+      ],
+      "sourceReferences": []
+     },
+     "precision": {
+      "id": "precision",
+      "result": 12,
+      "nodes": [
+       {
+        "id": "precision.formula",
+        "operation": "dc20-precision",
+        "inputs": [],
+        "label": "Precision defense",
+        "output": 12
+       }
+      ],
+      "sourceReferences": []
+     },
+     "area": {
+      "id": "area",
+      "result": 13,
+      "nodes": [
+       {
+        "id": "area.formula",
+        "operation": "dc20-area",
+        "inputs": [],
+        "label": "Area defense",
+        "output": 13
+       }
+      ],
+      "sourceReferences": []
+     },
+     "saveDc": {
+      "id": "saveDc",
+      "result": 14,
+      "nodes": [
+       {
+        "id": "saveDc.formula",
+        "operation": "dc20-saveDc",
+        "inputs": [],
+        "label": "Save DC",
+        "output": 14
+       }
+      ],
+      "sourceReferences": []
+     },
+     "initiative": {
+      "id": "initiative",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "initiative.formula",
+        "operation": "dc20-initiative",
+        "inputs": [],
+        "label": "Initiative",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "deathThreshold": {
+      "id": "deathThreshold",
+      "result": -4,
+      "nodes": [
+       {
+        "id": "deathThreshold.formula",
+        "operation": "dc20-deathThreshold",
+        "inputs": [],
+        "label": "Death threshold",
+        "output": -4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "speed": {
+      "id": "speed",
+      "result": 5,
+      "nodes": [
+       {
+        "id": "speed.formula",
+        "operation": "dc20-speed",
+        "inputs": [],
+        "label": "Speed",
+        "output": 5
+       }
+      ],
+      "sourceReferences": []
+     },
+     "jump": {
+      "id": "jump",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "jump.formula",
+        "operation": "dc20-jump",
+        "inputs": [],
+        "label": "Jump",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maneuvers": {
+      "id": "maneuvers",
+      "result": 0,
+      "nodes": [
+       {
+        "id": "maneuvers.formula",
+        "operation": "dc20-maneuvers",
+        "inputs": [],
+        "label": "Class-table maneuvers",
+        "output": 0
+       }
+      ],
+      "sourceReferences": []
+     },
+     "spells": {
+      "id": "spells",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "spells.formula",
+        "operation": "dc20-spells",
+        "inputs": [],
+        "label": "Class-table spells",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     }
+    },
+    "resources": [
+     {
+      "id": "health",
+      "label": "Health",
+      "min": -4,
+      "max": 10,
+      "keep": 1,
+      "value": 5
+     },
+     {
+      "id": "action",
+      "label": "Action points",
+      "min": 0,
+      "max": 4,
+      "keep": 1,
+      "value": 3
+     },
+     {
+      "id": "stamina",
+      "label": "Stamina points",
+      "min": 0,
+      "max": 0,
+      "keep": 1,
+      "value": 0
+     },
+     {
+      "id": "mana",
+      "label": "Mana points",
+      "min": 0,
+      "max": 8,
+      "keep": 1,
+      "value": 8
+     },
+     {
+      "id": "grit",
+      "label": "Grit points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 1
+     },
+     {
+      "id": "rest",
+      "label": "Rest points",
+      "min": 0,
+      "max": 10,
+      "keep": 1,
+      "value": 4
+     }
+    ],
+    "updates": [
+     {
+      "id": "refresh-action-points",
+      "label": "Refresh action points",
+      "changes": {
+       "action": 4
+      },
+      "available": true
+     },
+     {
+      "id": "heal-from-rest",
+      "label": "Spend a Rest Point to heal",
+      "changes": {
+       "health": 6,
+       "rest": 3
+      },
+      "available": true
+     },
+     {
+      "id": "recover-rest-points",
+      "label": "Recover Rest Points",
+      "changes": {
+       "rest": 10
+      },
+      "available": true
+     },
+     {
+      "id": "finish-long-rest",
+      "label": "Finish long rest",
+      "changes": {
+       "mana": 8,
+       "grit": 2,
+       "stamina": 0
+      },
+      "available": true
+     },
+     {
+      "id": "recover-stamina",
+      "label": "Recover Stamina after combat or a Short Rest",
+      "changes": {
+       "stamina": 0
+      },
+      "available": true
+     }
+    ],
+    "items": {
+     "arsenal": [
+      {
+       "id": "short-sword",
+       "label": "Short Sword",
+       "kind": "weapon",
+       "damage": 1,
+       "damageType": "slashing",
+       "reach": 1,
+       "impact": 1,
+       "precision": 1,
+       "detail": "Guard · Impact",
+       "sourcePage": 135,
+       "slot": "first",
+       "position": 1
+      },
+      {
+       "id": "orb",
+       "label": "Orb",
+       "kind": "focus",
+       "spellCheck": 1,
+       "detail": "Channeling · +1 Spell Checks",
+       "sourcePage": 138,
+       "slot": "second",
+       "position": 2
+      },
+      {
+       "id": "buckler",
+       "label": "Buckler",
+       "kind": "shield",
+       "precision": 1,
+       "detail": "Grasp · +1 PD",
+       "sourcePage": 140,
+       "slot": "third"
+      }
+     ],
+     "armor": [
+      {
+       "id": "defensive",
+       "label": "Defensive Light Armor",
+       "precision": 1,
+       "area": 1,
+       "sourcePage": 139,
+       "slot": "armor"
+      }
+     ],
+     "tools": [
+      {
+       "id": "herbalist",
+       "label": "Herbalist’s Supplies",
+       "slot": "tools"
+      }
+     ],
+     "domains": [
+      {
+       "id": "magic",
+       "label": "Magic",
+       "repeatable": true,
+       "spellTag": true,
+       "mana": 1,
+       "detail": "Learn an extra spell with the chosen tag. You can also select spells with that tag for your regular spell choices.",
+       "slot": "first",
+       "tag": "Fire"
+      },
+      {
+       "id": "magic",
+       "label": "Magic",
+       "repeatable": true,
+       "spellTag": true,
+       "mana": 1,
+       "detail": "Learn an extra spell with the chosen tag. You can also select spells with that tag for your regular spell choices.",
+       "slot": "second",
+       "tag": "Healing"
+      }
+     ]
+    },
+    "spells": [
+     {
+      "id": "dc20.spell.heal",
+      "label": "Heal"
+     },
+     {
+      "id": "dc20.spell.mass-heal",
+      "label": "Mass Heal"
+     },
+     {
+      "id": "dc20.spell.bless",
+      "label": "Bless"
+     },
+     {
+      "id": "dc20.spell.light",
+      "label": "Light"
+     },
+     {
+      "id": "dc20.spell.fireball",
+      "label": "Fireball",
+      "tags": [
+       "Burning",
+       "Fire"
+      ],
+      "sourcePage": 84
+     },
+     {
+      "id": "dc20.spell.close-wound",
+      "label": "Close Wound"
+     }
+    ]
+   },
+   "checks": [
+    {
+     "check": {
+      "id": "initiative",
+      "label": "Initiative",
+      "rollLabel": "Initiative",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "attack",
+      "label": "Attack check",
+      "rollLabel": "Attack",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "martial",
+      "label": "Martial check",
+      "rollLabel": "Martial",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "spell",
+      "label": "Spell check",
+      "rollLabel": "Spell",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 5
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 6,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 17
+      },
+      {
+       "kept": 20,
+       "total": 25,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-save",
+      "label": "Might save",
+      "rollLabel": "Might save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-check",
+      "label": "Might check",
+      "rollLabel": "Might check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-save",
+      "label": "Agility save",
+      "rollLabel": "Agility save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-check",
+      "label": "Agility check",
+      "rollLabel": "Agility check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-save",
+      "label": "Intelligence save",
+      "rollLabel": "Intelligence save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-check",
+      "label": "Intelligence check",
+      "rollLabel": "Intelligence check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-save",
+      "label": "Charisma save",
+      "rollLabel": "Charisma save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-check",
+      "label": "Charisma check",
+      "rollLabel": "Charisma check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "athletics",
+      "label": "Athletics",
+      "rollLabel": "Athletics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intimidation",
+      "label": "Intimidation",
+      "rollLabel": "Intimidation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "acrobatics",
+      "label": "Acrobatics",
+      "rollLabel": "Acrobatics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "trickery",
+      "label": "Trickery",
+      "rollLabel": "Trickery",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "stealth",
+      "label": "Stealth",
+      "rollLabel": "Stealth",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "investigation",
+      "label": "Investigation",
+      "rollLabel": "Investigation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "medicine",
+      "label": "Medicine",
+      "rollLabel": "Medicine",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "survival",
+      "label": "Survival",
+      "rollLabel": "Survival",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "animal",
+      "label": "Animal",
+      "rollLabel": "Animal",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "insight",
+      "label": "Insight",
+      "rollLabel": "Insight",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "influence",
+      "label": "Influence",
+      "rollLabel": "Influence",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "awareness",
+      "label": "Awareness",
+      "rollLabel": "Awareness",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    }
+   ],
+   "targeted": [
+    {
+     "action": "sheet.heal-target",
+     "choices": [
+      {
+       "value": 1,
+       "maximumTargets": 1
+      }
+     ],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": [
+      {
+       "label": "Cast Heal · Spell",
+       "total": 6,
+       "expression": "1 + 5 = 6",
+       "detail": "d20: 1 · DC 15 · Critical failure · 2 HP restored",
+       "targets": [
+        {
+         "health": 7
+        }
+       ],
+       "values": {
+        "healed": 2,
+        "total": 6
+       }
+      },
+      {
+       "label": "Cast Heal · Spell",
+       "total": 17,
+       "expression": "12 + 5 = 17",
+       "detail": "d20: 12 · DC 15 · 3 HP restored",
+       "targets": [
+        {
+         "health": 8
+        }
+       ],
+       "values": {
+        "healed": 3,
+        "total": 17
+       }
+      },
+      {
+       "label": "Cast Heal · Spell",
+       "total": 25,
+       "expression": "20 + 5 = 25",
+       "detail": "d20: 20 · DC 15 · Critical success · 5 HP restored",
+       "targets": [
+        {
+         "health": 10
+        }
+       ],
+       "values": {
+        "healed": 5,
+        "total": 25
+       }
+      }
+     ]
+    },
+    {
+     "action": "sheet.mass-heal",
+     "choices": [
+      {
+       "value": 1,
+       "maximumTargets": 60
+      }
+     ],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": [
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 6,
+       "expression": "1 + 5 = 6",
+       "detail": "d20: 1 · DC 15 · Critical failure · 1 HP restored",
+       "targets": [
+        {
+         "health": 6
+        }
+       ],
+       "values": {
+        "healed": 1,
+        "total": 6
+       }
+      },
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 17,
+       "expression": "12 + 5 = 17",
+       "detail": "d20: 12 · DC 15 · 2 HP restored",
+       "targets": [
+        {
+         "health": 7
+        }
+       ],
+       "values": {
+        "healed": 2,
+        "total": 17
+       }
+      },
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 25,
+       "expression": "20 + 5 = 25",
+       "detail": "d20: 20 · DC 15 · Critical success · 4 HP restored",
+       "targets": [
+        {
+         "health": 9
+        }
+       ],
+       "values": {
+        "healed": 4,
+        "total": 25
+       }
+      }
+     ]
+    }
+   ],
+   "rolled": [
+    {
+     "id": "sheet.weapon-attack",
+     "results": [
+      [
+       {
+        "label": "Short Sword attack",
+        "total": 5,
+        "expression": "1 + 4 = 5",
+        "detail": "PD 10 · Critical miss · Resolve Exposed at the table"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 8,
+        "expression": "4 + 4 = 8",
+        "detail": "PD 10 · Miss"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 16,
+        "expression": "12 + 4 = 16",
+        "detail": "PD 10 · Heavy hit · 3 slashing damage"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 24,
+        "expression": "20 + 4 = 24",
+        "detail": "PD 10 · Critical hit · 6 slashing damage · Bypasses damage reduction"
+       }
+      ],
+      false
+     ]
+    }
+   ]
+  },
+  {
+   "id": "peace",
+   "sheet": {
+    "facts": {
+     "prime": 3,
+     "combatMastery": 1,
+     "combatCheck": 4,
+     "maximumHealth": 10,
+     "precision": 15,
+     "area": 14,
+     "saveDc": 14,
+     "initiative": 2,
+     "deathThreshold": -4,
+     "speed": 3,
+     "jump": 1,
+     "maneuvers": 0,
+     "spells": 4
+    },
+    "values": {
+     "prime": {
+      "value": 3,
+      "traceId": "prime"
+     },
+     "combatMastery": {
+      "value": 1,
+      "traceId": "combatMastery"
+     },
+     "combatCheck": {
+      "value": 4,
+      "traceId": "combatCheck"
+     },
+     "maximumHealth": {
+      "value": 10,
+      "traceId": "maximumHealth"
+     },
+     "precision": {
+      "value": 15,
+      "traceId": "precision"
+     },
+     "area": {
+      "value": 14,
+      "traceId": "area"
+     },
+     "saveDc": {
+      "value": 14,
+      "traceId": "saveDc"
+     },
+     "initiative": {
+      "value": 2,
+      "traceId": "initiative"
+     },
+     "deathThreshold": {
+      "value": -4,
+      "traceId": "deathThreshold"
+     },
+     "speed": {
+      "value": 3,
+      "traceId": "speed"
+     },
+     "jump": {
+      "value": 1,
+      "traceId": "jump"
+     },
+     "maneuvers": {
+      "value": 0,
+      "traceId": "maneuvers"
+     },
+     "spells": {
+      "value": 4,
+      "traceId": "spells"
+     }
+    },
+    "traces": {
+     "prime": {
+      "id": "prime",
+      "result": 3,
+      "nodes": [
+       {
+        "id": "prime.formula",
+        "operation": "dc20-prime",
+        "inputs": [],
+        "label": "Prime modifier",
+        "output": 3
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatMastery": {
+      "id": "combatMastery",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "combatMastery.formula",
+        "operation": "dc20-combatMastery",
+        "inputs": [],
+        "label": "Combat mastery",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "combatCheck": {
+      "id": "combatCheck",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "combatCheck.formula",
+        "operation": "dc20-combatCheck",
+        "inputs": [],
+        "label": "Combat check",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maximumHealth": {
+      "id": "maximumHealth",
+      "result": 10,
+      "nodes": [
+       {
+        "id": "maximumHealth.formula",
+        "operation": "dc20-maximumHealth",
+        "inputs": [],
+        "label": "Maximum health",
+        "output": 10
+       }
+      ],
+      "sourceReferences": []
+     },
+     "precision": {
+      "id": "precision",
+      "result": 15,
+      "nodes": [
+       {
+        "id": "precision.formula",
+        "operation": "dc20-precision",
+        "inputs": [],
+        "label": "Precision defense",
+        "output": 15
+       }
+      ],
+      "sourceReferences": []
+     },
+     "area": {
+      "id": "area",
+      "result": 14,
+      "nodes": [
+       {
+        "id": "area.formula",
+        "operation": "dc20-area",
+        "inputs": [],
+        "label": "Area defense",
+        "output": 14
+       }
+      ],
+      "sourceReferences": []
+     },
+     "saveDc": {
+      "id": "saveDc",
+      "result": 14,
+      "nodes": [
+       {
+        "id": "saveDc.formula",
+        "operation": "dc20-saveDc",
+        "inputs": [],
+        "label": "Save DC",
+        "output": 14
+       }
+      ],
+      "sourceReferences": []
+     },
+     "initiative": {
+      "id": "initiative",
+      "result": 2,
+      "nodes": [
+       {
+        "id": "initiative.formula",
+        "operation": "dc20-initiative",
+        "inputs": [],
+        "label": "Initiative",
+        "output": 2
+       }
+      ],
+      "sourceReferences": []
+     },
+     "deathThreshold": {
+      "id": "deathThreshold",
+      "result": -4,
+      "nodes": [
+       {
+        "id": "deathThreshold.formula",
+        "operation": "dc20-deathThreshold",
+        "inputs": [],
+        "label": "Death threshold",
+        "output": -4
+       }
+      ],
+      "sourceReferences": []
+     },
+     "speed": {
+      "id": "speed",
+      "result": 3,
+      "nodes": [
+       {
+        "id": "speed.formula",
+        "operation": "dc20-speed",
+        "inputs": [],
+        "label": "Speed",
+        "output": 3
+       }
+      ],
+      "sourceReferences": []
+     },
+     "jump": {
+      "id": "jump",
+      "result": 1,
+      "nodes": [
+       {
+        "id": "jump.formula",
+        "operation": "dc20-jump",
+        "inputs": [],
+        "label": "Jump",
+        "output": 1
+       }
+      ],
+      "sourceReferences": []
+     },
+     "maneuvers": {
+      "id": "maneuvers",
+      "result": 0,
+      "nodes": [
+       {
+        "id": "maneuvers.formula",
+        "operation": "dc20-maneuvers",
+        "inputs": [],
+        "label": "Class-table maneuvers",
+        "output": 0
+       }
+      ],
+      "sourceReferences": []
+     },
+     "spells": {
+      "id": "spells",
+      "result": 4,
+      "nodes": [
+       {
+        "id": "spells.formula",
+        "operation": "dc20-spells",
+        "inputs": [],
+        "label": "Class-table spells",
+        "output": 4
+       }
+      ],
+      "sourceReferences": []
+     }
+    },
+    "resources": [
+     {
+      "id": "health",
+      "label": "Health",
+      "min": -4,
+      "max": 10,
+      "keep": 1,
+      "value": 5
+     },
+     {
+      "id": "action",
+      "label": "Action points",
+      "min": 0,
+      "max": 4,
+      "keep": 1,
+      "value": 3
+     },
+     {
+      "id": "stamina",
+      "label": "Stamina points",
+      "min": 0,
+      "max": 0,
+      "keep": 1,
+      "value": 0
+     },
+     {
+      "id": "mana",
+      "label": "Mana points",
+      "min": 0,
+      "max": 6,
+      "keep": 1,
+      "value": 3
+     },
+     {
+      "id": "grit",
+      "label": "Grit points",
+      "min": 0,
+      "max": 2,
+      "keep": 1,
+      "value": 1
+     },
+     {
+      "id": "rest",
+      "label": "Rest points",
+      "min": 0,
+      "max": 10,
+      "keep": 1,
+      "value": 4
+     }
+    ],
+    "updates": [
+     {
+      "id": "refresh-action-points",
+      "label": "Refresh action points",
+      "changes": {
+       "action": 4
+      },
+      "available": true
+     },
+     {
+      "id": "heal-from-rest",
+      "label": "Spend a Rest Point to heal",
+      "changes": {
+       "health": 6,
+       "rest": 3
+      },
+      "available": true
+     },
+     {
+      "id": "recover-rest-points",
+      "label": "Recover Rest Points",
+      "changes": {
+       "rest": 10
+      },
+      "available": true
+     },
+     {
+      "id": "finish-long-rest",
+      "label": "Finish long rest",
+      "changes": {
+       "mana": 6,
+       "grit": 2,
+       "stamina": 0
+      },
+      "available": true
+     },
+     {
+      "id": "recover-stamina",
+      "label": "Recover Stamina after combat or a Short Rest",
+      "changes": {
+       "stamina": 0
+      },
+      "available": true
+     }
+    ],
+    "items": {
+     "arsenal": [
+      {
+       "id": "short-sword",
+       "label": "Short Sword",
+       "kind": "weapon",
+       "damage": 1,
+       "damageType": "slashing",
+       "reach": 1,
+       "impact": 1,
+       "precision": 1,
+       "detail": "Guard · Impact",
+       "sourcePage": 135,
+       "slot": "first",
+       "position": 1
+      },
+      {
+       "id": "orb",
+       "label": "Orb",
+       "kind": "focus",
+       "spellCheck": 1,
+       "detail": "Channeling · +1 Spell Checks",
+       "sourcePage": 138,
+       "slot": "second"
+      },
+      {
+       "id": "tower-shield",
+       "label": "Tower Shield",
+       "kind": "shield",
+       "precision": 2,
+       "area": 2,
+       "speedPenalty": 1,
+       "detail": "+2 PD · +2 AD",
+       "sourcePage": 140,
+       "slot": "third",
+       "position": 2
+      }
+     ],
+     "armor": [
+      {
+       "id": "deflecting-heavy",
+       "label": "Deflecting Heavy Armor",
+       "precision": 2,
+       "area": 0,
+       "physicalReductionHalf": true,
+       "speedPenalty": 1,
+       "sourcePage": 139,
+       "slot": "armor"
+      }
+     ],
+     "tools": [
+      {
+       "id": "herbalist",
+       "label": "Herbalist’s Supplies",
+       "slot": "tools"
+      }
+     ],
+     "domains": [
+      {
+       "id": "peace",
+       "label": "Peace",
+       "training": [
+        "Heavy Armor",
+        "Heavy Shields"
+       ],
+       "heavyEquipment": true,
+       "maneuvers": "defense",
+       "detail": "Learn a Defense Maneuver and unlock heavy options for your starting equipment.",
+       "slot": "first",
+       "maneuver": "parry"
+      },
+      {
+       "id": "knowledge",
+       "label": "Knowledge",
+       "skillPoints": 2,
+       "knowledgeRankDiscount": 1,
+       "detail": "Increases the Knowledge Trade mastery limit to Adept at level 1 without spending the point normally required to raise it.",
+       "slot": "second"
+      }
+     ]
+    },
+    "spells": [
+     {
+      "id": "dc20.spell.heal",
+      "label": "Heal"
+     },
+     {
+      "id": "dc20.spell.mass-heal",
+      "label": "Mass Heal"
+     },
+     {
+      "id": "dc20.spell.bless",
+      "label": "Bless"
+     },
+     {
+      "id": "dc20.spell.light",
+      "label": "Light"
+     }
+    ]
+   },
+   "checks": [
+    {
+     "check": {
+      "id": "initiative",
+      "label": "Initiative",
+      "rollLabel": "Initiative",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "attack",
+      "label": "Attack check",
+      "rollLabel": "Attack",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "martial",
+      "label": "Martial check",
+      "rollLabel": "Martial",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "spell",
+      "label": "Spell check",
+      "rollLabel": "Spell",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "combat",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-save",
+      "label": "Might save",
+      "rollLabel": "Might save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 4
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 5,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 16
+      },
+      {
+       "kept": 20,
+       "total": 24,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "might-check",
+      "label": "Might check",
+      "rollLabel": "Might check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-save",
+      "label": "Agility save",
+      "rollLabel": "Agility save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 2
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 3,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 14
+      },
+      {
+       "kept": 20,
+       "total": 22,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "agility-check",
+      "label": "Agility check",
+      "rollLabel": "Agility check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-save",
+      "label": "Intelligence save",
+      "rollLabel": "Intelligence save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intelligence-check",
+      "label": "Intelligence check",
+      "rollLabel": "Intelligence check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-save",
+      "label": "Charisma save",
+      "rollLabel": "Charisma save",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "save",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "charisma-check",
+      "label": "Charisma check",
+      "rollLabel": "Charisma check",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "attribute",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "athletics",
+      "label": "Athletics",
+      "rollLabel": "Athletics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "intimidation",
+      "label": "Intimidation",
+      "rollLabel": "Intimidation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "acrobatics",
+      "label": "Acrobatics",
+      "rollLabel": "Acrobatics",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "trickery",
+      "label": "Trickery",
+      "rollLabel": "Trickery",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "stealth",
+      "label": "Stealth",
+      "rollLabel": "Stealth",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 1
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 2,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 13
+      },
+      {
+       "kept": 20,
+       "total": 21,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "investigation",
+      "label": "Investigation",
+      "rollLabel": "Investigation",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "medicine",
+      "label": "Medicine",
+      "rollLabel": "Medicine",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "survival",
+      "label": "Survival",
+      "rollLabel": "Survival",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "animal",
+      "label": "Animal",
+      "rollLabel": "Animal",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "insight",
+      "label": "Insight",
+      "rollLabel": "Insight",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "influence",
+      "label": "Influence",
+      "rollLabel": "Influence",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 0
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 1,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 12
+      },
+      {
+       "kept": 20,
+       "total": 20,
+       "critical": "success"
+      }
+     ]
+    },
+    {
+     "check": {
+      "id": "awareness",
+      "label": "Awareness",
+      "rollLabel": "Awareness",
+      "diceSize": 20,
+      "critical": {
+       "success": 20,
+       "failure": 1
+      },
+      "group": "skill",
+      "modifier": 3
+     },
+     "results": [
+      {
+       "kept": 1,
+       "total": 4,
+       "critical": "failure"
+      },
+      {
+       "kept": 12,
+       "total": 15
+      },
+      {
+       "kept": 20,
+       "total": 23,
+       "critical": "success"
+      }
+     ]
+    }
+   ],
+   "targeted": [
+    {
+     "action": "sheet.heal-target",
+     "choices": [
+      {
+       "value": 1,
+       "maximumTargets": 1
+      }
+     ],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": [
+      {
+       "label": "Cast Heal · Spell",
+       "total": 5,
+       "expression": "1 + 4 = 5",
+       "detail": "d20: 1 · DC 15 · Critical failure · 2 HP restored",
+       "targets": [
+        {
+         "health": 7
+        }
+       ],
+       "values": {
+        "healed": 2,
+        "total": 5
+       }
+      },
+      {
+       "label": "Cast Heal · Spell",
+       "total": 16,
+       "expression": "12 + 4 = 16",
+       "detail": "d20: 12 · DC 15 · 3 HP restored",
+       "targets": [
+        {
+         "health": 8
+        }
+       ],
+       "values": {
+        "healed": 3,
+        "total": 16
+       }
+      },
+      {
+       "label": "Cast Heal · Spell",
+       "total": 24,
+       "expression": "20 + 4 = 24",
+       "detail": "d20: 20 · DC 15 · Critical success · 5 HP restored",
+       "targets": [
+        {
+         "health": 10
+        }
+       ],
+       "values": {
+        "healed": 5,
+        "total": 24
+       }
+      }
+     ]
+    },
+    {
+     "action": "sheet.mass-heal",
+     "choices": [
+      {
+       "value": 1,
+       "maximumTargets": 60
+      }
+     ],
+     "eligible": [
+      "champion",
+      "magic",
+      "peace"
+     ],
+     "casts": [
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 5,
+       "expression": "1 + 4 = 5",
+       "detail": "d20: 1 · DC 15 · Critical failure · 1 HP restored",
+       "targets": [
+        {
+         "health": 6
+        }
+       ],
+       "values": {
+        "healed": 1,
+        "total": 5
+       }
+      },
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 16,
+       "expression": "12 + 4 = 16",
+       "detail": "d20: 12 · DC 15 · 2 HP restored",
+       "targets": [
+        {
+         "health": 7
+        }
+       ],
+       "values": {
+        "healed": 2,
+        "total": 16
+       }
+      },
+      {
+       "label": "Cast Mass Heal · Spell",
+       "total": 24,
+       "expression": "20 + 4 = 24",
+       "detail": "d20: 20 · DC 15 · Critical success · 3 HP restored",
+       "targets": [
+        {
+         "health": 8
+        }
+       ],
+       "values": {
+        "healed": 3,
+        "total": 24
+       }
+      }
+     ]
+    }
+   ],
+   "rolled": [
+    {
+     "id": "sheet.weapon-attack",
+     "results": [
+      [
+       {
+        "label": "Short Sword attack",
+        "total": 5,
+        "expression": "1 + 4 = 5",
+        "detail": "PD 10 · Critical miss · Resolve Exposed at the table"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 8,
+        "expression": "4 + 4 = 8",
+        "detail": "PD 10 · Miss"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 16,
+        "expression": "12 + 4 = 16",
+        "detail": "PD 10 · Heavy hit · 3 slashing damage"
+       },
+       {
+        "label": "Short Sword attack",
+        "total": 24,
+        "expression": "20 + 4 = 24",
+        "detail": "PD 10 · Critical hit · 6 slashing damage · Bypasses damage reduction"
+       }
+      ],
+      false
+     ]
+    }
+   ]
+  },
+  {
+   "id": "overspent",
+   "rejected": [
+    "Background skill choices and conversions exceed the starting skill budget."
+   ]
+  },
+  {
+   "id": "too-much-mana",
+   "rejected": [
+    "Review spells.",
+    "Review arsenal item 1.",
+    "Review arsenal item 2.",
+    "Review arsenal item 3.",
+    "Review armor.",
+    "Review trade tools.",
+    "Review held items.",
+    "Review divine damage type.",
+    "Review domain 1.",
+    "Review domain 2.",
+    "Mana points is outside the character’s limits."
+   ]
+  }
+ ]
+}

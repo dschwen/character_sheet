@@ -1,0 +1,88 @@
+{
+  "definitions": {
+    "healingSpells": [
+      {
+        "id": "sheet.heal-target",
+        "spell": "dc20.spell.heal",
+        "title": "Cast Heal",
+        "maximum": 1,
+        "cost": {
+          "action": 1,
+          "mana": 1
+        },
+        "check": "spell",
+        "resource": "health",
+        "difficulty": 15,
+        "failure": 2,
+        "success": 3,
+        "step": 5,
+        "perStep": 1,
+        "criticalBonus": 2
+      },
+      {
+        "id": "sheet.mass-heal",
+        "spell": "dc20.spell.mass-heal",
+        "title": "Cast Mass Heal",
+        "maximum": 60,
+        "cost": {
+          "action": 2,
+          "mana": 1
+        },
+        "check": "spell",
+        "resource": "health",
+        "difficulty": 15,
+        "failure": 1,
+        "success": 2,
+        "step": 5,
+        "perStep": 1,
+        "criticalBonus": 0
+      }
+    ],
+    "healingSpell(id)": "=healingSpells.find(spell => spell.id == id) ?? fail(`Unknown action ${id}.`)",
+    "unpaid(spell, prepaid)": "=entries(spell.cost).filter(cost => !(cost.key in prepaid))",
+    "healingCaster(id, prepaid)": "=let spell = healingSpell(id); {eligible: spell.spell in learnedSpells, canPay: unpaid(spell, prepaid).every(cost => accepts(cost.key, (state[cost.key] ?? 0) - cost.value))}",
+    "healingChoices(id, prepaids)": "=let spell = healingSpell(id); prepaids.some(prepaid => let caster = healingCaster(id, prepaid); caster.eligible && caster.canPay) ? [{value: 1, maximumTargets: spell.maximum}] : []",
+    "healingTarget(id)": "=let spell = healingSpell(id); let value = state[spell.resource]; {eligible: isInteger(value) && value < resourceMaximum(spell.resource) && value > deathThreshold, value: value, max: resourceMaximum(spell.resource)}",
+    "healingCast(request)": {
+      "$let": {
+        "spell": "=healingSpell(request.action)",
+        "caster": "=healingCaster(request.action, request.prepaid)",
+        "roll": "=checkDefinitions.find(check => check.id == spell.check)"
+      },
+      "available": "=caster.eligible && caster.canPay && request.targets.length >= 1 && request.targets.length <= spell.maximum && request.targets.every(target => target.eligible)",
+      "spell": "=spell",
+      "targets": "=request.targets",
+      "dice": {
+        "label": "=roll.rollLabel",
+        "diceCount": 1,
+        "diceSize": "=roll.diceSize"
+      },
+      "keep": "highest",
+      "modifier": "=roll.modifier",
+      "critical": "=roll.critical",
+      "changes": "=object(unpaid(spell, request.prepaid).map(cost => [cost.key, (state[cost.key] ?? 0) - cost.value]))"
+    },
+    "healingOutcome(proposal, dice, bonus)": {
+      "$let": {
+        "spell": "=proposal.spell",
+        "kept": "=max(...dice)",
+        "total": "=kept + proposal.modifier",
+        "critical": "=kept == proposal.critical.success ? 'success' : kept == proposal.critical.failure ? 'failure' : null",
+        "margin": "=total - spell.difficulty",
+        "success": "=critical == 'success' || (critical != 'failure' && margin >= 0)",
+        "amount": "=success ? spell.success + max(0, floor(margin / spell.step)) * spell.perStep + (critical == 'success' ? spell.criticalBonus : 0) : spell.failure",
+        "healing": "=proposal.targets.map(target => min(amount, target.max - target.value))",
+        "healed": "=healing.sum()"
+      },
+      "label": "=`${spell.title} · ${proposal.dice.label}`",
+      "total": "=total",
+      "expression": "=`${kept} ${proposal.modifier < 0 ? '−' : '+'} ${absolute(proposal.modifier)} = ${total}`",
+      "detail": "=`d${proposal.dice.diceSize}: ${kept} · DC ${spell.difficulty}${critical == null ? '' : ` · Critical ${critical}`} · ${healed} HP restored`",
+      "targets": "=proposal.targets.map((target, index) => {[spell.resource]: target.value + healing[index]})",
+      "values": {
+        "healed": "=healed",
+        "total": "=total"
+      }
+    }
+  }
+}

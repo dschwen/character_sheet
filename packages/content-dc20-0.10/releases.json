@@ -2,12 +2,19 @@
   "systemId": "dc20",
   "edition": "0.10",
   "label": "DC20 Beta 0.10",
-  "engineVersion": "dc20-beta-0.10-v1",
+  "engineVersion": "0.1.0",
   "releases": [
     {
-      "version": "11",
-      "files": ["creation.json", "spells.json", "sheet.json", "campaign.json"],
-      "contentDigest": "75c708040b9e92af477a15eaa67f0b3dfe3b0a3c16b8a53e4aac4964691cd736"
+      "version": "12",
+      "files": [
+        "generated/manifest.json",
+        "generated/entities.json",
+        "generated/authoring-ir/",
+        "targeted-actions.json",
+        "campaign.json",
+        "rules/"
+      ],
+      "contentDigest": "63de1aedf7a96e65383478683e233c0f403a08db0072f01b916db0cf7c7061f8"
     }
   ]
 }

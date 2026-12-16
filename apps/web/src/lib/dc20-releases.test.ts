@@ -1,28 +1,23 @@
 import { describe, expect, it } from "vitest";
-import creation from "../../../../packages/content-dc20-0.10/creation.json";
+import forms from "../../../../packages/content-dc20-0.10/creation/index.mjs";
+import { resolveCheckRoll } from "../../../../packages/system-workflows/check-roll.mjs";
 import {
   advanceTeamTurn,
   beginTeamTurns,
   emptyTeamEncounter,
   initiativeOutcome,
 } from "../../../../packages/system-workflows/encounter.mjs";
-import { proposeAttack, resolveAttack } from "../../../../packages/system-workflows/attacks.mjs";
 import { delayOptions } from "../../../../packages/system-workflows/delayed-initiative.mjs";
 import { availableInitiativeGrants } from "../../../../packages/system-workflows/initiative-benefits.mjs";
-import {
-  evaluateSheet,
-  proposeSheetAction,
-  resolveSheetRoll,
-} from "../../../../packages/system-workflows/sheet.mjs";
-import {
-  proposeSheetTargetedAction,
-  sheetTargetEligible,
-} from "../../../../packages/system-workflows/targeted-actions.mjs";
 import { campaignCommandDefinitions } from "../../scripts/campaign-commands.mjs";
-import { campaignRuleVersions, loadCampaignSystems } from "../../scripts/campaign-rules.mjs";
-import type { SystemRules } from "./system-packages.mjs";
+import {
+  campaignRuleVersions,
+  evaluateCharacter,
+  loadCampaignSystems,
+  readCharacterRule,
+} from "../../scripts/campaign-rules.mjs";
 
-const { defaults } = creation.creation;
+const defaults = forms.definitions.defaultBuild;
 const spells = ["heal", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id);
 const equipment = {
   arsenal: { first: "short-sword", second: "orb", third: "buckler" },
@@ -80,68 +75,92 @@ const documents = [
   document("too-much-mana", cleric, { mana: 7 }),
 ];
 
-type Rules = SystemRules & { packageVersion: string; bundleDigest: string };
+interface Rules {
+  packageVersion: string;
+  bundleDigest: string;
+  campaign: {
+    rolledActions: { id: string; propose: string; resolve: string }[];
+    targetedRolls: { choices: string; target: string; propose: string; resolve: string };
+  };
+  targetedPresentations: { action: string }[];
+  encounter?: Parameters<typeof beginTeamTurns>[0];
+  initiativeBenefits?: Parameters<typeof availableInitiativeGrants>[0];
+  delayedInitiative?: Parameters<typeof delayOptions>[0];
+}
+interface Check {
+  id: string;
+  modifier: number;
+  diceSize: number;
+  critical?: { success: number; failure: number };
+}
+type Character = ReturnType<typeof document>;
 
+// What a character's sheet and the campaign commands make of it, with fixed dice.
 function traceCharacters(rules: Rules) {
-  const parsed = documents.map((input) => ({ input, result: rules.schema.safeParse(input) }));
-  const targets = parsed.flatMap(({ result }) => (result.success ? [result.data] : []));
-  return parsed.map(({ input, result }) => {
-    if (!result.success)
-      return { id: input.id, rejected: result.error.issues.map(({ message }) => message) };
-    const character = result.data;
-    const inputs = rules.sheetInputs(character);
-    const view = evaluateSheet(rules.sheetDefinition, inputs);
+  const evaluated = documents.map((character) => {
+    try {
+      const evaluation = evaluateCharacter(rules, character) as unknown as {
+        validations: { code: string; message: { en: string } }[];
+      };
+      return { character, evaluation };
+    } catch (error) {
+      return { character, error: (error as Error).message };
+    }
+  });
+  const valid = evaluated.flatMap(({ character, evaluation }) =>
+    evaluation?.validations.length === 0 ? [character] : [],
+  );
+  const read = (name: string, args: unknown[], character: Character) =>
+    readCharacterRule(rules, name, args, character) as Record<string, unknown>;
+  const { targetedRolls } = rules.campaign;
+  return evaluated.map(({ character, evaluation, error }) => {
+    if (!evaluation) return { id: character.id, error };
+    const { validations, checks, ...sheet } = evaluation as typeof evaluation & {
+      checks: Check[];
+    };
+    if (validations.length > 0)
+      return { id: character.id, rejected: validations.map(({ message }) => message.en) };
     return {
-      id: input.id,
-      character,
-      facts: Object.fromEntries(
-        Object.keys(rules.sheetDefinition.facts).map((id) => [id, view.read("facts." + id)]),
-      ),
-      readouts: rules.sheetDefinition.summary.readouts.map(view.text),
-      resources: view.resources,
-      actions: Object.fromEntries(
-        Object.entries(rules.sheetDefinition.actions).map(([id, action]) => {
-          const proposal = proposeSheetAction(view, action, 1);
-          return [
-            id,
-            proposal?.type === "roll"
-              ? {
-                  proposal,
-                  results: [1, 12, 20].map((die) => resolveSheetRoll(proposal, [die, 1])),
-                }
-              : proposal,
-          ];
-        }),
-      ),
-      targeted: (rules.sheetTargetedActions ?? []).map((action) => ({
-        action: action.presentation.action,
-        eligible: targets
-          .filter((target) =>
-            sheetTargetEligible(action, rules.sheetDefinition, rules.sheetInputs(target)),
-          )
-          .map(({ id }) => id),
-        casts: [1, 12, 20].map((die) =>
-          proposeSheetTargetedAction(
-            action,
-            rules.sheetDefinition,
-            inputs,
-            [rules.sheetInputs(character)],
-            () => die,
+      id: character.id,
+      sheet,
+      checks: checks.map((check) => ({
+        check,
+        results: [1, 12, 20].map((die) =>
+          resolveCheckRoll(
+            { ...check, request: { diceCount: 2, diceSize: check.diceSize }, keep: "highest" },
+            [die, 1],
           ),
         ),
       })),
-      attacks: rules.attack
-        ? ["first", "second"].map((slot) => {
-            const proposal =
-              rules.attack &&
-              proposeAttack(rules.attack, rules.sheetDefinition, inputs, {
-                slot,
-                defense: 10,
-                advantage: 0,
-              });
-            return proposal && [1, 4, 12, 20].map((die) => resolveAttack(proposal, [die]));
-          })
-        : undefined,
+      targeted: rules.targetedPresentations.map(({ action }) => {
+        const targets = valid.filter(
+          (target) => read(targetedRolls.target, [action], target).eligible,
+        );
+        const proposal = read(
+          targetedRolls.propose,
+          [{ action, prepaid: [], targets: [read(targetedRolls.target, [action], character)] }],
+          character,
+        );
+        return {
+          action,
+          choices: read(targetedRolls.choices, [action, [[]]], character),
+          eligible: targets.map(({ id }) => id),
+          casts: proposal.available
+            ? [1, 12, 20].map((die) =>
+                read(targetedRolls.resolve, [proposal, [die], []], character),
+              )
+            : proposal.available,
+        };
+      }),
+      rolled: rules.campaign.rolledActions.map(({ id, propose, resolve }) => ({
+        id,
+        results: ["first", "second"].map((slot) => {
+          const proposal = read(propose, [{ slot, defense: 10, advantage: 0 }], character);
+          return proposal.available
+            ? [1, 4, 12, 20].map((die) => read(resolve, [proposal, [die], []], character))
+            : false;
+        }),
+      })),
     };
   });
 }

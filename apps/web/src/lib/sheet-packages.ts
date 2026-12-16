@@ -57,8 +57,11 @@ export function bindSheet(
   version?: string,
 ): BoundSheet {
   if (!isSystemCharacter(character)) return bindDeclaredSheet(character, rulesPackage);
-  const former = bindSystemSheet(character, version);
-  if (manifestOf(rulesPackage).releases.systemId !== character.system) return former;
-  // The sheet runs on the shared engine; offline resource changes still use the former one.
-  return { ...bindDeclaredSheet(character, rulesPackage), updateResources: former.updateResources };
+  if (manifestOf(rulesPackage).releases.systemId !== character.system)
+    return bindSystemSheet(character, version);
+  // Offline, a sheet update changes the saved state directly.
+  return {
+    ...bindDeclaredSheet(character, rulesPackage),
+    updateResources: (changes) => ({ ...character, state: { ...character.state, ...changes } }),
+  };
 }

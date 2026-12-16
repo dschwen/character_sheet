@@ -4,10 +4,16 @@ import { resolve } from "node:path";
 import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
-import { installedSystem } from "../src/lib/system-packages.mjs";
 import { chooseOption, expect, openSection, test } from "./support";
+import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
+import { defaultBuild, makeDc20Character } from "../src/test/dc20-rules.mjs";
 
-const rules = installedSystem("dc20").rules();
+// A saved DC20 character.
+const dc20Document = characterDocumentShape({
+  systemId: "dc20",
+  edition: "0.10",
+  schemaVersion: "0.1.0",
+});
 
 test("runs DC20 initiative, one-use benefits and alternating turns across three accounts", async ({
   page,
@@ -45,7 +51,7 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
         await post(context.request, "/api/login", { key: createUser(db, name) });
         const { code } = await post(page.request, base + "/invite", {});
         await post(context.request, "/api/join", { code });
-        const character = rules.makeCharacter(name, rules.creation.defaults);
+        const character = makeDc20Character(name, defaultBuild);
         character.state.action = action;
         const { id } = await post(context.request, base + "/characters", { character });
         const sheet = await context.newPage();
@@ -253,7 +259,7 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
           teamEncounter: { id: string };
         };
       const actionPoints = async (id: string) =>
-        rules.schema.parse(
+        dc20Document.parse(
           await (await page.request.get(origin + base + "/characters/" + id)).json(),
         ).state.action;
       const nextTurn = tracker.getByRole("button", { name: "Next turn" });

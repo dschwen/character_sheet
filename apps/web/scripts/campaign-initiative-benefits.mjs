@@ -5,15 +5,11 @@ import {
   spendInitiativeGrants,
   withInitiativeGrants,
 } from "../../../packages/system-workflows/initiative-benefits.mjs";
-import {
-  evaluateSheet,
-  proposeSheetAction,
-  resolveSheetRoll,
-} from "../../../packages/system-workflows/sheet.mjs";
+import { resolveCheckRoll } from "../../../packages/system-workflows/check-roll.mjs";
 import { loadEncounter, saveEncounter } from "./campaign-encounters.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
-import { parseRulesCharacter } from "./campaign-rules.mjs";
+import { parseRulesCharacter, proposeCheck } from "./campaign-rules.mjs";
 
 const encounterId = z.uuid();
 
@@ -71,19 +67,16 @@ function rollWithGrants(context) {
   const { encounter, grants } = claimRollGrants(context);
 
   const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
-  const definition = Object.hasOwn(rules.sheetDefinition.actions, inputs.check)
-    ? rules.sheetDefinition.actions[inputs.check]
-    : undefined;
-  if (definition?.type !== "roll" || inputs.check === rules.encounter.initiative.action)
-    throw new RequestError(422, "Choose a check or save for this initiative benefit.");
-  const view = evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character));
-  const proposal = proposeSheetAction(view, definition, inputs.advantage);
+  const proposal =
+    inputs.check === rules.encounter.initiative.action
+      ? undefined
+      : proposeCheck(rules, character, inputs.check, inputs.advantage);
   if (proposal?.type !== "roll")
-    throw new RequestError(422, "This check is unavailable on the saved sheet.");
+    throw new RequestError(422, "Choose a check or save for this initiative benefit.");
   const boosted = withInitiativeGrants(proposal, grants, inputs.advantage);
   const { request, keep } = boosted.proposal;
   const dice = Array.from({ length: request.diceCount }, () => randomInt(1, request.diceSize + 1));
-  const base = resolveSheetRoll(boosted.proposal, dice);
+  const base = resolveCheckRoll(boosted.proposal, dice);
   const bonus = rollBonusDice(boosted.bonusDice);
   const total = base.total + bonus.reduce((sum, die) => sum + die.value, 0);
   const keepNotation = request.diceCount > 1 ? (keep === "lowest" ? "kl1" : "kh1") : "";

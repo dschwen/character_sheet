@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { evaluateSheet, proposeSheetAction } from "../../../packages/system-workflows/sheet.mjs";
 import { applySharedCast } from "./campaign-casting.mjs";
 import {
   encounterOperationSchema,
@@ -10,7 +9,12 @@ import {
 } from "./campaign-encounters.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll, rollInputsSchema } from "./campaign-rolls.mjs";
-import { descendingInitiative, parseRulesCharacter } from "./campaign-rules.mjs";
+import {
+  descendingInitiative,
+  parseRulesCharacter,
+  proposeUpdate,
+  sheetUpdateIds,
+} from "./campaign-rules.mjs";
 import {
   syncCastTimer,
   syncCharacterTimers,
@@ -18,8 +22,8 @@ import {
 } from "./campaign-status-timers.mjs";
 import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encounter.mjs";
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
-import { sheetTargetedCommand } from "./campaign-targeted-actions.mjs";
-import { attackCommand } from "./campaign-attacks.mjs";
+import { sheetTargetedCommand, targetedRollCommand } from "./campaign-targeted-actions.mjs";
+import { attackCommand, rolledActionCommand } from "./campaign-attacks.mjs";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
 const id = z.uuid();
@@ -122,13 +126,11 @@ const descendingInitiativeCommands = new Map([
 
 const emptyInputs = z.object({}).strict();
 
-function applySheetUpdate({ db, rules, campaignId, actor }, definition) {
+function applySheetUpdate({ db, rules, campaignId, actor }, id) {
   const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
-  const view = evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character));
-  const proposal = proposeSheetAction(view, definition);
-  if (proposal?.type !== "update")
-    throw new RequestError(422, "This action is unavailable on the saved sheet.");
-  const next = { ...character, state: { ...character.state, ...proposal.changes } };
+  const changes = proposeUpdate(rules, character, id);
+  if (!changes) throw new RequestError(422, "This action is unavailable on the saved sheet.");
+  const next = { ...character, state: { ...character.state, ...changes } };
   const validated = parseRulesCharacter(rules, next).character;
   return db
     .prepare(
@@ -139,8 +141,14 @@ function applySheetUpdate({ db, rules, campaignId, actor }, definition) {
 
 export function campaignCommandDefinitions(rules) {
   const definitions = new Map(descendingInitiative(rules) ? descendingInitiativeCommands : []);
+  // A package casts spells on other characters either as sustained shared casts or as one roll.
   for (const presentation of rules.targetedPresentations ?? [])
-    definitions.set(presentation.action, sharedCastCommand(rules, presentation));
+    definitions.set(
+      presentation.action,
+      rules.campaign.targetedRolls
+        ? targetedRollCommand(rules, presentation)
+        : sharedCastCommand(rules, presentation),
+    );
   for (const action of rules.sheetTargetedActions ?? []) {
     if (definitions.has(action.presentation.action))
       throw new Error(`Duplicate campaign command ${action.presentation.action}.`);
@@ -154,28 +162,28 @@ export function campaignCommandDefinitions(rules) {
   }
   if (rules.delayedInitiative) definitions.set("team.delay-turn", delayedTurnCommand);
   if (rules.attack) definitions.set(rules.attack.id, attackCommand(rules.attack));
-  for (const [id, definition] of Object.entries(rules.sheetDefinition?.actions ?? {})) {
-    if (definition.type === "update") {
-      definitions.set("sheet." + id, {
-        actor: "revision",
-        inputs: emptyInputs,
-        apply(context) {
-          const { partyTurnEnd, combatEnd } = rules.encounter?.resources ?? {};
-          if (id === partyTurnEnd || id === combatEnd) {
-            const state = loadEncounter(context.db, context.campaignId).teamEncounter;
-            if (
-              state?.phase === "turns" &&
-              state.participants.some(({ id }) => id === context.actor.id)
-            )
-              throw new RequestError(
-                409,
-                `The encounter refreshes these points when ${id === combatEnd ? "combat" : "a turn"} ends.`,
-              );
-          }
-          return applySheetUpdate(context, definition);
-        },
-      });
-    }
+  for (const action of rules.campaign?.rolledActions ?? [])
+    definitions.set(action.id, rolledActionCommand(rules, action));
+  for (const id of sheetUpdateIds(rules)) {
+    definitions.set("sheet." + id, {
+      actor: "revision",
+      inputs: emptyInputs,
+      apply(context) {
+        const { partyTurnEnd, combatEnd } = rules.encounter?.resources ?? {};
+        if (id === partyTurnEnd || id === combatEnd) {
+          const state = loadEncounter(context.db, context.campaignId).teamEncounter;
+          if (
+            state?.phase === "turns" &&
+            state.participants.some(({ id }) => id === context.actor.id)
+          )
+            throw new RequestError(
+              409,
+              `The encounter refreshes these points when ${id === combatEnd ? "combat" : "a turn"} ends.`,
+            );
+        }
+        return applySheetUpdate(context, id);
+      },
+    });
   }
   return definitions;
 }

@@ -4,8 +4,6 @@ import { proposeAttack, resolveAttack } from "../../../../packages/system-workfl
 import { evaluateSheet } from "../../../../packages/system-workflows/sheet.mjs";
 import { applyPatch, composeReleases } from "../../../../packages/system-workflows/releases.mjs";
 import { loadSystem } from "../../../../packages/system-workflows/system.mjs";
-import { loadSystemReleases } from "../../scripts/system-releases.mjs";
-import dc20 from "../../../../packages/content-dc20-0.10/index.mjs";
 
 const ref = (path: string) => ({ kind: "ref", path });
 const isSmith = { kind: "equals", path: "build.calling", value: "Smith" };
@@ -190,20 +188,19 @@ describe("release changes", () => {
 });
 
 describe("installed packages", () => {
-  it("gives the browser the same release files as the server", () => {
-    const { releases } = loadSystemReleases().get(dc20.releases.systemId) ?? { releases: [] };
-    expect(Object.keys(dc20.files)).toEqual(releases.flatMap(({ files }) => files));
-  });
-
   it("keeps data-defined systems out of shared code", () => {
     const named = ["packages/system-workflows", "apps/web/scripts", "apps/web/src"].flatMap(
       (directory) => {
         const root = new URL(`../../../../${directory}/`, import.meta.url);
-        return readdirSync(root, { recursive: true, encoding: "utf8" })
-          .filter((file) => /\.(mjs|tsx?)$/.test(file) && !file.endsWith(".test.ts"))
-          .filter((file) => /dc20/i.test(file + readFileSync(new URL(file, root), "utf8")))
-          .map((file) => `${directory}/${file}`)
-          .sort();
+        return (
+          readdirSync(root, { recursive: true, encoding: "utf8" })
+            // Tests and their helpers may name the systems they test.
+            .filter((file) => /\.(mjs|tsx?)$/.test(file) && !file.endsWith(".test.ts"))
+            .filter((file) => !file.startsWith("test/"))
+            .filter((file) => /dc20/i.test(file + readFileSync(new URL(file, root), "utf8")))
+            .map((file) => `${directory}/${file}`)
+            .sort()
+        );
       },
     );
     expect(named).toEqual([

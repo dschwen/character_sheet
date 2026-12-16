@@ -3,11 +3,16 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
-import { installedSystem } from "../src/lib/system-packages.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { accountAction, chooseOption, expect, openSection, test } from "./support";
+import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
 
-const rules = installedSystem("dc20").rules();
+// A saved DC20 character.
+const dc20Document = characterDocumentShape({
+  systemId: "dc20",
+  edition: "0.10",
+  schemaVersion: "0.1.0",
+});
 
 test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D campaigns separate", async ({
   page,
@@ -126,7 +131,7 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     const { character: input } = (await (await page.request.get(path + "/edit")).json()) as {
       character: unknown;
     };
-    const character = rules.schema.parse(input);
+    const character = dc20Document.parse(input);
     expect(character.state.health).toBe(7);
     const invalid = await page.request.post(path + "/edit", {
       data: {
@@ -134,7 +139,8 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
         character: { ...character, build: { ...character.build, tradeConversions: 1 } },
       },
     });
-    expect(invalid.status()).toBe(400);
+    // The document has the saved shape, and the rules reject its build.
+    expect(invalid.status()).toBe(422);
     expect(await invalid.text()).toContain("Trade mastery and conversions exceed");
     const campaign = await page.request.post(origin + "/api/campaigns", {
       data: { name: "D&D table", systemId: "dnd5e" },
@@ -190,7 +196,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 11")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 12")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(
@@ -240,7 +246,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await health.fill("8");
     await expect(editor.getByText("Revision 3 · Saved to campaign")).toBeVisible();
     const downloaded = await member.request.get(origin + sheetPath);
-    expect(rules.schema.parse(await downloaded.json()).state.health).toBe(8);
+    expect(dc20Document.parse(await downloaded.json()).state.health).toBe(8);
     expect((await member.request.get(origin + sheetPath + "/edit")).status()).toBe(403);
     const sent = editor.waitForRequest((request) => request.url().endsWith("/commands"));
     await healing.click();
@@ -309,7 +315,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     ).toBe(409);
 
     const copy = {
-      ...rules.schema.parse(await (await page.request.get(origin + sheetPath)).json()),
+      ...dc20Document.parse(await (await page.request.get(origin + sheetPath)).json()),
       id: "dc20-copy",
       name: "Bramble",
     };

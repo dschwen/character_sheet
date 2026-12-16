@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { evaluateSheet, proposeSheetAction } from "../../../../packages/system-workflows/sheet.mjs";
 import {
   campaignCommandDefinitions,
   runCampaignCommand,
@@ -8,92 +7,19 @@ import {
 import { loadEncounter } from "../../scripts/campaign-encounters.mjs";
 import { loadCampaignSystems, writeCampaignPin } from "../../scripts/campaign-rules.mjs";
 import { openDatabase } from "../../scripts/campaign-server.mjs";
-import { installedSystem, type SystemCharacter, type SystemRules } from "./system-packages.mjs";
+import { defaultBuild, makeDc20Character, type Dc20Character } from "../test/dc20-rules.mjs";
 
-const current = installedSystem("dc20").rules();
-const { defaults } = current.creation;
-const cleric = { ...defaults, className: "Cleric" };
-const equipment = current.creation.groups.equipment?.defaults;
 const spells = ["heal", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id);
-
-type Character = SystemCharacter;
-
-function modifier(character: Character, id: string) {
-  const action = current.sheetDefinition.actions[id];
-  if (!action) throw new Error("Missing action " + id);
-  const view = evaluateSheet(current.sheetDefinition, current.sheetInputs(character));
-  const proposal = proposeSheetAction(view, action);
-  return proposal?.type === "roll" ? proposal.modifier : undefined;
-}
-
-describe("DC20 Adept skills", () => {
-  const skills = ["Athletics", "Awareness"];
-
-  it("costs three points in total and adds +4", () => {
-    const character = current.makeCharacter("Rook", {
-      ...defaults,
-      skills,
-      adeptSkills: ["Athletics"],
-    });
-    expect(modifier(character, "athletics")).toBe(7);
-    expect(modifier(character, "awareness")).toBe(5);
-    expect(modifier(character, "stealth")).toBe(1);
-    expect(current.schema.parse(character)).toEqual(character);
-  });
-
-  it("enforces the skill budget and requires mastery first", () => {
-    const character = current.makeCharacter("Rook", { ...defaults, skills });
-    const accepts = (build: object) =>
-      current.schema.safeParse({
-        ...character,
-        build: { ...character.build, ...build },
-      }).success;
-    expect(accepts({ adeptSkills: ["Athletics"], skillConversions: 1 })).toBe(true);
-    expect(accepts({ adeptSkills: ["Athletics"], skillConversions: 2 })).toBe(false);
-    expect(accepts({ adeptSkills: ["Athletics", "Awareness"] })).toBe(false);
-    expect(accepts({ adeptSkills: ["Stealth"] })).toBe(false);
-    expect(accepts({ skills: [], adeptSkills: ["Stealth"] })).toBe(false);
-    expect(
-      current.makeCharacter("Rook", { ...defaults, skills: [], adeptSkills: ["Athletics"] }).build,
-    ).not.toHaveProperty("adeptSkills");
-  });
-
-  it("counts the Knowledge domain's Skill Points", () => {
-    const build = {
-      ...cleric,
-      skills: ["Athletics", "Awareness", "Insight", "Medicine"],
-      adeptSkills: ["Medicine"],
-    };
-    const order = {
-      divineDamage: "Radiant",
-      first: { domain: "knowledge" },
-      second: { domain: "life" },
-    };
-    expect(() => current.makeCharacter("Aster", build)).toThrow("skill budget");
-    expect(current.makeCharacter("Aster", { ...build, order }).build.adeptSkills).toEqual([
-      "Medicine",
-    ]);
-  });
-});
-
-describe("DC20 build edits", () => {
-  it("keeps spent points when a maximum changes", () => {
-    const aster = current.makeCharacter("Aster", cleric);
-    const champion = current.makeCharacter("Aster", defaults, aster);
-    expect(champion.state).toMatchObject({ stamina: 2, mana: 0 });
-    const spent = { ...champion, state: { ...champion.state, stamina: 1, health: 5 } };
-    const back = current.makeCharacter("Aster", cleric, spent);
-    expect(back.state).toMatchObject({ mana: 6, stamina: 0 });
-    const dying = { ...champion, state: { ...champion.state, health: 1 } };
-    expect(current.makeCharacter("Aster", cleric, dying).state.health).toBe(1);
-    const down = { ...champion, state: { ...champion.state, health: -2 } };
-    expect(current.makeCharacter("Aster", cleric, down).state.health).toBe(-2);
-  });
-});
+const order = {
+  divineDamage: "Radiant",
+  first: { domain: "life" },
+  second: { domain: "peace", maneuver: "parry" },
+};
+type Character = Dc20Character;
 
 function table() {
   const db = openDatabase(":memory:");
-  const { dc20: rules } = loadCampaignSystems() as unknown as { dc20: SystemRules };
+  const { dc20: rules } = loadCampaignSystems() as unknown as { dc20: object };
   const definitions = campaignCommandDefinitions(rules);
   const user = { id: randomUUID(), name: "Morgan" };
   const campaignId = randomUUID();
@@ -101,12 +27,13 @@ function table() {
   db.prepare("INSERT INTO campaigns VALUES (?,?)").run(campaignId, "Grove");
   writeCampaignPin(db, campaignId, rules);
   db.prepare("INSERT INTO members VALUES (?,?,'gm')").run(campaignId, user.id);
-  const healer = current.makeCharacter("Aster", {
-    ...cleric,
+  const healer = makeDc20Character("Aster", {
+    ...defaultBuild,
+    className: "Cleric",
     spells,
-    equipment,
+    order,
   });
-  const patient = current.makeCharacter("Rook", defaults);
+  const patient = makeDc20Character("Rook", defaultBuild);
   patient.state = { ...patient.state, health: -4, stamina: 0 };
   const insert = db.prepare(
     "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document) VALUES (?,?,?,?,?,?)",
@@ -168,7 +95,7 @@ function table() {
   return { healer: healer.id, patient: patient.id, saved, act, team, set, fight, encounter };
 }
 
-describe("DC20 campaign corrections", () => {
+describe("DC20 campaign commands", () => {
   const swing = { slot: "first", defense: 10, advantage: 0 };
   const heal = { cast: 1, eligibleConfirmed: true };
 

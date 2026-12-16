@@ -62,8 +62,8 @@ describe("released game systems", () => {
       [...new Set(unreleasedFiles(system).map((file) => file.replace(/\/.*/, "/")))],
     ]);
     expect(Object.fromEntries(unreleased)).toEqual({
-      // DC20's rules on the shared engine join a release when campaigns switch to them.
-      dc20: ["creation/", "generated/", "presentation.json", "releases.json", "rules/", "sheet/"],
+      // The forms and the sheet only prepare a character, and the rules check every saved one.
+      dc20: ["creation/", "presentation.json", "releases.json", "sheet.json", "sheet/"],
       // The forms and the sheet only prepare a character, and the rules check every saved one.
       // `generated` also holds extraction reports and copies split by type.
       dnd5e: [
@@ -110,11 +110,8 @@ describe("released game systems", () => {
       const pin = load().dc20;
       if (!pin) throw new Error("DC20 is missing.");
 
-      const { releases, ...system } = read("releases.json");
-      write("next.json", { sheet: { summary: { subtitle: "Next" } } });
-      const next = { version: "next", files: ["next.json"], contentDigest: "0".repeat(64) };
-      write("releases.json", { ...system, releases: [...(releases as object[]), next] });
-      expect(load().dc20?.packageVersion).toBe("next");
+      // Packages on the shared engine install their newest release. A campaign moves to it with
+      // `upgrade-rules` once released data changes.
       expect(resolveCampaignPin(load(), pin)).toMatchObject({
         packageVersion: pin.packageVersion,
         bundleDigest: pin.bundleDigest,

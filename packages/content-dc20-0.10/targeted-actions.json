@@ -1,0 +1,86 @@
+[
+  {
+    "entity": "dc20.spell.heal",
+    "action": "sheet.heal-target",
+    "placement": "entity",
+    "title": "Cast Heal",
+    "submit": "Roll Spell Check and heal",
+    "retry": "Confirm Heal",
+    "close": "Close Heal dialog",
+    "resource": {
+      "input": "cast",
+      "label": "Cast",
+      "option": "Base Heal · 1 AP and 1 MP"
+    },
+    "confirmation": {
+      "input": "eligibleConfirmed",
+      "label": "I can act and the living target is within 5 spaces"
+    },
+    "info": "The spell uses a DC 15 Spell Check. Resolve enhancements, situational modifiers, and critical-failure conditions at the table.",
+    "unavailable": "{actor} needs 1 AP, 1 MP, and an eligible target.",
+    "waitForSync": "Wait for the sheet to sync before casting Heal.",
+    "success": "{actor} restored {healed} HP to {targets} with Heal (Spell Check {total}).",
+    "timing": {
+      "input": "timing",
+      "label": "Timing",
+      "options": [
+        {
+          "id": "turn",
+          "label": "On your turn",
+          "activeTurn": true
+        },
+        {
+          "id": "reaction",
+          "label": "As a Reaction"
+        },
+        {
+          "id": "held",
+          "label": "Held Action · AP already spent",
+          "prepaid": ["action"]
+        }
+      ]
+    }
+  },
+  {
+    "entity": "dc20.spell.mass-heal",
+    "action": "sheet.mass-heal",
+    "placement": "entity",
+    "title": "Cast Mass Heal",
+    "submit": "Roll Spell Check and heal",
+    "retry": "Confirm Mass Heal",
+    "close": "Close Mass Heal dialog",
+    "resource": {
+      "input": "cast",
+      "label": "Cast",
+      "option": "Base Mass Heal · 2 AP and 1 MP"
+    },
+    "confirmation": {
+      "input": "eligibleConfirmed",
+      "label": "I can act and all selected creatures are alive and in a 2-space-diameter sphere within 5 spaces"
+    },
+    "info": "One DC 15 Spell Check sets how much HP each target can regain. Resolve enhancements, situational modifiers, and critical-failure conditions at the table.",
+    "unavailable": "{actor} needs 2 AP, 1 MP, and an eligible target.",
+    "waitForSync": "Wait for the sheet to sync before casting Mass Heal.",
+    "success": "{actor} restored a combined {healed} HP to {targets} with Mass Heal (Spell Check {total}).",
+    "timing": {
+      "input": "timing",
+      "label": "Timing",
+      "options": [
+        {
+          "id": "turn",
+          "label": "On your turn",
+          "activeTurn": true
+        },
+        {
+          "id": "reaction",
+          "label": "As a Reaction"
+        },
+        {
+          "id": "held",
+          "label": "Held Action · AP already spent",
+          "prepaid": ["action"]
+        }
+      ]
+    }
+  }
+]

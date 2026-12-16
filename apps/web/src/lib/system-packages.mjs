@@ -8,8 +8,9 @@ import { loadSystem } from "../../../../packages/system-workflows/system.mjs";
 /** @typedef {import("../../../../packages/system-workflows/system.mjs").SystemRules} SystemRules */
 /** @typedef {import("../../../../packages/system-workflows/document.mjs").SystemCharacter} SystemCharacter */
 
-// Add a package here to install its system in the browser. The server finds packages on disk.
-const packages = [dc20];
+// Packages on the former engine. Every installed system now runs on the shared engine.
+/** @type {{ releases: { releases: unknown[], systemId: string, edition: string, label: string }, presentation: unknown, files: Record<string, unknown> }[]} */
+const packages = [];
 
 /** @param {typeof packages[number]} source */
 function install({ releases: { releases, ...system }, presentation, files }) {

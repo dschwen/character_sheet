@@ -1,6 +1,7 @@
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import { z } from "zod";
 import { systemPresentation } from "./system-presentation";
+import { characterDocumentShape } from "../../../../packages/system-workflows/character-document.mjs";
 import { installedSystems, packageManifest, type SystemCharacter } from "./system-packages.mjs";
 
 export type { SystemCharacter };
@@ -9,8 +10,13 @@ const systemCharacterSchema = z
   .object({ system: z.string() })
   .loose()
   .transform((input, context): SystemCharacter => {
-    const system = installedSystems.get(input.system);
-    const result = system?.rules().schema.safeParse(input);
+    // A package on the shared engine declares its document; its rules check the rest.
+    const manifest = packageManifest(input.system);
+    const schema =
+      manifest && "document" in manifest
+        ? characterDocumentShape({ ...manifest.releases, ...manifest.document })
+        : installedSystems.get(input.system)?.rules().schema;
+    const result = schema?.safeParse(input);
     if (result?.success) return result.data;
     for (const issue of result?.error.issues ?? [
       { code: "custom" as const, path: ["system"], message: "This game system is not installed." },
