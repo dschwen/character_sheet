@@ -16,12 +16,12 @@ import {
   monkId,
 } from "../test/dnd-forms";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const evasionId = "srd521.class-feature.monk.evasion";
 const options = { id: "monk-seven", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7, classId: typeof monkId | typeof fighterId = monkId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(classId, catalog, level, "Evasive Monk"),

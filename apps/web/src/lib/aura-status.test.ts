@@ -12,11 +12,11 @@ import {
   fighterId,
 } from "../test/dnd-forms";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 describe("party Aura of Protection status controls", () => {
   it("toggles a chosen bonus on a non-Paladin and combines it with unrelated effects", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const original = buildCharacter(
       defaultBuilderDraft(fighterId, characterBuilderCatalog(rulesPackage), 5, "Protected Fighter"),
       rulesPackage,

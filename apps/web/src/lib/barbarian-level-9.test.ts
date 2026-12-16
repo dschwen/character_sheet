@@ -15,7 +15,7 @@ import {
   levelUpCharacter,
   levelUpEligibility,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { attackTradeoffDamageRequest, declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, resolveDicePoolRoll } from "./dice-roll";
 
@@ -23,7 +23,7 @@ const reckless = "srd521.class-feature.barbarian.reckless-attack";
 const brutal = "srd521.class-feature.barbarian.brutal-strike";
 const options = { id: "barbarian-nine", now: new Date("2026-10-11T09:00:00Z") };
 function setup(level = 9, classId: typeof barbarianId | typeof fighterId = barbarianId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(classId, catalog, level, "Brutal Berserker"),

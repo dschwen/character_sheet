@@ -6,7 +6,7 @@ import {
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   learnedSpells,
   preparedSpells,
@@ -15,7 +15,7 @@ import {
 const updatedAt = new Date("2026-08-07T12:00:00.000Z");
 
 function fixture(filename: string) {
-  const { fixtures } = loadWebData();
+  const { fixtures } = loadDndData();
   const match = fixtures.find((option) => option.filename === filename);
   if (match === undefined) throw new Error(`${filename} is missing.`);
   return match.character;
@@ -23,7 +23,7 @@ function fixture(filename: string) {
 
 describe("prepared spell loadouts", () => {
   it("offers only learned leveled spells to a spellbook caster", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const wizard = fixture("wizard-5.json");
     const editor = spellPreparationEditor(wizard, rulesPackage);
 
@@ -46,7 +46,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("corrects an incomplete Wizard loadout without mutating the source document", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const wizard = fixture("wizard-5.json");
     wizard.loadout.preparedSpells["srd521.class.wizard"]?.pop();
     const editor = spellPreparationEditor(wizard, rulesPackage);
@@ -72,7 +72,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("shows full-list and always-prepared Cleric spells without consuming selections", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const cleric = fixture("cleric-5.json");
     const editor = spellPreparationEditor(cleric, rulesPackage);
 
@@ -91,7 +91,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("keeps Sorcerer preparation changes in the level-up flow", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const sorcerer = fixture("sorcerer-5.json");
     const editor = spellPreparationEditor(sorcerer, rulesPackage);
 
@@ -113,7 +113,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("keeps Bard preparation changes in the level-up flow", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const bard = fixture("bard-5.json");
     const editor = spellPreparationEditor(bard, rulesPackage);
 
@@ -133,7 +133,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("rejects incomplete and automatic prepared-spell selections", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const cleric = fixture("cleric-5.json");
     const complete = [...preparedSpells(cleric)];
     expect(proposePreparedSpellLoadout(cleric, rulesPackage, complete, updatedAt).applicable).toBe(
@@ -167,7 +167,7 @@ describe("prepared spell loadouts", () => {
   });
 
   it("does not offer preparation for a non-spellcaster", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const fighter = fixture("fighter-5.json");
 
     expect(spellPreparationEditor(fighter, rulesPackage)).toBeUndefined();

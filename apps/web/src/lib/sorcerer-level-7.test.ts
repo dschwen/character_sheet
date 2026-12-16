@@ -18,7 +18,7 @@ import {
   updateBuilderSpecies,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -30,7 +30,7 @@ const pointsResource = "srd521.resource.sorcerer.sorcery-points";
 const actionId = "action.sorcery-incarnate";
 const options = { id: "sorcerer-seven", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(sorcererId, catalog, level, "Incarnate Sorcerer"),

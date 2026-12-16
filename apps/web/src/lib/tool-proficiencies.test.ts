@@ -20,12 +20,12 @@ import {
   updateBuilderBackground,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const skilled = "srd521.feat.origin.skilled";
 const options = { id: "tools", now: new Date("2026-11-14T12:00:00Z") };
 function setup(classId: BuilderClassId = fighterId, level = 4) {
-  const { rulesPackage, fixtures } = loadWebData();
+  const { rulesPackage, fixtures } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Tool choices");
   const evaluate = (character: ReturnType<typeof buildCharacter>) =>

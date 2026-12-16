@@ -16,7 +16,7 @@ import {
   updateBuilderBackground,
   updateBuilderFeatureChoice,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   damageRiderRollRequest,
   spellDamageRollRequest,
@@ -53,7 +53,7 @@ const choiceId = (definition: Definition) =>
 const optionId = (definition: Definition, option: string) =>
   `srd521.option.${definition.slug}.${definition.feature}.${option}`;
 function setup(definition: Definition, level = 7, choice = "potent-spellcasting") {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(definition.classId, catalog, level, "Blessed Caster");
   if (level >= 7)

@@ -7,7 +7,7 @@ import {
   defaultBuilderDraft,
   fighterId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { weaponDamageChoiceRequest } from "../test/dnd-sheet";
 import {
   chooseDicePoolResult,
@@ -19,7 +19,7 @@ import { rollDiceChoicesFullscreen } from "./fullscreen-dice";
 const featId = "srd521.feat.origin.savage-attacker";
 const confirmed = { hitTarget: true, unusedThisTurn: true, critical: false };
 function setup() {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, 4, "Pool choice");
   draft.featureChoiceSelections = {

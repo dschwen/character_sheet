@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { characterBuilderCatalog, ritualCasterSpellIds } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const referenceFeatIds = [
   "dnd2014.feat.general.ritual-caster",
@@ -10,7 +10,7 @@ const referenceFeatIds = [
 
 describe("out-of-SRD edition-reference feats (ADR 0013)", () => {
   it("load as package records with the AUTHORED review status", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     for (const id of referenceFeatIds) {
       const entity = rulesPackage.entities.find((candidate) => candidate.id === id);
       expect(entity?.kind).toBe("feat");
@@ -19,7 +19,7 @@ describe("out-of-SRD edition-reference feats (ADR 0013)", () => {
   });
 
   it("offer only the ritual variants the engine evaluates, with their catalog metadata", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     // Every AUTHORED feat in the catalog must be a variant the engine dispatches on; any other
     // authored record stays out until the engine evaluates it.

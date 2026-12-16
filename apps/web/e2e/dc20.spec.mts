@@ -59,14 +59,17 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await localDice.getByRole("button", { name: "Roll dice", exact: true }).click();
     await expect(localDice.getByRole("status")).toHaveText(/^d6 = [1-6]$/i);
 
-    await expect(page.getByText("Precision defense 10", { exact: true })).toBeVisible();
-    await expect(page.getByText("Area defense 12", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Precision defense 10", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Area defense 12", exact: true })).toBeVisible();
     await expect(page.getByText("Trades: Blacksmithing (Adept)")).toBeVisible();
     await expect(page.getByText("Languages: Common (Fluent), Elvish (Fluent)")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Might check +3", exact: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Athletics +7", exact: true }),
-    ).toHaveAccessibleDescription("MIG · Adept");
+      page.getByRole("region", { name: "Attributes" }).getByRole("button", { name: "Might +3" }),
+    ).toBeVisible();
+    const athletics = page.getByRole("button", { name: "Athletics MIG +7", exact: true });
+    await expect(athletics.locator(".prof-dot")).toHaveClass(/expertise/);
     const sheetSections = page.getByRole("navigation", { name: "Character sheet sections" });
     await sheetSections.getByRole("button", { name: "Combat", exact: true }).click();
     await expect(
@@ -81,7 +84,7 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
         .getByRole("spinbutton", { name: /^Mana points / }),
     ).toBeVisible();
     await page.getByRole("button", { name: /^Spell check / }).click();
-    await expect(page.locator(".dice-result").getByText("Spell", { exact: true })).toBeVisible();
+    await expect(page.locator(".dice-result")).toContainText("Spell · Normal");
     await sheetSections.getByRole("button", { name: "Overview", exact: true }).click();
     const health = page.getByRole("spinbutton", { name: "Health (11 max)" });
     await expect(health).toHaveValue("11");
@@ -93,10 +96,10 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await expect(health).toHaveValue("8");
     await expect(rest).toHaveValue("10");
     await page.getByRole("spinbutton", { name: "Net advantage" }).fill("2");
-    await page.getByRole("button", { name: "Athletics +7" }).click();
+    await athletics.click();
     const result = page.locator(".dice-result");
-    await expect(result.getByText("Athletics", { exact: true })).toBeVisible();
-    await expect(result).toContainText(/kept \d+ from \d+, \d+, \d+/);
+    await expect(result).toContainText("Athletics · Advantage");
+    await expect(result).toContainText(/3d20 rolled: \d+, \d+, \d+/);
     await page.reload();
     await expect(health).toHaveValue("8");
     await expect(rest).toHaveValue("10");
@@ -266,7 +269,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
       state: { health: 9, rest: 10 },
     });
 
-    await editor.getByRole("button", { name: "Athletics +3" }).click();
+    await editor.getByRole("button", { name: "Athletics MIG +3" }).click();
     // The GM's roll is secret: the player does not see it.
     await expect
       .poll(async () => {

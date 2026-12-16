@@ -20,7 +20,9 @@ const loaded = new WeakMap<LoadedRulesPackage, GuidedForms>();
 export function packageForms(rulesPackage: LoadedRulesPackage): GuidedForms {
   const known = loaded.get(rulesPackage);
   if (known) return known;
-  const forms = loadGuidedForms(manifestOf(rulesPackage).creation, {
+  const manifest = manifestOf(rulesPackage);
+  if (!("creation" in manifest)) throw new Error(`${manifest.releases.label} has no guided forms.`);
+  const forms = loadGuidedForms(manifest.creation, {
     functions: { ...entityLookup(rulesPackage), rules: rulesFunctions(rulesPackage) },
   });
   loaded.set(rulesPackage, forms);

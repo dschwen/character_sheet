@@ -20,7 +20,7 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { actionDiceRequest } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const options = { id: "monk-nine", now: new Date("2026-10-11T21:00:00Z") };
 const featureId = "srd521.class-feature.monk.acrobatic-movement";
@@ -28,7 +28,7 @@ const capabilityId = "srd521.movement.acrobatic-movement";
 const focusId = "srd521.resource.monk.focus-points";
 const wholenessId = "srd521.resource.monk.wholeness-of-body";
 function setup(level = 9, classId: BuilderClassId = monkId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Acrobatic Adept");
   const character = buildCharacter(draft, rulesPackage, options);

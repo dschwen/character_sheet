@@ -19,13 +19,13 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   startingClassId,
 } from "../../../../packages/rules-core/src/test/starting-class";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "scholar-land", now: new Date("2026-11-20T18:00:00Z") };
 const scholar = "srd521.class-feature.wizard.scholar";

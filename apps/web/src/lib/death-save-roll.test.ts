@@ -20,13 +20,13 @@ import {
   updateBuilderSpecies,
   warlockId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 import { deathSaveRollRequest, failedSaveRerollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 
 function setup(halfling = false) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   let draft = defaultBuilderDraft(fighterId, catalog, 9, "Death Saves");
   if (halfling) draft = updateBuilderSpecies(draft, catalog, "srd521.species.halfling");
@@ -111,7 +111,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
   });
 
   it("allows a no-action Dark One's Own Luck bonus while unconscious, but blocks actions and Reactions", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const character = buildCharacter(
       defaultBuilderDraft(warlockId, catalog, 6, "Fiend"),
@@ -361,7 +361,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
   });
 
   it("does not allow an unconscious zero-HP caster to cast, even if it has spell slots", () => {
-    const { rulesPackage, fixtures } = loadWebData();
+    const { rulesPackage, fixtures } = loadDndData();
     const character = fixtures.find(({ filename }) => filename === "wizard-5.json")?.character;
     if (character === undefined) throw new Error("Missing Wizard");
     character.state.currentHitPoints = 0;

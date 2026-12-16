@@ -28,7 +28,7 @@ import type {
   DiceRollResult,
 } from "../lib/dice-roll";
 import { rulesFunctions } from "../lib/rules-functions";
-import { loadWebData } from "../lib/server-data";
+import { loadDndData } from "../lib/dnd-test-data";
 
 type Controls = Record<string, unknown>;
 type Evaluation = Partial<CharacterEvaluation>;
@@ -54,7 +54,7 @@ let loaded: ReturnType<typeof loadPackageSheet> | undefined;
 
 function program(rulesPackage?: LoadedRulesPackage) {
   if (!rulesPackage && loaded) return loaded;
-  const rules = rulesPackage ?? loadWebData().rulesPackage;
+  const rules = rulesPackage ?? loadDndData().rulesPackage;
   const sheet = loadPackageSheet(rules, { ...rulesFunctions(rules), evaluate: () => evaluated });
   if (!rulesPackage) loaded = sheet;
   return sheet;

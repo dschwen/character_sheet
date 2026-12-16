@@ -19,7 +19,7 @@ import {
   levelUpEligibility,
   updateBuilderSpecies,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { heroicInspirationGrant, heroicInspirationTrigger } from "./heroic-inspiration";
 import { actionDiceRequest } from "../test/dnd-sheet";
 
@@ -29,7 +29,7 @@ const windId = "srd521.resource.fighter.second-wind";
 const options = { id: "fighter-ten", now: new Date("2026-10-12T15:00:00Z") };
 const trigger = { inCombat: true, startingTurn: true };
 function setup(level = 10) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(fighterId, catalog, level, "Heroic Champion"),

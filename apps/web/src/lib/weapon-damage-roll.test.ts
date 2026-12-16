@@ -8,7 +8,7 @@ import {
   defaultBuilderDraft,
   fighterId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   dicePoolRollDetail,
   dicePoolRollExpression,
@@ -21,7 +21,7 @@ import { selectedWeaponDamageMode, weaponDamageRollRequest } from "../test/dnd-s
 const prefix = "srd521.feat.fighting-style.";
 const options = { id: "conditional-damage", now: new Date("2026-10-10T12:00:00Z") };
 function setup(withStyles = true) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, 7, "Conditional Fighter");
   if (withStyles)

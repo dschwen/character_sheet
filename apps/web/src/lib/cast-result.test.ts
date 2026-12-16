@@ -14,9 +14,9 @@ import {
 } from "../test/dnd-forms";
 import { loadPackageSheet } from "./declared-sheet";
 import type { DicePoolRollRequest } from "./dice-roll";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const program = loadPackageSheet(rulesPackage);
 const spellId = (name: string) => `srd521.spell.${name}`;

@@ -218,14 +218,15 @@ export const packageManifestSchema = z
   .object({
     id: z.string().min(1),
     version: z.string().regex(/^\d+\.\d+\.\d+$/),
-    ruleset: z.literal("dnd5e-2024"),
+    // `<system ID>-<edition>`, as the package's releases name them.
+    ruleset: z.string().regex(/^[a-z0-9]+-[a-z0-9.]+$/),
     source: z
       .object({
         id: z.string().min(1),
         sha256: z.string().regex(/^[a-f0-9]{64}$/),
       })
       .strict(),
-    license: z.literal("CC-BY-4.0"),
+    license: z.string().min(1),
     // Declares any edition-reference records living in this package (ADR 0013). The package still
     // pins exactly one acquired source document above; these entries describe what is not from it.
     referenceSources: z

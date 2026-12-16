@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import type { LoadedRulesPackage } from "@dnd/rules-api";
+import type { RulesPackages } from "../lib/server-data";
 import { CharacterLibrary, type OpenSheetActions } from "./character-library";
 import { ApiError, campaignRequest as request } from "../lib/campaign-api";
 import { characterLibraryChanged } from "../lib/character-library";
@@ -54,11 +54,11 @@ const rosterSchema = z.object({
 
 export function CampaignPanel({
   character,
-  rulesPackage,
+  rulesPackages,
   openSheet,
 }: {
   character: StoredCharacter;
-  rulesPackage: LoadedRulesPackage;
+  rulesPackages: RulesPackages;
   openSheet: OpenSheetActions | undefined;
 }) {
   const [home, setHome] = useState<z.infer<typeof homeSchema>>();
@@ -503,7 +503,7 @@ export function CampaignPanel({
           key={home.user.id + ":" + String(libraryVersion)}
           character={character}
           campaigns={home.campaigns}
-          rulesPackage={rulesPackage}
+          rulesPackages={rulesPackages}
           openSheet={openSheet}
           onCampaignChanged={async (id) => {
             if (campaign?.id === id) await run(() => selectCampaign(campaign));

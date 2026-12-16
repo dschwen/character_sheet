@@ -13,7 +13,7 @@ import {
   levelUpEligibility,
   warlockId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
@@ -23,7 +23,7 @@ const resourceId = "srd521.resource.warlock.dark-ones-own-luck";
 const featureId = "srd521.subclass-feature.warlock.fiend.dark-one-s-own-luck";
 const options = { id: "lucky-warlock", now: new Date("2026-10-09T12:00:00Z") };
 function setup(level = 6) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(warlockId, catalog, level, "Lucky Warlock"),

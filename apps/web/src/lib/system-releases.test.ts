@@ -23,7 +23,7 @@ import {
   evaluateCharacter,
   proposeRest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
 
 interface Release {
@@ -62,7 +62,8 @@ describe("released game systems", () => {
       [...new Set(unreleasedFiles(system).map((file) => file.replace(/\/.*/, "/")))],
     ]);
     expect(Object.fromEntries(unreleased)).toEqual({
-      dc20: ["presentation.json", "releases.json"],
+      // DC20's rules on the shared engine join a release when campaigns switch to them.
+      dc20: ["generated/", "presentation.json", "releases.json", "rules/", "sheet/"],
       // The forms and the sheet only prepare a character, and the rules check every saved one.
       // `generated` also holds extraction reports and copies split by type.
       dnd5e: [
@@ -148,7 +149,7 @@ describe("released character evaluation", () => {
 });
 
 describe("released rests", () => {
-  const { fixtures, rulesPackage } = loadWebData();
+  const { fixtures, rulesPackage } = loadDndData();
   const packages = [rulesPackage];
   it.each(fixtures)("rests $filename as released", async ({ filename, character }) => {
     const { resources, spellcasting } = evaluateCharacter({ character, packages });

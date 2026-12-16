@@ -14,7 +14,7 @@ import {
   previewLevelUp,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -33,7 +33,7 @@ const extras = [
 const onListSixth = "srd521.spell.guards-and-wards";
 
 function setup(level = 11) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(bardId, catalog, level, "Secret Keeper");
   const character = buildCharacter(draft, rulesPackage, options);

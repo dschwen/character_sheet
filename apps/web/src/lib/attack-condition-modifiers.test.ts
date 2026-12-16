@@ -15,14 +15,14 @@ import {
   updateBuilderBackground,
   updateBuilderSpecies,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "exhausted-attacker", now: new Date("2026-10-11T10:00:00Z") };
 function setup(classId: BuilderClassId = fighterId, level = 1) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(classId, catalog, level, "Exhausted attacker"),

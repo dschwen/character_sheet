@@ -12,7 +12,7 @@ import {
   levelUpEligibility,
   rangerId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -25,7 +25,7 @@ const prey = "srd521.choice.ranger.hunters-prey";
 const horde = "srd521.option.ranger.hunters-prey.horde-breaker";
 const options = { id: "ranger-seven", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(rangerId, catalog, level, "Hunter");
   return { rulesPackage, catalog, draft, character: buildCharacter(draft, rulesPackage, options) };

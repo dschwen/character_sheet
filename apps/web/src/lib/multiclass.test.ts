@@ -19,9 +19,9 @@ import {
   levelUpCharacter,
   previewLevelUp,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "multiclass", now: new Date("2026-12-13T12:00:00.000Z") };

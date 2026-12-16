@@ -14,7 +14,7 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { spellProtectionInstructions } from "../test/dnd-sheet";
 import {
   classSpellcasting,
@@ -27,7 +27,7 @@ const featureId = "srd521.subclass-feature.wizard.evoker.sculpt-spells";
 const options = { id: "sculpting-wizard", now: new Date("2026-10-10T12:00:00Z") };
 
 function setup(level = 6, spellId = "srd521.spell.fireball") {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(wizardId, catalog, level, "Sculpting Wizard");
   const spell = catalog.classes[wizardId].spellcasting?.spells.find(({ id }) => id === spellId);
@@ -200,7 +200,7 @@ describe("Wizard level 6 and source-driven spell protection", () => {
   });
 
   it("uses the base spell level for a Magic Initiate free cast", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = updateBuilderBackground(
       defaultBuilderDraft(wizardId, catalog, 6, "Free Sculpt"),

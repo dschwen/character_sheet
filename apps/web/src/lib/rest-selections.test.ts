@@ -25,9 +25,9 @@ import {
   wizardId,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "rest-selections", now: new Date("2026-12-13T18:00:00Z") };
 const build = (classId: BuilderClassId, level: number) =>

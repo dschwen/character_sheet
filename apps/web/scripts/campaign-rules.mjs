@@ -62,9 +62,10 @@ export function loadCampaignSystems(root = repositoryRoot) {
   return Object.fromEntries(
     [...releases.values()].map((system) => {
       const manifest = packageManifest(system.systemId);
+      // A package that still lists `files` plays campaigns on the former engine.
       return [
         system.systemId,
-        manifest
+        manifest && !("files" in manifest)
           ? loadEngineSystem(releases, system, manifest)
           : loadDefinedSystem(releases, system),
       ];

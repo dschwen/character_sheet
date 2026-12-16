@@ -28,9 +28,9 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const packages = [rulesPackage];
 const options = { id: "level-twelve", now: new Date("2026-12-15T12:00:00Z") };

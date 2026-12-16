@@ -177,7 +177,7 @@ export function loadSheetProgram(data, { definitions = {}, inputs, functions = {
 
   const summary = program.template(views.summary, "summary");
   const sheetInputs = program.template(views.inputs, "inputs");
-  const quickActions = program.template(views.quickActions, "quickActions");
+  const quickActions = program.template(views.quickActions ?? [], "quickActions");
   const initiative = program.template(views.initiative, "initiative");
 
   return {

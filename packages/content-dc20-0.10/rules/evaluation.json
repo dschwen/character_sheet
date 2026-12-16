@@ -467,6 +467,19 @@
         }
       }
     ],
+    "equipment": [
+      {
+        "set": {
+          "items": {
+            "arsenal": "=arsenal",
+            "armor": "=armor",
+            "tools": "=tools",
+            "domains": "=domains"
+          },
+          "spells": "=learnedSpells.map(id => catalogEntry('orderSpells', id) ?? catalogEntry('taggedSpells', id) ?? {id: id, label: id})"
+        }
+      }
+    ],
     "updates": [
       {
         "append": {
@@ -481,7 +494,7 @@
       "checks": [],
       "updates": []
     },
-    "steps": ["facts", "resources", "checks", "updates"],
+    "steps": ["facts", "resources", "checks", "equipment", "updates"],
     "result": "=partial"
   }
 }

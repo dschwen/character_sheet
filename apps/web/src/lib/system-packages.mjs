@@ -52,7 +52,7 @@ export function installedSystem(systemId) {
 }
 
 // Packages whose rules, sheet and forms run on the shared engine. Add a package here to install it.
-const manifests = [dnd];
+const manifests = [dnd, dc20];
 
 /** @typedef {typeof manifests[number]} PackageManifest */
 

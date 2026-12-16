@@ -17,9 +17,9 @@ import {
   sorcererId,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "exchanges", now: new Date("2026-12-14T12:00:00Z") };

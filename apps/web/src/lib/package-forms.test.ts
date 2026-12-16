@@ -6,9 +6,9 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { packageForms } from "./package-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const form = packageForms(rulesPackage).form("create");
 const catalog = characterBuilderCatalog(rulesPackage);
 

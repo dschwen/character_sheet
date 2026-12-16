@@ -19,13 +19,13 @@ import {
 } from "../test/dnd-forms";
 import { resolveD20Roll, rollD20, applyD20MinimumPreference } from "./dice-roll";
 import { rollD20Fullscreen } from "./fullscreen-dice";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { applyPostRollBonus, canApplyPostRollBonus, d20TestFeatures } from "../test/dnd-sheet";
 
 const talentId = "srd521.class-feature.rogue.reliable-talent";
 const options = { id: "rogue-seven", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(rogueId, catalog, level, "Reliable Rogue");
   const character = buildCharacter(draft, rulesPackage, options);

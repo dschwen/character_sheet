@@ -20,7 +20,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -32,7 +32,7 @@ const invocationChoice = "srd521.choice.warlock.eldritch-invocation";
 const invocation = (name: string) => `srd521.option.warlock.invocation.${name}`;
 const savantChoice = "srd521.choice.wizard.evocation-savant.level-7";
 function setup(classId: typeof wizardId | typeof warlockId, level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Seventh-level Caster");
   const character = buildCharacter(draft, rulesPackage, options);

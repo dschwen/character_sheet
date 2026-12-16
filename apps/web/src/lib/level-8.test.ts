@@ -31,7 +31,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -41,7 +41,7 @@ const options = { id: "level-eight", now: new Date("2026-10-10T18:00:00Z") };
 
 describe.each(builderClassIds)("%s level-8 progression", (classId) => {
   it("creates a legal level-8 character with source-linked repeated ASI grants", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(classId, catalog, 8, "Level Eight");
     const character = buildCharacter(draft, rulesPackage, options);
@@ -97,7 +97,7 @@ describe.each(builderClassIds)("%s level-8 progression", (classId) => {
   });
 
   it("advances 7→8 preserving acquisitions, inventory, and expended state", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const character = buildCharacter(
       defaultBuilderDraft(classId, catalog, 7, "Advancing Eight"),
@@ -145,7 +145,7 @@ describe("level-8 class-specific progression data", () => {
   it.each([bardId, clericId, druidId, sorcererId, wizardId] as const)(
     "updates %s full-caster preparation and slots without a new spell tier",
     (classId) => {
-      const { rulesPackage } = loadWebData();
+      const { rulesPackage } = loadDndData();
       const catalog = characterBuilderCatalog(rulesPackage);
       const draft = defaultBuilderDraft(classId, catalog, 8, "Full Caster Eight");
       const counts = spellSelectionCounts(draft, catalog);
@@ -211,7 +211,7 @@ describe("level-8 class-specific progression data", () => {
   it.each([paladinId, rangerId] as const)(
     "retains %s half-caster level-7 preparation and slots",
     (classId) => {
-      const { rulesPackage } = loadWebData();
+      const { rulesPackage } = loadDndData();
       const catalog = characterBuilderCatalog(rulesPackage);
       const character = buildCharacter(
         defaultBuilderDraft(classId, catalog, 8, "Half Caster Eight"),
@@ -231,7 +231,7 @@ describe("level-8 class-specific progression data", () => {
   );
 
   it("adds a Warlock prepared spell without adding an invocation or refilling Pact slots", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const character = buildCharacter(
       defaultBuilderDraft(warlockId, catalog, 7, "Pact Eight"),
@@ -263,7 +263,7 @@ describe("level-8 class-specific progression data", () => {
   });
 
   it("increases Monk Focus to eight without restoring spent Focus", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const character = buildCharacter(
       defaultBuilderDraft(monkId, catalog, 7, "Focus Eight"),

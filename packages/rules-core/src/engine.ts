@@ -77,20 +77,23 @@ export function openRules(program: object): RulesEngine {
 
 /**
  * Saves new values for parts of a character document, such as its `state`, and counts the change
- * in its metadata.
+ * in its metadata when the document keeps one.
  */
-export function commitDocument<Document extends { metadata: { revision: number } }>(
+export function commitDocument<Document extends { metadata?: { revision: number } }>(
   character: Document,
   parts: Partial<Document>,
   updatedAt = new Date(),
 ): Document {
+  const { metadata } = character;
   return {
     ...character,
     ...parts,
-    metadata: {
-      ...character.metadata,
-      updatedAt: updatedAt.toISOString(),
-      revision: character.metadata.revision + 1,
-    },
+    ...(metadata && {
+      metadata: {
+        ...metadata,
+        updatedAt: updatedAt.toISOString(),
+        revision: metadata.revision + 1,
+      },
+    }),
   };
 }

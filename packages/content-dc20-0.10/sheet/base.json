@@ -1,0 +1,159 @@
+{
+  "definitions": {
+    "evaluation": "=rules.evaluate(character)",
+    "fact(id)": "=evaluation.facts[id] ?? 0",
+    "build": "=character.build",
+    "state": "=character.state",
+    "signed(value)": "=value >= 0 ? `+${value}` : `${value}`",
+    "joined(parts, separator)": "=parts.filter(part => part != null && part != '').join(separator)",
+    "resource(id)": "=evaluation.resources.find(resource => resource.id == id)",
+    "check(id)": "=evaluation.checks.find(check => check.id == id)",
+    "update(id)": "=evaluation.updates.find(update => update.id == id)",
+    "chosenBenefits": "=rollBenefits == null ? [] : rollBenefits.grants.map(grant => grant.id)",
+    "advantage": "=let value = controls['net-advantage'] ?? 0; isInteger(value) && value >= -10 && value <= 10 ? value : 0",
+    "rollOf(check)": {
+      "label": "=check.rollLabel",
+      "testId": "=check.id",
+      "modifier": "=check.modifier",
+      "mode": "=advantage > 0 ? 'advantage' : advantage < 0 ? 'disadvantage' : 'normal'",
+      "extraDice": "=max(advantage, -advantage, 1)"
+    },
+    "checkEntry(id, label, detail, marker)": {
+      "$let": {
+        "found": "=check(id)"
+      },
+      "id": "=id",
+      "label": "=label ?? found.label",
+      "modifier": "=found.modifier",
+      "detail": "=detail",
+      "marker": "=marker",
+      "action": ["roll", "=id"]
+    },
+    "lifeStatus": "=let health = state.health; let maximum = fact('maximumHealth'); health <= fact('deathThreshold') ? 'Dead' : health <= 0 ? 'At Death’s Door' : health <= maximum * 0.25 ? 'Well-Bloodied' : health <= maximum * 0.5 ? 'Bloodied' : null",
+    "resourceCard(id)": {
+      "$let": {
+        "found": "=resource(id)"
+      },
+      "id": "=id",
+      "title": "=found.label",
+      "detail": "=`${found.value ?? '—'} / ${found.max}`",
+      "status": "=id == 'health' ? lifeStatus : null",
+      "fields": [
+        {
+          "id": "=`resource-${id}`",
+          "type": "integer",
+          "label": "=`${found.label} (${found.max} max)`",
+          "value": "=found.value ?? number('NaN')",
+          "min": "=found.min",
+          "max": "=found.max",
+          "action": ["setResource", "=id"]
+        }
+      ]
+    },
+    "updateButton(id)": {
+      "$let": {
+        "found": "=update(id)"
+      },
+      "id": "=id",
+      "label": "=found.label",
+      "disabled": "=!found.available",
+      "action": ["applyUpdate", "=id"]
+    }
+  },
+  "commands": {
+    "roll": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "found": "=check(id)"
+          },
+          "$require": "=found != null"
+        },
+        {
+          "$when": "=rollBenefits != null",
+          "$rollWithBenefits": {
+            "check": "=id",
+            "advantage": "=advantage"
+          }
+        },
+        {
+          "$when": "=rollBenefits == null",
+          "$rollCheck": {
+            "request": "=rollOf(found)"
+          }
+        }
+      ]
+    },
+    "chooseBenefit": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "others": "=chosenBenefits.filter(chosen => chosen != id)"
+          },
+          "$chooseBenefits": "=value ? [...others, id] : others"
+        }
+      ]
+    },
+    "save": {
+      "parameters": ["next", "message"],
+      "steps": [
+        {
+          "$save": {
+            "character": "=rules.commit(character, {state: next})",
+            "message": "=message"
+          }
+        }
+      ]
+    },
+    "setResource": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "found": "=resource(id)"
+          },
+          "$require": "=found != null && isInteger(value) && value >= found.min && value <= found.max && value != found.value"
+        },
+        {
+          "$run": "save",
+          "$with": ["={...state, [id]: value}", "=`${found.label} ${value} / ${found.max}`"]
+        }
+      ]
+    },
+    "applyUpdate": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "found": "=update(id)"
+          },
+          "$require": "=found != null && found.available"
+        },
+        {
+          "$applyUpdate": {
+            "id": "=id",
+            "changes": "=found.changes"
+          }
+        }
+      ]
+    },
+    "undo": [
+      {
+        "$undo": true
+      }
+    ],
+    "openTargetedAction": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$openTargetedAction": {
+            "id": "=id",
+            "level": 1
+          }
+        }
+      ]
+    }
+  }
+}

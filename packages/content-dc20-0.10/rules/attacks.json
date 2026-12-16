@@ -1,0 +1,92 @@
+{
+  "definitions": {
+    "weaponAttackRule": {
+      "damageStep": 5,
+      "criticalBonus": 2,
+      "sourcePages": [31, 36, 43, 135],
+      "defense": {
+        "label": "PD",
+        "max": 99
+      },
+      "outcomes": {
+        "hits": ["Hit", "Heavy hit", "Brutal hit"],
+        "miss": "Miss",
+        "critical": {
+          "label": "Critical hit",
+          "note": "Bypasses damage reduction"
+        },
+        "criticalMiss": {
+          "label": "Critical miss",
+          "note": "Resolve Exposed at the table"
+        }
+      },
+      "unavailable": "The weapon must be held and the character needs 1 AP."
+    },
+    "attackCost": 1,
+    "actionTimings": [
+      {
+        "id": "turn",
+        "label": "On your turn",
+        "activeTurn": true
+      },
+      {
+        "id": "reaction",
+        "label": "As a Reaction"
+      },
+      {
+        "id": "held",
+        "label": "Held Action · AP already spent",
+        "prepaid": ["action"]
+      }
+    ],
+    "absolute(value)": "=value < 0 ? -value : value",
+    "weaponAttack(request)": {
+      "$let": {
+        "item": "=held('weapon').find(entry => entry.slot == request.slot)",
+        "timing": "=actionTimings.find(option => option.id == request.timing) ?? actionTimings[0]",
+        "prepaid": "='action' in (timing.prepaid ?? [])",
+        "remaining": "=(state.action ?? 0) - (prepaid ? 0 : attackCost)",
+        "advantage": "=request.advantage ?? 0"
+      },
+      "available": "=item != null && remaining >= 0 && remaining <= 4 && isInteger(request.defense) && request.defense >= 1 && request.defense <= weaponAttackRule.defense.max && isInteger(advantage) && advantage >= -10 && advantage <= 10",
+      "cost": "=prepaid ? 0 : attackCost",
+      "weapon": {
+        "label": "=item.label",
+        "damage": "=item.damage ?? 0",
+        "damageType": "=item.damageType",
+        "stepBonus": "=item.impact ?? 0"
+      },
+      "dice": {
+        "label": "=item == null ? '' : `${item.label} attack`",
+        "diceCount": "=1 + absolute(advantage)",
+        "diceSize": 20
+      },
+      "keep": "=advantage < 0 ? 'lowest' : 'highest'",
+      "modifier": "=combatCheck",
+      "defense": "=request.defense",
+      "changes": {
+        "action": "=remaining"
+      }
+    },
+    "rolledAttack(proposal, dice)": "=attackOutcome(proposal, dice, [])",
+    "attackOutcome(proposal, dice, bonus)": {
+      "$let": {
+        "rule": "=weaponAttackRule",
+        "kept": "=proposal.keep == 'lowest' ? min(...dice) : max(...dice)",
+        "critical": "=kept == 20 ? 'success' : kept == 1 ? 'failure' : null",
+        "bonusTotal": "=(bonus ?? []).map(entry => entry.value).sum()",
+        "total": "=kept + proposal.modifier + bonusTotal",
+        "margin": "=total - proposal.defense",
+        "hit": "=critical != 'failure' && (critical == 'success' || margin >= 0)",
+        "degree": "=max(0, floor(margin / rule.damageStep))",
+        "damage": "=proposal.weapon.damage + degree + (degree > 0 ? proposal.weapon.stepBonus : 0) + (critical == 'success' ? rule.criticalBonus : 0)",
+        "special": "=critical == 'success' ? rule.outcomes.critical : critical == 'failure' ? rule.outcomes.criticalMiss : null",
+        "hits": "=rule.outcomes.hits"
+      },
+      "label": "=`${proposal.weapon.label} attack`",
+      "total": "=total",
+      "expression": "=`${kept} ${proposal.modifier < 0 ? '−' : '+'} ${absolute(proposal.modifier)}${(bonus ?? []).map(entry => ` + ${entry.value}`).join('')} = ${total}`",
+      "detail": "=[dice.length > 1 ? `Rolled ${dice.join(', ')}` : '', ...(bonus ?? []).map(entry => `bonus d${entry.sides}: ${entry.value}`), `${rule.defense.label} ${proposal.defense}`, special.label ?? (hit ? hits[min(degree, hits.length - 1)] : rule.outcomes.miss), hit ? `${damage} ${proposal.weapon.damageType} damage` : '', special.note].filter(part => part != null && part != '').join(' · ')"
+    }
+  }
+}

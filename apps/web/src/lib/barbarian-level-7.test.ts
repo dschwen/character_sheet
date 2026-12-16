@@ -15,13 +15,13 @@ import {
   rogueId,
 } from "../test/dnd-forms";
 import { actionDiceRequest, actionMovementMessage } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const options = { id: "barbarian-seven", now: new Date("2026-10-10T12:00:00Z") };
 const feral = "srd521.class-feature.barbarian.feral-instinct";
 const rage = "srd521.resource.barbarian.rage";
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(barbarianId, catalog, level, "Berserker"),

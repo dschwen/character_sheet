@@ -6,6 +6,8 @@ export interface D20RollRequest {
   label: string;
   modifier: number;
   mode: RollMode;
+  /** How many d20s an advantage or disadvantage roll adds to the first; 1 unless a system stacks them. */
+  extraDice?: number;
   criticalThreshold?: number;
   rerollValues?: readonly number[];
   rerollSource?: string;
@@ -93,7 +95,7 @@ export function resolveD20Roll(
   replacementDice: readonly number[] = [],
   bonusDiceResults: readonly (readonly number[])[] = [],
 ): D20RollResult {
-  const expectedDice = request.mode === "normal" ? 1 : 2;
+  const expectedDice = d20Count(request);
   if (initialDice.length !== expectedDice) {
     throw new RangeError(
       `${titleCaseMode(request.mode)} requires ${String(expectedDice)} d20 dice.`,
@@ -241,14 +243,16 @@ export function dicePoolRollDetail(result: DicePoolRollResult): string {
     : `${physical} · ${result.dieMinimum.sourceName}: ${adjustments.join(", ")} (treated, not rerolled)`;
 }
 
+/** How many d20s a check throws before rerolls. */
+export function d20Count({ mode, extraDice = 1 }: Pick<D20RollRequest, "mode" | "extraDice">) {
+  return mode === "normal" ? 1 : 1 + extraDice;
+}
+
 export function rollD20(
   request: D20RollRequest,
   random: RandomSource = Math.random,
 ): D20RollResult {
-  const initialDice =
-    request.mode === "normal"
-      ? ([rollDie(20, random)] as const)
-      : [rollDie(20, random), rollDie(20, random)];
+  const initialDice = Array.from({ length: d20Count(request) }, () => rollDie(20, random));
   const rerollValues = new Set(request.rerollValues ?? []);
   const replacementDice = initialDice
     .filter((die) => rerollValues.has(die))
@@ -294,7 +298,9 @@ export function rollExpression(result: DiceRollResult): string {
 export function rollDetail(result: DiceRollResult): string {
   if (result.kind === "d20") {
     const dice =
-      result.dice.length === 1 ? "1d20" : `2d20 rolled: ${result.dice.map(String).join(", ")}`;
+      result.dice.length === 1
+        ? "1d20"
+        : `${String(result.dice.length)}d20 rolled: ${result.dice.map(String).join(", ")}`;
     const rerolls = result.rerolls
       ?.map((reroll) => `${String(reroll.original)} → ${String(reroll.replacement)}`)
       .join(", ");

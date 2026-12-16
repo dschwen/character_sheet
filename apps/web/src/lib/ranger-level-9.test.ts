@@ -22,7 +22,7 @@ import {
   rangerId,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -33,7 +33,7 @@ const deft = "srd521.class-feature.ranger.deft-explorer";
 const expertise = "srd521.class-feature.ranger.expertise";
 const favored = "srd521.resource.ranger.favored-enemy";
 function setup(level = 9) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(rangerId, catalog, level, "Expert Hunter");
   const character = buildCharacter(draft, rulesPackage, options);

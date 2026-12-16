@@ -7,7 +7,7 @@ import {
 
 import { actionDiceRequest } from "../test/dnd-sheet";
 import { rollDice } from "./dice-roll";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   buildCharacter,
   characterBuilderCatalog,
@@ -17,7 +17,7 @@ import {
 
 describe("rules-driven action dice", () => {
   it("uses the Martial Arts die and Wisdom modifier for Wholeness of Body", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const character = buildCharacter(
       defaultBuilderDraft(monkId, characterBuilderCatalog(rulesPackage), 6, "Healing Monk"),
       rulesPackage,
@@ -34,7 +34,7 @@ describe("rules-driven action dice", () => {
     });
   });
   it("derives and rolls Second Wind's 1d10 plus Fighter-level healing", () => {
-    const { fixtures, rulesPackage } = loadWebData();
+    const { fixtures, rulesPackage } = loadDndData();
     const fixture = fixtures.find(({ filename }) => filename === "fighter-5.json");
     if (fixture === undefined) throw new Error("Fighter fixture is missing.");
     const evaluation = evaluateCharacter({
@@ -64,7 +64,7 @@ describe("rules-driven action dice", () => {
   });
 
   it("does not invent dice for actions without transition rolls", () => {
-    const { fixtures, rulesPackage } = loadWebData();
+    const { fixtures, rulesPackage } = loadDndData();
     const fixture = fixtures.find(({ filename }) => filename === "fighter-5.json");
     if (fixture === undefined) throw new Error("Fighter fixture is missing.");
     const evaluation = evaluateCharacter({

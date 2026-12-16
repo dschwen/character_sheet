@@ -14,8 +14,11 @@ export interface FixtureOption {
   character: CharacterDocument;
 }
 
+/** The content of each installed package on the shared engine, by system ID. */
+export type RulesPackages = Readonly<Record<string, LoadedRulesPackage>>;
+
 export interface WebData {
-  rulesPackage: LoadedRulesPackage;
+  rulesPackages: RulesPackages;
   fixtures: FixtureOption[];
 }
 
@@ -34,9 +37,17 @@ export function loadWebData(): WebData {
       return { filename, character, label: `${character.name} · ${classSummary(character)}` };
     });
 
-  // The site's own sheet uses the first package on the shared engine.
-  const [first] = enginePackages;
-  const system = first && loadSystemReleases(repositoryRoot).get(first.releases.systemId);
-  if (!system) throw new Error("No package on the shared engine is installed.");
-  return { rulesPackage: loadPackageContent(system.directory), fixtures };
+  return { rulesPackages: loadRulesPackages(), fixtures };
+}
+
+/** Reads the content of every installed package on the shared engine. */
+export function loadRulesPackages(): RulesPackages {
+  const systems = loadSystemReleases(repositoryRoot);
+  return Object.fromEntries(
+    enginePackages.map(({ releases: { systemId } }) => {
+      const system = systems.get(systemId);
+      if (!system) throw new Error(`${systemId} has no release record.`);
+      return [systemId, loadPackageContent(system.directory)];
+    }),
+  );
 }

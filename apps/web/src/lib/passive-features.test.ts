@@ -13,9 +13,9 @@ import {
   updateBuilderFeatureChoice,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
 const catalog = characterBuilderCatalog(rulesPackage);
 const invocation = (slug: string) => `srd521.option.warlock.invocation.${slug}`;

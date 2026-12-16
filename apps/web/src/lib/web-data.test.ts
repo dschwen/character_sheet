@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
 import { classSummary, signed, titleCase } from "./presentation";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 describe("web data boundary", () => {
   it("loads every reviewed fixture and the generated rules package", () => {
-    const data = loadWebData();
+    const data = loadDndData();
 
     expect(data.rulesPackage.manifest.id).toBe("srd-5.2.1");
     expect(data.rulesPackage.entities.length).toBeGreaterThan(100);
@@ -16,7 +16,7 @@ describe("web data boundary", () => {
   });
 
   it("can evaluate every character embedded in the static app", () => {
-    const data = loadWebData();
+    const data = loadDndData();
 
     for (const fixture of data.fixtures) {
       const evaluation = evaluateCharacter({
@@ -31,7 +31,7 @@ describe("web data boundary", () => {
   });
 
   it("embeds a complete origin and walking speed for Kara", () => {
-    const data = loadWebData();
+    const data = loadDndData();
     const kara = data.fixtures.find(({ filename }) => filename === "barbarian-1.json");
 
     expect(kara?.character.build.speciesId).toBe("srd521.species.human");
@@ -55,7 +55,7 @@ describe("sheet presentation", () => {
   });
 
   it("summarizes class levels from leveling history", () => {
-    const fighter = loadWebData().fixtures.find(({ filename }) => filename === "fighter-5.json");
+    const fighter = loadDndData().fixtures.find(({ filename }) => filename === "fighter-5.json");
 
     expect(fighter).toBeDefined();
     if (fighter !== undefined) expect(classSummary(fighter.character)).toBe("Fighter 5");

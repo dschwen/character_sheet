@@ -15,7 +15,7 @@ import {
   paladinId,
 } from "../test/dnd-forms";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const featureId = "srd521.subclass-feature.paladin.oath-of-devotion.aura-of-devotion";
@@ -23,7 +23,7 @@ const statusId = "srd521.status.feature.aura-of-devotion";
 const charm = "srd521.condition.charmed";
 const options = { id: "devotion-seven", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7, classId: typeof paladinId | typeof fighterId = paladinId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(classId, catalog, level, "Devoted Protector"),

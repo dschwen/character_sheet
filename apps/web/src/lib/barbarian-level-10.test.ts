@@ -14,12 +14,12 @@ import {
   fighterId,
   levelUpCharacter,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { weaponDamageRollRequest } from "../test/dnd-sheet";
 
 const options = { id: "barbarian-ten", now: new Date("2026-10-12T18:00:00Z") };
 function setup(level = 10, classId: typeof barbarianId | typeof fighterId = barbarianId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(classId, catalog, level, "Retaliating Berserker"),

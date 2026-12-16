@@ -7,9 +7,9 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { describe, expect, it } from "vitest";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage, fixtures } = loadWebData();
+const { rulesPackage, fixtures } = loadDndData();
 const packages = [rulesPackage];
 const bless = "srd521.spell.bless";
 const blessed = "srd521.status.spell.bless";

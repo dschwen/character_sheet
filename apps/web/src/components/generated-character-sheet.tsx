@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { LoadedRulesPackage } from "@dnd/rules-api";
 import { z } from "zod";
 import { campaignRequest, CampaignRequestUnconfirmed } from "../lib/campaign-api";
 import { submitCampaignCommand, type CampaignCommand } from "../lib/campaign-command";
@@ -36,7 +35,7 @@ import {
 } from "../lib/dice-roll";
 import type { SheetContent, SheetInspection, SheetRuntime } from "../lib/sheet-content";
 import type { CreationSession } from "../lib/creation-session";
-import type { FixtureOption } from "../lib/server-data";
+import type { FixtureOption, RulesPackages } from "../lib/server-data";
 import { SheetRollResult } from "./sheet-roll-result";
 import { SheetActions, SheetContent as SheetContentBlock } from "./sheet-content";
 import { TargetedActionDialog } from "./targeted-action-dialog";
@@ -71,11 +70,11 @@ const lastBrowserKey = "dnd-character-manager.current-browser-character";
 const emptyFixtures: readonly FixtureOption[] = [];
 
 export function GeneratedCharacterSheet({
-  rulesPackage,
+  rulesPackages,
   snapshot,
   fixtures = emptyFixtures,
 }: {
-  rulesPackage: LoadedRulesPackage;
+  rulesPackages: RulesPackages;
   snapshot?: StoredSheetSnapshot;
   fixtures?: readonly FixtureOption[];
 }) {
@@ -84,6 +83,11 @@ export function GeneratedCharacterSheet({
   const [character, setCharacter] = useState<StoredCharacter | undefined>(
     snapshot?.character ?? fixtures[0]?.character,
   );
+  // The rules of the character's own system, or of the first installed one.
+  const rulesPackage =
+    (character && rulesPackages[characterRules(character).systemId]) ??
+    Object.values(rulesPackages)[0];
+  if (!rulesPackage) throw new Error("No rules package is installed.");
   const sheet = character
     ? bindSheet(character, rulesPackage, snapshot?.packageVersion)
     : undefined;
@@ -151,6 +155,16 @@ export function GeneratedCharacterSheet({
       ).filter(({ effect }) => effect.type !== "incoming-advantage")
     : [];
   const benefitEncounter = activeEncounter?.teamEncounter.id;
+  const hiddenActions = activeEncounter
+    ? [
+        activeEncounter.definition.initiative.action,
+        activeEncounter.definition.resources.partyTurnEnd,
+        ...(activeEncounter.teamEncounter.phase === "turns" &&
+        activeEncounter.definition.resources.combatEnd
+          ? [activeEncounter.definition.resources.combatEnd]
+          : []),
+      ]
+    : [];
   // Later encounters grant the same benefit IDs, so a selection belongs to one encounter.
   const chosenBenefits = rollBenefits.filter(
     ({ id }) =>
@@ -407,6 +421,7 @@ export function GeneratedCharacterSheet({
     rollCheck,
     rollPool,
     rollAction,
+    applyUpdate: applyAction,
     rollAlternativePools,
     previousRoll: lastRoll && "kind" in lastRoll ? lastRoll : undefined,
     externalEffects: effects.map(({ statusId }) => statusId),
@@ -417,6 +432,13 @@ export function GeneratedCharacterSheet({
         ? { encounterId: benefitEncounter, grants: chosenBenefits }
         : undefined,
     targetedActions: snapshot?.targetedActions ?? [],
+    hiddenActions,
+    availableBenefits: rollBenefits.map(({ id, label }) => ({ id, label })),
+    chooseBenefits: (ids) => {
+      setBenefitSelection({ encounterId: benefitEncounter, ids });
+    },
+    rollWithBenefits: (check, advantage) =>
+      confirmCheck({ check, advantage, grants: chosenBenefits.map(({ id }) => id) }),
     openTargetedAction: (data, level) => {
       if (stateLocked || readyRevision === undefined) setError(data.waitForSync);
       else setAction({ data, level, revision: readyRevision });
@@ -531,6 +553,31 @@ export function GeneratedCharacterSheet({
       throw cause;
     } finally {
       setCommittingAction(false);
+    }
+  }
+
+  const [unconfirmedCheck, setUnconfirmedCheck] = useState<{
+    check: string;
+    advantage: number;
+    grants: string[];
+  }>();
+
+  /** Rolls a check with encounter benefits, and keeps it for a retry if the reply is lost. */
+  async function confirmCheck(roll: { check: string; advantage: number; grants: string[] }) {
+    try {
+      const result = await settleRoll(() =>
+        rollWithBenefits(roll.check, roll.advantage, roll.grants),
+      );
+      setUnconfirmedCheck(undefined);
+      setBenefitSelection({ encounterId: benefitEncounter, ids: [] });
+      setLastRoll(result);
+    } catch (cause) {
+      if (!(cause instanceof CampaignRequestUnconfirmed)) {
+        setUnconfirmedCheck(undefined);
+        throw cause;
+      }
+      setUnconfirmedCheck(roll);
+      setError("The campaign did not confirm this roll. Retry confirmation to recover the result.");
     }
   }
 
@@ -844,6 +891,20 @@ export function GeneratedCharacterSheet({
             Retry action confirmation
           </button>
         )}
+        {unconfirmedCheck && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={rolling}
+            onClick={() => {
+              void confirmCheck(unconfirmedCheck).catch((cause: unknown) => {
+                setError(cause instanceof Error ? cause.message : "Could not confirm the roll.");
+              });
+            }}
+          >
+            Retry roll confirmation
+          </button>
+        )}
         {rolling && (
           <div className="dice-rolling-guard" role="status" aria-busy="true">
             Rolling dice…
@@ -960,24 +1021,13 @@ export function GeneratedCharacterSheet({
               diceStyle={diceStyle}
               onAction={campaignId ? applyAction : undefined}
               stateLocked={stateLocked || rolling}
-              rollBenefits={rollBenefits}
+              rollBenefits={sheet.content ? [] : rollBenefits}
               selectedBenefits={chosenBenefits.map(({ id }) => id)}
               onBenefitsChange={(ids) => {
                 setBenefitSelection({ encounterId: benefitEncounter, ids });
               }}
               onBenefitRoll={rollWithBenefits}
-              hiddenActions={
-                activeEncounter
-                  ? [
-                      activeEncounter.definition.initiative.action,
-                      activeEncounter.definition.resources.partyTurnEnd,
-                      ...(activeEncounter.teamEncounter.phase === "turns" &&
-                      activeEncounter.definition.resources.combatEnd
-                        ? [activeEncounter.definition.resources.combatEnd]
-                        : []),
-                    ]
-                  : undefined
-              }
+              hiddenActions={hiddenActions}
               onRoll={
                 rollsPath
                   ? (result) => publishCampaignRoll(rollsPath, result, character.id)
@@ -992,7 +1042,7 @@ export function GeneratedCharacterSheet({
               <CampaignPanel
                 key={ownerId}
                 character={character}
-                rulesPackage={rulesPackage}
+                rulesPackages={rulesPackages}
                 openSheet={
                   snapshot && {
                     campaignId,
@@ -1023,7 +1073,7 @@ export function GeneratedCharacterSheet({
       </div>
       {creating && (
         <NewCharacter
-          rulesPackage={rulesPackage}
+          rulesPackages={rulesPackages}
           onCancel={() => {
             setCreating(false);
           }}

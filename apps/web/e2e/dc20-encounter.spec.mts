@@ -167,7 +167,7 @@ test("runs DC20 initiative, one-use benefits and alternating turns across three 
     const boostedRequest = rook.sheet.waitForRequest((request) =>
       request.url().endsWith("/commands"),
     );
-    await rook.sheet.getByRole("button", { name: "Athletics +3", exact: true }).click();
+    await rook.sheet.getByRole("button", { name: "Athletics MIG +3", exact: true }).click();
     const boosted = (await boostedRequest).postDataJSON() as CampaignCommand;
     expect(boosted.actionId).toBe("team.roll-with-benefits");
     const retry = rook.sheet.getByRole("button", { name: "Retry roll confirmation" });

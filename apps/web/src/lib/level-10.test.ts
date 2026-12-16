@@ -26,9 +26,9 @@ import {
   wizardId,
 } from "../test/dnd-forms";
 import { spellDamageRollRequest } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const packages = [rulesPackage];
 const options = { id: "level-ten", now: new Date("2026-12-14T12:00:00Z") };

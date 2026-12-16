@@ -107,6 +107,8 @@ export interface SheetRuntime {
   rollCheck: (request: D20RollRequest, initiative?: boolean) => Promise<D20RollResult>;
   rollPool: (request: DicePoolRollRequest) => Promise<DicePoolRollResult>;
   rollAction: (action: SheetRollAction) => Promise<void>;
+  /** Changes the character's state; a campaign carries it out as the command `sheet.<id>`. */
+  applyUpdate: (id: string, changes: Record<string, number>) => Promise<void>;
   rollAlternativePools: (
     name: string,
     request: DicePoolRollRequest,
@@ -120,5 +122,12 @@ export interface SheetRuntime {
   rollBenefits:
     { encounterId: string; grants: readonly { id: string; label: string }[] } | undefined;
   targetedActions: readonly TargetedAction[];
+  /** Sheet actions the running encounter carries out itself, such as rolling initiative. */
+  hiddenActions: readonly string[];
+  /** Encounter benefits this character can add to its next check or save. */
+  availableBenefits: readonly { id: string; label: string }[];
+  chooseBenefits: (ids: readonly string[]) => void;
+  /** Rolls a check with the chosen benefits; the campaign server rolls the dice. */
+  rollWithBenefits: (check: string, advantage: number) => Promise<void>;
   openTargetedAction: (data: TargetedAction, preferredValue: number) => void;
 }

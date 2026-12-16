@@ -20,7 +20,7 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { actionInstructions, actionTargeting, actionTargetingRequest } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -33,7 +33,7 @@ const actionId = "action.abjure-foes";
 const featureId = "srd521.class-feature.paladin.abjure-foes";
 const automatic = ["srd521.spell.beacon-of-hope", "srd521.spell.dispel-magic"];
 function setup(level = 9, classId: BuilderClassId = paladinId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Devout Defender");
   const character = buildCharacter(draft, rulesPackage, options);

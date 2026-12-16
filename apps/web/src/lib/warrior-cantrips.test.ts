@@ -16,7 +16,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -43,7 +43,7 @@ const classes = [
 ] as const;
 const options = { id: "warrior", now: new Date("2026-11-14T12:00:00Z") };
 function setup(entry: (typeof classes)[number], level = 2) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(entry.id, catalog, level, entry.name);
   const parent = catalog.classes[entry.id].featureChoices.find((choice) =>

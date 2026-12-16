@@ -129,9 +129,11 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     const href = (id: string) => `${origin}/campaign-sheet?campaign=${campaign}&character=${id}`;
     const targetPage = await recipient.newPage();
     await Promise.all([page.goto(href(casterId)), targetPage.goto(href(targetId))]);
-    await expect(page.getByText("Precision defense 15", { exact: true })).toBeVisible();
-    await expect(page.getByText("Area defense 14", { exact: true })).toBeVisible();
-    await expect(page.getByText("Speed 3 spaces", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Precision defense 15", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Area defense 14", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Speed 3 spaces", exact: true })).toBeVisible();
     await expect(page.getByText("Known maneuver · Parry", { exact: true })).toBeVisible();
     expect(caster.state.mana).toBe(7);
     const health = targetPage.getByRole("spinbutton", { name: /^Health / });

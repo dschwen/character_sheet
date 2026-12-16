@@ -19,14 +19,14 @@ import {
   updateBuilderSpecies,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const alert = "srd521.feat.origin.alert";
 const skilled = "srd521.feat.origin.skilled";
 const magic = "srd521.feat.origin.magic-initiate.wizard";
 const options = { id: "feat-acquisition", now: new Date("2026-11-13T12:00:00Z") };
 function setup(classId: BuilderClassId = fighterId, level = 4) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   return {
     rulesPackage,
@@ -239,7 +239,7 @@ describe("shared unrestricted feat acquisition", () => {
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
   });
   it("reads prerequisite feature IDs at the acquisition level rather than the final level", () => {
-    const rulesPackage = structuredClone(loadWebData().rulesPackage);
+    const rulesPackage = structuredClone(loadDndData().rulesPackage);
     const body = (id: string) =>
       rulesPackage.entities.find((entity) => entity.id === id)?.body as
         Record<string, unknown> | undefined;

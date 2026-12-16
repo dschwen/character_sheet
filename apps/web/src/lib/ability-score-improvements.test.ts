@@ -17,11 +17,11 @@ import {
 } from "../test/dnd-forms";
 import { characterDocumentSchema } from "@dnd/character-model";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const options = { id: "repeat-asi", now: new Date("2026-10-10T16:00:00Z") };
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, level, "Improving Fighter");
   // Deliberately reverse ability ordering across acquisitions.
@@ -49,7 +49,7 @@ describe("repeatable, per-level Ability Score Improvements", () => {
   });
 
   it.each(builderClassIds)("supports a split level-4 choice for %s", (classId) => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(classId, catalog, 4, "Split Caster");
     draft.advancementFeats[0] = asiFeatSelection(["intelligence", "wisdom"]);
@@ -147,7 +147,7 @@ describe("repeatable, per-level Ability Score Improvements", () => {
   });
 
   it("rejects over-cap choices and supplies a legal default at the third Fighter grant", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(fighterId, catalog, 8, "Capped Fighter");
     const character = buildCharacter(draft, rulesPackage, options);

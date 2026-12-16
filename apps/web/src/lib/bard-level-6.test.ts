@@ -20,7 +20,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -35,7 +35,7 @@ function levelEntry(character: CharacterDocument, index: number) {
   return entry;
 }
 function setup(level = 6) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(bardId, catalog, level, "Discovering Bard");
   const character = buildCharacter(draft, rulesPackage, options);

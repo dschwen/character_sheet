@@ -35,7 +35,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -47,7 +47,7 @@ const options = { id: "builder-test-character", now: new Date("2026-08-02T12:00:
 
 describe("guided character builder", () => {
   it("derives class, skill, mastery, and spell choices from the loaded content package", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
 
     expect(catalog.classes[fighterId].name).toBe("Fighter");
@@ -329,7 +329,7 @@ describe("guided character builder", () => {
   });
 
   it("projects dependent species, background, feat, size, and ability choices", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(fighterId, catalog, 1, "Projected origins");
     const human = "srd521.species.human";
@@ -360,7 +360,7 @@ describe("guided character builder", () => {
   });
 
   it("switches backgrounds while reconciling dependent skills and Alert", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const initial = defaultBuilderDraft(rogueId, catalog, 1, "Alert Criminal");
     const draft = updateBuilderBackground(initial, catalog, "srd521.background.criminal");
@@ -389,7 +389,7 @@ describe("guided character builder", () => {
   });
 
   describe.each(builderClassIds)("%s origin matrix", (classId) => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
 
     // Keep every combination while bounding each integration case's work.
@@ -417,7 +417,7 @@ describe("guided character builder", () => {
   });
 
   it("persists projected origin selections into a rules-valid character", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(fighterId, catalog, 1, "Small soldier");
     draft.speciesSize = "small";
@@ -439,7 +439,7 @@ describe("guided character builder", () => {
   });
 
   it("materializes the selected source equipment package and records its choice", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const fighter = defaultBuilderDraft(fighterId, catalog, 1, "Equipped Fighter");
     const fighterCharacter = buildCharacter(fighter, rulesPackage, options);
@@ -484,7 +484,7 @@ describe("guided character builder", () => {
   });
 
   it("supports gold-only equipment alternatives without class-specific assembly", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(fighterId, catalog, 1, "Gold Fighter");
     draft.startingEquipmentOptionId = "srd521.option.class.fighter.starting-equipment.c";
@@ -500,7 +500,7 @@ describe("guided character builder", () => {
   });
 
   it("uses package spellbook growth instead of a Wizard-specific formula", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const modifiedPackage = structuredClone(rulesPackage);
     const wizard = modifiedPackage.entities.find((entity) => entity.id === wizardId);
     if (wizard === undefined) throw new Error("Wizard fixture is missing.");
@@ -513,7 +513,7 @@ describe("guided character builder", () => {
   });
 
   it("projects full-list preparation and always-prepared spells without class UI logic", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const modifiedPackage = structuredClone(rulesPackage);
     const wizard = modifiedPackage.entities.find((entity) => entity.id === wizardId);
     if (wizard === undefined) throw new Error("Wizard fixture is missing.");
@@ -536,7 +536,7 @@ describe("guided character builder", () => {
   });
 
   it("builds rules-valid Fighters at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [12, 20, 28, 36, 44];
 
@@ -562,7 +562,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Path of the Berserker Barbarians at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [14, 23, 32, 41, 50, 59];
 
@@ -591,7 +591,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Life Domain Clerics with prepared divine magic at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [10, 17, 24, 31, 38, 45];
 
@@ -628,7 +628,7 @@ describe("guided character builder", () => {
   });
 
   it("reconciles Thaumaturge's additional cantrip from structured option effects", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const protector = defaultBuilderDraft(clericId, catalog, 1, "Protector Cleric");
     const thaumaturge = updateBuilderFeatureChoice(
@@ -650,7 +650,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Circle of the Land Druids with prepared primal magic at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [10, 17, 24, 31, 38, 45];
 
@@ -695,7 +695,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Open Hand Monks with Martial Arts and Focus at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [10, 17, 24, 31, 38, 45];
 
@@ -736,7 +736,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Oath of Devotion Paladins with level-gated Fighting Style and magic", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [12, 20, 28, 36, 44, 52];
     const expectedAlwaysPrepared = [0, 1, 3, 3, 6, 6];
@@ -793,7 +793,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Hunters with Expertise, Favored Enemy, Roving, and prepared magic through level 6", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [12, 20, 28, 36, 44, 52];
     const expectedFavoredEnemy = [2, 2, 2, 2, 3, 3];
@@ -851,7 +851,7 @@ describe("guided character builder", () => {
   });
 
   it("allows Deft Explorer Expertise in any existing proficient skill", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(rangerId, catalog, 2, "Broad Expertise Ranger");
 
@@ -870,7 +870,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Thief Rogues with two Expertise skills and reviewed features through level 5", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [10, 17, 24, 31, 38];
     const expectedSneakAttackDice = [1, 1, 2, 2, 3];
@@ -912,7 +912,7 @@ describe("guided character builder", () => {
   });
 
   it("supports Rogue Expertise in any two existing proficient skills", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(rogueId, catalog, 1, "Broad Expertise Rogue");
 
@@ -934,7 +934,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Draconic Sorcerers with Metamagic and prepared spells through level 6", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [8, 14, 23, 30, 37, 44];
     const expectedArmorClass = [12, 12, 14, 15, 15, 15];
@@ -1004,7 +1004,7 @@ describe("guided character builder", () => {
   });
 
   it("builds College of Lore Bards with Expertise and prepared spells through level 6", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [9, 15, 21, 27, 33, 39];
     const expectedCantrips = [2, 2, 2, 3, 3, 3];
@@ -1055,7 +1055,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Fiend Warlocks with Pact Magic and level-legal invocations through level 6", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [10, 17, 24, 31, 38, 45];
     const expectedCantrips = [2, 2, 2, 3, 3, 3];
@@ -1136,7 +1136,7 @@ describe("guided character builder", () => {
   });
 
   it("rejects Warlock invocations before their level and prerequisite are available", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const levelOne = defaultBuilderDraft(warlockId, catalog, 1, "Novice Warlock");
     const tooEarly = updateBuilderFeatureChoice(
@@ -1163,7 +1163,7 @@ describe("guided character builder", () => {
   });
 
   it("reconciles Druid Primal Order cantrips and selected land spells", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const magician = defaultBuilderDraft(druidId, catalog, 5, "Magician Druid");
     const warden = updateBuilderFeatureChoice(
@@ -1209,7 +1209,7 @@ describe("guided character builder", () => {
     "srd521.option.druid.land.temperate",
     "srd521.option.druid.land.tropical",
   ])("builds a valid level-5 Druid for the %s land option", (landOptionId) => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = updateBuilderFeatureChoice(
       defaultBuilderDraft(druidId, catalog, 5, "Land Druid"),
@@ -1225,7 +1225,7 @@ describe("guided character builder", () => {
   });
 
   it("builds complete Wizard spellbooks at every supported level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const expectedHitPoints = [8, 14, 20, 26, 32, 38];
 
@@ -1251,7 +1251,7 @@ describe("guided character builder", () => {
   });
 
   it("grants source-driven Evocation Savant book additions without free preparation", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = defaultBuilderDraft(wizardId, catalog, 5, "Savant");
     const character = buildCharacter(draft, rulesPackage, options);
@@ -1321,7 +1321,7 @@ describe("guided character builder", () => {
   });
 
   it("builds, evaluates, casts, and recharges Magic Initiate spells", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const featId = "srd521.feat.origin.magic-initiate.cleric";
     const draft = updateBuilderBackground(
@@ -1390,7 +1390,7 @@ describe("guided character builder", () => {
   });
 
   it("builds a Dwarf with source-driven toughness, resilience, senses, and Stonecunning", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const humanDraft = defaultBuilderDraft(fighterId, catalog, 5, "Human comparison");
     const dwarfDraft = updateBuilderSpecies(humanDraft, catalog, "srd521.species.dwarf");
@@ -1450,7 +1450,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Dragonborn ancestry-driven resistance, Breath Weapon, and level-5 flight", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.dragonborn";
     const choiceId = "srd521.species.dragonborn.choice.draconic-ancestry";
@@ -1537,7 +1537,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Elf lineages with source-driven senses, movement, and innate spellcasting", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.elf";
     const lineageChoiceId = "srd521.species.elf.choice.elven-lineage";
@@ -1635,7 +1635,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Forest and Rock Gnomes with cunning, innate magic, and clockwork devices", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.gnome";
     const lineageChoiceId = "srd521.species.gnome.choice.gnomish-lineage";
@@ -1743,7 +1743,7 @@ describe("guided character builder", () => {
   });
 
   it("builds data-driven Goliath ancestries, shared uses, Powerful Build, and Large Form", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.goliath";
     const choiceId = "srd521.species.goliath.choice.giant-ancestry";
@@ -1837,7 +1837,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Halflings with Brave, Nimbleness, Luck, and Naturally Stealthy", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.halfling";
     const draft = updateBuilderSpecies(
@@ -1882,7 +1882,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Orcs with Adrenaline Rush, Darkvision, and Relentless Endurance", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.orc";
     const adrenalineResourceId = "srd521.resource.orc.adrenaline-rush";
@@ -1978,7 +1978,7 @@ describe("guided character builder", () => {
   });
 
   it("builds Tiefling legacies with resistance, innate spells, free casts, and casting ability", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const speciesId = "srd521.species.tiefling";
     const legacyChoiceId = "srd521.species.tiefling.choice.fiendish-legacy";
@@ -2094,7 +2094,7 @@ describe("guided character builder", () => {
   });
 
   it("reconciles dependent choices when a draft changes level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const levelOne = defaultBuilderDraft(wizardId, catalog, 1, "Ascending Wizard");
     const levelFive = updateBuilderLevel(levelOne, catalog, 5);
@@ -2111,7 +2111,7 @@ describe("guided character builder", () => {
   });
 
   it("rejects incomplete, duplicate, invalid-origin, and undersized spell choices", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const fighter = defaultBuilderDraft(fighterId, catalog);
     fighter.classSkillIds = ["srd521.skill.athletics"];

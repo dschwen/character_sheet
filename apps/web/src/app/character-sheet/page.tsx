@@ -2,5 +2,5 @@ import { GeneratedCharacterSheet } from "../../components/generated-character-sh
 import { loadWebData } from "../../lib/server-data";
 
 export default function CharacterSheetPage() {
-  return <GeneratedCharacterSheet rulesPackage={loadWebData().rulesPackage} />;
+  return <GeneratedCharacterSheet rulesPackages={loadWebData().rulesPackages} />;
 }

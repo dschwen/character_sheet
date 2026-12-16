@@ -24,7 +24,7 @@ import {
   rogueId,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -35,7 +35,7 @@ const expertiseSource = "srd521.class-feature.bard.expertise";
 const discoveryChoice = "srd521.choice.bard.magical-discoveries";
 const hold = "srd521.spell.hold-monster";
 function setup(level = 9, classId: BuilderClassId = bardId) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Expert Bard");
   const character = buildCharacter(draft, rulesPackage, options);

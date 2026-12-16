@@ -20,7 +20,7 @@ import {
   spellSelectionCounts,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -35,7 +35,7 @@ const extras = [
   "srd521.spell.pass-without-trace",
 ] as const;
 function setup(level = 10) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(bardId, catalog, level, "Secret Keeper");
   const character = buildCharacter(draft, rulesPackage, options);

@@ -1,0 +1,41 @@
+{
+  "initiative": "=rollOf(check('initiative'))",
+  "summary": {
+    "type": "facts",
+    "layout": "vitals",
+    "rolls": [
+      {
+        "$when": "=!hiddenActions.includes('initiative')",
+        "id": "initiative",
+        "label": "Initiative",
+        "value": "=signed(check('initiative').modifier)",
+        "title": "Roll initiative",
+        "action": ["roll", "initiative"]
+      }
+    ],
+    "values": [
+      {
+        "label": "Health",
+        "presentationClass": "hp-card",
+        "value": "=`${state.health} / ${fact('maximumHealth')}`",
+        "action": ["inspect", "maximumHealth"]
+      },
+      {
+        "$each": "=[{id: 'precision', label: 'Precision defense'}, {id: 'area', label: 'Area defense'}, {id: 'saveDc', label: 'Save DC'}, {id: 'combatMastery', label: 'Combat mastery'}, {id: 'prime', label: 'Prime modifier'}, {id: 'speed', label: 'Speed', unit: ' spaces'}, {id: 'jump', label: 'Jump', unit: ' spaces'}, {id: 'deathThreshold', label: 'Death threshold', unit: ' HP'}]",
+        "label": "=item.label",
+        "value": "=`${fact(item.id)}${item.unit == null ? '' : fact(item.id) == 1 ? item.unit.replace('spaces', 'space') : item.unit}`",
+        "action": ["inspect", "=item.id"]
+      },
+      {
+        "$each": "=[{id: 'physicalReduction', label: 'Physical DR'}, {id: 'elementalReduction', label: 'Elemental DR'}, {id: 'mysticalReduction', label: 'Mystical DR'}]",
+        "$when": "=(build.bonuses[item.id] ?? 0) != 0",
+        "label": "=item.label",
+        "value": "=`${build.bonuses[item.id]}`"
+      }
+    ]
+  },
+  "inputs": {
+    "build": "=build",
+    "state": "=state"
+  }
+}

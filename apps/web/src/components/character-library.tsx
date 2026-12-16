@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { LoadedRulesPackage } from "@dnd/rules-api";
+import type { RulesPackages } from "../lib/server-data";
 import { campaignRequest } from "../lib/campaign-api";
 import { characterLibraryChanged, characterUrl, librarySchema } from "../lib/character-library";
 import type { z } from "zod";
@@ -19,7 +19,7 @@ export interface OpenSheetActions {
 export function CharacterLibrary({
   character,
   campaigns,
-  rulesPackage,
+  rulesPackages,
   onCampaignChanged,
   openSheet,
 }: {
@@ -31,7 +31,7 @@ export function CharacterLibrary({
     edition: string;
     rulesAvailable: boolean;
   }[];
-  rulesPackage: LoadedRulesPackage;
+  rulesPackages: RulesPackages;
   onCampaignChanged: (id: string) => Promise<void>;
   openSheet: OpenSheetActions | undefined;
 }) {
@@ -259,7 +259,7 @@ export function CharacterLibrary({
       {message && <p role="status">{message}</p>}
       {building && (
         <NewCharacter
-          rulesPackage={rulesPackage}
+          rulesPackages={rulesPackages}
           onCancel={() => {
             setBuilding(false);
           }}

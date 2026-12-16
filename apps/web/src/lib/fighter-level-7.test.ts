@@ -10,7 +10,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const baseChoice = "srd521.choice.fighter.fighting-style";
 const extraChoice = "srd521.choice.fighter.champion.additional-fighting-style";
@@ -18,7 +18,7 @@ const prefix = "srd521.feat.fighting-style.";
 const styles = ["archery", "defense", "great-weapon-fighting", "two-weapon-fighting"];
 const options = { id: "level-seven-fighter", now: new Date("2026-10-10T12:00:00Z") };
 function setup(level = 7) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, level, "Champion");
   const character = buildCharacter(draft, rulesPackage, options);

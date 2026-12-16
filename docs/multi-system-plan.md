@@ -173,6 +173,15 @@ The campaign server loads every package on the shared engine the same way. A pac
 
 The server no longer names D&D state such as concentration. Still to do: DC20 in the same manifest format (step 2).
 
+Progress on step 2, in six slices:
+
+1. Done. The engine no longer assumes D&D's character document; a test wrapper parses it for the D&D tests.
+2. Done. DC20's [`rules/`](../packages/content-dc20-0.10/rules/index.mjs) holds its catalogs, character facts, evaluation steps (facts, resources, checks, equipment, recovery updates) and weapon attacks in formulas. A [test](../apps/web/src/lib/dc20-engine.test.ts) checks them against the recorded snapshot of the last old-engine release.
+3. Done. DC20's [`sheet/`](../packages/content-dc20-0.10/sheet/index.mjs) program draws the D&D header and controls: value cards, an initiative roll, attribute and skill rows, resource fields with step buttons, recovery, roll options, equipment with attacks, Cleric Order and known spells. The host gained generic effects any sheet can use: `rollAction` (dice resolved by a named rule), `applyUpdate` (a state change the campaign carries out as a command), `chooseBenefits` and `rollWithBenefits` (encounter benefits), and the inputs `hiddenActions` and `availableBenefits`. The campaign server still runs DC20 on the old engine until slice 5.
+4. DC20 creation as guided forms, with an "Edit build" quick action.
+5. Campaign commands (attack, Heal, Mass Heal, encounter resources) as transitions, then a DC20 release with `rules/` and `generated/` that drops the old files.
+6. Delete the old engine and D&D's `sheet.json` stub.
+
 ### Defining a system with package data
 
 DC20 has no code of its own. A system is a set of JSON files that the shared engine interprets, and a [test](../apps/web/src/lib/defined-systems.test.ts) runs an invented system the same way. The forms, character sheet and rules of D&D are data too.

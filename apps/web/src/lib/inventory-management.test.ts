@@ -14,12 +14,12 @@ import {
   toggleEquippedItem,
   type LoadoutProposal,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const updatedAt = new Date("2026-08-07T12:00:00.000Z");
 
 function fixture(filename: string): CharacterDocument {
-  const result = loadWebData().fixtures.find((candidate) => candidate.filename === filename);
+  const result = loadDndData().fixtures.find((candidate) => candidate.filename === filename);
   if (result === undefined) throw new Error(`Missing fixture ${filename}`);
   return result.character;
 }
@@ -33,7 +33,7 @@ function changed(proposal: LoadoutProposal): CharacterDocument {
 
 describe("inventory management", () => {
   it("projects every equipment entity and its source-defined purchase terms", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = inventoryCatalog(rulesPackage);
     const arrows = catalog.find((item) => item.id === "srd521.equipment.ammunition.arrows");
     const spellbook = catalog.find((item) => item.id === "srd521.equipment.gear.spellbook");
@@ -58,7 +58,7 @@ describe("inventory management", () => {
   });
 
   it("converts coin values and makes purchases across denominations", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const basket = inventoryCatalog(rulesPackage).find(
       (item) => item.id === "srd521.equipment.gear.basket",
     );
@@ -79,7 +79,7 @@ describe("inventory management", () => {
   });
 
   it("buys ammunition in source-defined bundles and rejects insufficient funds", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const arrows = inventoryCatalog(rulesPackage).find(
       (item) => item.id === "srd521.equipment.ammunition.arrows",
     );
@@ -101,7 +101,7 @@ describe("inventory management", () => {
   });
 
   it("adds equippable items as distinct instances and stacks ordinary gear", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = inventoryCatalog(rulesPackage);
     const dagger = catalog.find((item) => item.id === "srd521.equipment.weapon.dagger");
     const robe = catalog.find((item) => item.id === "srd521.equipment.gear.robe");
@@ -121,7 +121,7 @@ describe("inventory management", () => {
   });
 
   it("adjusts stacks, removes instance references, and enforces one equipped armor suit", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = inventoryCatalog(rulesPackage);
     const leather = catalog.find(
       (item) => item.id === "srd521.equipment.armor.light.leather-armor",

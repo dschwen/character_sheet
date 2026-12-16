@@ -7,7 +7,7 @@ import { bindDeclaredSheet } from "./declared-sheet";
 import type { D20RollRequest } from "./dice-roll";
 import type { CreationSession } from "./creation-session";
 import { systemContent } from "./system-content";
-import { installedSystem } from "./system-packages.mjs";
+import { installedSystem, manifestOf } from "./system-packages.mjs";
 import { isSystemCharacter, type StoredCharacter, type SystemCharacter } from "./stored-character";
 
 export interface BoundSheet {
@@ -56,7 +56,13 @@ export function bindSheet(
   rulesPackage: LoadedRulesPackage,
   version?: string,
 ): BoundSheet {
-  return isSystemCharacter(character)
-    ? bindSystemSheet(character, version)
-    : bindDeclaredSheet(character, rulesPackage);
+  if (!isSystemCharacter(character)) return bindDeclaredSheet(character, rulesPackage);
+  const former = bindSystemSheet(character, version);
+  if (manifestOf(rulesPackage).releases.systemId !== character.system) return former;
+  // The sheet runs on the shared engine; editing still opens the former creation form.
+  return {
+    ...bindDeclaredSheet(character, rulesPackage),
+    ...(former.edit && { edit: former.edit }),
+    updateResources: former.updateResources,
+  };
 }

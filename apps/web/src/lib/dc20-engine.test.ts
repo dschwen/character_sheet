@@ -14,6 +14,9 @@ interface Recorded {
     | { changes: Record<string, number> }
     | null
   >;
+  attacks?: (
+    ({ label: string; total: number; expression: string; detail: string } | null)[] | null
+  )[];
 }
 interface Evaluated {
   facts: Record<string, number>;
@@ -72,6 +75,22 @@ describe("DC20 on the shared rules engine", () => {
         ]),
       );
       expect(actions).toEqual(expected);
+      // Each held weapon slot attacks a defense of 10 without advantage.
+      const attacks = ["first", "second"].map((slot) => {
+        const proposal = engine.read<{ available: boolean }>(
+          "weaponAttack",
+          [{ slot, defense: 10, advantage: 0 }],
+          { character: entry.character } as never,
+        );
+        return proposal.available
+          ? [1, 4, 12, 20].map((die) =>
+              engine.read("attackOutcome", [proposal, [die], []], {
+                character: entry.character,
+              } as never),
+            )
+          : null;
+      });
+      expect(attacks).toEqual(entry.attacks);
     },
   );
 });

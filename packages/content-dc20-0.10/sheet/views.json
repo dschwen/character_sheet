@@ -1,0 +1,213 @@
+[
+  {
+    "id": "overview",
+    "label": "Overview",
+    "columns": "three",
+    "panels": [
+      {
+        "id": "attributes",
+        "title": "Attributes",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "attributes"
+          }
+        ]
+      },
+      {
+        "id": "saving-throws",
+        "title": "Saving throws",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "saving-throws"
+          }
+        ]
+      },
+      {
+        "id": "skills",
+        "title": "Skills",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "skills"
+          }
+        ]
+      },
+      {
+        "id": "health-and-resources",
+        "title": "Health & resources",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "health-and-resources"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "title": "Recovery",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "recovery"
+          }
+        ]
+      },
+      {
+        "id": "roll-options",
+        "title": "Roll options",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "roll-options"
+          }
+        ]
+      },
+      {
+        "id": "notes",
+        "title": "Character notes",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "notes"
+          }
+        ]
+      },
+      {
+        "id": "cleric-order",
+        "title": "Cleric Order",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "cleric-order"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "combat",
+    "label": "Combat",
+    "panels": [
+      {
+        "id": "combat-checks",
+        "title": "Combat checks",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "combat-checks"
+          }
+        ]
+      },
+      {
+        "id": "roll-options",
+        "title": "Roll options",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "roll-options"
+          }
+        ]
+      },
+      {
+        "id": "health-and-resources",
+        "title": "Health & resources",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "health-and-resources"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "title": "Recovery",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "recovery"
+          }
+        ]
+      },
+      {
+        "id": "equipment",
+        "title": "Equipment",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "equipment"
+          }
+        ],
+        "wide": true
+      }
+    ]
+  },
+  {
+    "id": "spellcasting",
+    "label": "Spellcasting",
+    "panels": [
+      {
+        "id": "known-spells",
+        "title": "Known spells",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "known-spells"
+          }
+        ],
+        "wide": true
+      },
+      {
+        "id": "targeted-actions",
+        "title": "Campaign spells",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "targeted-actions"
+          }
+        ]
+      },
+      {
+        "id": "spell-checks",
+        "title": "Spell checks",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "spell-checks"
+          }
+        ]
+      },
+      {
+        "id": "roll-options",
+        "title": "Roll options",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "roll-options"
+          }
+        ]
+      },
+      {
+        "id": "casting-resources",
+        "title": "Casting resources",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "casting-resources"
+          }
+        ]
+      },
+      {
+        "id": "notes",
+        "title": "Character notes",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "notes"
+          }
+        ]
+      }
+    ]
+  }
+]

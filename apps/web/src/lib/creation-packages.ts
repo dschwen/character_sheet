@@ -1,4 +1,4 @@
-import type { LoadedRulesPackage } from "@dnd/rules-api";
+import type { RulesPackages } from "./server-data";
 import {
   tidyCreation,
   type CreationValues,
@@ -82,16 +82,22 @@ export function openSystemCreation(
   );
 }
 
-export function availableCreationPackages(rulesPackage: LoadedRulesPackage) {
+export function availableCreationPackages(rulesPackages: RulesPackages) {
+  // A package with guided forms creates its characters with them.
+  const guided = Object.entries(rulesPackages).filter(
+    ([, rulesPackage]) => "creation" in manifestOf(rulesPackage),
+  );
   const creators: [GameSystemId, () => CreationSession][] = [
-    [
-      manifestOf(rulesPackage).releases.systemId,
-      () => openPackageForm(rulesPackage, "create", { id: `character-${crypto.randomUUID()}` }),
-    ],
-    ...[...installedSystems].map(([id, system]): [GameSystemId, () => CreationSession] => [
+    ...guided.map(([id, rulesPackage]): [GameSystemId, () => CreationSession] => [
       id,
-      () => openSystemCreation(system.rules(), system.presentation.navigation),
+      () => openPackageForm(rulesPackage, "create", { id: `character-${crypto.randomUUID()}` }),
     ]),
+    ...[...installedSystems]
+      .filter(([id]) => !guided.some(([other]) => other === id))
+      .map(([id, system]): [GameSystemId, () => CreationSession] => [
+        id,
+        () => openSystemCreation(system.rules(), system.presentation.navigation),
+      ]),
   ];
   return creators.map(([id, open]) => ({ id, label: systemPresentation(id).label, open }));
 }

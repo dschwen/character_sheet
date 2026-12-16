@@ -1,21 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LoadedRulesPackage } from "@dnd/rules-api";
+import type { RulesPackages } from "../lib/server-data";
 import { availableCreationPackages } from "../lib/creation-packages";
 import type { CreationSession } from "../lib/creation-session";
 import type { StoredCharacter } from "../lib/stored-character";
 import { CreationDialog } from "./creation-dialog";
 
 interface NewCharacterProps {
-  rulesPackage: LoadedRulesPackage;
+  rulesPackages: RulesPackages;
   onCancel: () => void;
   onComplete: (character: StoredCharacter) => void;
 }
 
-export function NewCharacter({ rulesPackage, onCancel, onComplete }: NewCharacterProps) {
+export function NewCharacter({ rulesPackages, onCancel, onComplete }: NewCharacterProps) {
   const [creation, setCreation] = useState<CreationSession>();
-  const systems = availableCreationPackages(rulesPackage);
+  const systems = availableCreationPackages(rulesPackages);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (creation) return;

@@ -32,7 +32,7 @@ import {
   proposeAction,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -46,7 +46,7 @@ const initialOptions = {
 
 describe("guided character level up", () => {
   it("advances a Paladin to level 6 with a traced saving-throw aura", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const character = buildCharacter(
       defaultBuilderDraft(paladinId, catalog, 5, "Protective Paladin"),
@@ -72,7 +72,7 @@ describe("guided character level up", () => {
     expect(levelUpEligibility(advanced, catalog)).toMatchObject({ eligible: true });
   });
   it("advances an Open Hand Monk to level 6 and rolls Wholeness of Body", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       defaultBuilderDraft(monkId, catalog, 5, "Healing Monk"),
@@ -121,7 +121,7 @@ describe("guided character level up", () => {
   ] as const)(
     "advances %s from level 1 through 5 without replacing play state or possessions",
     (classId) => {
-      const { rulesPackage } = loadWebData();
+      const { rulesPackage } = loadDndData();
       const catalog = characterBuilderCatalog(rulesPackage);
       const original = buildCharacter(
         defaultBuilderDraft(classId, catalog, 1, "Ascending hero"),
@@ -256,7 +256,7 @@ describe("guided character level up", () => {
   );
 
   it("allows one Sorcerer spell and Metamagic replacement during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const sorcerer = buildCharacter(
       defaultBuilderDraft(sorcererId, catalog, 2, "Changing Sorcerer"),
@@ -311,7 +311,7 @@ describe("guided character level up", () => {
   });
 
   it("allows one Bard cantrip and prepared-spell replacement during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const bard = buildCharacter(
       defaultBuilderDraft(bardId, catalog, 2, "Changing Bard"),
@@ -360,7 +360,7 @@ describe("guided character level up", () => {
   });
 
   it("rejects replacing multiple Sorcerer spells or Metamagic options at one level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const sorcerer = buildCharacter(
       defaultBuilderDraft(sorcererId, catalog, 2, "Overchanging Sorcerer"),
@@ -409,7 +409,7 @@ describe("guided character level up", () => {
   });
 
   it("allows one Warlock invocation, cantrip, and prepared-spell replacement", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const warlock = buildCharacter(
       defaultBuilderDraft(warlockId, catalog, 2, "Changing Warlock"),
@@ -483,7 +483,7 @@ describe("guided character level up", () => {
   });
 
   it("rejects replacing multiple Warlock cantrips at one level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const warlock = buildCharacter(
       defaultBuilderDraft(warlockId, catalog, 2, "Overchanging Warlock"),
@@ -506,7 +506,7 @@ describe("guided character level up", () => {
   });
 
   it("allows one Magic Initiate spell replacement per level and fixes its ability", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const featId = "srd521.feat.origin.magic-initiate.cleric";
     const original = buildCharacter(
@@ -571,7 +571,7 @@ describe("guided character level up", () => {
   });
 
   it("advances a Dwarf without requiring a Human species feat", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       updateBuilderSpecies(
@@ -601,7 +601,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves a Dragonborn's Draconic Ancestry during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const choiceId = "srd521.species.dragonborn.choice.draconic-ancestry";
     const greenId = "srd521.species.dragonborn.ancestry.green";
@@ -633,7 +633,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves Elven Lineage choices and unlocks lineage spells by character level", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const lineageChoiceId = "srd521.species.elf.choice.elven-lineage";
     const original = buildCharacter(
@@ -675,7 +675,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves a Gnome's lineage and spellcasting ability during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const lineageChoiceId = "srd521.species.gnome.choice.gnomish-lineage";
     const abilityChoiceId = "srd521.species.gnome.choice.spellcasting-ability";
@@ -714,7 +714,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves Giant Ancestry and unlocks a Goliath's Large Form at level 5", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const choiceId = "srd521.species.goliath.choice.giant-ancestry";
     const originalDraft = updateBuilderSpecies(
@@ -752,7 +752,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves Halfling species traits during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       updateBuilderSpecies(
@@ -777,7 +777,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves Orc traits and scales Adrenaline Rush with proficiency during level up", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       updateBuilderSpecies(
@@ -807,7 +807,7 @@ describe("guided character level up", () => {
   });
 
   it("preserves a Tiefling's legacy and casting ability while unlocking legacy spells", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const legacyChoiceId = "srd521.species.tiefling.choice.fiendish-legacy";
     const abilityChoiceId = "srd521.species.tiefling.choice.spellcasting-ability";
@@ -855,7 +855,7 @@ describe("guided character level up", () => {
   });
 
   it("advances a Ranger from level 5 to 6 and unlocks Roving without resetting play state", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const built = buildCharacter(
       defaultBuilderDraft(rangerId, catalog, 5, "Roving Pathfinder"),
@@ -915,7 +915,7 @@ describe("guided character level up", () => {
   });
 
   it("advances a Rogue from level 5 to 6 with two additional Expertise selections", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       defaultBuilderDraft(rogueId, catalog, 5, "Expert Delver"),
@@ -959,7 +959,7 @@ describe("guided character level up", () => {
   });
 
   it("advances a Draconic Sorcerer to level 6 with Elemental Affinity", () => {
-    const { fixtures, rulesPackage } = loadWebData();
+    const { fixtures, rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const fixture = fixtures.find((candidate) => candidate.filename === "sorcerer-5.json");
     if (fixture === undefined) throw new Error("Missing sorcerer-5.json.");
@@ -1022,7 +1022,7 @@ describe("guided character level up", () => {
   });
 
   it("advances a Berserker to level 6 and applies Mindless Rage", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const levelFive = buildCharacter(
       defaultBuilderDraft(barbarianId, catalog, 5, "Fearless Barbarian"),
@@ -1092,7 +1092,7 @@ describe("guided character level up", () => {
   });
 
   it("adds Fighter's second Ability Score Improvement at level 6", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const levelFive = buildCharacter(
       defaultBuilderDraft(fighterId, catalog, 5, "Improving Fighter"),
@@ -1125,7 +1125,7 @@ describe("guided character level up", () => {
   });
 
   it("explains unsupported and fully reviewed advancement limits", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const finished = buildCharacter(
       defaultBuilderDraft(fighterId, catalog, 14, "Max Fighter"),
@@ -1160,7 +1160,7 @@ describe("guided character level up", () => {
   it.each(["barbarian-1.json", "fighter-1.json"])(
     "advances the reviewed %s fixture without requiring builder-only document fields",
     (filename) => {
-      const { fixtures, rulesPackage } = loadWebData();
+      const { fixtures, rulesPackage } = loadDndData();
       const catalog = characterBuilderCatalog(rulesPackage);
       const fixture = fixtures.find((candidate) => candidate.filename === filename);
       if (fixture === undefined) throw new Error(`Missing ${filename}.`);

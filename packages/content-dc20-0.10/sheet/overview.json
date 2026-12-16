@@ -1,0 +1,147 @@
+{
+  "definitions": {
+    "attributeIds": ["Might", "Agility", "Intelligence", "Charisma"],
+    "abbreviations": {
+      "Might": "MIG",
+      "Agility": "AGI",
+      "Intelligence": "INT",
+      "Charisma": "CHA"
+    },
+    "skillDetails": {
+      "acrobatics": "AGI",
+      "animal": "CHA",
+      "athletics": "MIG",
+      "awareness": "PRIME",
+      "influence": "CHA",
+      "insight": "CHA",
+      "intimidation": "MIG",
+      "investigation": "INT",
+      "medicine": "INT",
+      "stealth": "AGI",
+      "survival": "INT",
+      "trickery": "AGI"
+    },
+    "skillMarker(label)": "=label in (build.adeptSkills ?? []) ? 'expertise' : label in (build.skills ?? []) ? 'proficient' : 'none'",
+    "rankedList(entries, ranks)": "=(entries ?? []).map(entry => isText(entry) ? entry : ranks[`${entry.rank}`] == null ? entry.name : `${entry.name} (${ranks[`${entry.rank}`]})`)"
+  },
+  "commands": {
+    "inspect": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$let": {
+            "trace": "=evaluation.traces[id]"
+          },
+          "$require": "=trace != null"
+        },
+        {
+          "$inspect": {
+            "title": "=trace.nodes[0].label ?? id",
+            "entries": "=trace.nodes.map(step => {label: step.label ?? step.operation, value: `${step.output}`})"
+          }
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "attributes": {
+      "type": "checks",
+      "panel": {
+        "id": "attributes",
+        "title": "Attributes",
+        "eyebrow": "Attribute checks",
+        "layout": "cards",
+        "entries": "=attributeIds.map(id => checkEntry(`${id.lower()}-check`, id, null, null))"
+      }
+    },
+    "saving-throws": {
+      "type": "checks",
+      "panel": {
+        "id": "saving-throws",
+        "title": "Saving throws",
+        "eyebrow": "Defenses",
+        "layout": "rows",
+        "entries": "=attributeIds.map(id => checkEntry(`${id.lower()}-save`, id, null, null))"
+      }
+    },
+    "skills": {
+      "type": "checks",
+      "panel": {
+        "id": "skills",
+        "title": "Skills",
+        "eyebrow": "Checks & masteries",
+        "layout": "rows",
+        "entries": "=keys(skillDetails).map(id => checkEntry(id, null, skillDetails[id], skillMarker(check(id).label)))"
+      }
+    },
+    "health-and-resources": {
+      "type": "cards",
+      "layout": "compact",
+      "cards": "=['health', 'action', 'stamina', 'mana', 'grit', 'rest'].map(resourceCard)"
+    },
+    "recovery": {
+      "type": "commands",
+      "commands": "=['refresh-action-points', 'heal-from-rest', 'recover-rest-points', 'finish-long-rest', 'recover-stamina'].filter(id => !hiddenActions.includes(id)).map(updateButton)"
+    },
+    "roll-options": {
+      "type": "commands",
+      "fields": [
+        {
+          "id": "net-advantage",
+          "type": "integer",
+          "label": "Net advantage",
+          "value": "=advantage",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "$when": "=availableBenefits.length > 0",
+          "id": "benefits",
+          "type": "group",
+          "label": "Initiative benefits for the next check or save",
+          "fields": [
+            {
+              "$each": "=availableBenefits",
+              "id": "=`benefit-${item.id}`",
+              "type": "checkbox",
+              "label": "=`Use ${item.label}`",
+              "checked": "=chosenBenefits.includes(item.id)",
+              "action": ["chooseBenefit", "=item.id"]
+            }
+          ]
+        }
+      ],
+      "commands": [],
+      "help": "Positive numbers roll that many extra d20s and keep the highest; negative numbers keep the lowest."
+    },
+    "combat-checks": {
+      "type": "checks",
+      "panel": {
+        "id": "combat-checks",
+        "title": "Combat checks",
+        "eyebrow": "=`${fact('maneuvers')} maneuver choices from your class`",
+        "layout": "cards",
+        "entries": "=['initiative', 'attack', 'martial'].map(id => checkEntry(id, null, null, null))"
+      }
+    },
+    "spell-checks": {
+      "type": "checks",
+      "panel": {
+        "id": "spell-checks",
+        "title": "Spell checks",
+        "eyebrow": "=`Save DC ${fact('saveDc')} · ${fact('spells')} spell choices from your class`",
+        "layout": "cards",
+        "entries": "=[checkEntry('spell', null, null, null)]"
+      }
+    },
+    "casting-resources": {
+      "type": "cards",
+      "layout": "compact",
+      "cards": "=['action', 'mana'].map(resourceCard)"
+    },
+    "notes": {
+      "type": "paragraphs",
+      "lines": "=[`${fact('spells')} class-table spell choices · ${fact('maneuvers')} class-table maneuvers`, ...((build.trades ?? []).length == 0 ? [] : [`Trades: ${rankedList(build.trades, {'1': 'Novice', '2': 'Adept'}).join(', ')}`]), `Languages: ${['Common (Fluent)', ...rankedList(build.languages, {'1': 'Limited', '2': 'Fluent'})].join(', ')}`, ...(build.notes == null || build.notes == '' ? [] : [build.notes])]"
+    }
+  }
+}

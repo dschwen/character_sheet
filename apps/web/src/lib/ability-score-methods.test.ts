@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FormField } from "./creation-form";
 import { packageForms } from "./package-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   buildCharacter,
   builderClassIds,
@@ -13,7 +13,7 @@ import {
   type CharacterBuilderDraft,
 } from "../test/dnd-forms";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const form = packageForms(rulesPackage).form("create");
 const options = { id: "scores", now: new Date("2026-12-14T12:00:00Z") };

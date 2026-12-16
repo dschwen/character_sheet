@@ -6,12 +6,7 @@
   "releases": [
     {
       "version": "11",
-      "files": [
-        "creation.json",
-        "spells.json",
-        "sheet.json",
-        "campaign.json"
-      ],
+      "files": ["creation.json", "spells.json", "sheet.json", "campaign.json"],
       "contentDigest": "75c708040b9e92af477a15eaa67f0b3dfe3b0a3c16b8a53e4aac4964691cd736"
     }
   ]

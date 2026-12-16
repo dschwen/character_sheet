@@ -24,9 +24,9 @@ import {
   onHitRequirements,
   type OnHitDamageContext,
 } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "action-rolls", now: new Date("2026-12-14T12:00:00Z") };

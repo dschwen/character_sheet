@@ -18,14 +18,14 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { grappledTargetRollRequest, punchAndGrabDamageRequest } from "../test/dnd-sheet";
 import { resolveDicePoolRoll } from "./dice-roll";
 
 const featId = "srd521.feat.general.grappler";
 const target = { sourceId: featId, targetName: "Ogre" };
 function setup(classId: BuilderClassId = fighterId, backgroundId?: string) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   let draft = defaultBuilderDraft(classId, catalog, 4, "Grapple test");
   if (backgroundId) draft = updateBuilderBackground(draft, catalog, backgroundId);

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 import {
   loadSheetProgram,
@@ -18,7 +17,8 @@ import { sheetBinder } from "./package-sheet";
 import { rulesFunctions } from "./rules-functions";
 import type { SheetContent, SheetRuntime } from "./sheet-content";
 import type { BoundSheet } from "./sheet-packages";
-import { manifestOf } from "./system-packages.mjs";
+import { storedCharacterSchema, type StoredCharacter } from "./stored-character";
+import { manifestOf, rulesEngineOf } from "./system-packages.mjs";
 
 const text = z.string();
 const controls = z.record(z.string(), z.union([text, z.number(), z.boolean()]));
@@ -29,6 +29,12 @@ const pool = z.custom<DicePoolRollRequest>(
   (value) =>
     z.object({ label: text, diceCount: z.number(), diceSize: z.number() }).safeParse(value).success,
 );
+const resolved = z.object({
+  label: text,
+  total: z.number(),
+  expression: text,
+  detail: text,
+});
 const rolled = z.custom<DiceRollResult>(
   (value) => z.object({ label: text, total: z.number() }).safeParse(value).success,
 );
@@ -51,7 +57,7 @@ function sheetEffects(
     },
     save: (value) => {
       const { character, message, restore } = z
-        .object({ character: characterDocumentSchema, message: text, restore: controls.optional() })
+        .object({ character: storedCharacterSchema, message: text, restore: controls.optional() })
         .parse(value);
       runtime.save(
         character,
@@ -79,6 +85,42 @@ function sheetEffects(
       return runtime.rollCheck(request, initiative);
     },
     rollPool: (value) => runtime.rollPool(pool.parse(value)),
+    chooseBenefits: (value) => {
+      runtime.chooseBenefits(text.array().parse(value));
+    },
+    rollWithBenefits: (value) => {
+      const { check, advantage } = z
+        .object({ check: text, advantage: z.number().int() })
+        .parse(value);
+      return runtime.rollWithBenefits(check, advantage);
+    },
+    applyUpdate: (value) => {
+      const { id, changes } = z
+        .object({ id: text, changes: z.record(z.string(), z.number()) })
+        .parse(value);
+      return runtime.applyUpdate(id, changes);
+    },
+    // Rolls dice for a command that the campaign server can also carry out, such as an attack.
+    // The rule named by `outcome` turns the dice into the result.
+    rollAction: (value) => {
+      const { id, inputs, request, changes, outcome } = z
+        .object({
+          id: text,
+          inputs: z.record(z.string(), z.unknown()),
+          request: pool,
+          changes: z.record(z.string(), z.number()),
+          outcome: z.object({ rule: text, args: z.unknown().array() }),
+        })
+        .parse(value);
+      return runtime.rollAction({
+        id,
+        inputs,
+        request,
+        changes,
+        resolve: (dice) =>
+          resolved.parse(rulesEngineOf(rulesPackage).read(outcome.rule, [...outcome.args, dice])),
+      });
+    },
     rollAlternatives: (value) => {
       const { name, request, count } = z
         .object({ name: text, request: pool, count: z.number() })
@@ -113,6 +155,10 @@ const effects = [
   "inspect",
   "rollCheck",
   "rollPool",
+  "rollAction",
+  "applyUpdate",
+  "chooseBenefits",
+  "rollWithBenefits",
   "rollAlternatives",
   "showRoll",
   "present",
@@ -127,6 +173,9 @@ const inputs = [
   "previousRoll",
   "canUndo",
   "targetedActions",
+  "rollBenefits",
+  "hiddenActions",
+  "availableBenefits",
 ];
 const loaded = new WeakMap<LoadedRulesPackage, SheetProgram>();
 
@@ -155,7 +204,7 @@ function packageSheet(rulesPackage: LoadedRulesPackage): SheetProgram {
 
 /** Binds a character to the sheet that its package data describes. */
 export function bindDeclaredSheet(
-  character: CharacterDocument,
+  character: StoredCharacter,
   rulesPackage: LoadedRulesPackage,
 ): BoundSheet {
   const program = packageSheet(rulesPackage);
@@ -167,6 +216,9 @@ export function bindDeclaredSheet(
       previousRoll: runtime?.previousRoll,
       canUndo: runtime?.canUndo ?? false,
       targetedActions: runtime?.targetedActions ?? [],
+      rollBenefits: runtime?.rollBenefits,
+      hiddenActions: runtime?.hiddenActions ?? [],
+      availableBenefits: runtime?.availableBenefits ?? [],
     });
   const bind = (runtime: SheetRuntime) => {
     const sheet = open(runtime);

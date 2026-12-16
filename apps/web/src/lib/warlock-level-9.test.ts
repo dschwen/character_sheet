@@ -19,7 +19,7 @@ import {
   validateBuilderDraft,
   warlockId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -34,7 +34,7 @@ const contactResource = "srd521.resource.warlock.contact-patron";
 const eye = "srd521.spell.arcane-eye";
 const visions = invocation("visions-of-distant-realms");
 function setup(level = 9) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(warlockId, catalog, level, "Ninth-level Warlock");
   const character = buildCharacter(draft, rulesPackage, options);

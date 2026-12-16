@@ -19,10 +19,10 @@ import {
   setHeroicInspiration,
   setTemporaryHitPoints,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 function character(): CharacterDocument {
-  const fixture = loadWebData().fixtures.find(({ filename }) => filename === "wizard-5.json");
+  const fixture = loadDndData().fixtures.find(({ filename }) => filename === "wizard-5.json");
   if (fixture === undefined) throw new Error("Wizard fixture is missing");
   return fixture.character;
 }

@@ -15,7 +15,7 @@ import {
   levelUpCharacter,
   levelUpEligibility,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { failedSaveRerollRequest, selectedAttackMastery } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
 import { abilities } from "./presentation";
@@ -24,7 +24,7 @@ const actionId = "action.indomitable";
 const resourceId = "srd521.resource.fighter.indomitable";
 const options = { id: "fighter-nine", now: new Date("2026-10-10T19:00:00Z") };
 function setup(level = 9) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(fighterId, catalog, level, "Indomitable Champion"),

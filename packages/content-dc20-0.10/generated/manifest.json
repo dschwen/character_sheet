@@ -1,0 +1,12 @@
+{
+  "id": "dc20-0.10",
+  "version": "0.12.0",
+  "ruleset": "dc20-0.10",
+  "source": {
+    "id": "dc20-rpg-0.10-beta",
+    "sha256": "abca711466f9b1e53391075a1bb27d8992334fb543b05604be550299b712556d"
+  },
+  "license": "unrecorded",
+  "dependencies": [],
+  "engineCompatibility": ">=0.1.0 <0.2.0"
+}

@@ -15,14 +15,14 @@ import {
   updateBuilderBackground,
 } from "../test/dnd-forms";
 import { spellHealingRequests } from "../test/dnd-sheet";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { preparedSpells } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "healing-cleric", now: new Date("2026-10-09T12:00:00Z") };
 
 describe("content-driven healing spells and Cleric advancement", () => {
   it("advances a Life Cleric to level 6 while preserving current HP", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const original = buildCharacter(
       defaultBuilderDraft(clericId, catalog, 5, "Healing Cleric"),
@@ -56,7 +56,7 @@ describe("content-driven healing spells and Cleric advancement", () => {
   });
 
   it("scales healing dice with slot level and adds Disciple of Life only for slotted casts", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const character = buildCharacter(
       defaultBuilderDraft(clericId, characterBuilderCatalog(rulesPackage), 6, "Healing Cleric"),
       rulesPackage,
@@ -87,7 +87,7 @@ describe("content-driven healing spells and Cleric advancement", () => {
   });
 
   it("does not trigger Blessed Healer or Disciple of Life on a Magic Initiate free cast", () => {
-    const { rulesPackage } = loadWebData();
+    const { rulesPackage } = loadDndData();
     const catalog = characterBuilderCatalog(rulesPackage);
     const draft = updateBuilderBackground(
       defaultBuilderDraft(clericId, catalog, 6, "Initiate Cleric"),

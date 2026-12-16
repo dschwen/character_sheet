@@ -16,7 +16,7 @@ import {
   updateBuilderFeatureChoice,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "recovering-caster", now: new Date("2026-10-09T12:00:00Z") };
@@ -25,7 +25,7 @@ const recoveryId = "srd521.resource.druid.natural-recovery";
 const freeId = "srd521.resource.druid.natural-recovery-free-cast";
 
 function setup(classId: typeof druidId | typeof wizardId = druidId, level = 6) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   let draft = defaultBuilderDraft(classId, catalog, level, "Recovering caster");
   if (classId === druidId)

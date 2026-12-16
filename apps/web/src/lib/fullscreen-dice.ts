@@ -2,6 +2,7 @@ import type { DiceRoller, DieSpec, DieType, ThrowOptions } from "@dnd/webgl-dice
 import { resolveDicePoolChoices, validatePoolChoiceCount } from "./dice-pool-choice";
 
 import {
+  d20Count,
   resolveD20Roll,
   resolveDicePoolRoll,
   type D20RollRequest,
@@ -213,7 +214,7 @@ async function resolvePhysicalD20(
   request: D20RollRequest,
   throwDice: PhysicalDiceThrow,
 ): Promise<D20RollResult> {
-  const diceCount = request.mode === "normal" ? 1 : 2;
+  const diceCount = d20Count(request);
   const initialDice = await throwDice(20, diceCount);
   const rerollValues = new Set(request.rerollValues ?? []);
   const replacementCount = initialDice.filter((value) => rerollValues.has(value)).length;
@@ -230,7 +231,7 @@ async function resolveFullscreenD20(
   style: DiceStyle,
 ): Promise<D20RollResult> {
   const groups = [
-    { diceSize: 20, diceCount: request.mode === "normal" ? 1 : 2 },
+    { diceSize: 20, diceCount: d20Count(request) },
     ...(request.bonusDice ?? []).map(({ diceSize, diceCount }) => ({ diceSize, diceCount })),
   ];
   const [initialDice = [], ...bonusDiceResults] = await throwPhysicalDiceGroups(groups, style);

@@ -21,7 +21,7 @@ import {
   validateBuilderDraft,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -33,7 +33,7 @@ const options = { id: "arcane-nine", now: new Date("2026-10-11T11:00:00Z") };
 const savant = "srd521.choice.wizard.evocation-savant.level-9";
 const cone = "srd521.spell.cone-of-cold";
 function setup(classId: BuilderClassId = wizardId, level = 9) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(classId, catalog, level, "Ninth-level caster");
   const character = buildCharacter(draft, rulesPackage, options);

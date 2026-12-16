@@ -25,13 +25,13 @@ import {
 } from "../test/dnd-sheet";
 import { rollDiceFullscreen } from "./fullscreen-dice";
 import { rollDice } from "./dice-roll";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const options = { id: "rogue-nine", now: new Date("2026-10-12T12:00:00Z") };
 const supremeId = "srd521.subclass-feature.rogue.thief.supreme-sneak";
 const stealthId = "action.cunning-strike.stealth-attack";
 function setup(level = 9) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const character = buildCharacter(
     defaultBuilderDraft(rogueId, catalog, level, "Supreme Scout"),

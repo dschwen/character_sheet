@@ -21,7 +21,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -41,7 +41,7 @@ const lands = [
 ] as const;
 
 function setup(classId: BuilderClassId = clericId, level = 9, land = "arid") {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   let draft = defaultBuilderDraft(classId, catalog, level, "Divine caster nine");
   if (classId === druidId && level >= 3)

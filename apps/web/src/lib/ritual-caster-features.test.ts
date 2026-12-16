@@ -20,7 +20,7 @@ import {
   validateBuilderDraft,
   wizardId,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const ritual2014Id = "dnd2014.feat.general.ritual-caster";
 const ritual2024Id = "dnd2024.feat.general.ritual-caster";
@@ -30,7 +30,7 @@ const selection2014 = { featId: ritual2014Id, abilityScoreIncreases: {} };
 const selection2024 = { featId: ritual2024Id, abilityScoreIncreases: { intelligence: 1 } };
 
 function setup(level: number) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(wizardId, catalog, level, "Ritual Caster");
   draft.abilityScoreMethod = "random";
@@ -48,7 +48,7 @@ function withRitualFeat(level: number, selection: typeof selection2014 | typeof 
 
 function errors(
   character: CharacterDocument,
-  rulesPackage: ReturnType<typeof loadWebData>["rulesPackage"],
+  rulesPackage: ReturnType<typeof loadDndData>["rulesPackage"],
 ) {
   return evaluateCharacter({ character, packages: [rulesPackage] }).validations.filter(
     ({ severity }) => severity === "error",

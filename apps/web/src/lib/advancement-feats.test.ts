@@ -18,7 +18,7 @@ import {
   previewLevelUp,
   savedAdvancementFeats,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
 const grapplerId = "srd521.feat.general.grappler";
 const options = { id: "grappler", now: new Date("2026-10-10T18:00:00Z") };
@@ -27,7 +27,7 @@ const grappler = (ability: "strength" | "dexterity") => ({
   abilityScoreIncreases: { [ability]: 1 },
 });
 function setup(level = 4) {
-  const { rulesPackage } = loadWebData();
+  const { rulesPackage } = loadDndData();
   const catalog = characterBuilderCatalog(rulesPackage);
   const draft = defaultBuilderDraft(fighterId, catalog, level, "Grappler");
   draft.abilityScoreMethod = "random";
@@ -37,7 +37,7 @@ function setup(level = 4) {
 }
 function errors(
   character: ReturnType<typeof buildCharacter>,
-  rulesPackage: ReturnType<typeof loadWebData>["rulesPackage"],
+  rulesPackage: ReturnType<typeof loadDndData>["rulesPackage"],
 ) {
   return evaluateCharacter({ character, packages: [rulesPackage] }).validations.filter(
     ({ severity }) => severity === "error",

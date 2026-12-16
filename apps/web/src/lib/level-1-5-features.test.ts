@@ -13,9 +13,9 @@ import {
   defaultBuilderDraft,
   updateBuilderFeatureChoice,
 } from "../test/dnd-forms";
-import { loadWebData } from "./server-data";
+import { loadDndData } from "./dnd-test-data";
 
-const { rulesPackage } = loadWebData();
+const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
 const options = { id: "features", now: new Date("2026-12-13T18:00:00Z") };
 type ClassId = (typeof builderClassIds)[number];
