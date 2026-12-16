@@ -1,0 +1,77 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { openRules } from "@dnd/rules-core";
+import rules from "../../../../packages/content-dc20-0.10/rules/index.mjs";
+
+interface Recorded {
+  id: string;
+  character?: object;
+  facts?: Record<string, number>;
+  resources?: Record<string, { min: number; max: number; value?: number }>;
+  actions?: Record<
+    string,
+    | { proposal: { modifier: number; request: { label: string } } }
+    | { changes: Record<string, number> }
+    | null
+  >;
+}
+interface Evaluated {
+  facts: Record<string, number>;
+  resources: { id: string; min: number; max: number; value: number | null }[];
+  checks: { id: string; modifier: number; rollLabel: string }[];
+  updates: { id: string; available: boolean; changes: Record<string, number> }[];
+}
+
+// The results that release 11, on the former engine, recorded for the same characters.
+const recorded = (
+  JSON.parse(
+    readFileSync(new URL("__snapshots__/dc20-package-11.snap", import.meta.url), "utf8"),
+  ) as { characters: Recorded[] }
+).characters.filter((entry) => entry.character);
+
+describe("DC20 on the shared rules engine", () => {
+  const engine = openRules(rules);
+  it.each(recorded.map((entry) => [entry.id, entry] as const))(
+    "%s keeps the facts, resources and actions of release 11",
+    (_id, entry) => {
+      const sheet = engine.evaluate({
+        character: entry.character,
+        packages: [],
+      } as never) as unknown as Evaluated;
+      expect(sheet.facts).toEqual(entry.facts);
+      expect(
+        Object.fromEntries(
+          sheet.resources.map(({ id, min, max, value }) => [
+            id,
+            { min, max, ...(value !== null && { value }) },
+          ]),
+        ),
+      ).toEqual(
+        Object.fromEntries(
+          Object.entries(entry.resources ?? {}).map(([id, { min, max, value }]) => [
+            id,
+            { min, max, ...(value !== undefined && { value }) },
+          ]),
+        ),
+      );
+      const actions: Record<string, unknown> = Object.fromEntries<unknown>([
+        ...sheet.checks.map(
+          ({ id, modifier, rollLabel }) => [id, { modifier, rollLabel }] as const,
+        ),
+        // The record leaves out an action that is unavailable.
+        ...sheet.updates
+          .filter(({ available }) => available)
+          .map(({ id, changes }) => [id, changes] as const),
+      ]);
+      const expected = Object.fromEntries(
+        Object.entries(entry.actions ?? {}).map(([id, action]) => [
+          id,
+          action && "proposal" in action
+            ? { modifier: action.proposal.modifier, rollLabel: action.proposal.request.label }
+            : (action?.changes ?? null),
+        ]),
+      );
+      expect(actions).toEqual(expected);
+    },
+  );
+});

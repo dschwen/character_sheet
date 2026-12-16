@@ -1,0 +1,117 @@
+{
+  "definitions": {
+    "build": "=character.build",
+    "state": "=character.state ?? {}",
+    "attributeIds": ["Might", "Agility", "Intelligence", "Charisma"],
+    "attribute(id)": "=build.attributes[id] ?? 0",
+    "bonus(id)": "=build.bonuses[id] ?? 0",
+    "chosenDomains": "=[build.order.first.domain, build.order.second.domain]",
+    "hasDomain(id)": "=id in chosenDomains",
+    "domainCount(id)": "=chosenDomains.filter(domain => domain == id).length",
+    "classProfiles": {
+      "Barbarian": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Bard": {
+        "health": 7,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      },
+      "Champion": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Cleric": {
+        "health": 7,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      },
+      "Commander": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Druid": {
+        "health": 7,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      },
+      "Hunter": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Monk": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Rogue": {
+        "health": 8,
+        "stamina": 2,
+        "mana": 0,
+        "maneuvers": 2,
+        "spells": 0
+      },
+      "Sorcerer": {
+        "health": 7,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      },
+      "Spellblade": {
+        "health": 8,
+        "stamina": 1,
+        "mana": 2,
+        "maneuvers": 1,
+        "spells": 2
+      },
+      "Warlock": {
+        "health": 8,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      },
+      "Wizard": {
+        "health": 7,
+        "stamina": 0,
+        "mana": 6,
+        "maneuvers": 0,
+        "spells": 4
+      }
+    },
+    "profile": "=classProfiles[build.className] ?? fail('Unknown profile row.')",
+    "heldSlots": "=isList(build.equipment.held) ? build.equipment.held : []",
+    "arsenalSlots": ["first", "second", "third"],
+    "arsenal": "=arsenalSlots.flatMap(slot => let item = catalogEntry('orderArsenal', build.equipment.arsenal[slot]); item == null ? [] : [{...item, slot: slot, position: slot in heldSlots ? heldSlots.indexOf(slot) + 1 : null}])",
+    "held(kind)": "=arsenal.filter(item => item.position != null && item.kind == kind).sortBy(item => item.position)",
+    "armor": "=let item = catalogEntry('orderArmor', build.equipment.armor); item == null ? [] : [{...item, slot: 'armor'}]",
+    "tools": "=let item = catalogEntry('tools', build.equipment.tools); item == null ? [] : [{...item, slot: 'tools'}]",
+    "domains": "=['first', 'second'].flatMap(slot => let chosen = build.order[slot]; let item = catalogEntry('domains', chosen.domain); item == null ? [] : [{...item, slot: slot, tag: chosen.tag, maneuver: chosen.maneuver}])",
+    "firstOf(items, property)": "=items[0][property] ?? 0",
+    "largestOf(items, property)": "=items.reduce((largest, item) => max(largest, item[property] ?? 0), 0)",
+    "sumOf(items, property)": "=items.map(item => item[property] ?? 0).sum()",
+    "learnedSpells": "=[...(build.spells ?? []), build.order.first.spell, build.order.second.spell].filter(id => id != null)"
+  }
+}

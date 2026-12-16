@@ -1,4 +1,3 @@
-import { characterDocumentSchema } from "@dnd/character-model";
 import type { Expr, Predicate } from "@dnd/content-schema";
 import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
 
@@ -31,22 +30,20 @@ export interface RulesEngine {
 
 const opened = new WeakMap<object, RulesEngine>();
 
-/** Opens the rules of a package: the `rules` part of its manifest. */
+/**
+ * Opens the rules of a package: the `rules` part of its manifest. The engine takes characters as
+ * they are: whoever reads one from storage or a request checks it against its package first.
+ */
 export function openRules(program: object): RulesEngine {
   const known = opened.get(program);
   if (known) return known;
-  const evaluate = (input: EvaluateCharacterInput) => {
-    const character = characterDocumentSchema.parse(input.character);
-    return transitions.evaluate({ ...input, character }) as CharacterEvaluation;
-  };
+  const evaluate = (input: EvaluateCharacterInput) =>
+    transitions.evaluate({ ...input }) as CharacterEvaluation;
   const propose = (
     id: string,
     { character, packages, context }: EvaluateCharacterInput,
     request: unknown,
-  ): unknown => {
-    const values = { character: characterDocumentSchema.parse(character), packages, context };
-    return transitions.propose(id, values, request);
-  };
+  ): unknown => transitions.propose(id, { character, packages, context }, request);
   const transitions = loadTransitions(program, {
     // `sheet` is an evaluation that the caller already has.
     inputs: ["character", "packages", "context", "sheet"],

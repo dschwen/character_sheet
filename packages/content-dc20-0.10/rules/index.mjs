@@ -1,0 +1,6 @@
+// The site cannot read the package directory, so this lists the files that describe its rules.
+import catalogs from "./catalogs.json" with { type: "json" };
+import character from "./character.json" with { type: "json" };
+import evaluation from "./evaluation.json" with { type: "json" };
+
+export default { parts: [catalogs, character, evaluation] };

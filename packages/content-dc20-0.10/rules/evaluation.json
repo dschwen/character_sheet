@@ -1,0 +1,487 @@
+{
+  "definitions": {
+    "primeModifier": "=max(...attributeIds.map(attribute))",
+    "combatMastery": "=ceil(build.level * 0.5)",
+    "combatCheck": "=primeModifier + combatMastery",
+    "maximumHealth": "=max(1, profile.health + attribute('Might') + bonus('health'))",
+    "precisionDefense": "=8 + combatMastery + attribute('Agility') + attribute('Intelligence') + bonus('precision') + firstOf(armor, 'precision') + firstOf(held('shield'), 'precision') + largestOf(held('weapon'), 'precision')",
+    "areaDefense": "=8 + combatMastery + attribute('Might') + attribute('Charisma') + bonus('area') + firstOf(armor, 'area') + firstOf(held('shield'), 'area') + largestOf(held('focus'), 'area')",
+    "saveDc": "=10 + combatCheck",
+    "initiativeModifier": "=combatMastery + attribute('Agility')",
+    "deathThreshold": "=-1 * combatCheck",
+    "speedSpaces": "=max(0, 5 + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty'))",
+    "jumpSpaces": "=max(1, attribute('Agility'))",
+    "classManeuvers": "=profile.maneuvers",
+    "classSpells": "=profile.spells",
+    "facts": {
+      "prime": "=primeModifier",
+      "combatMastery": "=combatMastery",
+      "combatCheck": "=combatCheck",
+      "maximumHealth": "=maximumHealth",
+      "precision": "=precisionDefense",
+      "area": "=areaDefense",
+      "saveDc": "=saveDc",
+      "initiative": "=initiativeModifier",
+      "deathThreshold": "=deathThreshold",
+      "speed": "=speedSpaces",
+      "jump": "=jumpSpaces",
+      "maneuvers": "=classManeuvers",
+      "spells": "=classSpells"
+    },
+    "factLabels": {
+      "prime": "Prime modifier",
+      "combatMastery": "Combat mastery",
+      "combatCheck": "Combat check",
+      "maximumHealth": "Maximum health",
+      "precision": "Precision defense",
+      "area": "Area defense",
+      "saveDc": "Save DC",
+      "initiative": "Initiative",
+      "deathThreshold": "Death threshold",
+      "speed": "Speed",
+      "jump": "Jump",
+      "maneuvers": "Class-table maneuvers",
+      "spells": "Class-table spells"
+    },
+    "skillAttributes": {
+      "Athletics": "Might",
+      "Intimidation": "Might",
+      "Acrobatics": "Agility",
+      "Trickery": "Agility",
+      "Stealth": "Agility",
+      "Investigation": "Intelligence",
+      "Medicine": "Intelligence",
+      "Survival": "Intelligence",
+      "Animal": "Charisma",
+      "Insight": "Charisma",
+      "Influence": "Charisma",
+      "Awareness": "prime"
+    },
+    "skillModifier(skill)": "=(skillAttributes[skill] == 'prime' ? primeModifier : attribute(skillAttributes[skill])) + (skill in (build.skills ?? []) ? 2 : 0) + (skill in (build.adeptSkills ?? []) ? 2 : 0)",
+    "resourceDefinitions": [
+      {
+        "id": "health",
+        "label": "Health",
+        "min": "=deathThreshold",
+        "max": "=maximumHealth",
+        "keep": 1
+      },
+      {
+        "id": "action",
+        "label": "Action points",
+        "min": "=0",
+        "max": "=4",
+        "keep": 1
+      },
+      {
+        "id": "stamina",
+        "label": "Stamina points",
+        "min": "=0",
+        "max": "=max(0, profile.stamina + bonus('stamina'))",
+        "keep": 1
+      },
+      {
+        "id": "mana",
+        "label": "Mana points",
+        "min": "=0",
+        "max": "=max(0, profile.mana + bonus('mana') + sumOf(domains, 'mana'))",
+        "keep": 1
+      },
+      {
+        "id": "grit",
+        "label": "Grit points",
+        "min": "=0",
+        "max": "=max(0, 2 + attribute('Charisma'))",
+        "keep": 1
+      },
+      {
+        "id": "rest",
+        "label": "Rest points",
+        "min": "=0",
+        "max": "=maximumHealth",
+        "keep": 1
+      }
+    ],
+    "resourceMaximum(id)": "=resourceDefinitions.find(resource => resource.id == id).max",
+    "checkDefinitions": [
+      {
+        "id": "initiative",
+        "label": "Initiative",
+        "rollLabel": "Initiative",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "combat",
+        "modifier": "=initiativeModifier"
+      },
+      {
+        "id": "attack",
+        "label": "Attack check",
+        "rollLabel": "Attack",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "combat",
+        "modifier": "=combatCheck"
+      },
+      {
+        "id": "martial",
+        "label": "Martial check",
+        "rollLabel": "Martial",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "combat",
+        "modifier": "=combatCheck"
+      },
+      {
+        "id": "spell",
+        "label": "Spell check",
+        "rollLabel": "Spell",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "combat",
+        "modifier": "=combatCheck + largestOf(held('focus'), 'spellCheck')"
+      },
+      {
+        "id": "might-save",
+        "label": "Might save",
+        "rollLabel": "Might save",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "save",
+        "modifier": "=attribute('Might') + combatMastery"
+      },
+      {
+        "id": "might-check",
+        "label": "Might check",
+        "rollLabel": "Might check",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "attribute",
+        "modifier": "=attribute('Might')"
+      },
+      {
+        "id": "agility-save",
+        "label": "Agility save",
+        "rollLabel": "Agility save",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "save",
+        "modifier": "=attribute('Agility') + combatMastery"
+      },
+      {
+        "id": "agility-check",
+        "label": "Agility check",
+        "rollLabel": "Agility check",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "attribute",
+        "modifier": "=attribute('Agility')"
+      },
+      {
+        "id": "intelligence-save",
+        "label": "Intelligence save",
+        "rollLabel": "Intelligence save",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "save",
+        "modifier": "=attribute('Intelligence') + combatMastery"
+      },
+      {
+        "id": "intelligence-check",
+        "label": "Intelligence check",
+        "rollLabel": "Intelligence check",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "attribute",
+        "modifier": "=attribute('Intelligence')"
+      },
+      {
+        "id": "charisma-save",
+        "label": "Charisma save",
+        "rollLabel": "Charisma save",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "save",
+        "modifier": "=attribute('Charisma') + combatMastery"
+      },
+      {
+        "id": "charisma-check",
+        "label": "Charisma check",
+        "rollLabel": "Charisma check",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "attribute",
+        "modifier": "=attribute('Charisma')"
+      },
+      {
+        "id": "athletics",
+        "label": "Athletics",
+        "rollLabel": "Athletics",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Athletics')"
+      },
+      {
+        "id": "intimidation",
+        "label": "Intimidation",
+        "rollLabel": "Intimidation",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Intimidation')"
+      },
+      {
+        "id": "acrobatics",
+        "label": "Acrobatics",
+        "rollLabel": "Acrobatics",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Acrobatics')"
+      },
+      {
+        "id": "trickery",
+        "label": "Trickery",
+        "rollLabel": "Trickery",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Trickery')"
+      },
+      {
+        "id": "stealth",
+        "label": "Stealth",
+        "rollLabel": "Stealth",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Stealth')"
+      },
+      {
+        "id": "investigation",
+        "label": "Investigation",
+        "rollLabel": "Investigation",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Investigation')"
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "rollLabel": "Medicine",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Medicine')"
+      },
+      {
+        "id": "survival",
+        "label": "Survival",
+        "rollLabel": "Survival",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Survival')"
+      },
+      {
+        "id": "animal",
+        "label": "Animal",
+        "rollLabel": "Animal",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Animal')"
+      },
+      {
+        "id": "insight",
+        "label": "Insight",
+        "rollLabel": "Insight",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Insight')"
+      },
+      {
+        "id": "influence",
+        "label": "Influence",
+        "rollLabel": "Influence",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Influence')"
+      },
+      {
+        "id": "awareness",
+        "label": "Awareness",
+        "rollLabel": "Awareness",
+        "diceSize": 20,
+        "critical": {
+          "success": 20,
+          "failure": 1
+        },
+        "group": "skill",
+        "modifier": "=skillModifier('Awareness')"
+      }
+    ],
+    "updateDefinitions": [
+      {
+        "id": "refresh-action-points",
+        "label": "Refresh action points",
+        "changes": {
+          "action": "=4"
+        }
+      },
+      {
+        "id": "heal-from-rest",
+        "label": "Spend a Rest Point to heal",
+        "when": "=state.rest > 0 && state.health < maximumHealth && state.health > deathThreshold",
+        "changes": {
+          "health": "=state.health + 1",
+          "rest": "=state.rest - 1"
+        }
+      },
+      {
+        "id": "recover-rest-points",
+        "label": "Recover Rest Points",
+        "changes": {
+          "rest": "=maximumHealth"
+        }
+      },
+      {
+        "id": "finish-long-rest",
+        "label": "Finish long rest",
+        "changes": {
+          "mana": "=resourceMaximum('mana')",
+          "grit": "=resourceMaximum('grit')",
+          "stamina": "=resourceMaximum('stamina')"
+        }
+      },
+      {
+        "id": "recover-stamina",
+        "label": "Recover Stamina after combat or a Short Rest",
+        "changes": {
+          "stamina": "=resourceMaximum('stamina')"
+        }
+      }
+    ],
+    "resourceLimits": "=object(resourceDefinitions.map(resource => [resource.id, resource]))",
+    "accepts(id, value)": "=let limits = resourceLimits[id]; limits != null && isInteger(value) && value >= limits.min && value <= limits.max"
+  },
+  "steps": {
+    "facts": [
+      {
+        "$each": "=keys(facts)",
+        "derive": "=item",
+        "result": "=facts[item]",
+        "nodes": [
+          {
+            "id": "formula",
+            "operation": "=`dc20-${item}`",
+            "inputs": [],
+            "label": "=factLabels[item]"
+          }
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "append": {
+          "resources": "=resourceDefinitions.map(resource => {id: resource.id, label: resource.label, min: resource.min, max: resource.max, keep: resource.keep, value: isInteger(state[resource.id]) ? state[resource.id] : null})"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "append": {
+          "checks": "=checkDefinitions"
+        }
+      }
+    ],
+    "updates": [
+      {
+        "append": {
+          "updates": "=updateDefinitions.map(update => {id: update.id, label: update.label, changes: update.changes, available: (update.when ?? true) && entries(update.changes).every(change => accepts(change.key, change.value))})"
+        }
+      }
+    ]
+  },
+  "evaluation": {
+    "start": {
+      "resources": [],
+      "checks": [],
+      "updates": []
+    },
+    "steps": ["facts", "resources", "checks", "updates"],
+    "result": "=partial"
+  }
+}

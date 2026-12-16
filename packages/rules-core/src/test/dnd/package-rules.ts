@@ -1,4 +1,5 @@
 // D&D's rules, opened for the tests that exercise them through their former helper functions.
+import { characterDocumentSchema } from "@dnd/character-model";
 import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
 
 import dndRules from "../../../../content-srd-5.2.1/rules/index.mjs";
@@ -7,7 +8,10 @@ import { openRules } from "../../engine.js";
 export const dndEngine = openRules(dndRules);
 
 export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvaluation {
-  return dndEngine.evaluate(input);
+  return dndEngine.evaluate({
+    ...input,
+    character: characterDocumentSchema.parse(input.character),
+  });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the type that the data produces
@@ -16,7 +20,8 @@ export function proposeTransition<Proposal>(
   input: EvaluateCharacterInput,
   request: unknown,
 ): Proposal {
-  return dndEngine.propose(id, input, request);
+  const character = characterDocumentSchema.parse(input.character);
+  return dndEngine.propose(id, { ...input, character }, request);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the type that the data produces
