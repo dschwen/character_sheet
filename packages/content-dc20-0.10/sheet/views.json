@@ -83,6 +83,16 @@
             "source": "cleric-order"
           }
         ]
+      },
+      {
+        "id": "current-conditions",
+        "title": "Active conditions",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "current-conditions"
+          }
+        ]
       }
     ]
   },
@@ -140,6 +150,16 @@
           }
         ],
         "wide": true
+      },
+      {
+        "id": "current-conditions",
+        "title": "Active conditions",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "current-conditions"
+          }
+        ]
       }
     ]
   },
@@ -205,6 +225,42 @@
           {
             "type": "projection",
             "source": "notes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "conditions",
+    "label": "Conditions",
+    "panels": [
+      {
+        "id": "add-condition",
+        "title": "Add condition",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "add-condition"
+          }
+        ]
+      },
+      {
+        "id": "active-conditions",
+        "title": "Active conditions",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "active-conditions"
+          }
+        ]
+      },
+      {
+        "id": "condition-timing",
+        "title": "Ongoing effects",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "condition-timing"
           }
         ]
       }

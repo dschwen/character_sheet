@@ -12,7 +12,25 @@ export const dc20Document = characterDocumentShape({
   schemaVersion: "0.1.0",
 }).extend({
   build: z.record(z.string(), z.json()),
-  state: z.record(z.string(), z.number().int()),
+  state: z.strictObject({
+    health: z.number().int(),
+    action: z.number().int(),
+    actionDeficit: z.number().int().optional(),
+    stamina: z.number().int(),
+    mana: z.number().int(),
+    grit: z.number().int(),
+    rest: z.number().int(),
+    conditions: z
+      .array(
+        z.object({
+          id: z.string(),
+          source: z.string(),
+          stacks: z.number().int(),
+          rounds: z.number().int(),
+        }),
+      )
+      .optional(),
+  }),
 });
 
 /** A saved DC20 character. */
@@ -23,7 +41,7 @@ export interface Dc20Character {
   id: string;
   name: string;
   build: Record<string, unknown>;
-  state: Record<string, number>;
+  state: z.infer<typeof dc20Document>["state"];
 }
 
 type Build = Record<string, unknown>;
@@ -40,13 +58,13 @@ interface Evaluation {
 
 /** The shared engine with DC20's rules. Read a rule with `engine.read(name, args, inputOf(…))`. */
 export const engine = openRules(rules);
-const input = (build: Build, state: Record<string, number> = {}) => ({
+const input = (build: Build, state: object = {}) => ({
   character: { build, state },
   packages: [],
 });
 
 /** The input for reading a rule of a character or a build. */
-export function inputOf(character: { build: Build; state?: Record<string, number> }) {
+export function inputOf(character: { build: Build; state?: object }) {
   return input(character.build, character.state);
 }
 
@@ -83,10 +101,10 @@ export function makeDc20Character(name: string, build: Build, previous?: Dc20Cha
   const issues = buildIssues(prepared);
   if (issues.length > 0) throw new Error(issues.join(" "));
   const finished = engine.read<Build>("finishedBuild", [], input(prepared));
-  const state = engine.read<Record<string, number>>(
+  const state = engine.read<Dc20Character["state"]>(
     "fittedState",
     [previous ? evaluateDc20(previous).resources : null],
-    input(finished),
+    input(finished, previous?.state),
   );
   return {
     system: "dc20",

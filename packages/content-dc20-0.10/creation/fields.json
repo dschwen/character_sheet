@@ -99,6 +99,6 @@
     "id": "=options.character.id ?? options.id",
     "name": "=draft.name.trim()",
     "build": "=finished",
-    "state": "=rules.read('fittedState', [previousResources], {character: {build: finished, state: {}}})"
+    "state": "=rules.read('fittedState', [previousResources], {character: {build: finished, state: options.character.state ?? {}}})"
   }
 }

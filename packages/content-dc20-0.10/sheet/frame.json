@@ -5,6 +5,12 @@
       "id": "edit-character",
       "label": "Edit character",
       "action": ["openEdit"]
+    },
+    {
+      "$when": "=canUndo",
+      "id": "undo",
+      "label": "Undo",
+      "action": ["undo"]
     }
   ],
   "subtitle": "=[`DC20 Beta 0.10 · Level ${build.level} ${build.className}`, (build.ancestries ?? []).join(' / ')].filter(part => part != '').join(' · ')",

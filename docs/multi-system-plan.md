@@ -171,9 +171,9 @@ Progress on step 2, in six slices:
 
 ### Where things stand (2026-12-17)
 
-Steps 1 and 2 are deployed. Step 3 is implemented in the repository. The next content work is DC20 conditions and timed effects.
+Steps 1 and 2 are deployed. Steps 3 and 4.1 are implemented in the repository. DC20 inventory and equipment are next.
 
-**Breaking change.** D&D 0.18.0 and DC20 release 14 each install one release. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
+**Breaking change.** D&D 0.18.0 and DC20 release 15 each install one release. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
 
 ### Step 3 completed
 
@@ -183,11 +183,18 @@ Steps 1 and 2 are deployed. Step 3 is implemented in the repository. The next co
 - The shared API exposes common evaluation fields. D&D fixture types live under test helpers. The [neutral-code test](../apps/web/src/lib/system-neutral-code.test.ts) checks the host, CLI, rules API, engine and workflow code for system names and direct access to package fields. [Document tests](../apps/web/src/lib/character-document.test.ts) compare local and server validation.
 - `campaign.sheet.applyChanges` names the package rule that applies changes to state. Offline updates, encounters, attacks and targeted actions call it. A caster targeting themselves receives costs and benefits together before validation.
 
+### Step 4.1 implemented — conditions and ongoing effects
+
+- DC20 release 15 defines [the 28 conditions](../packages/content-dc20-0.10/rules/conditions.json) from Beta 0.10 pp. 142–145. Each entry in `state.conditions` records its source, stacks and rounds remaining. A duration of zero means manual removal. Overlapping sources expire separately but apply their penalty once. Single conditions reject duplicates. Petrified suspends other conditions and pauses their timers.
+- The [sheet data](../packages/content-dc20-0.10/sheet/conditions.json) uses the shared controls, cards and Undo. Checks, saves, weapon attacks, Heal and Mass Heal use adjusted rolls. The rules also adjust movement, maximum and current HP and AP, healing and Save DC. Restoring HP clears Bleeding. A Long Rest clears Doomed.
+- Both initiative policies advance the same opt-in campaign clock. The package supplies `campaign.effectTimers` rules for scheduling, expiry and optional turn-end changes. Surprised ends before the affected character refreshes AP. See the [GM controls](multiplayer-plan.md#run-a-dc20-encounter).
+- Players apply Bleeding and Burning damage at turn start. Resolve mitigation, automatic failures, visibility, position, movement costs, target-specific effects and Exhaustion recovery at the table. Enter the adjusted values or remove stacks on the sheet.
+- [Rules tests](../apps/web/src/lib/dc20-conditions.test.ts), [transaction tests](../apps/web/src/lib/dc20-campaign.test.ts) and [browser tests](../apps/web/e2e/dc20-conditions.spec.mts) cover validation, roll modifiers, condition interactions, timers, live refresh and local play.
+
 ### Next steps
 
 **Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
 
-1. Conditions and ongoing effects: DC20's conditions on the shared status cards, with timers through the campaign's effect timers.
 2. Inventory and equipment: the equipment catalog in an inventory instead of the fixed three-slot kit, keeping held items and their defenses.
 3. Rests and Death's Door: short and long rest forms, Rest Points, and the Death's Door track.
 4. Level-up: a DC20 advancement form on the shared level-up host, then levels 2 and later from the class tables, with talents.
@@ -272,7 +279,7 @@ These steps followed the conversion:
 - The D&D release digest covers the `rules` directory and the multiclassing data.
 - A campaign always has a complete pin. The server no longer guesses the system, edition or rules of a campaign or character that does not name them, and the older roll and encounter endpoints are gone. Every change goes through the campaign command endpoint.
 - A D&D save must record its tool choices and the feat chosen at each level. The dialog that filled in missing tool choices is gone.
-- DC20 release 14 retains the evaluated results of release 13 and declares its state updates in package data.
+- DC20 release 15 adds conditions and team encounter timers. The recorded evaluations for characters without conditions match release 14.
 
 ### Releasing a rules package
 

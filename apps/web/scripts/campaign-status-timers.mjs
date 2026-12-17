@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { parseRulesCharacter } from "./campaign-rules.mjs";
 import { commitDocument } from "@dnd/rules-core";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
@@ -109,8 +110,13 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
     const timers = (timedOut.get(id) ?? []).map(({ kind, effectId }) => ({ kind, effectId }));
     const state = timerRule(rules, "expire", [timers, endingCasts.has(id)], character);
     const ended = parseRulesCharacter(rules, commitDocument(character, { state })).character;
-    save.run(JSON.stringify(ended), campaignId, id);
-    endLapsedCast(db, rules, campaignId, ended);
+    if (endingCasts.has(id) || !isDeepStrictEqual(ended, character))
+      save.run(JSON.stringify(ended), campaignId, id);
+    if (rules.campaign.sharedCasts) endLapsedCast(db, rules, campaignId, ended);
+    // A recurring effect schedules its next tick from this round, not its original start.
+    db.prepare(
+      "DELETE FROM campaign_character_timers WHERE character_id=? AND expires_round<=?",
+    ).run(id, round);
     syncCharacterTimers(db, rules, campaignId, ended, round);
   }
 }

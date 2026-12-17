@@ -15,10 +15,21 @@ import {
   delayTeamTurn,
 } from "../../../packages/system-workflows/delayed-initiative.mjs";
 import { resolveCheckRoll } from "../../../packages/system-workflows/check-roll.mjs";
-import { initiativeScore, loadEncounter, saveEncounter } from "./campaign-encounters.mjs";
+import { updateStatusTimers } from "./campaign-status-timers.mjs";
+import {
+  advanceEffectClock,
+  initiativeScore,
+  loadEncounter,
+  saveEncounter,
+} from "./campaign-encounters.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
-import { parseRulesCharacter, proposeCheck, proposeUpdate } from "./campaign-rules.mjs";
+import {
+  readCharacterRule,
+  parseRulesCharacter,
+  proposeCheck,
+  proposeUpdate,
+} from "./campaign-rules.mjs";
 
 const id = z.uuid();
 const characterIds = z
@@ -39,6 +50,7 @@ const controls = z.discriminatedUnion("operation", [
     .strict(),
   z.object({ operation: z.literal("next") }).strict(),
   z.object({ operation: z.literal("end") }).strict(),
+  z.object({ operation: z.literal("set-expiry"), enabled: z.boolean() }).strict(),
   z.object({ operation: z.literal("pass-round") }).strict(),
 ]);
 
@@ -46,7 +58,7 @@ function requirePhase(state, phase, message) {
   if (state.phase !== phase) throw new RequestError(409, message);
 }
 
-function refreshParty({ db, rules, campaignId }, ids, actionId) {
+function refreshParty({ db, rules, campaignId }, ids, actionId, turnEndRule) {
   if (!ids.length) return;
   const find = db.prepare("SELECT document FROM characters WHERE campaign_id=? AND id=?");
   const save = db.prepare(
@@ -56,12 +68,15 @@ function refreshParty({ db, rules, campaignId }, ids, actionId) {
     const row = find.get(campaignId, id);
     if (!row) continue;
     const { character } = parseRulesCharacter(rules, JSON.parse(row.document));
-    const changes = proposeUpdate(rules, character, actionId);
+    const current = turnEndRule
+      ? { ...character, state: readCharacterRule(rules, turnEndRule, [], character) }
+      : character;
+    const changes = proposeUpdate(rules, current, actionId);
     if (!changes)
       throw new RequestError(422, "The encounter could not refresh this character’s resources.");
     const next = parseRulesCharacter(
       rules,
-      applyStateChanges(rules.rulesPackage, character, changes),
+      applyStateChanges(rules.rulesPackage, current, changes),
     ).character;
     if (isDeepStrictEqual(character.state, next.state)) continue;
     save.run(JSON.stringify(next), campaignId, id);
@@ -160,10 +175,20 @@ function controlEncounter(context) {
       if (activeTurnNeedsParty(state, encounter.delayedParticipants))
         throw new RequestError(422, "Choose party members for this turn first.");
       if (slot?.side === "party")
-        refreshParty(context, slot.party, definition.resources.partyTurnEnd);
+        refreshParty(
+          context,
+          slot.party,
+          definition.resources.partyTurnEnd,
+          encounter.expireStatuses ? rules.campaign.effectTimers?.turnEnd : undefined,
+        );
       next = advanceTeamTurn(state);
       break;
     }
+    case "set-expiry":
+      if (!rules.campaign.effectTimers)
+        throw new RequestError(422, "This encounter has no effect timers.");
+      next = state;
+      break;
     case "pass-round":
       requirePhase(state, "idle", "Advance the turn order while combat is active.");
       next = { ...state, elapsedRounds: state.elapsedRounds + 1 };
@@ -180,6 +205,13 @@ function controlEncounter(context) {
       break;
   }
   const updated = { ...encounter, teamEncounter: next };
+  if (rules.campaign.effectTimers)
+    advanceEffectClock(
+      updated,
+      next.elapsedRounds > state.elapsedRounds,
+      inputs.enabled,
+      (round, initial) => updateStatusTimers(db, rules, campaignId, round, initial),
+    );
   if (state.id !== next.id) {
     delete updated.delayedParticipants;
     if (next.id && rules.initiativeBenefits)

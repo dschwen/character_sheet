@@ -22,6 +22,18 @@ export const encounterOperationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("set-expiry"), enabled: z.boolean() }),
 ]);
 
+/** Both initiative policies advance the same opt-in clock on completed rounds. */
+export function advanceEffectClock(state, passesRound, enabled, onTick) {
+  if (enabled !== undefined) {
+    if (enabled && !state.expireStatuses) onTick(state.timedRounds, true);
+    state.expireStatuses = enabled;
+  }
+  if (passesRound && state.expireStatuses) {
+    state.timedRounds += 1;
+    onTick(state.timedRounds, false);
+  }
+}
+
 export function loadEncounter(db, id) {
   const row = db
     .prepare("SELECT revision, state FROM campaign_encounters WHERE campaign_id=?")
@@ -214,16 +226,15 @@ export function updateEncounter(db, campaignId, current, operation, onTick) {
       passesRound = true;
       break;
     case "set-expiry":
-      state.expireStatuses = operation.enabled;
-      if (state.expireStatuses && !current.expireStatuses) onTick(state.timedRounds, true);
+      // Applied with the shared clock below.
       break;
   }
-  if (passesRound) {
-    state.elapsedRounds += 1;
-    if (state.expireStatuses) {
-      state.timedRounds += 1;
-      onTick(state.timedRounds, false);
-    }
-  }
+  if (passesRound) state.elapsedRounds += 1;
+  advanceEffectClock(
+    state,
+    passesRound,
+    operation.action === "set-expiry" ? operation.enabled : undefined,
+    onTick,
+  );
   return saveEncounter(db, campaignId, state);
 }

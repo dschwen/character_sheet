@@ -115,7 +115,7 @@ export function SheetContent({
             const heading = (
               <header className={actionRow ? "sheet-record-heading" : undefined}>
                 <h3>{card.title}</h3>
-                {actionRow && (card.detail || !!card.tags?.length) ? (
+                {(actionRow && card.detail) || !!card.tags?.length ? (
                   <div className="sheet-record-labels">
                     {card.detail && <small>{card.detail}</small>}
                     {card.tags?.map((tag) => (

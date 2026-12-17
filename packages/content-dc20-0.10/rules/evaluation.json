@@ -3,13 +3,14 @@
     "primeModifier": "=max(...attributeIds.map(attribute))",
     "combatMastery": "=ceil(build.level * 0.5)",
     "combatCheck": "=primeModifier + combatMastery",
-    "maximumHealth": "=max(1, profile.health + attribute('Might') + bonus('health'))",
+    "baseHealth": "=max(1, profile.health + attribute('Might') + bonus('health'))",
+    "maximumHealth": "=maxHealth(conditions)",
     "precisionDefense": "=8 + combatMastery + attribute('Agility') + attribute('Intelligence') + bonus('precision') + firstOf(armor, 'precision') + firstOf(held('shield'), 'precision') + largestOf(held('weapon'), 'precision')",
     "areaDefense": "=8 + combatMastery + attribute('Might') + attribute('Charisma') + bonus('area') + firstOf(armor, 'area') + firstOf(held('shield'), 'area') + largestOf(held('focus'), 'area')",
-    "saveDc": "=10 + combatCheck",
+    "saveDc": "=10 + combatCheck - exhaustion",
     "initiativeModifier": "=combatMastery + attribute('Agility')",
     "deathThreshold": "=-1 * combatCheck",
-    "speedSpaces": "=max(0, 5 + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty'))",
+    "speedSpaces": "=rooted || incapacitated ? 0 : max(0, 5 + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty') - exhaustion)",
     "jumpSpaces": "=max(1, attribute('Agility'))",
     "classManeuvers": "=profile.maneuvers",
     "classSpells": "=profile.spells",
@@ -70,7 +71,7 @@
         "id": "action",
         "label": "Action points",
         "min": "=0",
-        "max": "=4",
+        "max": "=maxActions(conditions)",
         "keep": 1
       },
       {
@@ -98,12 +99,12 @@
         "id": "rest",
         "label": "Rest points",
         "min": "=0",
-        "max": "=maximumHealth",
+        "max": "=baseHealth",
         "keep": 1
       }
     ],
     "resourceMaximum(id)": "=resourceDefinitions.find(resource => resource.id == id).max",
-    "checkDefinitions": [
+    "checkDefinitionsBase": [
       {
         "id": "initiative",
         "label": "Initiative",
@@ -393,18 +394,19 @@
         "modifier": "=skillModifier('Awareness')"
       }
     ],
+    "checkDefinitions": "=conditions.length == 0 ? checkDefinitionsBase : checkDefinitionsBase.map(check => conditionCheck(check))",
     "updateDefinitions": [
       {
         "id": "refresh-action-points",
         "label": "Refresh action points",
         "changes": {
-          "action": "=4"
+          "action": "=maxActions(conditions)"
         }
       },
       {
         "id": "heal-from-rest",
         "label": "Spend a Rest Point to heal",
-        "when": "=state.rest > 0 && state.health < maximumHealth && state.health > deathThreshold",
+        "when": "=state.rest > 0 && state.health < maximumHealth && state.health > deathThreshold && stacks('doomed') == 0",
         "changes": {
           "health": "=state.health + 1",
           "rest": "=state.rest - 1"
@@ -414,7 +416,7 @@
         "id": "recover-rest-points",
         "label": "Recover Rest Points",
         "changes": {
-          "rest": "=maximumHealth"
+          "rest": "=baseHealth"
         }
       },
       {
@@ -423,7 +425,8 @@
         "changes": {
           "mana": "=resourceMaximum('mana')",
           "grit": "=resourceMaximum('grit')",
-          "stamina": "=resourceMaximum('stamina')"
+          "stamina": "=resourceMaximum('stamina')",
+          "$spread": "=stacks('doomed') > 0 ? {conditions: conditions.filter(entry => entry.id != 'doomed')} : {}"
         }
       },
       {
@@ -469,7 +472,15 @@
     ],
     "validations": [
       {
-        "$each": "=keys(state).filter(id => !(id in keys(resourceLimits)))",
+        "$when": "='actionDeficit' in keys(state) && !(isInteger(state.actionDeficit) && state.actionDeficit > 0 && state.action == 0 && spentActions <= 4)",
+        "issue": {
+          "code": "DC20_ACTION_DEFICIT",
+          "message": "Check spent Action Points against the current conditions.",
+          "paths": ["state.actionDeficit"]
+        }
+      },
+      {
+        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit']) && !(id in keys(resourceLimits)))",
         "issue": {
           "code": "DC20_RESOURCE",
           "message": "Unknown character resource.",
@@ -510,7 +521,7 @@
       {
         "$when": "=resourceDefinitions.every(resource => isInteger(state[resource.id]))",
         "append": {
-          "updates": "=updateDefinitions.map(update => {id: update.id, label: update.label, changes: update.changes, available: (update.when ?? true) && entries(update.changes).every(change => accepts(change.key, change.value))})"
+          "updates": "=updateDefinitions.map(update => {id: update.id, label: update.label, changes: update.changes, available: (update.when ?? true) && entries(update.changes).every(change => change.key == 'conditions' || accepts(change.key, change.value))})"
         }
       }
     ]
@@ -539,6 +550,14 @@
           "code": "DC20_RESOURCE",
           "message": "Supply the character’s resource values.",
           "paths": ["state"]
+        }
+      },
+      {
+        "$when": "='conditions' in keys(state) && !validConditions(state.conditions)",
+        "issue": {
+          "code": "DC20_CONDITIONS",
+          "message": "Check condition names, sources, stack counts and remaining rounds.",
+          "paths": ["state.conditions"]
         }
       }
     ],

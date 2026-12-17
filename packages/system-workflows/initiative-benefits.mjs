@@ -86,9 +86,11 @@ export function spendInitiativeGrants(encounterId, uses, participantId, grants) 
 
 /**
  * @template {{request: {diceCount: number}, keep: string}} T
- * @param {T} proposal @param {readonly InitiativeGrant[]} grants @param {number} advantage
+ * @param {T} proposal @param {readonly InitiativeGrant[]} grants
  */
-export function withInitiativeGrants(proposal, grants, advantage) {
+export function withInitiativeGrants(proposal, grants) {
+  // The rules have already combined the submitted modifier with the character's effects.
+  const advantage = (proposal.request.diceCount - 1) * (proposal.keep === "lowest" ? -1 : 1);
   const { bonusDice, netAdvantage } = initiativeRollModifiers(grants, advantage);
   return {
     bonusDice,

@@ -46,9 +46,11 @@
         "timing": "=actionTimings.find(option => option.id == request.timing) ?? actionTimings[0]",
         "prepaid": "='action' in (timing.prepaid ?? [])",
         "remaining": "=(state.action ?? 0) - (prepaid ? 0 : attackCost)",
-        "advantage": "=request.advantage ?? 0"
+        "advantage": "=request.advantage ?? 0",
+        "check": "=checkDefinitions.find(entry => entry.id == 'attack')",
+        "net": "=isInteger(advantage) ? max(-10, min(10, advantage + (check.advantage ?? 0))) : 0"
       },
-      "available": "=item != null && remaining >= 0 && remaining <= 4 && isInteger(request.defense) && request.defense >= 1 && request.defense <= weaponAttackRule.defense.max && isInteger(advantage) && advantage >= -10 && advantage <= 10",
+      "available": "=!cannotAct && item != null && remaining >= 0 && remaining <= 4 && isInteger(request.defense) && request.defense >= 1 && request.defense <= weaponAttackRule.defense.max && isInteger(advantage) && advantage >= -10 && advantage <= 10",
       "cost": "=prepaid ? 0 : attackCost",
       "weapon": {
         "label": "=item.label",
@@ -58,11 +60,11 @@
       },
       "dice": {
         "label": "=item == null ? '' : `${item.label} attack`",
-        "diceCount": "=1 + absolute(advantage)",
+        "diceCount": "=1 + absolute(net)",
         "diceSize": 20
       },
-      "keep": "=advantage < 0 ? 'lowest' : 'highest'",
-      "modifier": "=combatCheck",
+      "keep": "=net < 0 ? 'lowest' : 'highest'",
+      "modifier": "=check.modifier",
       "defense": "=request.defense",
       "changes": {
         "action": "=remaining"

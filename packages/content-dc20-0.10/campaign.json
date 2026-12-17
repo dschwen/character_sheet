@@ -119,5 +119,11 @@
     "target": "healingTarget",
     "propose": "healingCast",
     "resolve": "healingOutcome"
+  },
+  "effectTimers": {
+    "effects": "timedConditions",
+    "duration": "conditionDuration",
+    "expire": "expireConditions",
+    "turnEnd": "finishPartyTurn"
   }
 }

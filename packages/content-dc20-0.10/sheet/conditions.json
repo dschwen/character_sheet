@@ -1,0 +1,182 @@
+{
+  "definitions": {
+    "conditionTypes": "=rules.read('conditionCatalog')",
+    "activeConditions": "=state.conditions ?? []",
+    "selectedCondition": "=conditionTypes.find(entry => entry.id == controls['condition-kind']) ?? conditionTypes[0]",
+    "newCondition": {
+      "id": "=selectedCondition.id",
+      "source": "=(controls['condition-source'] ?? '').trim()",
+      "stacks": "=selectedCondition.mode == 'stack' ? controls['condition-stacks'] ?? 1 : 1",
+      "rounds": "=controls['condition-rounds'] ?? 0"
+    },
+    "canApply": "=rules.read('canAddCondition', [newCondition], {character})",
+    "petrified": "=rules.read('stone', [activeConditions])",
+    "hasTimer": "=rules.read('roundEffects', [], {character}).length > 0",
+    "damageDue": "=rules.read('turnDamage', [], {character})",
+    "conditionCard(entry, index)": {
+      "$let": {
+        "type": "=conditionTypes.find(row => row.id == entry.id)",
+        "paused": "=petrified && entry.id != 'petrified'",
+        "count": "=rules.read('stacks', [entry.id], {character})",
+        "duration": "=entry.rounds == 0 ? 'Until removed' : entry.rounds == 1 ? '1 round left' : `${entry.rounds} rounds left`",
+        "label": "=joined([type.name, entry.source], ' · ')"
+      },
+      "id": "=`effect-${index}`",
+      "title": "=type.mode == 'stack' ? `${type.name} ${entry.stacks}` : type.name",
+      "active": "=!paused",
+      "detail": "=joined([entry.source, duration], ' · ')",
+      "tags": "=paused ? ['Suspended'] : count > entry.stacks ? [`${count} total`] : []",
+      "lines": "=[type.description]",
+      "commands": [
+        {
+          "$when": "=entry.stacks > 1",
+          "id": "remove-stack",
+          "label": "Remove 1 stack",
+          "name": "=`Remove one stack of ${label}`",
+          "action": ["endCondition", "=index", true]
+        },
+        {
+          "id": "end-condition",
+          "label": "Remove",
+          "name": "=`Remove ${label}`",
+          "action": ["endCondition", "=index", false]
+        },
+        {
+          "$when": "=count > entry.stacks",
+          "id": "clear-condition",
+          "label": "Clear all",
+          "name": "=`Clear all ${type.name}`",
+          "action": ["clearCondition", "=entry.id"]
+        }
+      ]
+    },
+    "effectCards": "=activeConditions.map((entry,index) => conditionCard(entry,index))"
+  },
+  "commands": {
+    "addCondition": [
+      { "$require": "=canApply" },
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.read('addCondition', [newCondition], {character})",
+          "=`${selectedCondition.name} applied.`"
+        ]
+      },
+      { "$set": { "condition-source": "", "condition-rounds": 0, "condition-stacks": 1 } }
+    ],
+    "endCondition": {
+      "parameters": ["index", "one"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.read('removeCondition', [index,one], {character})",
+            "=one ? 'Removed one stack.' : 'Condition removed.'"
+          ]
+        }
+      ]
+    },
+    "clearCondition": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": ["=rules.read('clearCondition', [id], {character})", "All stacks removed."]
+        }
+      ]
+    },
+    "passConditionRound": [
+      { "$require": "=hasTimer" },
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.read('passConditionRound', [], {character})",
+          "Advanced this character’s conditions by one round."
+        ]
+      }
+    ],
+    "takeTurnDamage": [
+      { "$require": "=damageDue > 0" },
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.read('takeTurnDamage', [], {character})",
+          "=`Applied ${damageDue} start-of-turn damage.`"
+        ]
+      }
+    ]
+  },
+  "blocks": {
+    "add-condition": {
+      "type": "commands",
+      "fields": [
+        {
+          "type": "select",
+          "id": "condition-kind",
+          "label": "Condition",
+          "value": "=selectedCondition.id",
+          "options": "=conditionTypes.map(entry => {id: entry.id, label: entry.name})"
+        },
+        {
+          "type": "text",
+          "id": "condition-source",
+          "label": "Source (optional)",
+          "value": "=controls['condition-source'] ?? ''",
+          "maxLength": 80
+        },
+        {
+          "$when": "=selectedCondition.mode == 'stack'",
+          "type": "integer",
+          "id": "condition-stacks",
+          "label": "Stacks",
+          "min": 1,
+          "max": 99,
+          "value": "=newCondition.stacks"
+        },
+        {
+          "type": "integer",
+          "id": "condition-rounds",
+          "label": "Rounds remaining",
+          "min": 0,
+          "max": 10000,
+          "value": "=newCondition.rounds",
+          "help": ["Use 0 for effects you remove manually."]
+        }
+      ],
+      "commands": [
+        {
+          "id": "apply-condition",
+          "label": "Apply condition",
+          "importance": "primary",
+          "disabled": "=!canApply",
+          "action": ["addCondition"]
+        }
+      ],
+      "help": "=joined([selectedCondition.description, `Beta 0.10 · p. ${selectedCondition.page}`, petrified ? 'Petrified prevents new conditions.' : selectedCondition.mode == 'single' && activeConditions.some(entry => entry.id == selectedCondition.id) ? 'Already active.' : selectedCondition.mode == 'overlap' ? 'Track each source independently. The effect applies once.' : null], ' ')"
+    },
+    "active-conditions": {
+      "type": "cards",
+      "cards": "=effectCards",
+      "empty": "No conditions are active."
+    },
+    "current-conditions": { "type": "cards", "cards": "=effectCards" },
+    "condition-timing": {
+      "type": "commands",
+      "commands": [
+        {
+          "$when": "=damageDue > 0",
+          "id": "damage",
+          "label": "=`Apply ${damageDue} start-of-turn damage`",
+          "action": ["takeTurnDamage"]
+        },
+        {
+          "id": "tick",
+          "label": "Advance my conditions one round",
+          "disabled": "=!hasTimer",
+          "action": ["passConditionRound"]
+        }
+      ],
+      "help": "=joined([damageDue > 0 ? `${rules.read('stacks', ['bleeding'], {character})} True and ${rules.read('stacks', ['burning'], {character})} Fire damage before adjustments. Apply once at the start of your turn or enter adjusted HP manually.` : null, 'Advance manually only when the GM is not advancing timed effects. Resolve sight, movement costs, automatic failures and target-specific effects at the table.'], ' ')"
+    }
+  }
+}

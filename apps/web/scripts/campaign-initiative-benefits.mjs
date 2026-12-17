@@ -73,7 +73,7 @@ function rollWithGrants(context) {
       : proposeCheck(rules, character, inputs.check, inputs.advantage);
   if (proposal?.type !== "roll")
     throw new RequestError(422, "Choose a check or save for this initiative benefit.");
-  const boosted = withInitiativeGrants(proposal, grants, inputs.advantage);
+  const boosted = withInitiativeGrants(proposal, grants);
   const { request, keep } = boosted.proposal;
   const dice = Array.from({ length: request.diceCount }, () => randomInt(1, request.diceSize + 1));
   const base = resolveCheckRoll(boosted.proposal, dice);

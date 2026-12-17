@@ -86,15 +86,16 @@ function sheetList(rules, character, part) {
 export function proposeCheck(rules, character, id, advantage = 0) {
   const check = sheetList(rules, character, "checks").find((entry) => entry.id === id);
   if (!check || !Number.isInteger(advantage) || Math.abs(advantage) > 10) return undefined;
+  const net = Math.max(-10, Math.min(10, advantage + (check.advantage ?? 0)));
   return {
     type: "roll",
     request: {
       label: check.rollLabel ?? check.label,
-      diceCount: 1 + Math.abs(advantage),
+      diceCount: 1 + Math.abs(net),
       diceSize: check.diceSize,
     },
     modifier: check.modifier,
-    keep: advantage < 0 ? "lowest" : "highest",
+    keep: net < 0 ? "lowest" : "highest",
     critical: check.critical,
   };
 }

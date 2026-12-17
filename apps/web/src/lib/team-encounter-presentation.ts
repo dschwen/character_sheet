@@ -28,6 +28,8 @@ import {
 export const teamTrackerSchema = z.object({
   revision: z.number().int().nonnegative(),
   teamEncounter: teamEncounterStateSchema,
+  effectTimers: z.boolean().optional(),
+  expireStatuses: z.boolean().optional(),
   definition: teamEncounterDefinitionSchema,
   delayedInitiative: delayedInitiativeSchema.optional(),
   delayedParticipants: delayedParticipantsSchema.optional(),
@@ -509,6 +511,22 @@ export function describeTeamEncounter({
       label: "Incoming attack advantages",
       items: incoming,
     });
+  if (canManage && encounter.effectTimers) {
+    blocks.push({
+      type: "fields",
+      id: "expiry",
+      fields: [
+        encounterCheckbox(
+          "expiry",
+          "Expire timed statuses as rounds pass",
+          encounter.expireStatuses ?? false,
+          (enabled) => {
+            void control("set-expiry", { enabled });
+          },
+        ),
+      ],
+    });
+  }
   if (state.phase !== "idle" && canManage)
     blocks.push({ type: "actions", id: "end", actions: [controlAction("end", "End combat")] });
   return {

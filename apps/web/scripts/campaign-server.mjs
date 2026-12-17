@@ -612,6 +612,7 @@ export function campaignServer(
         ...(team
           ? {
               definition: team,
+              effectTimers: !!installedRules.campaign.effectTimers,
               teamEncounter: state.teamEncounter ?? emptyTeamEncounter(),
               delayedInitiative: installedRules.delayedInitiative,
               initiativeBenefits:

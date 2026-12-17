@@ -15,8 +15,11 @@
       "label": "=check.rollLabel",
       "testId": "=check.id",
       "modifier": "=check.modifier",
-      "mode": "=advantage > 0 ? 'advantage' : advantage < 0 ? 'disadvantage' : 'normal'",
-      "extraDice": "=max(advantage, -advantage, 1)"
+      "mode": "=net > 0 ? 'advantage' : net < 0 ? 'disadvantage' : 'normal'",
+      "extraDice": "=max(net, -net, 1)",
+      "$let": {
+        "net": "=max(-10, min(10, advantage + (check.advantage ?? 0)))"
+      }
     },
     "checkEntry(id, label, detail, marker)": {
       "$let": {
@@ -25,11 +28,11 @@
       "id": "=id",
       "label": "=label ?? found.label",
       "modifier": "=found.modifier",
-      "detail": "=detail",
+      "detail": "=found.advantage == null ? detail : joined([detail, `DisADV ${-found.advantage}`], ' · ')",
       "marker": "=marker",
       "action": ["roll", "=id"]
     },
-    "lifeStatus": "=let health = state.health; let maximum = fact('maximumHealth'); health <= fact('deathThreshold') ? 'Dead' : health <= 0 ? 'At Death’s Door' : health <= maximum * 0.25 ? 'Well-Bloodied' : health <= maximum * 0.5 ? 'Bloodied' : null",
+    "lifeStatus": "=let health = state.health; let maximum = fact('maximumHealth'); rules.read('exhaustion', [], {character}) >= 6 || health <= fact('deathThreshold') ? 'Dead' : health <= 0 ? 'At Death’s Door' : health <= maximum * 0.25 ? 'Well-Bloodied' : health <= maximum * 0.5 ? 'Bloodied' : null",
     "resourceCard(id)": {
       "$let": {
         "found": "=resource(id)"
@@ -118,7 +121,10 @@
         },
         {
           "$run": "save",
-          "$with": ["={...state, [id]: value}", "=`${found.label} ${value} / ${found.max}`"]
+          "$with": [
+            "=rules.read('applyResourceChanges', [{[id]: value}], {character})",
+            "=`${found.label} ${value} / ${found.max}`"
+          ]
         }
       ]
     },

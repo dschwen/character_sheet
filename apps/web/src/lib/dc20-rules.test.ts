@@ -341,7 +341,7 @@ describe("DC20 healing spells", () => {
   });
 
   it("caps healing and rejects insufficient points or a target already at full HP", () => {
-    const full = river.state.health ?? 0;
+    const full = river.state.health;
     expect(heal(20, 4, full - 1)?.healing).toBe(1);
     expect(heal(20, 0)).toBeUndefined();
     expect(heal(20, 4, full)).toBeUndefined();
@@ -349,7 +349,7 @@ describe("DC20 healing spells", () => {
   });
 
   it("rolls Mass Heal once for all targets and caps each target independently", () => {
-    const full = river.state.health ?? 0;
+    const full = river.state.health;
     const targets = [health(river, 1), health(river, full - 1)];
     const proposal = cast("sheet.mass-heal", angel, targets);
     expect(proposal).toMatchObject({ available: true, changes: { action: 2, mana: 5 } });

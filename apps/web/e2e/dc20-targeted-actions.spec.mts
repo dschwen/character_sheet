@@ -99,7 +99,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     const target = makeDc20Character("Rush", defaults);
     target.state.health = 1;
     const other = makeDc20Character("Vale", defaults);
-    const maximumHealth = other.state.health ?? 0;
+    const maximumHealth = other.state.health;
     other.state.health = maximumHealth - 1;
     const { id: casterId } = await send<{ id: string }>(page.request, path + "/characters", {
       character: caster,
@@ -173,7 +173,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     ).toBeVisible();
     await expect(health).toHaveValue(String(1 + cast.healed));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String((caster.state.mana ?? 0) - 1),
+      String(caster.state.mana - 1),
     );
     expect((await post(recipient.request, path + "/commands", command)).status()).toBe(401);
     expect(
@@ -191,8 +191,8 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     );
     expect(saved.state).toEqual({
       ...caster.state,
-      action: (caster.state.action ?? 0) - 1,
-      mana: (caster.state.mana ?? 0) - 1,
+      action: caster.state.action - 1,
+      mana: caster.state.mana - 1,
     });
     const feed = (await (await page.request.get(origin + path + "/rolls")).json()) as {
       rolls: { label: string; total: number }[];
@@ -227,7 +227,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(health).toHaveValue(String(1 + cast.healed));
     await expect(allyHealth).toHaveValue(String(maximumHealth - 1));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String((caster.state.mana ?? 0) - 1),
+      String(caster.state.mana - 1),
     );
     await list.getByRole("button", { name: "Cast Mass Heal", exact: true }).click();
     const massDialog = page.getByRole("dialog", { name: "Cast Mass Heal" });
@@ -249,12 +249,12 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
     await expect(allyHealth).toHaveValue(String(maximumHealth));
     await expect(health).toHaveValue(String(cast.healed + mass.healed));
     await expect(page.getByRole("spinbutton", { name: /^Mana points / })).toHaveValue(
-      String((caster.state.mana ?? 0) - 2),
+      String(caster.state.mana - 2),
     );
     const afterMass = dc20Document.parse(
       await (await page.request.get(origin + path + "/characters/" + casterId)).json(),
     );
-    expect(afterMass.state.action).toBe((caster.state.action ?? 0) - 3);
+    expect(afterMass.state.action).toBe(caster.state.action - 3);
     expect(afterMass.build.spells).toEqual(caster.build.spells);
     const massFeed = (await (
       await page.request.get(origin + path + "/rolls")

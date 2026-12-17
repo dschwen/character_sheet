@@ -42,11 +42,9 @@ export function rolledActionCommand(rules, { propose, resolve, benefits, unavail
       const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
       const proposal = readCharacterRule(rules, propose, [inputs], character);
       if (!proposal?.available) throw new RequestError(422, unavailable);
-      const advantage = Number.isInteger(inputs.advantage) ? inputs.advantage : 0;
       const boosted = withInitiativeGrants(
         { request: proposal.dice, keep: proposal.keep },
         claim?.grants ?? [],
-        advantage,
       );
       const { diceCount, diceSize } = boosted.proposal.request;
       const dice = Array.from({ length: diceCount }, () => randomInt(1, diceSize + 1));

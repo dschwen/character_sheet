@@ -35,7 +35,7 @@ Open **Admin** from the account menu, select **Invite a new user**, and share th
 
 Use **Switch character** at the top of the sheet to open a personal or campaign character from your account. **New character** and **Import JSON** add to that library automatically when you are signed in and connected. The header also has controls to edit or delete the open sheet.
 
-Choose **D&D 5e (2024)** or **DC20 Beta 0.10** when creating a campaign. The roster shows the system and pinned package version. A campaign accepts characters from its system and edition. DC20 campaigns include the roster, live character sheets, and shared rolls. DC20 has its own team initiative and turn order. D&D supports timed conditions and shared Bless. DC20 supports shared Heal and Mass Heal.
+Choose **D&D 5e (2024)** or **DC20 Beta 0.10** when creating a campaign. The roster shows the system and pinned package version. A campaign accepts characters from its system and edition. DC20 campaigns include the roster, live character sheets, and shared rolls. DC20 has its own team initiative and turn order. Both trackers support timed conditions. D&D supports shared Bless. DC20 supports shared Heal and Mass Heal.
 
 The server holds the primary character library. A character created, imported, or edited in the browser before sign-in stays available in the switcher and uploads when you sign in. The upload is safe to retry and keeps the same server identity. Unedited sample sheets stay available in the sample picker.
 
@@ -97,6 +97,10 @@ The **Initiative tracker** appears on the campaign roster and on each campaign s
 Open the DC20 campaign roster, enter the **Encounter DC**, select the participating characters, and choose **Start combat**. Players roll initiative on their sheets. The server rolls from each character's saved modifiers and sends the results to the tracker and shared dice feed. The GM can record or override a result for a table roll. If at least half of the PCs meet the Encounter DC, the PC team gets the first slot. Otherwise the enemy team starts.
 
 Choose **Begin turns** after all participants have results. Assign PCs to their turns as round one proceeds. PCs with matching initiative can share a slot. Name enemy groups on the enemy slots and skip empty slots when advancing. Later rounds reuse the chosen order. The host refreshes each participating PC's Action Points when combat begins and when that PC's turn ends.
+
+On a character sheet, open **Conditions** to add a source, stacks and remaining rounds. Set rounds to zero for manual removal. **Expire timed statuses as rounds pass** starts off. When the GM enables it, **Next turn** counts down timed conditions once per completed round and clears Surprised at the end of the affected PC's turn. Outside combat, **Pass round** advances timers. With the clock off, players can use **Advance my conditions one round** on their own sheet.
+
+At the start of a turn, use **Ongoing effects** to apply Bleeding and Burning once. If Fire damage needs adjustment, enter the resulting HP directly instead. The round clock never applies this damage.
 
 A successful initiative check grants a one-use Inspiration Die. A natural 20 also grants one use of advantage in round one. Select the benefits to spend in the sheet's roll controls, then choose the check or save. The server rolls and spends the selected benefits together. If the result could not be confirmed, **Retry roll confirmation** checks the original request. The Inspiration Die lasts until combat ends. Unused first-round advantage expires when round two starts.
 

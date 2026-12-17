@@ -1,0 +1,236 @@
+{
+  "definitions": {
+    "conditionPages": [26, 27, 29, 119, 142, 143, 144, 145, 146],
+    "conditionCatalog": [
+      {
+        "id": "bleeding",
+        "name": "Bleeding",
+        "mode": "stack",
+        "description": "Take True damage equal to the stacks at the start of your turn. Healing ends all stacks. A DC 10 Medicine action removes one stack and another per 5 above the DC.",
+        "page": 142
+      },
+      {
+        "id": "blinded",
+        "name": "Blinded",
+        "mode": "single",
+        "description": "You cannot see. Treat terrain as difficult unless another creature guides you.",
+        "page": 142
+      },
+      {
+        "id": "burning",
+        "name": "Burning",
+        "mode": "stack",
+        "description": "Take Fire damage equal to the stacks at the start of your turn. Dousing or immersion clears all stacks. An adjacent creature can spend 1 AP to remove one.",
+        "page": 142
+      },
+      {
+        "id": "charmed",
+        "name": "Charmed",
+        "mode": "overlap",
+        "description": "Your charmer has advantage on Charisma checks against you. You cannot target them with harmful attacks or effects.",
+        "page": 142
+      },
+      {
+        "id": "dazed",
+        "name": "Dazed",
+        "mode": "stack",
+        "description": "Each stack adds one disadvantage die to mental checks, including spell checks.",
+        "page": 142
+      },
+      {
+        "id": "deafened",
+        "name": "Deafened",
+        "mode": "single",
+        "description": "You cannot hear.",
+        "page": 142
+      },
+      {
+        "id": "disoriented",
+        "name": "Disoriented",
+        "mode": "stack",
+        "description": "Each stack adds one disadvantage die to mental saves.",
+        "page": 142
+      },
+      {
+        "id": "doomed",
+        "name": "Doomed",
+        "mode": "stack",
+        "description": "Each stack reduces current and maximum HP and healing received by 1. A Long Rest clears all stacks.",
+        "page": 142
+      },
+      {
+        "id": "exhaustion",
+        "name": "Exhaustion",
+        "mode": "stack",
+        "description": "Each stack reduces checks, saves, Speed and Save DC by 1. Six stacks are fatal. Remove one stack per four hours of no activity.",
+        "page": 142
+      },
+      {
+        "id": "exposed",
+        "name": "Exposed",
+        "mode": "stack",
+        "description": "Attacks against you gain one advantage die per stack.",
+        "page": 142
+      },
+      {
+        "id": "frightened",
+        "name": "Frightened",
+        "mode": "overlap",
+        "description": "You cannot willingly approach the source. Apply disadvantage to checks against it.",
+        "page": 142
+      },
+      {
+        "id": "hindered",
+        "name": "Hindered",
+        "mode": "stack",
+        "description": "Each stack adds one disadvantage die to attacks.",
+        "page": 142
+      },
+      {
+        "id": "immobilized",
+        "name": "Immobilized",
+        "mode": "single",
+        "description": "You cannot move and have disadvantage on Agility saves.",
+        "page": 142
+      },
+      {
+        "id": "impaired",
+        "name": "Impaired",
+        "mode": "stack",
+        "description": "Each stack adds one disadvantage die to physical checks, including martial checks.",
+        "page": 142
+      },
+      {
+        "id": "incapacitated",
+        "name": "Incapacitated",
+        "mode": "single",
+        "description": "You cannot move, speak, spend AP or use Minor Actions.",
+        "page": 143
+      },
+      {
+        "id": "intimidated",
+        "name": "Intimidated",
+        "mode": "overlap",
+        "description": "Checks against the source have disadvantage.",
+        "page": 143
+      },
+      {
+        "id": "invisible",
+        "name": "Invisible",
+        "mode": "single",
+        "description": "Creatures without a way to see invisible targets cannot see you.",
+        "page": 143
+      },
+      {
+        "id": "paralyzed",
+        "name": "Paralyzed",
+        "mode": "single",
+        "description": "Incapacitated. Physical saves fail except against poison or disease. Incoming attacks have advantage and hits within one space are critical.",
+        "page": 143
+      },
+      {
+        "id": "petrified",
+        "name": "Petrified",
+        "mode": "single",
+        "description": "Incapacitated and unaware. Physical saves fail and incoming attacks have advantage. Double bludgeoning damage and halve all other damage. Weight increases tenfold. Other conditions are suspended and new ones blocked.",
+        "page": 143
+      },
+      {
+        "id": "restrained",
+        "name": "Restrained",
+        "mode": "overlap",
+        "description": "Immobilized. Your attacks have disadvantage and incoming attacks have advantage. Escape every source to end the effect.",
+        "page": 143
+      },
+      {
+        "id": "slowed",
+        "name": "Slowed",
+        "mode": "stack",
+        "description": "Each space of movement costs one extra space per stack.",
+        "page": 143
+      },
+      {
+        "id": "stunned",
+        "name": "Stunned",
+        "mode": "stack",
+        "description": "Each stack reduces current and maximum AP by 1. At four stacks you are incapacitated, attacks against you have advantage and physical saves fail except against poison or disease.",
+        "page": 143
+      },
+      {
+        "id": "surprised",
+        "name": "Surprised",
+        "mode": "single",
+        "description": "Current and maximum AP fall by 2 until the end of your first combat turn.",
+        "page": 143
+      },
+      {
+        "id": "taunted",
+        "name": "Taunted",
+        "mode": "overlap",
+        "description": "Apply disadvantage when attacking anyone other than a taunting source.",
+        "page": 143
+      },
+      {
+        "id": "terrified",
+        "name": "Terrified",
+        "mode": "overlap",
+        "description": "Flee the source using Move. If escape is impossible, only Dodge is allowed.",
+        "page": 143
+      },
+      {
+        "id": "tethered",
+        "name": "Tethered",
+        "mode": "overlap",
+        "description": "Stay within each tether’s reach. Record the anchor and distance in the source.",
+        "page": 143
+      },
+      {
+        "id": "unconscious",
+        "name": "Unconscious",
+        "mode": "single",
+        "description": "Drop held items and fall prone. Incapacitated and unaware. Physical saves fail except against poison or disease. Incoming attacks have advantage and hits within one space are critical.",
+        "page": 143
+      },
+      {
+        "id": "weakened",
+        "name": "Weakened",
+        "mode": "stack",
+        "description": "Each stack adds one disadvantage die to physical saves.",
+        "page": 143
+      }
+    ],
+    "conditionOf(id)": "=conditionCatalog.find(entry => entry.id == id)",
+    "conditions": "=state.conditions ?? []",
+    "validCondition(entry)": "=isRecord(entry) && keys(entry).length == 4 && isText(entry.id) && conditionOf(entry.id) != null && isText(entry.source) && entry.source.length <= 80 && isInteger(entry.stacks) && entry.stacks >= 1 && entry.stacks <= 99 && (entry.stacks == 1 || conditionOf(entry.id).mode == 'stack') && isInteger(entry.rounds) && entry.rounds >= 0 && entry.rounds <= 10000",
+    "validConditions(list)": "=isList(list) && list.length <= 100 && list.every(entry => validCondition(entry)) && singleConditions(list).length == singleConditions(list).unique().length",
+    "stone(list)": "=list.some(entry => entry.id == 'petrified')",
+    "countCondition(list, id)": "=let amounts = list.filter(entry => entry.id == id).map(entry => entry.stacks); stone(list) && id != 'petrified' ? 0 : conditionOf(id).mode == 'stack' ? amounts.sum() : min(1, amounts.length)",
+    "stacks(id)": "=countCondition(conditions, id)",
+    "incapacitated": "=stacks('stunned') >= 4 || ['incapacitated','petrified','paralyzed','unconscious'].some(id => stacks(id) > 0)",
+    "rooted": "=stacks('immobilized') + stacks('restrained') > 0",
+    "cannotAct": "=incapacitated || stacks('terrified') > 0 || exhaustion >= 6",
+    "exhaustion": "=stacks('exhaustion')",
+    "maxActions(list)": "=max(0, 4 - countCondition(list,'stunned') - 2 * countCondition(list,'surprised'))",
+    "maxHealth(list)": "=max(1, baseHealth - countCondition(list,'doomed'))",
+    "spentActions": "=maxActions(conditions) - state.action + (state.actionDeficit ?? 0)",
+    "adjustActions(list)": "=let available = maxActions(list) - spentActions; available < 0 ? {action: 0, actionDeficit: -available} : {action: available}",
+    "withConditions(list)": "=let limit = maxHealth(list); {...removeAt(state, ['actionDeficit']), ...adjustActions(list), conditions: list, health: state.health <= deathThreshold ? state.health : max(deathThreshold, min(limit, state.health + limit - maximumHealth))}",
+    "canAddCondition(entry)": "=!stone(conditions) && validCondition(entry) && validConditions([...conditions,entry])",
+    "addCondition(entry)": "=canAddCondition(entry) ? withConditions([...conditions, entry]) : fail('Check this condition, its stacks and duration.')",
+    "removeCondition(index, one)": "=withConditions(conditions.flatMap((entry, at) => at != index ? [entry] : one && entry.stacks > 1 ? [{...entry, stacks: entry.stacks - 1}] : []))",
+    "clearCondition(id)": "=withConditions(conditions.filter(entry => entry.id != id))",
+    "finishPartyTurn": "=stacks('surprised') > 0 ? clearCondition('surprised') : state",
+    "roundEffects": "=conditions.some(entry => entry.rounds > 0 && (entry.id == 'petrified' || !stone(conditions))) ? [{kind: 'condition', id: 'condition-round'}] : []",
+    "timedConditions(shared)": "=roundEffects",
+    "conditionDuration(id)": "=id == 'condition-round' ? 1 : null",
+    "passConditionRound": "=withConditions(conditions.flatMap(entry => entry.rounds == 0 || (stone(conditions) && entry.id != 'petrified') ? [entry] : entry.rounds == 1 ? [] : [{...entry, rounds: entry.rounds - 1}]))",
+    "expireConditions(timers, endingCast)": "=timers.some(timer => timer.kind == 'condition' && timer.effectId == 'condition-round') ? passConditionRound : state",
+    "turnDamage": "=stacks('bleeding') + stacks('burning')",
+    "takeTurnDamage": "={...state, health: max(deathThreshold, state.health - turnDamage)}",
+    "conditionCheck(check)": "=let penalty = checkPenalty(check) + savePenalty(check.id) + (check.id == 'attack' ? stacks('hindered') + stacks('restrained') : 0); {...check, modifier: check.modifier - exhaustion, ...(penalty > 0 ? {advantage: -min(10,penalty)} : {})}",
+    "conditionState(changes)": "=let healed = changes.health != null && changes.health > state.health; let next = changes.conditions == null ? state : withConditions(changes.conditions); let result = {...(changes.action == null ? next : removeAt(next, ['actionDeficit'])), ...changes}; healed && stacks('bleeding') > 0 ? {...result, conditions: result.conditions.filter(entry => entry.id != 'bleeding')} : result",
+    "singleConditions(list)": "=list.filter(entry => conditionOf(entry.id).mode == 'single').map(entry => entry.id)",
+    "checkPenalty(check)": "=let id = check.id; let attr = check.group == 'skill' ? skillAttributes[check.label] : null; let physical = attr in ['Might','Agility'] || id in ['might-check','agility-check','martial','attack','initiative']; let mental = attr in ['Intelligence','Charisma'] || id in ['intelligence-check','charisma-check','spell']; physical ? stacks('impaired') : mental ? stacks('dazed') : 0",
+    "savePenalty(id)": "=id in ['might-save','agility-save'] ? stacks('weakened') + (id == 'agility-save' && rooted ? 1 : 0) : id in ['intelligence-save','charisma-save'] ? stacks('disoriented') : 0"
+  }
+}

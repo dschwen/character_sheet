@@ -99,6 +99,82 @@ describe("DC20 campaign commands", () => {
   const swing = { slot: "first", defense: 10, advantage: 0 };
   const heal = { cast: 1, eligibleConfirmed: true };
 
+  it("ends a turn effect before refreshing AP and advances timers only on a completed team round", () => {
+    const { team, patient, saved, set } = table();
+    const timed = { id: "stunned", source: "Trap", rounds: 2, stacks: 1 };
+    set(patient, {
+      health: 5,
+      action: 1,
+      conditions: [timed, { id: "surprised", source: "Ambush", rounds: 0, stacks: 1 }],
+    });
+    const control = (operation: string, options: object = {}) =>
+      team("team.control", { operation, ...options });
+    control("set-expiry", { enabled: true });
+    control("start", { difficulty: 13, characterIds: [patient] });
+    team("team.set-initiative", { total: 20 }, patient);
+    control("begin");
+    control("party", { characterIds: [patient] });
+    expect(saved(patient).state.action).toEqual(1);
+    control("next");
+    expect(saved(patient).state).toMatchObject({ action: 3, conditions: [timed] });
+    control("next");
+    expect(saved(patient).state.conditions).toEqual([{ ...timed, rounds: 1 }]);
+    control("end");
+    control("set-expiry", { enabled: false });
+    const frozen = saved(patient);
+    control("pass-round");
+    expect(saved(patient)).toEqual(frozen);
+    control("set-expiry", { enabled: true });
+    control("pass-round");
+    expect(saved(patient).state).toMatchObject({ action: 4, conditions: [] });
+    const after = saved(patient);
+    control("pass-round");
+    expect(saved(patient)).toEqual(after);
+  });
+
+  it("discards a stale timer without writing an extra revision after healing clears Bleeding", () => {
+    const { team, healer, patient, set, act, saved } = table();
+    set(patient, {
+      health: 1,
+      conditions: [{ id: "bleeding", source: "Trap", rounds: 2, stacks: 1 }],
+    });
+    team("team.control", { operation: "set-expiry", enabled: true });
+    act("sheet.heal-target", healer, heal, patient);
+    const healed = saved(patient);
+    expect(healed.state.conditions).toEqual([]);
+    team("team.control", { operation: "pass-round" });
+    expect(saved(patient)).toEqual(healed);
+  });
+
+  it("respects condition restrictions on campaign attacks and healing", () => {
+    const { healer, patient, set, act, saved } = table();
+    const effect = { source: "Hex", rounds: 0, stacks: 1 };
+    set(patient, {
+      health: 1,
+      conditions: [
+        { ...effect, id: "bleeding" },
+        { ...effect, id: "doomed" },
+      ],
+    });
+    set(healer, { conditions: [{ ...effect, id: "incapacitated" }] });
+    expect(() => act("sheet.heal-target", healer, heal, patient)).toThrow("requirements");
+    expect(() => act("sheet.weapon-attack", healer, swing)).toThrow();
+    set(healer, {
+      conditions: [
+        { ...effect, id: "dazed" },
+        { ...effect, id: "hindered", stacks: 2 },
+      ],
+    });
+    const { roll } = act("sheet.weapon-attack", healer, swing);
+    expect(roll.detail).toMatch(/Rolled \d+, \d+, \d+/);
+    const { healed } = act("sheet.heal-target", healer, heal, patient);
+    expect(healed).toBeGreaterThan(0);
+    expect(saved(patient).state).toMatchObject({
+      health: 1 + healed,
+      conditions: [{ ...effect, id: "doomed" }],
+    });
+  });
+
   it("restores Stamina when combat or a rest ends", () => {
     const { patient, saved, act, team, set, fight } = table();
     set(patient, { health: 5 });
