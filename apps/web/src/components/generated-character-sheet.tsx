@@ -88,9 +88,7 @@ export function GeneratedCharacterSheet({
     (character && rulesPackages[characterRules(character).systemId]) ??
     Object.values(rulesPackages)[0];
   if (!rulesPackage) throw new Error("No rules package is installed.");
-  const sheet = character
-    ? bindSheet(character, rulesPackage, snapshot?.packageVersion)
-    : undefined;
+  const sheet = character ? bindSheet(character, rulesPackage) : undefined;
   const [fixture, setFixture] = useState(fixtures[0]?.filename ?? "");
   const [section, setSection] = useState<string>();
   const [showAdmin, setShowAdmin] = useState(false);
@@ -444,7 +442,7 @@ export function GeneratedCharacterSheet({
       else setAction({ data, level, revision: readyRevision });
     },
   };
-  const projected = sheet?.content?.(runtime, section);
+  const projected = sheet?.content(runtime, section);
   const targetedCommands = runtime.targetedActions
     .filter(({ placement }) => placement === "panel")
     .map((data) => ({
@@ -710,7 +708,6 @@ export function GeneratedCharacterSheet({
           setShowCampaigns(page === "campaigns");
           if (page === "settings" && sheet?.views.some(({ id }) => id === "settings"))
             setSection("settings");
-          else if (page === "settings" && sheet?.edit) setForm(sheet.edit());
         }}
       >
         <div className="header-actions">
@@ -818,19 +815,6 @@ export function GeneratedCharacterSheet({
               >
                 <ActionIcon name="edit" />
               </button>
-              {sheet?.edit && (
-                <button
-                  type="button"
-                  className="button secondary icon-button"
-                  aria-label="Edit character"
-                  title="Edit character"
-                  onClick={() => {
-                    if (sheet.edit) setForm(sheet.edit());
-                  }}
-                >
-                  <ActionIcon name="edit" />
-                </button>
-              )}
               <button
                 type="button"
                 className="button danger icon-button"
@@ -1000,7 +984,6 @@ export function GeneratedCharacterSheet({
             <GeneratedSheet
               key={character.id}
               name={character.name}
-              definition={sheet.definition}
               views={
                 ownerId
                   ? [...sheet.views, { id: "campaigns", label: "Campaigns", panels: [] }]
@@ -1011,32 +994,13 @@ export function GeneratedCharacterSheet({
                 setShowCampaigns(id === "campaigns");
                 if (id !== "campaigns") setSection(id);
               }}
-              inputs={projected?.inputs ?? sheet.inputs}
+              subtitle={projected?.subtitle ?? ""}
               content={{
                 ...projected?.blocks,
                 ...presented,
                 ...(targetedContent ? { "targeted-actions": targetedContent } : {}),
               }}
               summaryContent={projected?.summary}
-              diceStyle={diceStyle}
-              onAction={campaignId ? applyAction : undefined}
-              stateLocked={stateLocked || rolling}
-              rollBenefits={sheet.content ? [] : rollBenefits}
-              selectedBenefits={chosenBenefits.map(({ id }) => id)}
-              onBenefitsChange={(ids) => {
-                setBenefitSelection({ encounterId: benefitEncounter, ids });
-              }}
-              onBenefitRoll={rollWithBenefits}
-              hiddenActions={hiddenActions}
-              onRoll={
-                rollsPath
-                  ? (result) => publishCampaignRoll(rollsPath, result, character.id)
-                  : undefined
-              }
-              onDisplayRoll={setLastRoll}
-              onChange={(changes) => {
-                save(sheet.updateResources(changes));
-              }}
             />
             {showCampaigns && (
               <CampaignPanel

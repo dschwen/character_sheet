@@ -1,5 +1,5 @@
 import type { GameSystemId } from "./stored-character";
-import { installedSystem, packageManifest } from "./system-packages.mjs";
+import { packageManifest } from "./system-packages.mjs";
 
 interface SystemPresentation {
   label: string;
@@ -9,7 +9,9 @@ interface SystemPresentation {
 }
 
 export function systemPresentation(id: GameSystemId): SystemPresentation {
-  return packageManifest(id)?.presentation ?? installedSystem(id).presentation;
+  const manifest = packageManifest(id);
+  if (!manifest) throw new Error(`No package is installed for ${id}.`);
+  return manifest.presentation;
 }
 
 export function characterCaption(system: GameSystemId, campaign: string | null, full = false) {

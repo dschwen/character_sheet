@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { childScope, formulaFunctions, nameValue, parseFormula } from "./formula.mjs";
-import { isRecord } from "./expression.mjs";
+import { childScope, formulaFunctions, isRecord, nameValue, parseFormula } from "./formula.mjs";
 
 /**
  * Named definitions that package data writes as templates.

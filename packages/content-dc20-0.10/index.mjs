@@ -1,7 +1,6 @@
 // The site cannot read the package directory, so this lists what the package installs.
 import releases from "./releases.json" with { type: "json" };
 import presentation from "./presentation.json" with { type: "json" };
-import sheetDefinition from "./sheet.json" with { type: "json" };
 import targetedActions from "./targeted-actions.json" with { type: "json" };
 import campaign from "./campaign.json" with { type: "json" };
 import creation from "./creation/index.mjs";
@@ -13,7 +12,6 @@ export default {
   presentation,
   rules,
   sheet,
-  sheetDefinition,
   creation,
   targetedActions,
   campaign,

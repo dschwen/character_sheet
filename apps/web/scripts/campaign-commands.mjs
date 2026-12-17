@@ -22,8 +22,8 @@ import {
 } from "./campaign-status-timers.mjs";
 import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encounter.mjs";
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
-import { sheetTargetedCommand, targetedRollCommand } from "./campaign-targeted-actions.mjs";
-import { attackCommand, rolledActionCommand } from "./campaign-attacks.mjs";
+import { targetedRollCommand } from "./campaign-targeted-actions.mjs";
+import { rolledActionCommand } from "./campaign-attacks.mjs";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
 const id = z.uuid();
@@ -149,11 +149,6 @@ export function campaignCommandDefinitions(rules) {
         ? targetedRollCommand(rules, presentation)
         : sharedCastCommand(rules, presentation),
     );
-  for (const action of rules.sheetTargetedActions ?? []) {
-    if (definitions.has(action.presentation.action))
-      throw new Error(`Duplicate campaign command ${action.presentation.action}.`);
-    definitions.set(action.presentation.action, sheetTargetedCommand(rules, action));
-  }
   if (rules.encounter) {
     for (const [id, action] of teamEncounterCommands) definitions.set(id, action);
   }
@@ -161,7 +156,6 @@ export function campaignCommandDefinitions(rules) {
     for (const [id, action] of initiativeBenefitCommands) definitions.set(id, action);
   }
   if (rules.delayedInitiative) definitions.set("team.delay-turn", delayedTurnCommand);
-  if (rules.attack) definitions.set(rules.attack.id, attackCommand(rules.attack));
   for (const action of rules.campaign?.rolledActions ?? [])
     definitions.set(action.id, rolledActionCommand(rules, action));
   for (const id of sheetUpdateIds(rules)) {

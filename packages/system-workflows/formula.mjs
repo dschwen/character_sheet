@@ -70,6 +70,12 @@ function templateText(source) {
   throw new Error(`Unclosed template in formula: ${source}`);
 }
 
+/** True for a plain object, not a list. @param {unknown} value
+ * @returns {value is Record<string, unknown>} */
+export function isRecord(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 /** A scope that also sees the names of its parent. @param {Scope | null} parent */
 export function childScope(parent) {
   /** @type {unknown} */

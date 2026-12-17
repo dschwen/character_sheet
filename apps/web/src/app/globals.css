@@ -3097,8 +3097,7 @@ button.builder-choice:disabled {
   gap: 0.5rem;
   margin-block: 0.75rem;
 }
-.creation-fields,
-.generated-sheet-fields {
+.creation-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 0.65rem;
@@ -3107,9 +3106,7 @@ button.builder-choice:disabled {
   grid-column: 1 / -1;
 }
 .creation-fields input,
-.creation-fields select,
-.generated-sheet-fields input,
-.generated-sheet-fields select {
+.creation-fields select {
   display: block;
   width: 100%;
 }
@@ -3305,28 +3302,6 @@ button.builder-choice:disabled {
 .generated-sheet-nav {
   flex-wrap: wrap;
   margin-bottom: 0.65rem;
-}
-.generated-roll-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1rem;
-  margin-bottom: 0.9rem;
-}
-.generated-roll-controls input[type="number"] {
-  max-width: 4rem;
-}
-.generated-roll-controls fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.45rem;
-}
-.generated-roll-controls p {
-  margin: 0;
-  color: var(--green);
-  font-weight: 700;
 }
 .generated-ability-cards {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));

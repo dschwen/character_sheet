@@ -47,14 +47,5 @@
       }
     ]
   },
-  "inputs": {
-    "state": "=character.state",
-    "build": {
-      "summary": "=character.build.levels.map(level => level.classId).unique().map(id => `${shortName(id)} ${character.build.levels.filter(level => level.classId == id).length}`).join(' / ')",
-      "origin": "=[character.build.speciesId, character.build.backgroundId].filter(id => id != null && id != '').map(id => label(id))",
-      "maximumHP": "=maximumHitPoints",
-      "armorClass": "=fact('armorClass')",
-      "speed": "=fact('speed.walking')"
-    }
-  }
+  "subtitle": "=[character.build.levels.map(level => level.classId).unique().map(id => `${shortName(id)} ${character.build.levels.filter(level => level.classId == id).length}`).join(' / '), ...[character.build.speciesId, character.build.backgroundId].filter(id => id != null && id != '').map(id => label(id))].filter(part => part != '').join(' · ')"
 }

@@ -12,9 +12,6 @@ import { characterDocumentShape } from "../../../packages/system-workflows/chara
 import { delayedInitiativeSchema } from "../../../packages/system-workflows/delayed-initiative.mjs";
 import { teamEncounterDefinitionSchema } from "../../../packages/system-workflows/encounter.mjs";
 import { initiativeBenefitsSchema } from "../../../packages/system-workflows/initiative-benefits.mjs";
-import { composeReleases } from "../../../packages/system-workflows/releases.mjs";
-import { evaluateSheet, proposeSheetAction } from "../../../packages/system-workflows/sheet.mjs";
-import { loadSystem } from "../../../packages/system-workflows/system.mjs";
 import { readJson, repositoryRoot } from "./campaign-files.mjs";
 import { loadSystemReleases, systemRelease } from "./system-releases.mjs";
 
@@ -36,22 +33,6 @@ export function loadPackageContent(directory) {
 
 export const pinColumns =
   "r.system_id AS systemId,r.edition,r.package_version AS packageVersion,r.engine_version AS engineVersion,r.bundle_digest AS bundleDigest";
-
-/** Loads the newest release of a data-defined system with every earlier one in `previous`, newest
- * first. */
-function loadDefinedSystem(releases, system) {
-  const { systemId, directory } = system;
-  const [newest, ...previous] = composeReleases(system.releases, (file) =>
-    readJson(resolve(directory, file)),
-  )
-    .map(({ version, definition }) => ({
-      ...loadSystem(system, definition),
-      ...systemRelease(releases, systemId, version),
-    }))
-    .reverse();
-  if (!newest) throw new Error(`${systemId} has no release.`);
-  return { ...newest, previous };
-}
 
 /** A system whose package runs on the shared engine. Its `campaign` part declares the encounter
  * type and the rules that time effects and cast spells on other characters. A package that
@@ -104,12 +85,6 @@ function sheetList(rules, character, part) {
 
 /** A check of the character's sheet as a roll, or nothing when the sheet has no such check. */
 export function proposeCheck(rules, character, id, advantage = 0) {
-  if (!rules.rulesPackage)
-    return proposeSheetAction(
-      evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character)),
-      rules.sheetDefinition.actions[id],
-      advantage,
-    );
   const check = sheetList(rules, character, "checks").find((entry) => entry.id === id);
   if (!check || !Number.isInteger(advantage) || Math.abs(advantage) > 10) return undefined;
   return {
@@ -127,26 +102,12 @@ export function proposeCheck(rules, character, id, advantage = 0) {
 
 /** The state changes of an available update of the character's sheet, such as a rest. */
 export function proposeUpdate(rules, character, id) {
-  if (!rules.rulesPackage) {
-    const definition = rules.sheetDefinition.actions[id];
-    const proposal =
-      definition &&
-      proposeSheetAction(
-        evaluateSheet(rules.sheetDefinition, rules.sheetInputs(character)),
-        definition,
-      );
-    return proposal?.type === "update" ? proposal.changes : undefined;
-  }
   const update = sheetList(rules, character, "updates").find((entry) => entry.id === id);
   return update?.available ? update.changes : undefined;
 }
 
 /** The IDs of the sheet updates that campaign commands carry out. */
 export function sheetUpdateIds(rules) {
-  if (!rules.rulesPackage)
-    return Object.entries(rules.sheetDefinition?.actions ?? {})
-      .filter(([, { type }]) => type === "update")
-      .map(([id]) => id);
   return rules.campaign.sheet?.updateIds ?? [];
 }
 
@@ -155,13 +116,8 @@ export function loadCampaignSystems(root = repositoryRoot) {
   return Object.fromEntries(
     [...releases.values()].map((system) => {
       const manifest = packageManifest(system.systemId);
-      // A package that still lists `files` plays campaigns on the former engine.
-      return [
-        system.systemId,
-        manifest && !("files" in manifest)
-          ? loadEngineSystem(releases, system, manifest)
-          : loadDefinedSystem(releases, system),
-      ];
+      if (!manifest) throw new Error(`No package is installed for ${system.systemId}.`);
+      return [system.systemId, loadEngineSystem(releases, system, manifest)];
     }),
   );
 }
@@ -220,30 +176,22 @@ export function parseRulesCharacter(rules, input) {
   if (documentSystem(input) !== rules.systemId || edition !== rules.edition)
     throw new RequestError(409, `Choose a character for ${rules.label}.`);
   const parsed = rules.schema.safeParse(input);
-  if (!parsed.success)
-    throw new RequestError(
-      400,
-      rules.rulesPackage
-        ? "Invalid character document."
-        : parsed.error.issues.map(({ message }) => message).join(" "),
-    );
+  if (!parsed.success) throw new RequestError(400, "Invalid character document.");
   const character = parsed.data;
   let evaluation;
-  if (rules.rulesPackage) {
-    try {
-      evaluation = rulesEngineOf(rules.rulesPackage).evaluate({
-        character,
-        packages: [rules.rulesPackage],
-      });
-    } catch {
-      throw new RequestError(
-        422,
-        "The rules engine could not evaluate this character. Check its build and content references.",
-      );
-    }
-    const errors = evaluation.validations.filter(({ severity }) => severity === "error");
-    if (errors.length)
-      throw new RequestError(422, errors.map(({ message }) => message.en).join(" "), errors);
+  try {
+    evaluation = rulesEngineOf(rules.rulesPackage).evaluate({
+      character,
+      packages: [rules.rulesPackage],
+    });
+  } catch {
+    throw new RequestError(
+      422,
+      "The rules engine could not evaluate this character. Check its build and content references.",
+    );
   }
+  const errors = evaluation.validations.filter(({ severity }) => severity === "error");
+  if (errors.length)
+    throw new RequestError(422, errors.map(({ message }) => message.en).join(" "), errors);
   return { character, evaluation };
 }

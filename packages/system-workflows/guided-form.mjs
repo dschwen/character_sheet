@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isRecord } from "./expression.mjs";
+import { isRecord } from "./formula.mjs";
 import { loadProgram } from "./program.mjs";
 
 /** @typedef {import("./formula.mjs").Scope} Scope */

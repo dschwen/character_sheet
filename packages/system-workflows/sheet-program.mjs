@@ -56,7 +56,7 @@ const part = z
 export const sheetProgramSchema = z.object({
   parts: part.array(),
   summary: z.unknown().optional(),
-  inputs: z.unknown().optional(),
+  subtitle: z.unknown().optional(),
   quickActions: z.unknown().optional(),
   initiative: z.unknown().optional(),
 });
@@ -176,7 +176,7 @@ export function loadSheetProgram(data, { definitions = {}, inputs, functions = {
   }
 
   const summary = program.template(views.summary, "summary");
-  const sheetInputs = program.template(views.inputs, "inputs");
+  const subtitle = program.template(views.subtitle ?? "", "subtitle");
   const quickActions = program.template(views.quickActions ?? [], "quickActions");
   const initiative = program.template(views.initiative, "initiative");
 
@@ -186,7 +186,8 @@ export function loadSheetProgram(data, { definitions = {}, inputs, functions = {
       const scope = program.bind(values);
       return {
         summary: () => summary(scope),
-        inputs: () => sheetInputs(scope),
+        /** The line under the character's name. */
+        subtitle: () => String(subtitle(scope)),
         quickActions: () => quickActions(scope),
         initiative: () => initiative(scope),
         /** The content of a panel, or nothing when no block has this ID. @param {string} id */

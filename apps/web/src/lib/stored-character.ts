@@ -1,10 +1,14 @@
 import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
 import { z } from "zod";
 import { systemPresentation } from "./system-presentation";
-import { characterDocumentShape } from "../../../../packages/system-workflows/character-document.mjs";
-import { installedSystems, packageManifest, type SystemCharacter } from "./system-packages.mjs";
+import {
+  characterDocumentShape,
+  type PackageCharacter,
+} from "../../../../packages/system-workflows/character-document.mjs";
+import { packageManifest } from "./system-packages.mjs";
 
-export type { SystemCharacter };
+/** A character saved in the shared document shape of its package. */
+export type SystemCharacter = PackageCharacter;
 
 const systemCharacterSchema = z
   .object({ system: z.string() })
@@ -15,7 +19,7 @@ const systemCharacterSchema = z
     const schema =
       manifest && "document" in manifest
         ? characterDocumentShape({ ...manifest.releases, ...manifest.document })
-        : installedSystems.get(input.system)?.rules().schema;
+        : undefined;
     const result = schema?.safeParse(input);
     if (result?.success) return result.data;
     for (const issue of result?.error.issues ?? [
@@ -30,10 +34,7 @@ export type StoredCharacter = z.infer<typeof storedCharacterSchema>;
 export type GameSystemId = string;
 export const gameSystemSchema = z
   .string()
-  .refine(
-    (id) => packageManifest(id) !== undefined || installedSystems.has(id),
-    "This game system is not installed.",
-  );
+  .refine((id) => packageManifest(id) !== undefined, "This game system is not installed.");
 
 /** True for characters of a system that package data defines. */
 export function isSystemCharacter(character: StoredCharacter): character is SystemCharacter {

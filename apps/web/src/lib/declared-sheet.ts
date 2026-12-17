@@ -6,10 +6,6 @@ import {
   type SheetProgram,
 } from "../../../../packages/system-workflows/sheet-program.mjs";
 import type { SheetView } from "../../../../packages/system-workflows/sheet-presentation";
-import {
-  loadSheetDefinition,
-  type SheetInputs,
-} from "../../../../packages/system-workflows/sheet.mjs";
 import type { D20RollRequest, DicePoolRollRequest, DiceRollResult } from "./dice-roll";
 import { entityLookup } from "./entity-lookup";
 import { openPackageForm, packageForms } from "./package-forms";
@@ -234,14 +230,9 @@ export function bindDeclaredSheet(
   };
   const idle = open();
   const manifest = manifestOf(rulesPackage);
-  const definition = loadSheetDefinition(manifest.sheetDefinition);
   const views = manifest.sheet.views as readonly SheetView[];
   return {
-    definition,
     views,
-    get inputs() {
-      return idle.inputs() as SheetInputs;
-    },
     updateResources: () => character,
     initiative: () => d20.optional().parse(idle.initiative()),
     quickActions: (runtime) => {
@@ -251,8 +242,7 @@ export function bindDeclaredSheet(
     content(runtime, section) {
       const { sheet, content } = bind(runtime);
       const view = views.find(({ id }) => id === section) ?? views[0];
-      const blocks = (view?.panels ?? []).flatMap((panel) => {
-        const id = typeof panel === "string" ? panel : panel.id;
+      const blocks = (view?.panels ?? []).flatMap(({ id }) => {
         const source = sheet.block(id);
         if (source === undefined) return [];
         const block = content(source);
@@ -264,7 +254,7 @@ export function bindDeclaredSheet(
       return {
         blocks: Object.fromEntries(blocks),
         summary: content(sheet.summary()),
-        inputs: sheet.inputs() as SheetInputs,
+        subtitle: sheet.subtitle(),
       };
     },
   };

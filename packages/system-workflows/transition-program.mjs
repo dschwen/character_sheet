@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { applyEntry } from "./evaluation-steps.mjs";
-import { isRecord } from "./expression.mjs";
+import { isRecord } from "./formula.mjs";
 import { sameValue } from "./formula.mjs";
 import { loadProgram } from "./program.mjs";
 import { mergeNamed } from "./sheet-program.mjs";
