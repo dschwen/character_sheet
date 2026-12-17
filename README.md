@@ -5,8 +5,8 @@ sheet renderer and campaign service. Each [system package](docs/multi-system-pla
 its forms, rules, sheet and character validation. DC20 currently covers level one.
 
 **Breaking change.** Both systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
-`build` and `state`. D&D inventory and spell preparation are in `state.loadout`. Older D&D
-documents cannot be imported. Back up existing data before replacing an installation.
+`build` and `state`. Both packages store inventory in `state.loadout`. D&D also stores spell
+preparation there. Older D&D documents and DC20 saves without an inventory cannot be imported. Back up existing data before replacing an installation.
 
 New developers: read the [handoff guide](docs/developer-handoff.md),
 [updated implementation plan](dnd_srd_character_manager_implementation_plan.md#0-current-execution-plan-and-handoff)

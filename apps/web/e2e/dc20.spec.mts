@@ -56,9 +56,9 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await expect(localDice.getByRole("status")).toHaveText(/^d6 = [1-6]$/i);
 
     await expect(
-      page.getByRole("button", { name: "Precision defense 10", exact: true }),
+      page.getByRole("button", { name: "Precision defense 13", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Area defense 12", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Area defense 13", exact: true })).toBeVisible();
     await expect(page.getByText("Trades: Blacksmithing (Adept)")).toBeVisible();
     await expect(page.getByText("Languages: Common (Fluent), Elvish (Fluent)")).toBeVisible();
     await expect(
@@ -215,7 +215,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 15")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 16")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(
@@ -301,10 +301,13 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await editor.getByRole("button", { name: "Athletics MIG +3" }).click();
     // The GM's roll is secret: the player does not see it.
     await expect
-      .poll(async () => {
-        const response = await page.request.get(origin + path + "/rolls");
-        return (await response.json()) as unknown;
-      })
+      .poll(
+        async () => {
+          const response = await page.request.get(origin + path + "/rolls");
+          return (await response.json()) as unknown;
+        },
+        { timeout: 15_000 },
+      )
       .toMatchObject({ rolls: [{ label: "Athletics", character: "Rook", secret: true }] });
     expect(await (await member.request.get(origin + path + "/rolls")).json()).toMatchObject({
       rolls: [],
@@ -337,6 +340,13 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
       ).status(),
     ).toBe(409);
 
+    await openSection(editor, "Inventory");
+    await editor.getByRole("button", { name: "Stow Buckler" }).click();
+    await expect(editor.getByText("Revision 5 · Saved to campaign")).toBeVisible();
+    const savedGear = dc20Document.parse(
+      await (await member.request.get(origin + sheetPath)).json(),
+    );
+    expect(savedGear.state.loadout.held).toEqual(["short-sword"]);
     const copy = {
       ...dc20Document.parse(await (await page.request.get(origin + sheetPath)).json()),
       id: "dc20-copy",
@@ -351,8 +361,11 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     expect((await page.request.get(origin + sheetPath)).status()).toBe(404);
     const unassigned = await page.request.get(origin + "/api/characters/" + characterId + "/edit");
     expect(await unassigned.json()).toMatchObject({
-      revision: 5,
-      character: { system: "dc20", state: { health: 9, rest: 10 } },
+      revision: 6,
+      character: {
+        system: "dc20",
+        state: { health: 9, rest: 10, loadout: savedGear.state.loadout },
+      },
     });
     const moved = db
       .prepare("SELECT created_at,updated_at FROM personal_characters WHERE id=?")

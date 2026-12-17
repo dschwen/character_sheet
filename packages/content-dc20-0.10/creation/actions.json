@@ -8,7 +8,8 @@
     "parameters": ["next"],
     "steps": [
       {
-        "build": "=prepared(next)"
+        "build": "=prepared(next)",
+        "kit": "=next.className == draft.build.className ? draft.kit ?? {} : {}"
       }
     ]
   },
@@ -49,6 +50,14 @@
         "$with": [
           "=let others = (valueAt(keys) ?? []).filter(entry => entry.name != name); setAt(draft.build, keys, value == '' ? others : [...others, {name: name, rank: number(value)}])"
         ]
+      }
+    ]
+  },
+  "pickGear": {
+    "parameters": ["id"],
+    "steps": [
+      {
+        "kit": "={...(draft.kit ?? {}),[id]:value}"
       }
     ]
   }

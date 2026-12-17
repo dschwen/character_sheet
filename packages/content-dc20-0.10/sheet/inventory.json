@@ -1,0 +1,170 @@
+{
+  "definitions": {
+    "gearKinds": [
+      {
+        "id": "weapon",
+        "label": "Weapons"
+      },
+      {
+        "id": "focus",
+        "label": "Spell focuses"
+      },
+      {
+        "id": "shield",
+        "label": "Shields"
+      },
+      {
+        "id": "armor",
+        "label": "Armor"
+      },
+      {
+        "id": "tool",
+        "label": "Trade tools"
+      }
+    ],
+    "gearKind": "=controls['gear-kind'] ?? 'weapon'",
+    "gearOptions": "=rules.read('equipmentCatalog').filter(item => item.kind == gearKind).sortBy(item => item.label)",
+    "selectedGear": "=gearOptions.find(item => item.id == controls['gear-item']) ?? gearOptions[0]",
+    "lot": "=controls['gear-quantity'] ?? 1",
+    "canAddGear": "=rules.read('canChangeGear',['add',selectedGear.id,lot],{character})",
+    "weaponLine(item)": "=joined([`${item.damage} ${item.damageTypes.join(' or ')}`,item.range == null ? `Reach ${item.reach}` : `Range ${item.range}`], ' · ')",
+    "gearDescription(item)": "=joined([item.kind == 'armor' ? `+${item.precision} PD · +${item.area} AD` : item.kind == 'weapon' ? weaponLine(item) : null,item.detail,item.physicalReductionHalf == true ? 'Physical Damage Reduction (Half)' : null,...penaltyLine(item)],' · ')",
+    "gearTags(item)": "=[...(item.worn ? ['Worn'] : []), ...(item.held > 0 ? [item.held == 2 ? 'Both held' : item.hands == 2 ? 'Held in both hands' : 'Held'] : []), ...(item.primary ? ['Active shield'] : []), ...(item.trained ? [] : ['Untrained'])]",
+    "gearNotes(item)": "=[...(item.trained ? [] : [item.kind == 'weapon' ? 'Weapon enhancements unavailable.' : item.kind == 'focus' ? 'Focus properties require training.' : 'Disadvantage on attacks and spell checks while equipped.']), ...(item.kind == 'shield' ? ['Equip or stow for 1 AP. Only one shield provides bonuses.'] : item.kind == 'armor' ? [item.heavy ? 'Don or doff in 10 minutes.' : 'Don or doff in 1 minute.'] : 'Cumbersome' in (item.properties ?? []) ? ['Draw, stow or pick up for 1 AP.'] : [])]",
+    "gearCard(item)": {
+      "id": "=item.id",
+      "title": "=item.label",
+      "active": "=item.held > 0 || item.worn",
+      "detail": "=joined([`Quantity ${item.quantity}`,gearDescription(item)], ' · ')",
+      "tags": "=gearTags(item)",
+      "lines": "=gearNotes(item)",
+      "commands": [
+        {
+          "$when": "=item.kind == 'armor'",
+          "id": "wear",
+          "label": "=item.worn ? 'Doff' : 'Wear'",
+          "name": "=`${item.worn ? 'Doff' : 'Wear'} ${item.label}`",
+          "action": ["manageGear", "=item.worn ? 'doff' : 'wear'", "=item.id", 1]
+        },
+        {
+          "$when": "=item.kind in ['weapon','shield','focus'] && item.held < item.quantity",
+          "id": "hold",
+          "label": "=item.held > 0 ? 'Hold another' : 'Hold'",
+          "name": "=`Hold ${item.label}`",
+          "disabled": "=!item.actions.hold",
+          "action": ["manageGear", "hold", "=item.id", 1]
+        },
+        {
+          "$when": "=item.held > 0",
+          "id": "stow",
+          "label": "Stow",
+          "name": "=`Stow ${item.label}`",
+          "action": ["manageGear", "stow", "=item.id", 1]
+        },
+        {
+          "$when": "=item.actions.prefer",
+          "id": "prefer",
+          "label": "Use shield bonuses",
+          "action": ["manageGear", "prefer", "=item.id", 1]
+        },
+        {
+          "id": "more",
+          "icon": "plus",
+          "label": "=`Add one ${item.label}`",
+          "disabled": "=item.quantity >= 999",
+          "action": ["manageGear", "add", "=item.id", 1]
+        },
+        {
+          "id": "remove",
+          "label": "=`Remove one ${item.label}`",
+          "disabled": "=item.actions.spare == 0",
+          "action": ["manageGear", "remove", "=item.id", 1],
+          "icon": "=item.quantity > 1 ? 'minus' : 'delete'",
+          "importance": "=item.quantity > 1 ? 'secondary' : 'danger'"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "manageGear": {
+      "parameters": ["op", "id", "n"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.read('changeGear',[op,id,n],{character})",
+            "=op == 'add' ? `Added ${n} × ${rules.read('gear',[id]).label}.` : 'Inventory updated.'"
+          ]
+        },
+        {
+          "$when": "=op == 'add'",
+          "$set": {
+            "gear-quantity": 1
+          }
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "gear-catalog": {
+      "type": "commands",
+      "fields": [
+        {
+          "type": "select",
+          "id": "gear-kind",
+          "label": "Category",
+          "value": "=gearKind",
+          "options": "=gearKinds"
+        },
+        {
+          "type": "select",
+          "id": "gear-item",
+          "label": "Equipment catalog",
+          "value": "=selectedGear.id",
+          "options": "=gearOptions.map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "type": "integer",
+          "id": "gear-quantity",
+          "label": "Quantity",
+          "min": 1,
+          "max": 999,
+          "value": "=lot"
+        }
+      ],
+      "help": "=joined([gearDescription(selectedGear),selectedGear.sourcePage == null ? null : `Beta 0.10 · p. ${selectedGear.sourcePage}`,canAddGear ? null : 'Choose a quantity that keeps the total between 1 and 999.'],' · ')",
+      "commands": [
+        {
+          "id": "add",
+          "label": "Add to inventory",
+          "importance": "primary",
+          "disabled": "=!canAddGear",
+          "action": ["manageGear", "add", "=selectedGear.id", "=lot"]
+        }
+      ]
+    },
+    "gear-summary": {
+      "type": "facts",
+      "values": [
+        {
+          "label": "Held",
+          "value": "=state.loadout.held.length == 0 ? 'Free hands' : items.inventory.filter(item => item.held > 0).map(item => item.held == 2 ? `${item.label} × 2` : item.label).join(' · ')"
+        },
+        {
+          "label": "Worn",
+          "value": "=items.inventory.find(item => item.worn).label ?? 'Unarmored'"
+        },
+        {
+          "label": "Free hands",
+          "value": "=`${items.freeHands}`"
+        }
+      ]
+    },
+    "gear-list": {
+      "type": "cards",
+      "layout": "columns",
+      "empty": "Add equipment from the catalog.",
+      "cards": "=items.inventory.map(gearCard)"
+    }
+  }
+}

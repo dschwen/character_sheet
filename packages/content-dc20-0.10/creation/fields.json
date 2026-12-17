@@ -51,12 +51,12 @@
     {
       "id": "equipment",
       "label": "Equipment & Notes",
-      "sections": ["starting-equipment", "adjustments", "notes"]
+      "sections": ["disciplines", "pact", "starting-equipment", "adjustments", "notes"]
     }
   ],
-  "sectionFields(ids)": "=sections.filter(section => section.id in ids).map(sectionField)",
+  "sectionFields(ids)": "=ids.flatMap(id => id == 'starting-equipment' ? [startingGroup] : sections.filter(section => section.id == id).map(sectionField))",
   "shownSteps": "=creationSteps.filter((step, index) => index == 0 || sections.some(section => section.id in step.sections))",
-  "summaryEntries": "=sections.flatMap(section => section.fields.filter(field => field.active && (field.type == 'choice' || field.type == 'multiple'))).flatMap(field => let value = valueAt(field.keys); let selected = field.options.filter(option => option.id == value || (isList(value) && option.id in value)); selected.length == 0 ? [] : [{label: field.label, value: selected.map(label).join(', ')}])",
+  "summaryEntries": "=[...sections.flatMap(section => section.fields.filter(field => field.active && (field.type == 'choice' || field.type == 'multiple'))).flatMap(field => let value = valueAt(field.keys); let selected = field.options.filter(option => option.id == value || (isList(value) && option.id in value)); selected.length == 0 ? [] : [{label: field.label, value: selected.map(label).join(', ')}]), ...(options.character == null ? starter.fields.map(field => {label:field.label,value:field.options.find(option => option.id == field.value).label}) : [])]",
   "reviewStep": "={id: 'review', label: 'Review', fields: [{id: 'summary', label: draft.name.trim() == '' ? 'Unnamed character' : draft.name.trim(), type: 'summary', entries: summaryEntries}]}",
   "formIssues": "=[...(draft.name.trim() == '' ? ['Enter a character name.'] : []), ...read('buildIssues').map(issue => issue.message)]",
   "defaultBuild": {
@@ -99,6 +99,16 @@
     "id": "=options.character.id ?? options.id",
     "name": "=draft.name.trim()",
     "build": "=finished",
-    "state": "=rules.read('fittedState', [previousResources], {character: {build: finished, state: options.character.state ?? {}}})"
+    "state": "=rules.read('fittedState', [previousResources], {character: {build: finished, state: options.character.state ?? {loadout:starter.loadout}}})"
+  },
+  "starter": "=rules.read('starterPlan', [draft.kit ?? {}], input)",
+  "startingGroup": {
+    "id": "starting-equipment",
+    "type": "group",
+    "label": "Starting equipment",
+    "layout": "grid",
+    "appearance": "fieldset",
+    "help": ["Choose what to carry and hold. Change your gear later in Inventory."],
+    "fields": "=starter.fields.map(field => {...field,type:'select',action:['pickGear',field.id]})"
   }
 }

@@ -11,7 +11,7 @@ const recorded = (
   JSON.parse(
     readFileSync(
       new URL(
-        "../../../../packages/test-fixtures/system-workflows/dc20-package-11.snap",
+        "../../../../packages/test-fixtures/system-workflows/dc20-baseline.snap",
         import.meta.url,
       ),
       "utf8",
@@ -87,10 +87,9 @@ const invalid: [string, Build, string[]][] = [
 
 describe("DC20 builds on the shared rules engine", () => {
   // Release 11 let a Cleric saved before the Cleric choices existed skip them; now a Cleric needs
-  // an order, spells and a starting kit.
+  // an order, spells and no kit in the saved build.
   const complete = recorded.filter(
-    ([, build]) =>
-      build.className !== "Cleric" || ["order", "spells", "equipment"].every((id) => id in build),
+    ([, build]) => build.className !== "Cleric" || ["order", "spells"].every((id) => id in build),
   );
   it.each(complete)("%s passes the same checks as release 11", (_id, build) => {
     expect(issuesOf(build)).toEqual([]);
@@ -100,7 +99,15 @@ describe("DC20 builds on the shared rules engine", () => {
     const [, build] = complete[0] ?? [];
     const evaluate = (character: object) =>
       engine.evaluate({ character, packages: [] }).validations.map(({ code }) => code);
-    const state = { health: 1, action: 0, stamina: 0, mana: 0, grit: 0, rest: 0 };
+    const state = {
+      loadout: { armor: "", inventory: [], held: [] },
+      health: 1,
+      action: 0,
+      stamina: 0,
+      mana: 0,
+      grit: 0,
+      rest: 0,
+    };
     expect(evaluate({ build, state })).toEqual([]);
     expect(evaluate({ build, state: { ...state, health: 99 } })).toEqual(["DC20_RESOURCE"]);
     expect(evaluate({ build: { ...build, skillConversions: 99 }, state })).toContain("DC20_BUILD");
@@ -109,12 +116,6 @@ describe("DC20 builds on the shared rules engine", () => {
   it("asks a Cleric saved without them for the Cleric choices", () => {
     expect(issuesOf({ ...first, className: "Cleric" })).toEqual([
       "Review spells.",
-      "Review arsenal item 1.",
-      "Review arsenal item 2.",
-      "Review arsenal item 3.",
-      "Review armor.",
-      "Review trade tools.",
-      "Review held items.",
       "Review divine damage type.",
       "Review domain 1.",
       "Review domain 2.",
@@ -163,8 +164,8 @@ describe("DC20 creation forms", () => {
       system: "dc20",
       id: "character-aster",
       name: "Aster",
-      build: { className: "Cleric", equipment: { armor: "defensive" } },
-      state: { health: 10, mana: 7 },
+      build: { className: "Cleric" },
+      state: { health: 10, mana: 7, loadout: { armor: "defensive", held: ["short-sword", "orb"] } },
     });
 
     // A Champion keeps no Cleric choices.
@@ -183,7 +184,15 @@ describe("DC20 creation forms", () => {
       id: "character-rook",
       name: "Rook",
       build,
-      state: { health: 5, action: 4, stamina: 0, mana: 0, grit: 2, rest: 11 },
+      state: {
+        loadout: { armor: "", inventory: [], held: [] },
+        health: 5,
+        action: 4,
+        stamina: 0,
+        mana: 0,
+        grit: 2,
+        rest: 11,
+      },
     };
     const edit = packageForms(rulesPackage).form("edit");
     const editOptions = { character, id: character.id };

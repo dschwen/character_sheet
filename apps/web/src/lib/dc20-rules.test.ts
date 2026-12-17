@@ -21,12 +21,6 @@ const lifeAndPeace = {
   second: { domain: "peace", maneuver: "parry" },
 };
 const cleric = { ...defaultBuild, className: "Cleric", spells, order: lifeAndPeace };
-const kit = {
-  arsenal: { first: "short-sword", second: "orb", third: "buckler" },
-  armor: "defensive",
-  tools: "herbalist",
-  held: ["first", "second"],
-};
 const champion = {
   ...defaultBuild,
   method: "standard",
@@ -46,13 +40,20 @@ describe("DC20 Beta 0.10 on the shared engine", () => {
       combatMastery: 1,
       combatCheck: 4,
       maximumHealth: 11,
-      precision: 10,
-      area: 12,
+      precision: 13,
+      area: 13,
       deathThreshold: -4,
       initiative: 2,
       saveDc: 14,
     });
-    expect(rook.state).toEqual({ health: 11, action: 4, stamina: 2, mana: 0, grit: 2, rest: 11 });
+    expect(rook.state).toMatchObject({
+      health: 11,
+      action: 4,
+      stamina: 2,
+      mana: 0,
+      grit: 2,
+      rest: 11,
+    });
     expect(validationCodes(rook)).toEqual([]);
   });
 
@@ -167,31 +168,24 @@ describe("DC20 equipment", () => {
     first: { domain: "knowledge" },
     second: { domain: "life" },
   };
-  const aster = makeDc20Character("Aster", { ...cleric, order, equipment: kit });
+  const aster = makeDc20Character("Aster", { ...cleric, order });
 
   it("derives defenses and Spell Checks from armor and the held slots", () => {
     expect(factsOf(aster)).toMatchObject({ precision: 12, area: 13 });
     expect(checkModifier(aster, "spell")).toBe(5);
-    const switched = makeDc20Character(
-      "Aster",
-      { ...cleric, order, equipment: { ...kit, held: ["first", "third"] } },
-      aster,
-    );
+    const switched = {
+      ...aster,
+      state: {
+        ...aster.state,
+        loadout: { ...aster.state.loadout, held: ["short-sword", "buckler"] },
+      },
+    };
     expect(factsOf(switched).precision).toBe(13);
     expect(checkModifier(switched, "spell")).toBe(4);
   });
 
-  it("rejects invalid gear and duplicate held slots", () => {
-    for (const equipment of [
-      { ...kit, armor: "orb" },
-      { ...kit, held: ["first", "first"] },
-      { ...kit, arsenal: { ...kit.arsenal, third: "tower-shield" } },
-    ])
-      expect(withBuild(aster, { equipment })).toContain("DC20_BUILD");
-  });
-
   it("spends one AP and computes Impact, critical hits, and critical misses", () => {
-    const request = { slot: "first", defense: 13, advantage: 1 };
+    const request = { item: "short-sword", defense: 13, advantage: 1 };
     const propose = (character: Dc20Character, input: object) =>
       engine.read<{ available: boolean; changes: object; defense: number }>(
         "weaponAttack",
@@ -211,7 +205,7 @@ describe("DC20 equipment", () => {
     expect(detail([8, 20])).toContain("Critical hit · 6 slashing damage");
     expect(detail([8, 20], 99)).toContain("Critical hit · 3 slashing damage");
     expect(detail([1, 1], 1)).toContain("Critical miss");
-    expect(propose(aster, { ...request, slot: "third" }).available).toBe(false);
+    expect(propose(aster, { ...request, item: "buckler" }).available).toBe(false);
     expect(propose({ ...aster, state: { ...aster.state, action: 0 } }, request).available).toBe(
       false,
     );
@@ -248,20 +242,24 @@ describe("DC20 Cleric Order", () => {
       first: { domain: "war", maneuver: "cleave" },
       second: { domain: "peace", maneuver: "parry" },
     };
-    const aster = makeDc20Character("Aster", {
-      ...cleric,
-      order,
-      equipment: {
-        ...kit,
-        armor: "deflecting-heavy",
-        arsenal: { ...kit.arsenal, third: "tower-shield" },
-        held: ["first", "third"],
-      },
-    });
+    const aster = makeDc20Character("Aster", { ...cleric, order });
+    aster.state.loadout = engine.read<{ loadout: Dc20Character["state"]["loadout"] }>(
+      "starterPlan",
+      [{ armor: "deflecting-heavy", "arsenal-3": "tower-shield", off: "3" }],
+      inputOf(aster),
+    ).loadout;
     expect(factsOf(aster)).toMatchObject({ precision: 15, area: 14, speed: 3 });
-    expect(withBuild(aster, { order: { ...order, second: { domain: "life" } } })).toContain(
-      "DC20_BUILD",
+    // Losing training changes the penalties without deleting owned equipment.
+    const untrained = makeDc20Character(
+      "Aster",
+      { ...cleric, order: { ...order, second: { domain: "life" } } },
+      aster,
     );
+    expect(validationCodes(untrained)).toEqual([]);
+    expect(untrained.state.loadout).toEqual(aster.state.loadout);
+    expect(evaluateDc20(untrained).checks.find((c) => c.id === "spell")).toMatchObject({
+      advantage: -2,
+    });
     expect(
       withBuild(aster, { order: { ...order, second: { domain: "peace", maneuver: "cleave" } } }),
     ).toContain("DC20_BUILD");

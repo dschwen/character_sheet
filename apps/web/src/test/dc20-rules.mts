@@ -13,6 +13,11 @@ export const dc20Document = characterDocumentShape({
 }).extend({
   build: z.record(z.string(), z.json()),
   state: z.strictObject({
+    loadout: z.strictObject({
+      inventory: z.array(z.strictObject({ id: z.string(), quantity: z.number().int() })),
+      armor: z.string(),
+      held: z.array(z.string()),
+    }),
     health: z.number().int(),
     action: z.number().int(),
     actionDeficit: z.number().int().optional(),

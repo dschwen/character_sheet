@@ -109,17 +109,17 @@ DC20 includes the base Heal cast from beta page 100. The [command runner](../app
 
 [Mass Heal](../packages/content-dc20-0.10/rules/targeted.json) comes from beta page 102. Its declaration spends 2 AP and 1 MP and applies one Spell Check’s result to every selected recipient in a declared two-space-diameter sphere. Every participating revision is checked before the server spends points or restores HP.
 
-The [Cleric spell loadout](../packages/content-dc20-0.10/spells.json) uses the Divine spell list and the starting allotment on beta pages 67 and 187. The builder validates four distinct spells and the generated sheet lists each selection. Heal and Mass Heal open the shared targeting dialog from their spell rows. Both the action options and the committing server command check the saved loadout. The remaining Divine spells can be learned and resolved at the table.
+The [Cleric spell loadout](../packages/content-dc20-0.10/rules/catalogs.json) uses the Divine spell list and the starting allotment on beta pages 67 and 187. The builder validates four distinct spells and the generated sheet lists each selection. Heal and Mass Heal open the shared targeting dialog from their spell rows. Both the action options and the committing server command check the saved loadout. The remaining Divine spells can be learned and resolved at the table.
 
 Players can add spell choices in Edit character. Classes without a spell loadout can resolve spells at the table.
 
-The [Cleric starting kit](../packages/content-dc20-0.10/rules/catalogs.json) comes from beta pages 135–140 and 187. The shared builder offers three arsenal slots, light armor, trade tools, and a choice of held items. The sheet applies armor, shield, Guard, and focus bonuses from the saved kit. A Cleric without a kit can add one from the Equipment panel.
+The [equipment catalog and starting kits](../packages/content-dc20-0.10/rules/gear.json) supply choices in the shared builder for all 13 classes. Open **Inventory** to add items, change quantities, wear or remove armor, hold or stow items, and choose which of two held shields supplies defense bonuses. Editing a character preserves the inventory.
 
-From Equipment, a player can attack with a held weapon against a table-supplied PD. The rules spend 1 AP and compute hit, damage, Impact, and critical outcomes. In a campaign, the server validates the turn and held weapon, then commits the roll and AP together. The table supplies situational modifiers, adjudicates range and effects such as Exposed, and applies damage to the target.
+From **Combat → Equipment**, a player can attack with a held weapon against a table-supplied PD. The rules spend 1 AP and compute hit, damage, Impact, and critical outcomes. In a campaign, the server validates the turn and held weapon, then commits the roll and AP together. The table supplies situational modifiers, adjudicates range and effects such as Exposed, and applies damage to the target.
 
 The [Cleric Order](../packages/content-dc20-0.10/rules/build.json) comes from beta page 188. A Cleric chooses an Elemental or Mystical damage type and two domains. Magic can repeat and increases maximum Mana, grants a spell, and expands regular spell choices by its selected [tag](../packages/content-dc20-0.10/rules/catalogs.json). Knowledge adds two Skill Points and removes the point normally spent raising a Knowledge Trade’s mastery limit to Adept. War and Peace grant training and an Attack or Defense Maneuver respectively. Peace unlocks heavy armor and shields, including their defense and Speed adjustments.
 
-The sheet presents the selected domains and their other benefits for use at the table, including reactions, aura effects, damage reduction and resistance, Darkvision, maneuvers, and heavy equipment’s disadvantage on Agility Checks. A Cleric without an Order can add one from the Overview panel. Level-2 advancement and timed effects remain open.
+The sheet presents the selected domains and their other benefits for use at the table, including reactions, aura effects, damage reduction and resistance, Darkvision and maneuvers. Level 2 advancement remains open.
 
 These rules also apply to play and editing:
 
@@ -171,9 +171,9 @@ Progress on step 2, in six slices:
 
 ### Where things stand (2026-12-17)
 
-Steps 1 and 2 are deployed. Steps 3 and 4.1 are implemented in the repository. DC20 inventory and equipment are next.
+Steps 1 and 2 are deployed. Steps 3, 4.1 and 4.2 are implemented in the repository. DC20 rests and Death’s Door are next.
 
-**Breaking change.** D&D 0.18.0 and DC20 release 15 each install one release. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
+**Breaking change.** D&D 0.18.0 and DC20 release 16 each install one release. DC20 requires a saved inventory in `state.loadout` and rejects the former `build.equipment` kit. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
 
 ### Step 3 completed
 
@@ -191,11 +191,18 @@ Steps 1 and 2 are deployed. Steps 3 and 4.1 are implemented in the repository. D
 - Players apply Bleeding and Burning damage at turn start. Resolve mitigation, automatic failures, visibility, position, movement costs, target-specific effects and Exhaustion recovery at the table. Enter the adjusted values or remove stacks on the sheet.
 - [Rules tests](../apps/web/src/lib/dc20-conditions.test.ts), [transaction tests](../apps/web/src/lib/dc20-campaign.test.ts) and [browser tests](../apps/web/e2e/dc20-conditions.spec.mts) cover validation, roll modifiers, condition interactions, timers, live refresh and local play.
 
+### Step 4.2 implemented — inventory and equipment
+
+- DC20 release 16 has 48 weapons, 16 spell focuses, 7 armor sets, 5 shields and 20 trade tools. [Catalog entries and class kits](../packages/content-dc20-0.10/rules/gear.json) use Beta 0.10 pp. 133–140 and the starting equipment tables on pp. 178, 181, 184, 187, 191, 194, 199, 204, 207, 210, 213, 218 and 222. The beta leaves adventuring packs for a later release.
+- [Inventory rules](../packages/content-dc20-0.10/rules/inventory.json) store one quantity per catalog ID. Held copies and worn armor stay in that count. Quantities range from 1 to 999. The same evaluation guards validate imported characters, personal saves and campaign sheets. Players can remove spare copies directly. They must stow or doff an equipped copy before removing it.
+- The [generated Inventory tab](../packages/content-dc20-0.10/sheet/inventory.json) shows available hands, worn armor, training and bonuses. Changes update PD, AD, Speed, Agility checks and Spell Checks. Weapon attacks use an owned, held item ID. Versatile grips and multi-faceted damage types are validated on the server. Starting choices take account of Cleric domains, Spellblade disciplines and Warlock pacts.
+- Resolve ammunition, reloads, draw and stow costs, range, armor timing, damage reduction, situational properties and weapon enhancements at the table. Custom equipment, shield attacks and additional class effects such as bonding a particular pact item remain open.
+- [Inventory tests](../apps/web/src/lib/dc20-inventory.test.ts) cover legal starting kits, invalid saves, ownership, two-handed gear, training, shields and stacked effects. [Browser tests](../apps/web/e2e/dc20-inventory.spec.mts) cover the generated controls, Undo, edits and reload. [Campaign tests](../apps/web/src/lib/dc20-campaign.test.ts) verify the saved weapon before spending AP.
+
 ### Next steps
 
 **Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
 
-2. Inventory and equipment: the equipment catalog in an inventory instead of the fixed three-slot kit, keeping held items and their defenses.
 3. Rests and Death's Door: short and long rest forms, Rest Points, and the Death's Door track.
 4. Level-up: a DC20 advancement form on the shared level-up host, then levels 2 and later from the class tables, with talents.
 5. Classes and ancestries: class features and subclass paths for all 13 classes, and ancestry traits with their point budgets.
@@ -279,7 +286,7 @@ These steps followed the conversion:
 - The D&D release digest covers the `rules` directory and the multiclassing data.
 - A campaign always has a complete pin. The server no longer guesses the system, edition or rules of a campaign or character that does not name them, and the older roll and encounter endpoints are gone. Every change goes through the campaign command endpoint.
 - A D&D save must record its tool choices and the feat chosen at each level. The dialog that filled in missing tool choices is gone.
-- DC20 release 15 adds conditions and team encounter timers. The recorded evaluations for characters without conditions match release 14.
+- DC20 release 16 adds an inventory to every character. The [baseline](../packages/test-fixtures/system-workflows/dc20-baseline.snap) keeps the earlier expected results with the input gear represented in the current format.
 
 ### Releasing a rules package
 

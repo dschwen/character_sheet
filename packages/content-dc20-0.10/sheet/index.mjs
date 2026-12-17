@@ -2,8 +2,12 @@
 import base from "./base.json" with { type: "json" };
 import conditions from "./conditions.json" with { type: "json" };
 import frame from "./frame.json" with { type: "json" };
+import inventory from "./inventory.json" with { type: "json" };
 import equipment from "./equipment.json" with { type: "json" };
 import overview from "./overview.json" with { type: "json" };
 import views from "./views.json" with { type: "json" };
 
-export default { views, program: { ...frame, parts: [base, overview, equipment, conditions] } };
+export default {
+  views,
+  program: { ...frame, parts: [base, overview, equipment, inventory, conditions] },
+};

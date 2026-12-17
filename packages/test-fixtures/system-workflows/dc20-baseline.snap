@@ -529,7 +529,12 @@
      "stamina": 1,
      "mana": 0,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "",
+      "held": [],
+      "inventory": []
+     }
     }
    },
    "facts": {
@@ -1485,7 +1490,12 @@
      "stamina": 0,
      "mana": 0,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "",
+      "held": [],
+      "inventory": []
+     }
     }
    },
    "facts": {
@@ -2434,7 +2444,12 @@
      "stamina": 0,
      "mana": 3,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "",
+      "held": [],
+      "inventory": []
+     }
     }
    },
    "facts": {
@@ -3396,7 +3411,12 @@
      "stamina": 0,
      "mana": 3,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "",
+      "held": [],
+      "inventory": []
+     }
     }
    },
    "facts": {
@@ -4510,20 +4530,7 @@
       "dc20.spell.mass-heal",
       "dc20.spell.bless",
       "dc20.spell.light"
-     ],
-     "equipment": {
-      "arsenal": {
-       "first": "short-sword",
-       "second": "orb",
-       "third": "buckler"
-      },
-      "armor": "defensive",
-      "tools": "herbalist",
-      "held": [
-       "first",
-       "second"
-      ]
-     }
+     ]
     },
     "state": {
      "health": 5,
@@ -4531,7 +4538,36 @@
      "stamina": 0,
      "mana": 3,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "defensive",
+      "held": [
+       "short-sword",
+       "orb"
+      ],
+      "inventory": [
+       {
+        "id": "short-sword",
+        "quantity": 1
+       },
+       {
+        "id": "orb",
+        "quantity": 1
+       },
+       {
+        "id": "buckler",
+        "quantity": 1
+       },
+       {
+        "id": "defensive",
+        "quantity": 1
+       },
+       {
+        "id": "herbalist",
+        "quantity": 1
+       }
+      ]
+     }
     }
    },
    "facts": {
@@ -5683,20 +5719,7 @@
       "dc20.spell.mass-heal",
       "dc20.spell.bless",
       "dc20.spell.light"
-     ],
-     "equipment": {
-      "arsenal": {
-       "first": "short-sword",
-       "second": "orb",
-       "third": "buckler"
-      },
-      "armor": "defensive",
-      "tools": "herbalist",
-      "held": [
-       "first",
-       "second"
-      ]
-     }
+     ]
     },
     "state": {
      "health": 5,
@@ -5704,7 +5727,36 @@
      "stamina": 0,
      "mana": 8,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "defensive",
+      "held": [
+       "short-sword",
+       "orb"
+      ],
+      "inventory": [
+       {
+        "id": "short-sword",
+        "quantity": 1
+       },
+       {
+        "id": "orb",
+        "quantity": 1
+       },
+       {
+        "id": "buckler",
+        "quantity": 1
+       },
+       {
+        "id": "defensive",
+        "quantity": 1
+       },
+       {
+        "id": "herbalist",
+        "quantity": 1
+       }
+      ]
+     }
     }
    },
    "facts": {
@@ -6858,20 +6910,7 @@
       "dc20.spell.mass-heal",
       "dc20.spell.bless",
       "dc20.spell.light"
-     ],
-     "equipment": {
-      "arsenal": {
-       "first": "short-sword",
-       "second": "orb",
-       "third": "tower-shield"
-      },
-      "armor": "deflecting-heavy",
-      "tools": "herbalist",
-      "held": [
-       "first",
-       "third"
-      ]
-     }
+     ]
     },
     "state": {
      "health": 5,
@@ -6879,7 +6918,36 @@
      "stamina": 0,
      "mana": 3,
      "grit": 1,
-     "rest": 4
+     "rest": 4,
+     "loadout": {
+      "armor": "deflecting-heavy",
+      "held": [
+       "short-sword",
+       "tower-shield"
+      ],
+      "inventory": [
+       {
+        "id": "short-sword",
+        "quantity": 1
+       },
+       {
+        "id": "orb",
+        "quantity": 1
+       },
+       {
+        "id": "tower-shield",
+        "quantity": 1
+       },
+       {
+        "id": "deflecting-heavy",
+        "quantity": 1
+       },
+       {
+        "id": "herbalist",
+        "quantity": 1
+       }
+      ]
+     }
     }
    },
    "facts": {

@@ -394,7 +394,7 @@
         "modifier": "=skillModifier('Awareness')"
       }
     ],
-    "checkDefinitions": "=conditions.length == 0 ? checkDefinitionsBase : checkDefinitionsBase.map(check => conditionCheck(check))",
+    "checkDefinitions": "=checkDefinitionsBase.map(check => conditionCheck(check))",
     "updateDefinitions": [
       {
         "id": "refresh-action-points",
@@ -480,7 +480,7 @@
         }
       },
       {
-        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit']) && !(id in keys(resourceLimits)))",
+        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit','loadout']) && !(id in keys(resourceLimits)))",
         "issue": {
           "code": "DC20_RESOURCE",
           "message": "Unknown character resource.",
@@ -508,9 +508,8 @@
       {
         "set": {
           "items": {
-            "arsenal": "=arsenal",
-            "armor": "=armor",
-            "tools": "=tools",
+            "inventory": "=inventory",
+            "freeHands": "=2 - handsUsed(loadout.held)",
             "domains": "=domains"
           },
           "spells": "=learnedSpells.map(id => catalogEntry('orderSpells', id) ?? catalogEntry('taggedSpells', id) ?? {id: id, label: id})"
@@ -558,6 +557,14 @@
           "code": "DC20_CONDITIONS",
           "message": "Check condition names, sources, stack counts and remaining rounds.",
           "paths": ["state.conditions"]
+        }
+      },
+      {
+        "$when": "='equipment' in keys(build) || !validLoadout(state.loadout)",
+        "issue": {
+          "code": "DC20_INVENTORY",
+          "message": "Check inventory items, quantities, held items and worn armor.",
+          "paths": ["state.loadout"]
         }
       }
     ],

@@ -1,0 +1,712 @@
+{
+  "definitions": {
+    "weaponExamples": [
+      {
+        "id": "sickle",
+        "label": "Sickle",
+        "damageTypes": ["slashing"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "hand-axe",
+        "label": "Hand Axe",
+        "damageTypes": ["slashing"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "throwing-star",
+        "label": "Throwing Star",
+        "damageTypes": ["slashing"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "brass-knuckles",
+        "label": "Brass Knuckles",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Concealable", "Impact"]
+      },
+      {
+        "id": "club",
+        "label": "Club",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "light-hammer",
+        "label": "Light Hammer",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Impact", "Toss 5/10"]
+      },
+      {
+        "id": "boomerang",
+        "label": "Boomerang",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Toss 5/10", "Returning"]
+      },
+      {
+        "id": "mining-pick",
+        "label": "Mining Pick",
+        "damageTypes": ["piercing"],
+        "properties": ["Impact", "Toss 5/10"]
+      },
+      {
+        "id": "dart",
+        "label": "Dart",
+        "damageTypes": ["piercing"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "javelin",
+        "label": "Javelin",
+        "damageTypes": ["piercing"],
+        "properties": ["Thrown 10/20"]
+      },
+      {
+        "id": "throwing-dagger",
+        "label": "Throwing Dagger",
+        "damageTypes": ["slashing"],
+        "properties": ["Concealable", "Toss 5/10"]
+      },
+      {
+        "id": "short-sword",
+        "label": "Short Sword",
+        "damageTypes": ["slashing"],
+        "properties": ["Guard", "Impact"]
+      },
+      {
+        "id": "rapier",
+        "label": "Rapier",
+        "damageTypes": ["slashing", "piercing"],
+        "properties": ["Guard", "Multi-Faceted"]
+      },
+      {
+        "id": "chain-whip",
+        "label": "Chain Whip",
+        "damageTypes": ["slashing"],
+        "properties": ["Reach", "Impact"]
+      },
+      {
+        "id": "battleaxe",
+        "label": "Battleaxe",
+        "damageTypes": ["slashing"],
+        "properties": ["Versatile", "Impact"]
+      },
+      {
+        "id": "flail",
+        "label": "Flail",
+        "damageTypes": ["bludgeoning", "slashing"],
+        "properties": ["Versatile", "Multi-Faceted"]
+      },
+      {
+        "id": "morningstar",
+        "label": "Morningstar",
+        "damageTypes": ["bludgeoning", "piercing"],
+        "properties": ["Versatile", "Multi-Faceted"]
+      },
+      {
+        "id": "warhammer",
+        "label": "Warhammer",
+        "damageTypes": ["bludgeoning", "piercing"],
+        "properties": ["Versatile", "Multi-Faceted"]
+      },
+      {
+        "id": "pickaxe",
+        "label": "Pickaxe",
+        "damageTypes": ["piercing"],
+        "properties": ["Versatile", "Impact"]
+      },
+      {
+        "id": "spear",
+        "label": "Spear",
+        "damageTypes": ["piercing"],
+        "properties": ["Versatile", "Toss 5/10"]
+      },
+      {
+        "id": "long-spear",
+        "label": "Long Spear",
+        "damageTypes": ["piercing"],
+        "properties": ["Versatile", "Reach"]
+      },
+      {
+        "id": "bo-staff",
+        "label": "Bo Staff",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Versatile", "Guard"]
+      },
+      {
+        "id": "longsword",
+        "label": "Longsword",
+        "damageTypes": ["slashing"],
+        "properties": ["Versatile", "Guard"]
+      },
+      {
+        "id": "bastard-sword",
+        "label": "Bastard Sword",
+        "damageTypes": ["slashing"],
+        "properties": ["Versatile", "Impact"]
+      },
+      {
+        "id": "bull-whip",
+        "label": "Bull Whip",
+        "damageTypes": ["slashing"],
+        "properties": ["Versatile", "Reach", "Unwieldy", "Impact"]
+      },
+      {
+        "id": "scythe",
+        "label": "Scythe",
+        "damageTypes": ["slashing"],
+        "properties": ["Two-Handed", "Heavy", "Reach"]
+      },
+      {
+        "id": "greataxe",
+        "label": "Greataxe",
+        "damageTypes": ["slashing"],
+        "properties": ["Two-Handed", "Heavy", "Impact"]
+      },
+      {
+        "id": "halberd",
+        "label": "Halberd",
+        "damageTypes": ["slashing", "piercing"],
+        "properties": ["Two-Handed", "Multi-Faceted", "Reach", "Impact"]
+      },
+      {
+        "id": "war-flail",
+        "label": "War Flail",
+        "damageTypes": ["bludgeoning", "slashing"],
+        "properties": ["Two-Handed", "Heavy", "Multi-Faceted"]
+      },
+      {
+        "id": "meteor-hammer",
+        "label": "Meteor Hammer",
+        "damageTypes": ["bludgeoning", "slashing"],
+        "properties": ["Two-Handed", "Heavy", "Multi-Faceted", "Reach", "Unwieldy"]
+      },
+      {
+        "id": "greatmaul",
+        "label": "Greatmaul",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Two-Handed", "Heavy", "Impact"]
+      },
+      {
+        "id": "pike",
+        "label": "Pike",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Heavy", "Reach", "Impact", "Unwieldy"]
+      },
+      {
+        "id": "quarterstaff",
+        "label": "Quarterstaff",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Two-Handed", "Guard", "Reach", "Impact"]
+      },
+      {
+        "id": "glaive",
+        "label": "Glaive",
+        "damageTypes": ["slashing"],
+        "properties": ["Two-Handed", "Heavy", "Reach"]
+      },
+      {
+        "id": "greatsword",
+        "label": "Greatsword",
+        "damageTypes": ["slashing"],
+        "properties": ["Two-Handed", "Heavy", "Impact"]
+      },
+      {
+        "id": "great-whip",
+        "label": "Great Whip",
+        "damageTypes": ["slashing"],
+        "properties": ["Two-Handed", "Heavy", "Reach", "Impact", "Unwieldy"]
+      },
+      {
+        "id": "sling",
+        "label": "Sling",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Ammo", "Impact"]
+      },
+      {
+        "id": "hand-crossbow",
+        "label": "Hand Crossbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Ammo", "Reload", "Deft", "Impact"]
+      },
+      {
+        "id": "hand-stonebow",
+        "label": "Hand Stonebow",
+        "damageTypes": ["bludgeoning", "piercing"],
+        "properties": ["Ammo", "Reload", "Deft", "Multi-Faceted"]
+      },
+      {
+        "id": "shortbow",
+        "label": "Shortbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Impact", "Silent"]
+      },
+      {
+        "id": "longbow",
+        "label": "Longbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Impact", "Long-Ranged"]
+      },
+      {
+        "id": "greatbow",
+        "label": "Greatbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Impact", "Heavy", "Cumbersome"]
+      },
+      {
+        "id": "blowgun",
+        "label": "Blowgun",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Deft", "Silent"]
+      },
+      {
+        "id": "light-crossbow",
+        "label": "Light Crossbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Reload", "Deft", "Heavy"]
+      },
+      {
+        "id": "heavy-crossbow",
+        "label": "Heavy Crossbow",
+        "damageTypes": ["piercing"],
+        "properties": ["Two-Handed", "Ammo", "Reload", "Deft", "Impact", "Heavy", "Cumbersome"]
+      },
+      {
+        "id": "stonebow",
+        "label": "Stonebow",
+        "damageTypes": ["bludgeoning", "piercing"],
+        "properties": [
+          "Two-Handed",
+          "Ammo",
+          "Reload",
+          "Deft",
+          "Multi-Faceted",
+          "Heavy",
+          "Cumbersome"
+        ]
+      },
+      {
+        "id": "slingshot",
+        "label": "Slingshot",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Two-Handed", "Ammo", "Impact", "Silent"]
+      },
+      {
+        "id": "war-sling",
+        "label": "War Sling",
+        "damageTypes": ["bludgeoning"],
+        "properties": ["Two-Handed", "Ammo", "Heavy"]
+      }
+    ],
+    "focusExamples": [
+      {
+        "id": "orb",
+        "label": "Orb",
+        "properties": ["Channeling"]
+      },
+      {
+        "id": "ceremonial-dagger",
+        "label": "Ceremonial Dagger",
+        "properties": ["Close Quarters"]
+      },
+      {
+        "id": "crystal",
+        "label": "Crystal",
+        "properties": ["Vicious"]
+      },
+      {
+        "id": "totem",
+        "label": "Totem",
+        "properties": ["Protective"]
+      },
+      {
+        "id": "holy-medallion",
+        "label": "Holy Medallion",
+        "properties": ["Warded"]
+      },
+      {
+        "id": "relic",
+        "label": "Relic",
+        "properties": ["Warded"]
+      },
+      {
+        "id": "wand",
+        "label": "Wand",
+        "properties": ["Long-Ranged"]
+      },
+      {
+        "id": "rod",
+        "label": "Rod",
+        "properties": ["Reach"]
+      },
+      {
+        "id": "poppet",
+        "label": "Poppet",
+        "properties": ["Muffled"]
+      },
+      {
+        "id": "ritual-bell",
+        "label": "Ritual Bell",
+        "properties": ["Reactive"]
+      },
+      {
+        "id": "mage-staff",
+        "label": "Mage Staff",
+        "properties": ["Powerful", "Two-Handed"]
+      },
+      {
+        "id": "twin-crystals",
+        "label": "Twin Crystals",
+        "properties": ["Powerful", "Two-Handed"]
+      },
+      {
+        "id": "grimoire",
+        "label": "Grimoire",
+        "properties": ["Channeling", "Vicious", "Two-Handed"]
+      },
+      {
+        "id": "tarot-deck",
+        "label": "Tarot Deck",
+        "properties": ["Channeling", "Vicious", "Two-Handed"]
+      },
+      {
+        "id": "censer",
+        "label": "Censer",
+        "properties": ["Protective", "Warded", "Two-Handed"]
+      },
+      {
+        "id": "magical-instrument",
+        "label": "Magical Instrument",
+        "properties": ["Long-Ranged", "Reactive", "Two-Handed"]
+      }
+    ],
+    "armorExamples": [
+      {
+        "id": "defensive",
+        "label": "Defensive Light Armor",
+        "precision": 1,
+        "area": 1,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": false
+      },
+      {
+        "id": "deflecting",
+        "label": "Deflecting Light Armor",
+        "precision": 2,
+        "area": 0,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": false
+      },
+      {
+        "id": "fortified",
+        "label": "Fortified Light Armor",
+        "precision": 0,
+        "area": 2,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": false
+      },
+      {
+        "id": "defensive-heavy",
+        "label": "Defensive Heavy Armor",
+        "precision": 1,
+        "area": 1,
+        "physicalReductionHalf": true,
+        "speedPenalty": 1,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": true,
+        "rigid": true
+      },
+      {
+        "id": "deflecting-heavy",
+        "label": "Deflecting Heavy Armor",
+        "precision": 2,
+        "area": 0,
+        "physicalReductionHalf": true,
+        "speedPenalty": 1,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": true,
+        "rigid": true
+      },
+      {
+        "id": "fortified-heavy",
+        "label": "Fortified Heavy Armor",
+        "precision": 0,
+        "area": 2,
+        "physicalReductionHalf": true,
+        "speedPenalty": 1,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": true,
+        "rigid": true
+      },
+      {
+        "id": "highly-defensive-heavy",
+        "label": "Highly Defensive Heavy Armor",
+        "precision": 2,
+        "area": 2,
+        "speedPenalty": 1,
+        "sourcePage": 139,
+        "kind": "armor",
+        "heavy": true,
+        "rigid": true
+      }
+    ],
+    "shieldExamples": [
+      {
+        "id": "buckler",
+        "label": "Buckler",
+        "kind": "shield",
+        "precision": 1,
+        "detail": "Grasp · +1 PD",
+        "sourcePage": 140,
+        "heavy": false,
+        "grasp": true
+      },
+      {
+        "id": "round-shield",
+        "label": "Round Shield",
+        "kind": "shield",
+        "area": 1,
+        "detail": "Toss · +1 AD",
+        "sourcePage": 140,
+        "heavy": false
+      },
+      {
+        "id": "heater-shield",
+        "label": "Heater Shield",
+        "kind": "shield",
+        "precision": 1,
+        "area": 1,
+        "detail": "+1 PD · +1 AD",
+        "sourcePage": 140,
+        "heavy": false
+      },
+      {
+        "id": "kite-shield",
+        "label": "Kite Shield",
+        "kind": "shield",
+        "precision": 1,
+        "area": 2,
+        "speedPenalty": 1,
+        "detail": "Mounted · +1 PD · +2 AD",
+        "sourcePage": 140,
+        "heavy": true,
+        "rigid": true
+      },
+      {
+        "id": "tower-shield",
+        "label": "Tower Shield",
+        "kind": "shield",
+        "precision": 2,
+        "area": 2,
+        "speedPenalty": 1,
+        "detail": "+2 PD · +2 AD",
+        "sourcePage": 140,
+        "heavy": true,
+        "rigid": true
+      }
+    ],
+    "tradeTools": [
+      {
+        "id": "brewer",
+        "label": "Brewer’s Supplies",
+        "kind": "tool"
+      },
+      {
+        "id": "cooking",
+        "label": "Cooking Utensils",
+        "kind": "tool"
+      },
+      {
+        "id": "leatherworker",
+        "label": "Leatherworker’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "sculptor",
+        "label": "Sculptor’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "calligrapher",
+        "label": "Calligrapher’s Supplies",
+        "kind": "tool"
+      },
+      {
+        "id": "disguise",
+        "label": "Disguise Kit",
+        "kind": "tool"
+      },
+      {
+        "id": "gaming",
+        "label": "Gaming Kit",
+        "kind": "tool"
+      },
+      {
+        "id": "instrument",
+        "label": "Musical Instrument",
+        "kind": "tool"
+      },
+      {
+        "id": "carpenter",
+        "label": "Carpenter’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "cartographer",
+        "label": "Cartographer’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "mason",
+        "label": "Mason’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "herbalist",
+        "label": "Herbalist’s Supplies",
+        "kind": "tool"
+      },
+      {
+        "id": "cryptographer",
+        "label": "Cryptographer’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "weaver",
+        "label": "Weaver’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "lockpicking",
+        "label": "Lockpicking Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "alchemist",
+        "label": "Alchemist’s Supplies",
+        "kind": "tool"
+      },
+      {
+        "id": "jeweler",
+        "label": "Jeweler’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "blacksmith",
+        "label": "Blacksmith’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "tinkerer",
+        "label": "Tinkerer’s Tools",
+        "kind": "tool"
+      },
+      {
+        "id": "glassblower",
+        "label": "Glassblower’s Tools",
+        "kind": "tool"
+      }
+    ],
+    "startingKits": {
+      "Barbarian": {
+        "sourcePage": 178,
+        "arsenal": ["short-sword", "buckler", "longbow"],
+        "tools": ["brewer", "cooking", "leatherworker", "sculptor"],
+        "training": ["Light Armor", "Weapons", "Light Shields", "Heavy Armor", "Heavy Shields"],
+        "toolCount": 1
+      },
+      "Bard": {
+        "sourcePage": 181,
+        "arsenal": ["short-sword", "orb", "buckler"],
+        "tools": ["calligrapher", "disguise", "gaming", "instrument", "sculptor"],
+        "training": ["Light Armor", "Spell Focuses", "Light Shields"],
+        "toolCount": 1,
+        "additionalChoices": ["weapon"]
+      },
+      "Champion": {
+        "sourcePage": 184,
+        "arsenal": ["short-sword", "buckler", "longbow"],
+        "tools": ["carpenter", "cartographer", "gaming", "mason"],
+        "training": ["Light Armor", "Weapons", "Light Shields", "Heavy Armor", "Heavy Shields"],
+        "toolCount": 1
+      },
+      "Cleric": {
+        "sourcePage": 187,
+        "arsenal": ["short-sword", "orb", "buckler"],
+        "tools": ["herbalist", "brewer", "calligrapher", "instrument", "sculptor"],
+        "training": ["Light Armor", "Spell Focuses", "Light Shields"],
+        "toolCount": 1,
+        "additionalChoices": ["weapon"]
+      },
+      "Commander": {
+        "sourcePage": 191,
+        "arsenal": ["short-sword", "buckler", "longbow"],
+        "tools": ["cartographer", "calligrapher", "cryptographer", "gaming"],
+        "training": ["Light Armor", "Weapons", "Light Shields", "Heavy Armor", "Heavy Shields"],
+        "toolCount": 1
+      },
+      "Druid": {
+        "sourcePage": 194,
+        "arsenal": ["orb", "totem"],
+        "tools": ["herbalist", "leatherworker", "sculptor", "weaver"],
+        "training": ["Light Armor", "Spell Focuses"],
+        "toolCount": 2
+      },
+      "Hunter": {
+        "sourcePage": 199,
+        "arsenal": ["short-sword", "buckler", "longbow"],
+        "tools": ["disguise", "herbalist", "leatherworker", "sculptor"],
+        "training": ["Light Armor", "Weapons", "Light Shields"],
+        "toolCount": 1
+      },
+      "Monk": {
+        "sourcePage": 204,
+        "arsenal": ["short-sword", "bo-staff"],
+        "tools": ["brewer", "calligrapher", "cooking", "weaver"],
+        "training": ["Light Armor", "Weapons"],
+        "toolCount": 2
+      },
+      "Rogue": {
+        "sourcePage": 207,
+        "arsenal": ["short-sword", "buckler", "longbow"],
+        "tools": ["cryptographer", "disguise", "herbalist", "lockpicking"],
+        "training": ["Light Armor", "Weapons", "Light Shields"],
+        "toolCount": 1
+      },
+      "Sorcerer": {
+        "sourcePage": 210,
+        "arsenal": ["orb", "totem"],
+        "tools": ["alchemist", "calligrapher", "jeweler", "weaver"],
+        "training": ["Light Armor", "Spell Focuses"],
+        "toolCount": 2
+      },
+      "Spellblade": {
+        "sourcePage": 213,
+        "arsenal": ["short-sword", "orb", "buckler"],
+        "tools": ["blacksmith", "jeweler", "leatherworker", "tinkerer"],
+        "training": ["Light Armor", "Weapons", "Spell Focuses", "Light Shields"],
+        "toolCount": 1
+      },
+      "Warlock": {
+        "sourcePage": 218,
+        "arsenal": ["orb", "totem"],
+        "tools": ["alchemist", "disguise", "jeweler", "sculptor"],
+        "training": ["Light Armor", "Spell Focuses"],
+        "toolCount": 2
+      },
+      "Wizard": {
+        "sourcePage": 222,
+        "arsenal": ["orb", "totem"],
+        "tools": ["alchemist", "calligrapher", "glassblower", "herbalist"],
+        "training": ["Light Armor", "Spell Focuses"],
+        "toolCount": 2
+      }
+    }
+  }
+}

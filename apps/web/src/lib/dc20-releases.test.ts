@@ -18,13 +18,11 @@ import {
 
 const defaults = forms.definitions.defaultBuild;
 const spells = ["heal", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id);
-const equipment = {
-  arsenal: { first: "short-sword", second: "orb", third: "buckler" },
-  armor: "defensive",
-  tools: "herbalist",
-  held: ["first", "second"],
-};
-
+const loadout = (armor = "defensive", shield = "buckler", off = "orb") => ({
+  inventory: ["short-sword", "orb", shield, armor, "herbalist"].map((id) => ({ id, quantity: 1 })),
+  armor,
+  held: ["short-sword", off],
+});
 function document(id: string, build: object, state: object = {}) {
   return {
     system: "dc20",
@@ -33,7 +31,16 @@ function document(id: string, build: object, state: object = {}) {
     id,
     name: id,
     build: { ...defaults, ...build },
-    state: { health: 5, action: 3, stamina: 0, mana: 0, grit: 1, rest: 4, ...state },
+    state: {
+      loadout: { inventory: [], held: [], armor: "" },
+      health: 5,
+      action: 3,
+      stamina: 0,
+      mana: 0,
+      grit: 1,
+      rest: 4,
+      ...state,
+    },
   };
 }
 
@@ -48,19 +55,13 @@ const documents = [
   document("dead", {}, { health: -4 }),
   document("cleric", cleric, { mana: 3 }),
   document("learned", { ...cleric, spells }, { mana: 3 }),
-  document("equipped", { ...cleric, spells, equipment }, { mana: 3 }),
-  document("magic", { ...cleric, spells, equipment, order: magic }, { mana: 8 }),
+  document("equipped", { ...cleric, spells }, { loadout: loadout(), mana: 3 }),
+  document("magic", { ...cleric, spells, order: magic }, { loadout: loadout(), mana: 8 }),
   document(
     "peace",
     {
       ...cleric,
       spells,
-      equipment: {
-        ...equipment,
-        armor: "deflecting-heavy",
-        arsenal: { ...equipment.arsenal, third: "tower-shield" },
-        held: ["first", "third"],
-      },
       order: {
         divineDamage: "Radiant",
         first: { domain: "peace", maneuver: "parry" },
@@ -68,7 +69,7 @@ const documents = [
       },
       trades: [{ name: "Arcana", rank: 2 }],
     },
-    { mana: 3 },
+    { loadout: loadout("deflecting-heavy", "tower-shield", "tower-shield"), mana: 3 },
   ),
   document("overspent", { skillConversions: 6 }),
   document("too-much-mana", cleric, { mana: 7 }),
@@ -153,8 +154,8 @@ function traceCharacters(rules: Rules) {
       }),
       rolled: rules.campaign.rolledActions.map(({ id, propose, resolve }) => ({
         id,
-        results: ["first", "second"].map((slot) => {
-          const proposal = read(propose, [{ slot, defense: 10, advantage: 0 }], character);
+        results: ["short-sword", "longbow"].map((item) => {
+          const proposal = read(propose, [{ item, defense: 10, advantage: 0 }], character);
           return proposal.available
             ? [1, 4, 12, 20].map((die) => read(resolve, [proposal, [die], []], character))
             : false;

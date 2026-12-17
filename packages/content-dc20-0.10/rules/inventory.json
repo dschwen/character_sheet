@@ -1,0 +1,78 @@
+{
+  "definitions": {
+    "equipmentPages": [23, 133, 134, 135, 138, 139, 140, 214, 215, 219],
+    "describeGear(item, kind, page)": {
+      "$let": {
+        "props": "=item.properties"
+      },
+      "$spread": "=item",
+      "kind": "=kind",
+      "sourcePage": "=page",
+      "hands": "='Two-Handed' in props ? 2 : 1",
+      "detail": "=props.join(' · ')",
+      "precision": "='Guard' in props ? 1 : 0",
+      "area": "='Protective' in props ? 1 : 0",
+      "spellCheck": "='Channeling' in props ? 1 : 0"
+    },
+    "weaponItems": "=weaponExamples.map(item => let props = item.properties; {...describeGear(item,'weapon',135), damage: 1 + ('Heavy' in props ? 1 : 0) + ('Reload' in props ? 1 : 0), impact: 'Impact' in props ? 1 : 0, reach: 'Reach' in props ? 2 : 1, range: 'Ammo' in props ? ('Long-Ranged' in props ? '30/90' : '15/45') : null})",
+    "equipmentCatalog": "=[...weaponItems, ...focusExamples.map(item => describeGear(item,'focus',138)), ...shieldExamples, ...armorExamples, ...tradeTools]",
+    "gearById": "=object(equipmentCatalog.map(item => [item.id,item]))",
+    "gear(id)": "=gearById[id]",
+    "kit": "=startingKits[build.className]",
+    "training": "=[...kit.training, ...domains.flatMap(domain => domain.training ?? []), ...(isList(build.disciplines) && 'warrior' in build.disciplines ? ['Heavy Armor','Heavy Shields'] : [])]",
+    "trained(item)": "=item.kind == 'focus' ? 'Spell Focuses' in training : item.kind == 'weapon' ? 'Weapons' in training : item.kind == 'shield' ? (item.heavy ? 'Heavy Shields' : 'Light Shields') in training : item.kind == 'armor' ? (item.heavy ? 'Heavy Armor' : 'Light Armor') in training : true",
+    "startingOption(item)": "=item.kind == 'tool' ? item.id in kit.tools : trained(item) || item.kind in (kit.additionalChoices ?? []) || (item.kind == 'weapon' && build.pact == 'weapon') || (item.kind == 'armor' && build.pact == 'armor')",
+    "startingGear": "=equipmentCatalog.filter(item => startingOption(item))",
+    "startingChoices": "=[...kit.arsenal.map((id,index) => {id: `arsenal-${index + 1}`, label: `Arsenal item ${index + 1}`, initial: id, kinds: ['weapon','focus','shield']}), {id:'armor',label:'Armor',initial:'defensive',kinds:['armor']}, ...kit.tools.slice(0,kit.toolCount).map((id,index) => {id:`tools-${index + 1}`,label:kit.toolCount == 1 ? 'Trade tools' : `Trade tools ${index + 1}`, initial:id,kinds:['tool']})]",
+    "startingFields(picks)": "=startingChoices.map(choice => let options = startingGear.filter(item => item.kind in choice.kinds).map(item => {id:item.id,label:item.label}); let value = picks[choice.id] ?? choice.initial; {id:choice.id,label:choice.label,options:options,value:options.some(option => option.id == value) ? value : choice.initial})",
+    "starterPlan(picks)": {
+      "$let": {
+        "fields": "=startingFields(picks)",
+        "ids": "=fields.map(field => field.value)",
+        "arsenal": "=ids.slice(0,kit.arsenal.length)",
+        "handOptions": "=[{id:'',label:'None'}, ...arsenal.map((id,index) => {id:`${index+1}`, label:`${gear(id).label} · item ${index+1}`})]",
+        "main": "=handOptions.some(option => option.id == picks.main) ? picks.main : '1'",
+        "off": "=handOptions.some(option => option.id == picks.off) ? picks.off : main == '2' ? '1' : '2'",
+        "both": "=main != '' && gear(arsenal[number(main)-1]).hands == 2",
+        "second": "=both || main == '' || off == '' || off == main || gear(arsenal[number(off)-1]).hands == 2 ? '' : off",
+        "heldIds": "=[main,second].filter(value => value != '').map(value => arsenal[number(value)-1])"
+      },
+      "fields": "=[...fields, {id:'main',label:'Main hand',options:handOptions,value:main}, {id:'off',label:'Off hand',disabled:both || main == '',options:handOptions.filter(option => option.id == '' || (option.id != main && gear(arsenal[number(option.id)-1]).hands != 2)),value:second}]",
+      "loadout": {
+        "inventory": "=ids.unique().map(id => {id:id,quantity:copies(ids,id)})",
+        "held": "=heldIds",
+        "armor": "=fields.find(field => field.id == 'armor').value"
+      }
+    },
+    "copies(ids,id)": "=ids.filter(value => value == id).length",
+    "quantityOf(bag,id)": "=bag.inventory.find(row => row.id == id).quantity ?? 0",
+    "handsUsed(ids)": "=ids.map(id => gear(id).hands ?? 1).sum()",
+    "validStack(row)": "=isRecord(row) && keys(row).length == 2 && isText(row.id) && row.id in keys(gearById) && isInteger(row.quantity) && row.quantity >= 1 && row.quantity <= 999",
+    "validHold(bag,id)": "=isText(id) && quantityOf(bag,id) >= copies(bag.held,id) && gear(id).kind in ['weapon','shield','focus']",
+    "validLoadout(bag)": "=isRecord(bag) && keys(bag).length == 3 && isList(bag.inventory) && bag.inventory.length <= equipmentCatalog.length && bag.inventory.every(row => validStack(row)) && bag.inventory.map(row => row.id).unique().length == bag.inventory.length && isList(bag.held) && bag.held.length <= 2 && bag.held.every(id => validHold(bag,id)) && handsUsed(bag.held) <= 2 && isText(bag.armor) && (bag.armor == '' || (quantityOf(bag,bag.armor) > 0 && gear(bag.armor).kind == 'armor'))",
+    "loadout": "=state.loadout",
+    "armor": "=loadout.armor == '' ? [] : [gear(loadout.armor)]",
+    "held(kind)": "=loadout.held.map(gear).filter(item => item.kind == kind && (kind != 'focus' || trained(item)))",
+    "selectedShield": "=held('shield')[0]",
+    "gearPenalty(id)": "=let defensive = [...armor,...held('shield')]; id in ['spell','attack'] ? defensive.filter(item => !trained(item)).length : id == 'agility-check' ? defensive.filter(item => item.rigid == true).length : 0",
+    "inventory": "=loadout.inventory.map(row => let item = gear(row.id); {...item, quantity: row.quantity, held: copies(loadout.held,row.id), worn: loadout.armor == row.id, trained: trained(item), actions: gearActions(row.id), primary: row.id == selectedShield.id})",
+    "canChangeGear(op,id,n)": "=isText(id) && id in keys(gearById) && isInteger(n) && n > 0 && (op == 'add' ? quantityOf(loadout,id)+n <= 999 : op == 'remove' ? n <= gearActions(id).spare : n == 1 && op in ['hold','stow','prefer','wear','doff'] && gearActions(id)[op] == true)",
+    "adjustInventory(id,delta)": "=let quantity = quantityOf(loadout,id) + delta; quantity == 0 ? loadout.inventory.filter(row => row.id != id) : quantity == delta ? [...loadout.inventory,{id:id,quantity:quantity}] : loadout.inventory.map(row => row.id == id ? {id:id,quantity:quantity} : row)",
+    "gearChange(op,id,n)": "=op == 'add' || op == 'remove' ? {inventory:adjustInventory(id,op == 'add' ? n : -n)} : op == 'wear' || op == 'doff' ? {armor:op == 'wear' ? id : ''} : op == 'hold' ? {held:[...loadout.held,id]} : op == 'prefer' ? {held:[id,selectedShield.id]} : {held:loadout.held.filter((value,index) => index != loadout.held.indexOf(id))}",
+    "changeGear(op,id,n)": "=canChangeGear(op,id,n) ? {...state,loadout:{...loadout,...gearChange(op,id,n)}} : fail('Check the quantity, worn armor and free hands.')",
+    "gearActions(id)": {
+      "$let": {
+        "item": "=gear(id)",
+        "count": "=quantityOf(loadout,id)",
+        "heldCount": "=copies(loadout.held,id)",
+        "worn": "=loadout.armor == id"
+      },
+      "hold": "=item.kind in ['weapon','focus','shield'] && count > heldCount && handsUsed(loadout.held) + (item.hands ?? 1) <= 2",
+      "stow": "=heldCount > 0",
+      "prefer": "=item.kind == 'shield' && heldCount > 0 && selectedShield.id != id",
+      "wear": "=count > 0 && item.kind == 'armor' && !worn",
+      "doff": "=worn",
+      "spare": "=count - heldCount - (worn ? 1 : 0)"
+    }
+  }
+}

@@ -5,7 +5,7 @@ import rules from "../../../../packages/content-dc20-0.10/rules/index.mjs";
 
 interface Recorded {
   id: string;
-  character?: object;
+  character?: { state: { loadout: { held: string[] } } };
   facts?: Record<string, number>;
   resources?: Record<string, { min: number; max: number; value?: number }>;
   actions?: Record<
@@ -25,12 +25,12 @@ interface Evaluated {
   updates: { id: string; available: boolean; changes: Record<string, number> }[];
 }
 
-// The results that release 11, on the former engine, recorded for the same characters.
+// The results that release 11, recorded, with equipment moved to the inventory.
 const recorded = (
   JSON.parse(
     readFileSync(
       new URL(
-        "../../../../packages/test-fixtures/system-workflows/dc20-package-11.snap",
+        "../../../../packages/test-fixtures/system-workflows/dc20-baseline.snap",
         import.meta.url,
       ),
       "utf8",
@@ -84,10 +84,10 @@ describe("DC20 on the shared rules engine", () => {
       );
       expect(actions).toEqual(expected);
       // Each held weapon slot attacks a defense of 10 without advantage.
-      const attacks = ["first", "second"].map((slot) => {
+      const attacks = [0, 1].map((index) => {
         const proposal = engine.read<{ available: boolean }>(
           "weaponAttack",
-          [{ slot, defense: 10, advantage: 0 }],
+          [{ item: character.state.loadout.held[index] ?? "", defense: 10, advantage: 0 }],
           { character },
         );
         return proposal.available

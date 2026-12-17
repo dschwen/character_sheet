@@ -103,12 +103,6 @@
       }
     },
     "profile": "=classProfiles[build.className] ?? fail('Unknown profile row.')",
-    "heldSlots": "=isList(build.equipment.held) ? build.equipment.held : []",
-    "arsenalSlots": ["first", "second", "third"],
-    "arsenal": "=arsenalSlots.flatMap(slot => let item = catalogEntry('orderArsenal', build.equipment.arsenal[slot]); item == null ? [] : [{...item, slot: slot, position: slot in heldSlots ? heldSlots.indexOf(slot) + 1 : null}])",
-    "held(kind)": "=arsenal.filter(item => item.position != null && item.kind == kind).sortBy(item => item.position)",
-    "armor": "=let item = catalogEntry('orderArmor', build.equipment.armor); item == null ? [] : [{...item, slot: 'armor'}]",
-    "tools": "=let item = catalogEntry('tools', build.equipment.tools); item == null ? [] : [{...item, slot: 'tools'}]",
     "domains": "=['first', 'second'].flatMap(slot => let chosen = build.order[slot]; let item = catalogEntry('domains', chosen.domain); item == null ? [] : [{...item, slot: slot, tag: chosen.tag, maneuver: chosen.maneuver}])",
     "firstOf(items, property)": "=items[0][property] ?? 0",
     "largestOf(items, property)": "=items.reduce((largest, item) => max(largest, item[property] ?? 0), 0)",

@@ -59,7 +59,7 @@ test("Heal and Mass Heal use the shared target dialog and refresh recipients' sh
         await builder.getByRole("button", { name: "Equipment & Notes", exact: true }).click();
         await chooseOption(builder.getByLabel("Arsenal item 3", { exact: true }), "tower-shield");
         await chooseOption(builder.getByLabel("Armor", { exact: true }), "deflecting-heavy");
-        await chooseOption(builder.getByLabel("Off hand", { exact: true }), "third");
+        await chooseOption(builder.getByLabel("Off hand", { exact: true }), "3");
         await builder.getByRole("button", { name: "Review", exact: true }).click();
         await expect(
           builder.getByText("Bless, Cleanse, Light, Mass Heal", { exact: true }),

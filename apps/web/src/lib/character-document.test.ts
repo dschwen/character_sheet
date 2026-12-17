@@ -44,7 +44,18 @@ describe("shared character documents", () => {
       [{ ...rook, state: { ...rook.state, mana: [1] } }, "Mana points is outside"],
       [{ ...rook, state: { ...rook.state, extra: true } }, "Unknown character resource."],
       [{ ...rook, state: null }, "Supply the character’s resource values."],
-      [{ ...rook, state: {} }, "Health is outside"],
+      [{ ...rook, state: {} }, "Check inventory"],
+      [{ ...rook, state: { loadout: rook.state.loadout } }, "Health is outside"],
+      [
+        {
+          ...rook,
+          state: {
+            ...rook.state,
+            loadout: { ...rook.state.loadout, held: ["longbow", "buckler"] },
+          },
+        },
+        "Check inventory",
+      ],
       [{ ...rook, build: [] }, "Choose a supported class."],
     ] as const) {
       expect(storedCharacterSchema.safeParse(input).success).toBe(true);

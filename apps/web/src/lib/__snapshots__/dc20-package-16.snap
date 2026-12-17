@@ -833,9 +833,8 @@
      }
     ],
     "items": {
-     "arsenal": [],
-     "armor": [],
-     "tools": [],
+     "inventory": [],
+     "freeHands": 2,
      "domains": []
     },
     "spells": []
@@ -1946,9 +1945,8 @@
      }
     ],
     "items": {
-     "arsenal": [],
-     "armor": [],
-     "tools": [],
+     "inventory": [],
+     "freeHands": 2,
      "domains": []
     },
     "spells": []
@@ -2711,12 +2709,6 @@
    "id": "cleric",
    "rejected": [
     "Review spells.",
-    "Review arsenal item 1.",
-    "Review arsenal item 2.",
-    "Review arsenal item 3.",
-    "Review armor.",
-    "Review trade tools.",
-    "Review held items.",
     "Review divine damage type.",
     "Review domain 1.",
     "Review domain 2."
@@ -2725,12 +2717,6 @@
   {
    "id": "learned",
    "rejected": [
-    "Review arsenal item 1.",
-    "Review arsenal item 2.",
-    "Review arsenal item 3.",
-    "Review armor.",
-    "Review trade tools.",
-    "Review held items.",
     "Review divine damage type.",
     "Review domain 1.",
     "Review domain 2."
@@ -3096,30 +3082,67 @@
      }
     ],
     "items": {
-     "arsenal": [
+     "inventory": [
       {
        "id": "short-sword",
        "label": "Short Sword",
+       "damageTypes": [
+        "slashing"
+       ],
+       "properties": [
+        "Guard",
+        "Impact"
+       ],
        "kind": "weapon",
-       "damage": 1,
-       "damageType": "slashing",
-       "reach": 1,
-       "impact": 1,
-       "precision": 1,
-       "detail": "Guard · Impact",
        "sourcePage": 135,
-       "slot": "first",
-       "position": 1
+       "hands": 1,
+       "detail": "Guard · Impact",
+       "precision": 1,
+       "area": 0,
+       "spellCheck": 0,
+       "damage": 1,
+       "impact": 1,
+       "reach": 1,
+       "quantity": 1,
+       "held": 1,
+       "worn": false,
+       "trained": false,
+       "actions": {
+        "hold": false,
+        "stow": true,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 0
+       },
+       "primary": false
       },
       {
        "id": "orb",
        "label": "Orb",
+       "properties": [
+        "Channeling"
+       ],
        "kind": "focus",
-       "spellCheck": 1,
-       "detail": "Channeling · +1 Spell Checks",
        "sourcePage": 138,
-       "slot": "second",
-       "position": 2
+       "hands": 1,
+       "detail": "Channeling",
+       "precision": 0,
+       "area": 0,
+       "spellCheck": 1,
+       "quantity": 1,
+       "held": 1,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": true,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 0
+       },
+       "primary": false
       },
       {
        "id": "buckler",
@@ -3128,26 +3151,64 @@
        "precision": 1,
        "detail": "Grasp · +1 PD",
        "sourcePage": 140,
-       "slot": "third"
-      }
-     ],
-     "armor": [
+       "heavy": false,
+       "grasp": true,
+       "quantity": 1,
+       "held": 0,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 1
+       },
+       "primary": false
+      },
       {
        "id": "defensive",
        "label": "Defensive Light Armor",
        "precision": 1,
        "area": 1,
        "sourcePage": 139,
-       "slot": "armor"
-      }
-     ],
-     "tools": [
+       "kind": "armor",
+       "heavy": false,
+       "quantity": 1,
+       "held": 0,
+       "worn": true,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": true,
+        "spare": 0
+       },
+       "primary": false
+      },
       {
        "id": "herbalist",
        "label": "Herbalist’s Supplies",
-       "slot": "tools"
+       "kind": "tool",
+       "quantity": 1,
+       "held": 0,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 1
+       },
+       "primary": false
       }
      ],
+     "freeHands": 0,
      "domains": [
       {
        "id": "magic",
@@ -4436,29 +4497,67 @@
      }
     ],
     "items": {
-     "arsenal": [
+     "inventory": [
       {
        "id": "short-sword",
        "label": "Short Sword",
+       "damageTypes": [
+        "slashing"
+       ],
+       "properties": [
+        "Guard",
+        "Impact"
+       ],
        "kind": "weapon",
-       "damage": 1,
-       "damageType": "slashing",
-       "reach": 1,
-       "impact": 1,
-       "precision": 1,
-       "detail": "Guard · Impact",
        "sourcePage": 135,
-       "slot": "first",
-       "position": 1
+       "hands": 1,
+       "detail": "Guard · Impact",
+       "precision": 1,
+       "area": 0,
+       "spellCheck": 0,
+       "damage": 1,
+       "impact": 1,
+       "reach": 1,
+       "quantity": 1,
+       "held": 1,
+       "worn": false,
+       "trained": false,
+       "actions": {
+        "hold": false,
+        "stow": true,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 0
+       },
+       "primary": false
       },
       {
        "id": "orb",
        "label": "Orb",
+       "properties": [
+        "Channeling"
+       ],
        "kind": "focus",
-       "spellCheck": 1,
-       "detail": "Channeling · +1 Spell Checks",
        "sourcePage": 138,
-       "slot": "second"
+       "hands": 1,
+       "detail": "Channeling",
+       "precision": 0,
+       "area": 0,
+       "spellCheck": 1,
+       "quantity": 1,
+       "held": 0,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 1
+       },
+       "primary": false
       },
       {
        "id": "tower-shield",
@@ -4469,11 +4568,22 @@
        "speedPenalty": 1,
        "detail": "+2 PD · +2 AD",
        "sourcePage": 140,
-       "slot": "third",
-       "position": 2
-      }
-     ],
-     "armor": [
+       "heavy": true,
+       "rigid": true,
+       "quantity": 1,
+       "held": 1,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": true,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 0
+       },
+       "primary": true
+      },
       {
        "id": "deflecting-heavy",
        "label": "Deflecting Heavy Armor",
@@ -4482,16 +4592,43 @@
        "physicalReductionHalf": true,
        "speedPenalty": 1,
        "sourcePage": 139,
-       "slot": "armor"
-      }
-     ],
-     "tools": [
+       "kind": "armor",
+       "heavy": true,
+       "rigid": true,
+       "quantity": 1,
+       "held": 0,
+       "worn": true,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": true,
+        "spare": 0
+       },
+       "primary": false
+      },
       {
        "id": "herbalist",
        "label": "Herbalist’s Supplies",
-       "slot": "tools"
+       "kind": "tool",
+       "quantity": 1,
+       "held": 0,
+       "worn": false,
+       "trained": true,
+       "actions": {
+        "hold": false,
+        "stow": false,
+        "prefer": false,
+        "wear": false,
+        "doff": false,
+        "spare": 1
+       },
+       "primary": false
       }
      ],
+     "freeHands": 0,
      "domains": [
       {
        "id": "peace",
@@ -4757,7 +4894,8 @@
        "failure": 1
       },
       "group": "attribute",
-      "modifier": 1
+      "modifier": 1,
+      "advantage": -2
      },
      "results": [
       {
@@ -5426,12 +5564,6 @@
    "id": "too-much-mana",
    "rejected": [
     "Review spells.",
-    "Review arsenal item 1.",
-    "Review arsenal item 2.",
-    "Review arsenal item 3.",
-    "Review armor.",
-    "Review trade tools.",
-    "Review held items.",
     "Review divine damage type.",
     "Review domain 1.",
     "Review domain 2.",

@@ -96,8 +96,20 @@ function table() {
 }
 
 describe("DC20 campaign commands", () => {
-  const swing = { slot: "first", defense: 10, advantage: 0 };
+  const swing = { item: "short-sword", defense: 10, advantage: 0 };
   const heal = { cast: 1, eligibleConfirmed: true };
+
+  it("only spends AP for weapons currently held in the saved inventory", () => {
+    const { patient, act, saved, set } = table();
+    const request = { item: "longbow", defense: 11 };
+    const before = saved(patient);
+    expect(() => act("sheet.weapon-attack", patient, request)).toThrow("must be held");
+    expect(saved(patient)).toEqual(before);
+    set(patient, { loadout: { ...before.state.loadout, held: ["longbow"] } });
+    expect(act("sheet.weapon-attack", patient, request).roll.detail).toContain("PD 11");
+    expect(saved(patient).state.action).toBe(before.state.action - 1);
+    expect(() => act("sheet.weapon-attack", patient, swing)).toThrow("must be held");
+  });
 
   it("ends a turn effect before refreshing AP and advances timers only on a completed team round", () => {
     const { team, patient, saved, set } = table();

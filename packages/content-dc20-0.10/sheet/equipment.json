@@ -1,41 +1,42 @@
 {
   "definitions": {
     "items": "=evaluation.items",
-    "attackDefense(slot)": "=controls[`attack-defense-${slot}`] ?? null",
-    "attackAdvantage(slot)": "=controls[`attack-advantage-${slot}`] ?? 0",
-    "attackTiming(slot)": "=controls[`attack-timing-${slot}`] ?? rules.read('actionTimings')[0].id",
+    "attackDefense(id)": "=controls[`attack-defense-${id}`] ?? null",
+    "attackAdvantage(id)": "=controls[`attack-advantage-${id}`] ?? 0",
+    "attackTiming(id)": "=controls[`attack-timing-${id}`] ?? rules.read('actionTimings')[0].id",
     "attackBenefits": "=rollBenefits == null ? null : {encounterId: rollBenefits.encounterId, grants: rollBenefits.grants.map(grant => grant.id).sortBy(id => id)}",
-    "attackRequest(slot)": "={slot: slot, defense: attackDefense(slot), advantage: attackAdvantage(slot), timing: attackTiming(slot), ...(attackBenefits == null ? {} : {benefits: attackBenefits})}",
-    "attackProposal(slot)": "=rules.read('weaponAttack', [attackRequest(slot)], {character})",
-    "penaltyLine(item)": "=item.speedPenalty == null ? [] : [`−${item.speedPenalty} Speed · Disadvantage on Agility Checks`]",
+    "attackRequest(id)": "={item: id, twoHands: controls[`grip-${id}`] == 'two' && grip(id), ...(controls[`type-${id}`] == null ? {} : {damageType:controls[`type-${id}`]}), defense: attackDefense(id), advantage: attackAdvantage(id), timing: attackTiming(id), ...(attackBenefits == null ? {} : {benefits: attackBenefits})}",
+    "attackProposal(id)": "=rules.read('weaponAttack', [attackRequest(id)], {character})",
+    "penaltyLine(item)": "=[...(item.speedPenalty == null ? [] : [`−${item.speedPenalty} Speed`]), ...(item.rigid == true ? ['Disadvantage on Agility Checks'] : [])]",
     "weaponCard(item)": {
       "$let": {
-        "proposal": "=attackProposal(item.slot)",
-        "held": "=item.position != null"
+        "weapon": "=item.kind == 'weapon'",
+        "proposal": "=weapon ? attackProposal(item.id) : null"
       },
-      "id": "=item.slot",
+      "id": "=item.id",
       "title": "=item.label",
-      "detail": "=item.detail",
-      "tags": "=[held ? 'Held' : 'Stowed']",
-      "lines": "=[...(held ? penaltyLine(item) : []), ...(held && item.kind == 'weapon' ? [`${item.damage} ${item.damageType} base damage · ${item.reach}-space melee reach`, 'Use net advantage for situational modifiers and repeated attacks.', ...(attackBenefits == null ? [] : [`This attack uses ${rollBenefits.grants.map(grant => grant.label).join(' and ')}.`])] : [])]",
-      "fields": "=held && item.kind == 'weapon' ? [{type: 'group', id: `attack-${item.slot}`, label: `Attack with ${item.label}`, layout: 'grid', appearance: 'plain', fields: [{id: `attack-defense-${item.slot}`, type: 'integer', label: 'Target PD', value: attackDefense(item.slot) ?? number('NaN'), min: 1, max: 99}, {id: `attack-advantage-${item.slot}`, type: 'integer', label: 'Attack net advantage', value: attackAdvantage(item.slot), min: -10, max: 10}, {id: `attack-timing-${item.slot}`, type: 'select', label: 'Attack timing', value: attackTiming(item.slot), options: rules.read('actionTimings').map(option => {id: option.id, label: option.label})}]}] : null",
-      "primaryAction": "=held && item.kind == 'weapon' ? {id: `attack-${item.slot}`, label: `Attack with ${item.label}`, detail: `${proposal.cost} AP`, importance: 'primary', disabled: !proposal.available, action: ['attack', item.slot]} : null"
-    }
+      "detail": "=gearDescription(item)",
+      "tags": "=gearTags(item)",
+      "lines": "=[...gearNotes(item), ...(weapon ? ['Use net advantage for situational modifiers and repeated attacks.', ...(attackBenefits == null ? [] : [`This attack uses ${rollBenefits.grants.map(grant => grant.label).join(' and ')}.`])] : [])]",
+      "fields": "=weapon ? [{type: 'group', id: `attack-${item.id}`, label: `Attack with ${item.label}`, layout: 'grid', appearance: 'plain', fields: [...(item.damageTypes.length > 1 ? [{id:`type-${item.id}`,label:'Damage type',type:'select',options:item.damageTypes.map(type => {id:type,label:type}),value:controls[`type-${item.id}`] ?? item.damageTypes[0]}] : []), ...(grip(item.id) ? [{id:`grip-${item.id}`,label:'Grip',type:'select',options:[{id:'one',label:'One hand'},{id:'two',label:'Two hands (+2 to hit)'}],value:controls[`grip-${item.id}`] ?? 'one'}] : []), {id: `attack-defense-${item.id}`, type: 'integer', label: 'Target PD', value: attackDefense(item.id) ?? number('NaN'), min: 1, max: 99}, {id: `attack-advantage-${item.id}`, type: 'integer', label: 'Attack net advantage', value: attackAdvantage(item.id), min: -10, max: 10}, {id: `attack-timing-${item.id}`, type: 'select', label: 'Attack timing', value: attackTiming(item.id), options: rules.read('actionTimings').map(option => {id: option.id, label: option.label})}]}] : null",
+      "primaryAction": "=weapon ? {id: `attack-${item.id}`, label: `Attack with ${item.label}`, detail: `${proposal.cost} AP`, importance: 'primary', disabled: !proposal.available, action: ['attack', item.id]} : null"
+    },
+    "grip(id)": "=rules.read('canGrip',[items.inventory.find(item => item.id == id)],{character})"
   },
   "commands": {
     "attack": {
-      "parameters": ["slot"],
+      "parameters": ["id"],
       "steps": [
         {
           "$let": {
-            "proposal": "=attackProposal(slot)"
+            "proposal": "=attackProposal(id)"
           },
           "$require": "=proposal.available"
         },
         {
           "$rollAction": {
             "id": "sheet.weapon-attack",
-            "inputs": "=attackRequest(slot)",
+            "inputs": "=attackRequest(id)",
             "request": "=proposal.dice",
             "changes": "=proposal.changes",
             "outcome": {
@@ -45,8 +46,8 @@
           }
         },
         {
-          "$when": "=attackTiming(slot) == 'held'",
-          "$set": "={[`attack-timing-${slot}`]: 'turn'}"
+          "$when": "=attackTiming(id) == 'held'",
+          "$set": "={[`attack-timing-${id}`]: 'turn'}"
         }
       ]
     }
@@ -55,8 +56,8 @@
     "equipment": {
       "type": "cards",
       "layout": "action-rows",
-      "empty": "Edit this character to choose starting equipment.",
-      "cards": "=[...items.arsenal.map(weaponCard), ...items.armor.map(item => {id: 'armor', title: item.label, detail: `+${item.precision} PD · +${item.area} AD`, tags: ['Worn'], lines: [...(item.physicalReductionHalf == true ? ['Physical Damage Reduction (Half)'] : []), ...penaltyLine(item)]}), ...items.tools.map(item => {id: 'tools', title: item.label})]"
+      "empty": "Hold a weapon or equip armor in Inventory.",
+      "cards": "=items.inventory.filter(item => item.held > 0 || item.worn).map(weaponCard)"
     },
     "cleric-order": {
       "type": "cards",

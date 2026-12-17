@@ -40,9 +40,10 @@
       }
     ],
     "absolute(value)": "=value < 0 ? -value : value",
+    "canGrip(item)": "=item != null && 'Versatile' in (item.properties ?? []) && (handsUsed(loadout.held) == 1 || selectedShield.grasp == true)",
     "weaponAttack(request)": {
       "$let": {
-        "item": "=held('weapon').find(entry => entry.slot == request.slot)",
+        "item": "=held('weapon').find(entry => entry.id == request.item)",
         "timing": "=actionTimings.find(option => option.id == request.timing) ?? actionTimings[0]",
         "prepaid": "='action' in (timing.prepaid ?? [])",
         "remaining": "=(state.action ?? 0) - (prepaid ? 0 : attackCost)",
@@ -50,12 +51,12 @@
         "check": "=checkDefinitions.find(entry => entry.id == 'attack')",
         "net": "=isInteger(advantage) ? max(-10, min(10, advantage + (check.advantage ?? 0))) : 0"
       },
-      "available": "=!cannotAct && item != null && remaining >= 0 && remaining <= 4 && isInteger(request.defense) && request.defense >= 1 && request.defense <= weaponAttackRule.defense.max && isInteger(advantage) && advantage >= -10 && advantage <= 10",
+      "available": "=!cannotAct && item != null && (request.twoHands == null || request.twoHands == false || (request.twoHands == true && canGrip(item))) && (request.damageType == null || request.damageType in item.damageTypes) && remaining >= 0 && remaining <= 4 && isInteger(request.defense) && request.defense >= 1 && request.defense <= weaponAttackRule.defense.max && isInteger(advantage) && advantage >= -10 && advantage <= 10",
       "cost": "=prepaid ? 0 : attackCost",
       "weapon": {
         "label": "=item.label",
         "damage": "=item.damage ?? 0",
-        "damageType": "=item.damageType",
+        "damageType": "=request.damageType ?? item.damageTypes[0]",
         "stepBonus": "=item.impact ?? 0"
       },
       "dice": {
@@ -64,7 +65,7 @@
         "diceSize": 20
       },
       "keep": "=net < 0 ? 'lowest' : 'highest'",
-      "modifier": "=check.modifier",
+      "modifier": "=check.modifier + (request.twoHands == true && canGrip(item) ? 2 : 0)",
       "defense": "=request.defense",
       "changes": {
         "action": "=remaining"

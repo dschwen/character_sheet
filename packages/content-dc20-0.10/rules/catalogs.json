@@ -255,148 +255,6 @@
           "id": "Deep Speech"
         }
       ],
-      "armor": [
-        {
-          "id": "defensive",
-          "label": "Defensive Light Armor",
-          "precision": 1,
-          "area": 1,
-          "sourcePage": 139
-        },
-        {
-          "id": "deflecting",
-          "label": "Deflecting Light Armor",
-          "precision": 2,
-          "area": 0,
-          "sourcePage": 139
-        },
-        {
-          "id": "fortified",
-          "label": "Fortified Light Armor",
-          "precision": 0,
-          "area": 2,
-          "sourcePage": 139
-        }
-      ],
-      "arsenal": [
-        {
-          "id": "club",
-          "label": "Club",
-          "kind": "weapon",
-          "damage": 1,
-          "damageType": "bludgeoning",
-          "reach": 1,
-          "detail": "Concealable · Toss 5/10",
-          "sourcePage": 135
-        },
-        {
-          "id": "light-hammer",
-          "label": "Light Hammer",
-          "kind": "weapon",
-          "damage": 1,
-          "damageType": "bludgeoning",
-          "reach": 1,
-          "impact": 1,
-          "detail": "Impact · Toss 5/10",
-          "sourcePage": 135
-        },
-        {
-          "id": "short-sword",
-          "label": "Short Sword",
-          "kind": "weapon",
-          "damage": 1,
-          "damageType": "slashing",
-          "reach": 1,
-          "impact": 1,
-          "precision": 1,
-          "detail": "Guard · Impact",
-          "sourcePage": 135
-        },
-        {
-          "id": "javelin",
-          "label": "Javelin",
-          "kind": "weapon",
-          "damage": 1,
-          "damageType": "piercing",
-          "reach": 1,
-          "detail": "Thrown 10/20",
-          "sourcePage": 135
-        },
-        {
-          "id": "chain-whip",
-          "label": "Chain Whip",
-          "kind": "weapon",
-          "damage": 1,
-          "damageType": "slashing",
-          "reach": 2,
-          "impact": 1,
-          "detail": "Reach · Impact",
-          "sourcePage": 135
-        },
-        {
-          "id": "orb",
-          "label": "Orb",
-          "kind": "focus",
-          "spellCheck": 1,
-          "detail": "Channeling · +1 Spell Checks",
-          "sourcePage": 138
-        },
-        {
-          "id": "totem",
-          "label": "Totem",
-          "kind": "focus",
-          "area": 1,
-          "detail": "Protective · +1 AD",
-          "sourcePage": 138
-        },
-        {
-          "id": "buckler",
-          "label": "Buckler",
-          "kind": "shield",
-          "precision": 1,
-          "detail": "Grasp · +1 PD",
-          "sourcePage": 140
-        },
-        {
-          "id": "round-shield",
-          "label": "Round Shield",
-          "kind": "shield",
-          "area": 1,
-          "detail": "Toss · +1 AD",
-          "sourcePage": 140
-        },
-        {
-          "id": "heater-shield",
-          "label": "Heater Shield",
-          "kind": "shield",
-          "precision": 1,
-          "area": 1,
-          "detail": "+1 PD · +1 AD",
-          "sourcePage": 140
-        }
-      ],
-      "tools": [
-        {
-          "id": "brewer",
-          "label": "Brewer’s Supplies"
-        },
-        {
-          "id": "calligrapher",
-          "label": "Calligrapher’s Supplies"
-        },
-        {
-          "id": "herbalist",
-          "label": "Herbalist’s Supplies"
-        },
-        {
-          "id": "instrument",
-          "label": "Musical Instrument"
-        },
-        {
-          "id": "sculptor",
-          "label": "Sculptor’s Tools"
-        }
-      ],
       "divineDamage": [
         {
           "id": "Cold"
@@ -600,65 +458,6 @@
           "id": "swap",
           "label": "Swap",
           "sourcePage": 55
-        }
-      ],
-      "heavyArmor": [
-        {
-          "id": "defensive-heavy",
-          "label": "Defensive Heavy Armor",
-          "precision": 1,
-          "area": 1,
-          "physicalReductionHalf": true,
-          "speedPenalty": 1,
-          "sourcePage": 139
-        },
-        {
-          "id": "deflecting-heavy",
-          "label": "Deflecting Heavy Armor",
-          "precision": 2,
-          "area": 0,
-          "physicalReductionHalf": true,
-          "speedPenalty": 1,
-          "sourcePage": 139
-        },
-        {
-          "id": "fortified-heavy",
-          "label": "Fortified Heavy Armor",
-          "precision": 0,
-          "area": 2,
-          "physicalReductionHalf": true,
-          "speedPenalty": 1,
-          "sourcePage": 139
-        },
-        {
-          "id": "highly-defensive-heavy",
-          "label": "Highly Defensive Heavy Armor",
-          "precision": 2,
-          "area": 2,
-          "speedPenalty": 1,
-          "sourcePage": 139
-        }
-      ],
-      "heavyShields": [
-        {
-          "id": "kite-shield",
-          "label": "Kite Shield",
-          "kind": "shield",
-          "precision": 1,
-          "area": 2,
-          "speedPenalty": 1,
-          "detail": "Mounted · +1 PD · +2 AD",
-          "sourcePage": 140
-        },
-        {
-          "id": "tower-shield",
-          "label": "Tower Shield",
-          "kind": "shield",
-          "precision": 2,
-          "area": 2,
-          "speedPenalty": 1,
-          "detail": "+2 PD · +2 AD",
-          "sourcePage": 140
         }
       ],
       "divineSpells": [
@@ -1819,17 +1618,12 @@
       ]
     },
     "taggedWith(tag)": "=tag == null ? [] : catalogs.taggedSpells.filter(spell => tag in spell.tags)",
-    "heavyEquipment": "=hasDomain('peace')",
-    "arsenalItems": "=[...catalogs.arsenal, ...(heavyEquipment ? catalogs.heavyShields : [])]",
     "combinedCatalogs": {
-      "orderArmor": "=[...catalogs.armor, ...(heavyEquipment ? catalogs.heavyArmor : [])]",
-      "orderArsenal": "=arsenalItems",
       "maneuvers": "=[...catalogs.attackManeuvers, ...catalogs.defenseManeuvers]",
       "tagged-first": "=taggedWith(build.order.first.tag)",
       "tagged-second": "=taggedWith(build.order.second.tag)",
       "orderSpells": "=uniqueById([...catalogs.divineSpells, ...(build.order.first.domain == 'magic' ? taggedWith(build.order.first.tag) : []), ...(build.order.second.domain == 'magic' ? taggedWith(build.order.second.tag) : [])])",
-      "adeptSkills": "=catalogs.skills.filter(skill => skill.id in (build.skills ?? []))",
-      "held": "=arsenalSlots.map((slot, index) => let item = arsenalItems.find(entry => entry.id == build.equipment.arsenal[slot]); {id: slot, label: item == null ? `Arsenal item ${index + 1}` : `${item.label ?? item.id} · item ${index + 1}`})"
+      "adeptSkills": "=catalogs.skills.filter(skill => skill.id in (build.skills ?? []))"
     },
     "uniqueById(items)": "=items.filter((item, index) => items.findIndex(other => other.id == item.id) == index)",
     "catalog(id)": "=combinedCatalogs[id] ?? catalogs[id] ?? fail(`Unknown catalog ${id}.`)",

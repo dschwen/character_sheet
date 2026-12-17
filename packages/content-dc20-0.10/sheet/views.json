@@ -231,6 +231,45 @@
     ]
   },
   {
+    "id": "inventory",
+    "label": "Inventory",
+    "panels": [
+      {
+        "id": "gear-summary",
+        "title": "Equipped",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "gear-summary"
+          }
+        ],
+        "wide": false
+      },
+      {
+        "id": "gear-catalog",
+        "title": "Add equipment",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "gear-catalog"
+          }
+        ],
+        "wide": false
+      },
+      {
+        "id": "gear-list",
+        "title": "Inventory",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "gear-list"
+          }
+        ],
+        "wide": true
+      }
+    ]
+  },
+  {
     "id": "conditions",
     "label": "Conditions",
     "panels": [
