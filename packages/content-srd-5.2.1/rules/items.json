@@ -143,7 +143,7 @@
       "changes": [
         {
           "$when": "=request.mode == 'consume'",
-          "path": ["loadout", "inventory", "=usedItem.id", "quantity"],
+          "path": ["state", "loadout", "inventory", "=usedItem.id", "quantity"],
           "value": "=usedItem.quantity - 1",
           "reason": "=`Drink or administer ${usedItem.name}.`",
           "operation": "consume-item",
@@ -171,7 +171,7 @@
         },
         {
           "$when": "=request.mode in ['toggle', 'elapse']",
-          "path": ["loadout", "inventory", "=usedItem.id", "timedPowerState"],
+          "path": ["state", "loadout", "inventory", "=usedItem.id", "timedPowerState"],
           "value": "=nextTimedPower",
           "reason": "=request.mode == 'toggle' ? `Turn ${usedItem.name} ${timed.active ? 'off' : 'on'}.` : `${request.rounds} rounds of ${usedItem.name} pass.`",
           "operation": "track-item-duration",
@@ -180,7 +180,7 @@
         },
         {
           "$when": "=power != null && charges != null && request.mode in ['cast', 'dawn', 'saving-throw-reaction']",
-          "path": ["loadout", "inventory", "=usedItem.id", "charges"],
+          "path": ["state", "loadout", "inventory", "=usedItem.id", "charges"],
           "before": "=charges.current",
           "value": "=nextCharges",
           "reason": "=request.mode == 'dawn' ? `${usedItem.name} regains charges at dawn.` : `${usedItem.name} expends charges.`",
@@ -191,7 +191,7 @@
       ],
       "result": {
         "reason": "=issues[0].message.en",
-        "nextCharacter": "=!applicable ? null : {...next, loadout: withoutSpent(destroyed ? withoutItems(next.loadout, [usedItem.id]) : next.loadout)}",
+        "nextCharacter": "=!applicable ? null : {...next, state: {...next.state, loadout: withoutSpent(destroyed ? withoutItems(next.state.loadout, [usedItem.id]) : next.state.loadout)}}",
         "destroyed": "=applicable ? destroyed : null",
         "restored": "=applicable ? restoredCharges : null"
       }

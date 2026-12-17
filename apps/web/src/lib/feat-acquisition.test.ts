@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { featAcquisitionMetadataSchema } from "@dnd/content-schema";
 import {
   advancementOptions,
@@ -19,7 +19,7 @@ import {
   updateBuilderSpecies,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const alert = "srd521.feat.origin.alert";
 const skilled = "srd521.feat.origin.skilled";

@@ -1,4 +1,4 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposePreparedSpellLoadout,
@@ -19,7 +19,7 @@ import {
   levelUpCharacter,
   previewLevelUp,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
@@ -142,15 +142,15 @@ describe("gaining a level in another class", () => {
     before.state.expendedSpellSlots = { "1": 2, "2": 1 };
     const after = gain(before, "cleric");
     expect(after.state.expendedSpellSlots).toEqual(before.state.expendedSpellSlots);
-    expect(after.loadout.inventory).toEqual(before.loadout.inventory);
+    expect(after.state.loadout.inventory).toEqual(before.state.loadout.inventory);
     expect(after.build.levels.slice(0, 4)).toEqual(before.build.levels);
     expect(after.build.learnedSpells[idOf("wizard")]).toEqual(
       before.build.learnedSpells[idOf("wizard")],
     );
-    expect(after.loadout.preparedSpells[idOf("wizard")]).toEqual(
-      before.loadout.preparedSpells[idOf("wizard")],
+    expect(after.state.loadout.preparedSpells[idOf("wizard")]).toEqual(
+      before.state.loadout.preparedSpells[idOf("wizard")],
     );
-    expect(after.loadout.preparedSpells[idOf("cleric")]).toHaveLength(5);
+    expect(after.state.loadout.preparedSpells[idOf("cleric")]).toHaveLength(5);
   });
 });
 
@@ -166,7 +166,7 @@ describe("spellcasting of several classes", () => {
       { classId: idOf("sorcerer"), ability: "charisma", cantripsKnown: 4, preparedSpellLimit: 6 },
     ]);
     // The slots reach level 3, but neither class prepares level 3 spells.
-    const list = character.loadout.preparedSpells[idOf("sorcerer")];
+    const list = character.state.loadout.preparedSpells[idOf("sorcerer")];
     list?.splice(0, 1, "srd521.spell.fireball");
     expect(codes(character)).toContain("SPELL_LEVEL_UNAVAILABLE");
   });
@@ -183,7 +183,7 @@ describe("spellcasting of several classes", () => {
       proposeSpellCast(
         { character: input, packages },
         {
-          spellId: input.loadout.preparedSpells[idOf("paladin")]?.[0] ?? "",
+          spellId: input.state.loadout.preparedSpells[idOf("paladin")]?.[0] ?? "",
           slotLevel: 1,
           castingSourceId: idOf("paladin"),
         },
@@ -210,10 +210,10 @@ describe("spellcasting of several classes", () => {
         !cleric.selectedSpellIds.includes(id) && !cleric.alwaysPreparedSpellIds.includes(id),
     );
     const chosen = [...cleric.selectedSpellIds.slice(1), free?.id ?? ""];
-    character.loadout.preparedSpells[idOf("cleric")] = cleric.selectedSpellIds.slice(1);
+    character.state.loadout.preparedSpells[idOf("cleric")] = cleric.selectedSpellIds.slice(1);
     const proposal = proposePreparedSpellLoadout(character, rulesPackage, chosen, idOf("cleric"));
-    expect(proposal.nextCharacter?.loadout.preparedSpells).toEqual({
-      ...character.loadout.preparedSpells,
+    expect(proposal.nextCharacter?.state.loadout.preparedSpells).toEqual({
+      ...character.state.loadout.preparedSpells,
       [idOf("cleric")]: chosen,
     });
   });
@@ -222,10 +222,10 @@ describe("spellcasting of several classes", () => {
     const character = levels("wizard", "cleric");
     const id = "srd521.spell.detect-magic";
     character.build.learnedSpells[idOf("wizard")]?.splice(3, 1, id);
-    character.loadout.preparedSpells[idOf("wizard")] = (
+    character.state.loadout.preparedSpells[idOf("wizard")] = (
       character.build.learnedSpells[idOf("wizard")] ?? []
     ).slice(4, 8);
-    character.loadout.preparedSpells[idOf("cleric")]?.splice(0, 1, id);
+    character.state.loadout.preparedSpells[idOf("cleric")]?.splice(0, 1, id);
     const cast = (castingSourceId: string) =>
       proposeSpellCast({ character, packages }, { spellId: id, slotLevel: 1, castingSourceId })
         .applicable;
@@ -235,9 +235,9 @@ describe("spellcasting of several classes", () => {
 
   it("reports spells of a class that gives none and a second subclass", () => {
     const character = levels("fighter", "fighter", "fighter", "wizard");
-    character.loadout.preparedSpells[idOf("fighter")] = ["srd521.spell.shield"];
+    character.state.loadout.preparedSpells[idOf("fighter")] = ["srd521.spell.shield"];
     expect(codes(character)).toEqual(["SPELL_CLASS_UNAVAILABLE"]);
-    character.loadout.preparedSpells = { [idOf("wizard")]: [] };
+    character.state.loadout.preparedSpells = { [idOf("wizard")]: [] };
     character.build.subclassIds.push(...character.build.subclassIds);
     expect(codes(character)).toContain("SUBCLASS_REPEATED");
   });

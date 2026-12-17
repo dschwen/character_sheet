@@ -5,7 +5,7 @@ import {
   proposeRest,
   proposeSpellCast,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   buildCharacter,
   builderClassIds,
@@ -13,7 +13,7 @@ import {
   defaultBuilderDraft,
   updateBuilderFeatureChoice,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -100,15 +100,18 @@ describe("weapon proficiency by property", () => {
     const weapons = rulesPackage.entities.filter(({ kind }) => kind === "equipment-weapon");
     const armed = {
       ...character,
-      loadout: {
-        ...character.loadout,
-        equippedItemIds: [],
-        selectedWeaponMasteryIds: [],
-        inventory: weapons.map(({ id }, index) => ({
-          id: `weapon-${String(index)}`,
-          entityId: id,
-          quantity: 1,
-        })),
+      state: {
+        ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          equippedItemIds: [],
+          selectedWeaponMasteryIds: [],
+          inventory: weapons.map(({ id }, index) => ({
+            id: `weapon-${String(index)}`,
+            entityId: id,
+            quantity: 1,
+          })),
+        },
       },
     };
     const martial = new Set(

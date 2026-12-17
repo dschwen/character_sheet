@@ -31,7 +31,7 @@
       }
     },
     "savedLearnedIds": "=whole.build.learnedSpells[savedClassId] ?? []",
-    "savedPreparedIds": "=whole.loadout.preparedSpells[savedClassId] ?? []",
+    "savedPreparedIds": "=whole.state.loadout.preparedSpells[savedClassId] ?? []",
     "savedLevel": "=saved.build.levels.length",
     "savedClassId": "=draft.classId ?? advancement.classId",
     "finalScore(ability)": "=whole.build.abilityScores[ability] + (whole.build.backgroundAbilityScoreIncreases[ability] ?? 0) + (whole.build.featAbilityScoreIncreases[ability] ?? 0)",
@@ -238,10 +238,13 @@
         },
         "languageChoices": "=target.build.languageChoices"
       },
-      "loadout": {
-        "$spread": "=whole.loadout",
-        "selectedWeaponMasteryIds": "=target.loadout.selectedWeaponMasteryIds",
-        "preparedSpells": "={...whole.loadout.preparedSpells, ...target.loadout.preparedSpells}"
+      "state": {
+        "$spread": "=whole.state",
+        "loadout": {
+          "$spread": "=whole.state.loadout",
+          "selectedWeaponMasteryIds": "=target.state.loadout.selectedWeaponMasteryIds",
+          "preparedSpells": "={...whole.state.loadout.preparedSpells, ...target.state.loadout.preparedSpells}"
+        }
       }
     },
     "lockField(field, ids)": "=field.type == 'group' ? {...field, fields: field.fields.map(child => lockField(child, ids))} : field.type == 'choices' ? {...field, options: field.options.map(option => option.id in ids && option.id in field.selected ? {...option, unavailable: 'Already granted'} : option)} : field",
@@ -275,7 +278,7 @@
     "lockedAtLevelUp": {
       "classSkillIds": "=saved.build.proficiencyChoices.skills.map(choice => choice.skillId)",
       "expertiseSkillIds": "=saved.build.proficiencyChoices.expertise.map(choice => choice.skillId)",
-      "mastery": "=saved.loadout.selectedWeaponMasteryIds",
+      "mastery": "=saved.state.loadout.selectedWeaponMasteryIds",
       "spellbook": "=savedLearnedIds",
       "cantrips": "=replacedCantripIds.length >= cantripReplacementLimit ? savedCantripIds : []"
     },
@@ -328,8 +331,8 @@
         "magicInitiateChoices": {},
         "ritualCasterChoices": {},
         "featureChoiceSelections": "=savedFeatureChoices",
-        "startingEquipmentOptionId": "=let equipment = savedClass.startingEquipment; let ids = equipment.options.map(option => option.id); (saved.loadout.choices.find(choice => choice.choiceId == equipment.id).optionIds ?? []).find(id => id in ids) ?? ids[0]",
-        "weaponMasteryIds": "=saved.loadout.selectedWeaponMasteryIds",
+        "startingEquipmentOptionId": "=let equipment = savedClass.startingEquipment; let ids = equipment.options.map(option => option.id); (saved.state.loadout.choices.find(choice => choice.choiceId == equipment.id).optionIds ?? []).find(id => id in ids) ?? ids[0]",
+        "weaponMasteryIds": "=saved.state.loadout.selectedWeaponMasteryIds",
         "learnedSpellIds": "=savedLearnedIds",
         "preparedSpellIds": "=savedPreparedIds",
         "languageSelections": "=object(saved.build.languageChoices.map(choice => [choice.sourceId, choice.languageIds]))",

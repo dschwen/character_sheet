@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { InventoryItemSummary } from "@dnd/rules-api";
+import type { InventoryItemSummary } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import { materialComponentMessage } from "../test/dnd-sheet";
 
 const spell = "srd521.spell.hex";

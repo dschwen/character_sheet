@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -237,10 +237,9 @@ describe("evaluateCharacter Paladin levels 1–6 vertical slice", () => {
   it("validates Paladin subclass and prepared-spell choices", () => {
     const character = loadCharacter();
     character.build.subclassIds = [];
-    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
-      0,
-      5,
-    );
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+      character,
+    ).slice(0, 5);
 
     const evaluation = evaluateCharacter({
       character,

@@ -13,7 +13,7 @@ import type {
   SpellProtectionApplication,
   SpellSummary,
   WeaponDamageModeSummary,
-} from "@dnd/rules-api";
+} from "../../../../packages/rules-core/src/test/dnd/api.js";
 import type {
   AttackRollOptionResolution,
   GrappledTargetAttackRequest,
@@ -28,7 +28,7 @@ import type {
   DiceRollResult,
 } from "../lib/dice-roll";
 import { rulesFunctions } from "../lib/rules-functions";
-import { loadDndData } from "../lib/dnd-test-data";
+import { loadDndData } from "./dnd-test-data";
 
 type Controls = Record<string, unknown>;
 type Evaluation = Partial<CharacterEvaluation>;
@@ -68,7 +68,7 @@ function open(
 ) {
   evaluated = { ...nothing, ...evaluation };
   return program(rulesPackage).open({
-    character: { state: { activeEffectIds: [] }, loadout: { inventory: [] } },
+    character: { state: { activeEffectIds: [], loadout: { inventory: [] } } },
     controls,
     externalEffects: [],
     previousRoll,

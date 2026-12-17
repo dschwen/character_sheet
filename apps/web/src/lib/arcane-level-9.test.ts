@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeRest,
@@ -9,6 +9,7 @@ import {
   proposePreparedSpellLoadout,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   type BuilderClassId,
   characterBuilderCatalog,
@@ -21,7 +22,7 @@ import {
   validateBuilderDraft,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -85,12 +86,12 @@ describe.each([wizardId, sorcererId] as const)("%s level-9 progression", (classI
     const draft = createLevelUpDraft(character, catalog);
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
     const next = levelUpCharacter(character, draft, rulesPackage, options);
-    expect(next.state).toEqual(character.state);
+    expect(retainedState(next.state)).toEqual(retainedState(character.state));
     expect(next.build.levels.slice(0, 8)).toEqual(character.build.levels);
     expect(next.build.featIds).toEqual(character.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(character.build.featAbilityScoreIncreases);
-    expect(next.loadout.inventory).toEqual(character.loadout.inventory);
-    expect(next.loadout.currency).toEqual(character.loadout.currency);
+    expect(next.state.loadout.inventory).toEqual(character.state.loadout.inventory);
+    expect(next.state.loadout.currency).toEqual(character.state.loadout.currency);
     expect(character).toEqual(before);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
@@ -188,9 +189,9 @@ describe("Evoker and Draconic Sorcery fifth-level distinctions", () => {
           )?.level !== 0,
       );
       if (replacement === undefined) throw new Error("Missing replacement");
-      character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).map(
-        (id) => (id === selected ? replacement : id),
-      );
+      character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+        character,
+      ).map((id) => (id === selected ? replacement : id));
     }
     const spell = evaluateCharacter({ character, packages: [rulesPackage] }).spells.find(
       ({ id }) => id === selected,

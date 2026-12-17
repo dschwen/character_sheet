@@ -1,4 +1,4 @@
-import type { AttackSummary, CharacterEvaluation, RollMode } from "@dnd/rules-api";
+import type { AttackSummary, CharacterEvaluation, RollMode } from "./api.js";
 
 import { resolveRequest } from "./package-rules.js";
 

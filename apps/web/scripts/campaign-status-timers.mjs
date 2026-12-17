@@ -1,3 +1,4 @@
+import { parseRulesCharacter } from "./campaign-rules.mjs";
 import { commitDocument } from "@dnd/rules-core";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
@@ -73,7 +74,13 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
     for (const { document } of db
       .prepare("SELECT document FROM characters WHERE campaign_id=?")
       .all(campaignId))
-      syncCharacterTimers(db, rules, campaignId, rules.schema.parse(JSON.parse(document)), round);
+      syncCharacterTimers(
+        db,
+        rules,
+        campaignId,
+        parseRulesCharacter(rules, JSON.parse(document)).character,
+        round,
+      );
     return;
   }
   const expiredCasts = db
@@ -98,10 +105,10 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
   );
   for (const id of changed) {
     const row = load.get(campaignId, id);
-    const character = rules.schema.parse(JSON.parse(row.document));
+    const character = parseRulesCharacter(rules, JSON.parse(row.document)).character;
     const timers = (timedOut.get(id) ?? []).map(({ kind, effectId }) => ({ kind, effectId }));
     const state = timerRule(rules, "expire", [timers, endingCasts.has(id)], character);
-    const ended = commitDocument(character, { state });
+    const ended = parseRulesCharacter(rules, commitDocument(character, { state })).character;
     save.run(JSON.stringify(ended), campaignId, id);
     endLapsedCast(db, rules, campaignId, ended);
     syncCharacterTimers(db, rules, campaignId, ended, round);

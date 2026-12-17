@@ -7,7 +7,6 @@
     "build": "tsup src/index.ts --format esm --clean"
   },
   "dependencies": {
-    "@dnd/character-model": "workspace:^",
     "@dnd/content-schema": "workspace:^",
     "@dnd/rules-api": "workspace:^",
     "@dnd/rules-core": "workspace:^"

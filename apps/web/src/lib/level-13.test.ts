@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   barbarianId,
@@ -22,7 +22,7 @@ import {
   validateBuilderDraft,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -142,10 +142,10 @@ describe("Thief: Use Magic Device", () => {
   ];
   function attuned(level: number) {
     const character = create(rogueId, level);
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       ...items.map((id) => ({ id, entityId: `srd521.magic-item.${id}`, quantity: 1 })),
     );
-    character.loadout.attunedItemIds = [...items];
+    character.state.loadout.attunedItemIds = [...items];
     const evaluation = evaluate(character);
     return {
       limit: evaluation.facts["inventory.attunementLimit"],

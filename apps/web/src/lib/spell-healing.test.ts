@@ -15,7 +15,7 @@ import {
   updateBuilderBackground,
 } from "../test/dnd-forms";
 import { spellHealingRequests } from "../test/dnd-sheet";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { preparedSpells } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "healing-cleric", now: new Date("2026-10-09T12:00:00Z") };

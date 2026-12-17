@@ -7,7 +7,7 @@ import {
   defaultBuilderDraft,
   fighterId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { weaponDamageChoiceRequest } from "../test/dnd-sheet";
 import {
   chooseDicePoolResult,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import {
+  characterDocumentSchema,
+  type CharacterDocument,
+} from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { creatureBodySchema, type CreatureBody } from "@dnd/content-schema";
 import {
   evaluateCharacter,
@@ -19,7 +22,7 @@ import {
   previewLevelUp,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
@@ -308,7 +311,7 @@ describe("the assumed form", () => {
   it("prevents spellcasting and keeps Concentration", () => {
     const character = druid(5);
     character.state.concentrationSpellId = "srd521.spell.entangle";
-    character.loadout.preparedSpells[druidId]?.splice(0, 1, "srd521.spell.entangle");
+    character.state.loadout.preparedSpells[druidId]?.splice(0, 1, "srd521.spell.entangle");
     const next = { ...character, state: shift(character, "wolf").nextState };
     expect(next.state.concentrationSpellId).toBe("srd521.spell.entangle");
     expect(

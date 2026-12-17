@@ -27,11 +27,7 @@ const systemSchema = z
       })
       .strict()
       .array()
-      .min(1)
-      .refine(
-        (releases) => new Set(releases.map(({ version }) => version)).size === releases.length,
-        "Release versions must be unique.",
-      ),
+      .length(1, "Install one release per system."),
   })
   .strict();
 
@@ -50,8 +46,7 @@ function readContent(directory, files) {
 }
 
 /**
- * Reads every game system that declares releases. A content digest covers the release's own data
- * and that of every earlier release. Data that differs from its record gets a new digest, so a
+ * Reads one release per game system. Data that differs from its record gets a new digest, so a
  * pinned campaign can never resolve to altered rules.
  */
 export function loadSystemReleases(root = repositoryRoot) {
@@ -64,16 +59,19 @@ export function loadSystemReleases(root = repositoryRoot) {
       const { releases, ...system } = systemSchema.parse(
         readJson(resolve(directory, "releases.json")),
       );
-      /** @type {unknown} */
-      let previous = [system.systemId, system.edition];
       return {
         ...system,
         directory,
         releases: releases.map(({ version, files, contentDigest: recorded }) => {
           const contentDigest = createHash("sha256")
-            .update(JSON.stringify([previous, version, readContent(directory, files)]))
+            .update(
+              JSON.stringify([
+                [system.systemId, system.edition],
+                version,
+                readContent(directory, files),
+              ]),
+            )
             .digest("hex");
-          previous = contentDigest;
           return { version, files, released: contentDigest === recorded, contentDigest };
         }),
       };
@@ -84,17 +82,13 @@ export function loadSystemReleases(root = repositoryRoot) {
 }
 
 /**
- * The identity and pin of one release, the newest by default.
+ * The identity and pin of the installed release.
  * @param {ReturnType<typeof loadSystemReleases>} systems @param {string} systemId
- * @param {string} [version]
  */
-export function systemRelease(systems, systemId, version) {
+export function systemRelease(systems, systemId) {
   const system = systems.get(systemId);
-  const release =
-    version === undefined
-      ? system?.releases.at(-1)
-      : system?.releases.find((release) => release.version === version);
-  if (!system || !release) throw new Error(`${systemId} ${version ?? ""} has no release record.`);
+  const release = system?.releases[0];
+  if (!system || !release) throw new Error(`${systemId} has no release record.`);
   const { edition, label, engineVersion } = system;
   return {
     systemId,

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
-import { classSummary, signed, titleCase } from "./presentation";
-import { loadDndData } from "./dnd-test-data";
+import { signed, titleCase } from "./presentation";
+import { loadDndData } from "../test/dnd-test-data";
 
 describe("web data boundary", () => {
   it("loads every reviewed fixture and the generated rules package", () => {
@@ -58,6 +58,6 @@ describe("sheet presentation", () => {
     const fighter = loadDndData().fixtures.find(({ filename }) => filename === "fighter-5.json");
 
     expect(fighter).toBeDefined();
-    if (fighter !== undefined) expect(classSummary(fighter.character)).toBe("Fighter 5");
+    if (fighter !== undefined) expect(fighter.label).toBe("Aric · Fighter 5");
   });
 });

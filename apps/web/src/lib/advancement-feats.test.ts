@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   advancementOptions,
   asiFeatSelection,
@@ -18,7 +18,7 @@ import {
   previewLevelUp,
   savedAdvancementFeats,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const grapplerId = "srd521.feat.general.grappler";
 const options = { id: "grappler", now: new Date("2026-10-10T18:00:00Z") };
@@ -135,7 +135,7 @@ describe("source-driven advancement feat choices", () => {
     const next = levelUpCharacter(character, advancement, rulesPackage, options);
     expect(next.build.levels.slice(0, 7)).toEqual(character.build.levels);
     expect(next.state).toEqual(character.state);
-    expect(next.loadout).toEqual(character.loadout);
+    expect(next.state.loadout).toEqual(character.state.loadout);
     expect(next.build.featIds.filter((id) => id === grapplerId)).toHaveLength(1);
     expect(next.build.featAbilityScoreIncreases).toEqual(
       featIncreases(advancement.advancementFeats),

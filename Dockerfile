@@ -18,7 +18,7 @@ RUN pnpm install --offline --frozen-lockfile --ignore-scripts && pnpm build
 # The HTTP service needs the compiled engine, rules data and browser export.
 # Keep Next, build tools and development dependencies out of the runtime.
 RUN set -eu; mkdir -p /runtime/node_modules/@dnd; \
-    for pkg in calculation-trace character-model content-schema rules-api rules-core; do \
+    for pkg in calculation-trace content-schema rules-api rules-core; do \
       dest=/runtime/node_modules/@dnd/$pkg; mkdir "$dest"; \
       cp -R packages/$pkg/package.json packages/$pkg/dist "$dest/"; \
     done
@@ -31,7 +31,7 @@ COPY --from=build /runtime/ ./
 COPY --from=build /app/apps/web/out ./apps/web/out
 COPY apps/web/scripts/ ./apps/web/scripts/
 # The installed packages, shared by the browser and the server.
-COPY apps/web/src/lib/system-packages.mjs ./apps/web/src/lib/system-packages.mjs
+COPY apps/web/src/lib/system-packages.mjs apps/web/src/lib/installed-packages.mjs ./apps/web/src/lib/
 COPY packages/system-workflows/ ./packages/system-workflows/
 COPY packages/content-srd-5.2.1/ ./packages/content-srd-5.2.1/
 COPY packages/content-dc20-0.10/ ./packages/content-dc20-0.10/

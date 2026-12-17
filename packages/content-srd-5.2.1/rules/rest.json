@@ -48,7 +48,7 @@
         "id": "=`${caster.id}.prepared`",
         "label": "=`${caster.name} prepared spells`",
         "limits": "=limits",
-        "path": "=['loadout', 'preparedSpells', caster.id]",
+        "path": "=['state', 'loadout', 'preparedSpells', caster.id]",
         "source": "=caster.class",
         "selected": "=optionsOf(caster.preparedIds.map(id => findEntity(id)))",
         "options": "=optionsOf(preparableSpells(caster).filter(spell => !spell.alwaysPrepared).map(spell => findEntity(spell.id)))",
@@ -62,11 +62,11 @@
         "id": "weapon-mastery",
         "label": "Weapon Mastery",
         "limits": "=changes.map(change => change.event).unique().map(event => {event, maximum: changes.filter(change => change.event == event).map(change => change.replacementMaximum ?? change.count).sum()})",
-        "path": ["loadout", "selectedWeaponMasteryIds"],
+        "path": ["state", "loadout", "selectedWeaponMasteryIds"],
         "source": "=masteryClasses[0].class",
         "selected": "=optionsOf(selectedMasteries.map(id => findEntity(id)))",
         "options": "=optionsOf(entities.filter(entry => entry.kind == 'equipment-weapon' && isProficientWith(entry.body) && canMaster(entry.body)))",
-        "ids": "=character.loadout.selectedWeaponMasteryIds"
+        "ids": "=character.state.loadout.selectedWeaponMasteryIds"
       },
       {
         "$each": "=spellGrants.filter(grant => recordedChoices(grant.id).length == 1)",
@@ -120,8 +120,8 @@
       }
     ],
     "restedBuild": "={...character.build, choices: character.build.choices.map(choice => {...choice, optionIds: reselected(choice.choiceId, choice.optionIds)}), learnedSpells: object(entries(character.build.learnedSpells).map(entry => [entry.key, reselected(`${entry.key}.cantrips`, entry.value)])), levels: character.build.levels.map((level, index) => {...level, selectedFeatureChoices: level.selectedFeatureChoices.map((choice, selection) => {...choice, optionIds: replacedOptions(index, selection) ?? reselected(choice.choiceId, choice.optionIds)})})}",
-    "restedLoadout": "={...character.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.loadout.selectedWeaponMasteryIds), preparedSpells: object(entries(character.loadout.preparedSpells).map(entry => [entry.key, reselected(`${entry.key}.prepared`, entry.value)]))}",
-    "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, loadout: restedLoadout}, packages, context})",
+    "restedLoadout": "={...character.state.loadout, selectedWeaponMasteryIds: reselected('weapon-mastery', character.state.loadout.selectedWeaponMasteryIds), preparedSpells: object(entries(character.state.loadout.preparedSpells).map(entry => [entry.key, reselected(`${entry.key}.prepared`, entry.value)]))}",
+    "evaluation": "=rules.evaluate({character: {...character, build: restedBuild, state: {...character.state, loadout: restedLoadout}}, packages, context})",
     "tracedSources(traceId, fallback)": "=evaluation.traces[traceId].sourceReferences ?? [fallback]",
     "spentDice": [
       {
@@ -180,7 +180,7 @@
     "endedStatuses": "=entities.filter(entry => entry.kind == 'status' && (entry.body.endsOnRest == true || !isShortRest && entry.body.endsOnLongRest == true) && entry.id in character.state.activeEffectIds)",
     "restedItems": [
       {
-        "$each": "=character.loadout.inventory",
+        "$each": "=character.state.loadout.inventory",
         "$let": {
           "timed": "=evaluation.inventory.find(entry => entry.id == item.id).timedPower",
           "previous": "=item.timedPowerState",
@@ -315,7 +315,7 @@
           "paths": ["request.selectionReplacements"]
         },
         {
-          "$each": "=request.selectionReplacements.length == 0 || issues.length > 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('build.learnedSpells') || path.startsWith('loadout.selectedWeaponMasteryIds')))",
+          "$each": "=request.selectionReplacements.length == 0 || issues.length > 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('build.learnedSpells') || path.startsWith('state.loadout.selectedWeaponMasteryIds')))",
           "$as": "issue",
           "code": "REST_SELECTION_INVALID",
           "message": "=issue.message.en ?? issue.code",
@@ -368,7 +368,7 @@
           ]
         },
         {
-          "$each": "=replacements.length + request.selectionReplacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpells')))",
+          "$each": "=replacements.length + request.selectionReplacements.length == 0 ? [] : evaluation.validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('state.loadout.preparedSpells')))",
           "$as": "issue",
           "code": "REST_PREPARED_SPELL_CONFLICT",
           "message": "=`${issue.message.en ?? issue.code} Choose replacements for these prepared spells in the same rest. No replacement spell was chosen automatically.`",
@@ -632,7 +632,7 @@
         },
         {
           "$each": "=restedItems",
-          "path": ["loadout", "inventory", "=item.id", "timedPowerState"],
+          "path": ["state", "loadout", "inventory", "=item.id", "timedPowerState"],
           "value": {
             "active": false,
             "remainingRounds": "=item.rounds"
@@ -647,8 +647,7 @@
         "kind": "rest",
         "event": "=request.event",
         "nextState": "=next.state",
-        "nextBuild": "=applicable && (replacements.length > 0 || request.selectionReplacements.length > 0) ? next.build : null",
-        "nextLoadout": "=applicable && (restedItems.length > 0 || request.selectionReplacements.length > 0) ? next.loadout : null"
+        "nextBuild": "=applicable && (replacements.length > 0 || request.selectionReplacements.length > 0) ? next.build : null"
       }
     }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeRest,
@@ -8,6 +8,7 @@ import {
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   type BuilderClassId,
   characterBuilderCatalog,
@@ -21,7 +22,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -110,14 +111,14 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
     const next = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
-    expect(next.state).toEqual(before.state);
+    expect(retainedState(next.state)).toEqual(retainedState(before.state));
     expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
     expect(learnedSpells(next)).toEqual(learnedSpells(before));
-    expect(next.loadout.inventory).toEqual(before.loadout.inventory);
-    expect(next.loadout.equippedItemIds).toEqual(before.loadout.equippedItemIds);
-    expect(next.loadout.currency).toEqual(before.loadout.currency);
+    expect(next.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+    expect(next.state.loadout.equippedItemIds).toEqual(before.state.loadout.equippedItemIds);
+    expect(next.state.loadout.currency).toEqual(before.state.loadout.currency);
     expect(preparedSpells(next)).toHaveLength(14);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
@@ -140,7 +141,7 @@ describe.each([clericId, druidId] as const)("%s level 9", (classId) => {
     if (!selected) throw new Error("Missing fifth-level preparation option");
     expect(learnedSpells(character)).not.toContain(selected.id);
     const preparations = [selected.id, ...preparedSpells(character).slice(1)];
-    character.loadout.preparedSpells[classId] = preparations.slice(1);
+    character.state.loadout.preparedSpells[classId] = preparations.slice(1);
     const proposal = proposePreparedSpellLoadout(character, rulesPackage, preparations);
     expect(proposal.applicable).toBe(true);
     if (!proposal.nextCharacter) throw new Error("Missing prepared character");

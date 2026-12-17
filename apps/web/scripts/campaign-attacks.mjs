@@ -1,3 +1,4 @@
+import { applyStateChanges } from "../src/lib/system-packages.mjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { withInitiativeGrants } from "../../../packages/system-workflows/initiative-benefits.mjs";
@@ -56,7 +57,7 @@ export function rolledActionCommand(rules, { propose, resolve, benefits, unavail
         [{ ...proposal, keep: boosted.proposal.keep, dice: boosted.proposal.request }, dice, bonus],
         character,
       );
-      const next = { ...character, state: { ...character.state, ...proposal.changes } };
+      const next = applyStateChanges(rules.rulesPackage, character, proposal.changes);
       const document = parseRulesCharacter(rules, next).character;
       const { revision } = db
         .prepare(

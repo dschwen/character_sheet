@@ -5,6 +5,7 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { featureAutomationBodySchema } from "@dnd/content-schema";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -14,7 +15,7 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { spellProtectionInstructions } from "../test/dnd-sheet";
 import {
   classSpellcasting,
@@ -71,8 +72,8 @@ describe("Wizard level 6 and source-driven spell protection", () => {
     );
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
-    expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(retainedState(advanced.state)).toEqual(retainedState(character.state));
+    expect(advanced.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(advanced.build.levels.slice(0, 5)).toEqual(character.build.levels);
     expect(learnedSpells(advanced)).toEqual(expect.arrayContaining(learnedSpells(character)));
     expect(learnedSpells(advanced)).toHaveLength(23);
@@ -158,9 +159,9 @@ describe("Wizard level 6 and source-driven spell protection", () => {
     expect(
       proposeSpellCast(input, { spellId: "srd521.spell.fireball", slotLevel: 3 }).protection,
     ).toBeUndefined();
-    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).filter(
-      (id) => id !== "srd521.spell.fireball",
-    );
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+      character,
+    ).filter((id) => id !== "srd521.spell.fireball");
     const unprepared = proposeSpellCast(input, {
       spellId: "srd521.spell.fireball",
       slotLevel: 3,

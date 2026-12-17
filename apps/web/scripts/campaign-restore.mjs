@@ -5,7 +5,6 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   campaignPin,
-  documentSystem,
   loadCampaignSystems,
   parseRulesCharacter,
   resolveCampaignPin,
@@ -41,7 +40,7 @@ try {
       .iterate()) {
       const data = JSON.parse(row.document);
       checkStructure(data);
-      const rules = row.campaign_id ? pins.get(row.campaign_id) : systems[documentSystem(data)];
+      const rules = row.campaign_id ? pins.get(row.campaign_id) : systems[data.system];
       try {
         parseRulesCharacter(rules, data);
       } catch {

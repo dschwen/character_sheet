@@ -1,5 +1,5 @@
-import type { CharacterDocument } from "@dnd/character-model";
-import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
+import type { CharacterDocument } from "./character.js";
+import type { CharacterEvaluation, EvaluateCharacterInput } from "./api.js";
 
 import { readRule } from "./package-rules.js";
 import { commitCharacterState } from "./play-state.js";

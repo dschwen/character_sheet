@@ -9,6 +9,7 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { preparedSpellListExpansionSchema } from "@dnd/content-schema";
 import {
+  retainedState,
   bardId,
   buildCharacter,
   characterBuilderCatalog,
@@ -20,7 +21,7 @@ import {
   spellSelectionCounts,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -117,7 +118,7 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     const { draft, catalog, rulesPackage, character } = setup();
     const chosen = withExtras(draft, 3);
     expect(validateBuilderDraft(chosen, catalog).join(" ")).toMatch(/no more than 2 off-list/);
-    character.loadout.preparedSpells[startingClassId(character)] = chosen.preparedSpellIds;
+    character.state.loadout.preparedSpells[startingClassId(character)] = chosen.preparedSpellIds;
     expect(
       evaluateCharacter({ character, packages: [rulesPackage] }).validations.some(
         ({ code }) => code === "EXPANDED_PREPARED_SPELL_LIMIT",
@@ -135,9 +136,9 @@ describe("Bard level 10 and source-driven prepared spell list expansion", () => 
     expect(previewLevelUp(character, draft, rulesPackage, options).issues).toEqual([]);
     const advanced = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
-    expect(advanced.state).toEqual(before.state);
+    expect(retainedState(advanced.state)).toEqual(retainedState(before.state));
     expect(advanced.build.levels.slice(0, 9)).toEqual(before.build.levels);
-    expect(advanced.loadout.inventory).toEqual(before.loadout.inventory);
+    expect(advanced.state.loadout.inventory).toEqual(before.state.loadout.inventory);
     expect(advanced.build.featIds).toEqual(before.build.featIds);
     expect(advanced.build.proficiencyChoices).toEqual(before.build.proficiencyChoices);
     expect(

@@ -32,7 +32,7 @@
     "castSlot": "=slotAt(current, request.slotLevel)",
     "castLevel": "=request.useFreeCast || request.asRitual ? cast.level : request.slotLevel ?? cast.level",
     "castComponent": "=request.useTrackedComponent && castOption.withoutMaterials != true ? entities.find(entry => entry.kind == 'equipment-gear' && 'spell-component' in entry.tags && entry.body.spellComponent.spellId == request.spellId) : null",
-    "carriedComponent": "=castComponent == null ? null : character.loadout.inventory.find(item => item.entityId == castComponent.id)",
+    "carriedComponent": "=castComponent == null ? null : character.state.loadout.inventory.find(item => item.entityId == castComponent.id)",
     "usesUpComponent": "=castComponent != null && castComponent.body.spellComponent.consumed",
     "protection": "=(current.spellProtections ?? []).find(effect => effect.school == cast.school)",
     "protectedMaximum": "=protection == null ? 0 : castLevel + protection.additionalTargets",
@@ -141,16 +141,16 @@
       },
       "checks": [
         {
-          "$when": "=request.useTrackedComponent && character.settings.spellComponentTracking == false",
+          "$when": "=request.useTrackedComponent && character.build.settings.spellComponentTracking == false",
           "code": "SPELL_COMPONENT_TRACKING_DISABLED",
           "message": "Component tracking is turned off in this character’s settings.",
           "paths": ["settings.spellComponentTracking"]
         },
         {
-          "$when": "=request.useTrackedComponent && character.settings.spellComponentTracking != false && carriedComponent == null",
+          "$when": "=request.useTrackedComponent && character.build.settings.spellComponentTracking != false && carriedComponent == null",
           "code": "SPELL_COMPONENT_UNAVAILABLE",
           "message": "=castComponent == null ? 'This spell has no tracked component.' : `You are carrying no ${castComponent.name.en} for this cast.`",
-          "paths": ["loadout.inventory"]
+          "paths": ["state.loadout.inventory"]
         },
         {
           "$when": "=current.facts['condition.incapacitated.active'] == true",
@@ -292,7 +292,7 @@
       "changes": [
         {
           "$when": "=usesUpComponent",
-          "path": ["loadout", "inventory", "=carriedComponent.id", "quantity"],
+          "path": ["state", "loadout", "inventory", "=carriedComponent.id", "quantity"],
           "value": "=carriedComponent.quantity - 1",
           "reason": "=`Casting ${cast.name} consumes one ${castComponent.name.en}.`",
           "operation": "consume-spell-component",
@@ -372,8 +372,7 @@
       "result": {
         "kind": "spell-cast",
         "spellId": "=request.spellId",
-        "nextState": "=next.state",
-        "nextLoadout": "=applicable && usesUpComponent ? withoutSpent(next.loadout) : null",
+        "nextState": "=applicable && usesUpComponent ? {...next.state, loadout: withoutSpent(next.state.loadout)} : next.state",
         "freeCastAtWill": "=applicable && request.useFreeCast ? castOption.freeCastAtWill ?? false : null",
         "guidance": "=applicable && (request.useFreeCast || castGuidance.length > 0) ? castGuidance : null",
         "protection": "=applicable && protects ? {...protection, creatureCount: request.protectedCreatureCount, maximumCreatures: protectedMaximum, traceId: 'transition.spell-cast.protection.maximumCreatures'} : null",

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -137,7 +137,7 @@ describe("evaluateCharacter Rogue level-5 and level-6 vertical slice", () => {
 
   it("allows mastery of martial melee weapons with Finesse or Light", () => {
     const character = loadCharacter();
-    character.loadout.selectedWeaponMasteryIds = [
+    character.state.loadout.selectedWeaponMasteryIds = [
       "srd521.equipment.weapon.dagger",
       "srd521.equipment.weapon.shortsword",
     ];

@@ -1,8 +1,4 @@
-import type {
-  ActionTransitionProposal,
-  ActionUseRequest,
-  EvaluateCharacterInput,
-} from "@dnd/rules-api";
+import type { ActionTransitionProposal, ActionUseRequest, EvaluateCharacterInput } from "./api.js";
 
 import { proposeTransition } from "./package-rules.js";
 

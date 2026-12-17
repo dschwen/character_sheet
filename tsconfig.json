@@ -20,7 +20,6 @@
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
-      "@dnd/character-model": ["packages/character-model/src/index.ts"],
       "@dnd/content-schema": ["packages/content-schema/src/index.ts"],
       "@dnd/calculation-trace": ["packages/calculation-trace/src/index.ts"],
       "@dnd/rules-core": ["packages/rules-core/src/index.ts"],

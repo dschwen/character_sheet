@@ -1,10 +1,10 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "./character.js";
 import type {
   EvaluateCharacterInput,
   LoadedRulesPackage,
   RestRequest,
   StateTransitionProposal,
-} from "@dnd/rules-api";
+} from "./api.js";
 
 import { proposeTransition, readRule } from "./package-rules.js";
 

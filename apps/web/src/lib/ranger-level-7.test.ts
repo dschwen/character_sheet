@@ -4,6 +4,7 @@ import {
   proposeRest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -12,7 +13,7 @@ import {
   levelUpEligibility,
   rangerId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -57,8 +58,8 @@ describe("Hunter level 7 and shared rest-replaceable feature options", () => {
       rulesPackage,
       options,
     );
-    expect(next.state).toEqual(character.state);
-    expect(next.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(retainedState(next.state)).toEqual(retainedState(character.state));
+    expect(next.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(preparedSpells(next)).toEqual(expect.arrayContaining(preparedSpells(character)));
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });

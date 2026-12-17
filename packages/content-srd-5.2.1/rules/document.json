@@ -1,0 +1,747 @@
+{
+  "schemaVersion": "1.0.0",
+  "build": {
+    "type": "object",
+    "properties": {
+      "levels": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "characterLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "classId": {
+              "$ref": "#/$defs/entityId"
+            },
+            "hitPointChoice": {
+              "type": "string",
+              "enum": ["rolled", "fixed", "manual"]
+            },
+            "hitPointRoll": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "selectedFeatureChoices": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "optionIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/entityId"
+                    }
+                  }
+                },
+                "required": ["choiceId", "optionIds"],
+                "additionalProperties": false
+              }
+            },
+            "featSelections": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "featId": {
+                    "$ref": "#/$defs/entityId"
+                  },
+                  "abilityScoreIncreases": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "dexterity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "constitution": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "intelligence": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "wisdom": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "charisma": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "skillIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/entityId"
+                    }
+                  },
+                  "toolIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/entityId"
+                    }
+                  }
+                },
+                "required": ["featId"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["characterLevel", "classId", "hitPointChoice"],
+          "additionalProperties": false
+        }
+      },
+      "abilityScores": {
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "dexterity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "constitution": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "intelligence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "wisdom": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "charisma": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+        "additionalProperties": false
+      },
+      "speciesId": {
+        "$ref": "#/$defs/entityId"
+      },
+      "speciesSize": {
+        "type": "string",
+        "enum": ["small", "medium", "large"]
+      },
+      "backgroundId": {
+        "$ref": "#/$defs/entityId"
+      },
+      "backgroundAbilityScoreIncreases": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "dexterity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "constitution": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "intelligence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "wisdom": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "charisma": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          }
+        },
+        "additionalProperties": false
+      },
+      "subclassIds": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entityId"
+        }
+      },
+      "featAbilityScoreIncreases": {
+        "default": {},
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "dexterity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "constitution": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "intelligence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "wisdom": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "charisma": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "additionalProperties": false
+      },
+      "featIds": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entityId"
+        }
+      },
+      "learnedSpells": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/entityId"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entityId"
+          }
+        }
+      },
+      "choices": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "choiceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "optionIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entityId"
+              }
+            }
+          },
+          "required": ["choiceId", "optionIds"],
+          "additionalProperties": false
+        }
+      },
+      "proficiencyChoices": {
+        "default": {
+          "skills": [],
+          "expertise": []
+        },
+        "type": "object",
+        "properties": {
+          "skills": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skillId": {
+                  "$ref": "#/$defs/entityId"
+                },
+                "sourceId": {
+                  "$ref": "#/$defs/entityId"
+                }
+              },
+              "required": ["skillId", "sourceId"],
+              "additionalProperties": false
+            }
+          },
+          "expertise": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skillId": {
+                  "$ref": "#/$defs/entityId"
+                },
+                "sourceId": {
+                  "$ref": "#/$defs/entityId"
+                }
+              },
+              "required": ["skillId", "sourceId"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "toolProficiencyChoices": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sourceId": {
+              "$ref": "#/$defs/entityId"
+            },
+            "toolIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entityId"
+              }
+            }
+          },
+          "required": ["sourceId", "toolIds"],
+          "additionalProperties": false
+        }
+      },
+      "languageChoices": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sourceId": {
+              "$ref": "#/$defs/entityId"
+            },
+            "languageIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entityId"
+              }
+            }
+          },
+          "required": ["sourceId", "languageIds"],
+          "additionalProperties": false
+        }
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "spellComponentTracking": {
+            "type": "boolean"
+          }
+        },
+        "required": ["spellComponentTracking"],
+        "additionalProperties": false
+      },
+      "overrides": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {},
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["id", "path", "value", "reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["levels", "abilityScores"],
+    "additionalProperties": false,
+    "$defs": {
+      "entityId": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+      }
+    }
+  },
+  "state": {
+    "type": "object",
+    "properties": {
+      "currentHitPoints": {
+        "type": "integer"
+      },
+      "temporaryHitPoints": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0
+      },
+      "expendedResources": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/entityId"
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "expendedHitDice": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/entityId"
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "expendedSpellSlots": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {
+          "type": "integer"
+        }
+      },
+      "conditionIds": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entityId"
+        }
+      },
+      "activeEffectIds": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entityId"
+        }
+      },
+      "activeEffectSelections": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/entityId"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "activeEffectParameters": {
+        "default": {},
+        "type": "object",
+        "propertyNames": {
+          "$ref": "#/$defs/entityId"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "concentrationSpellId": {
+        "$ref": "#/$defs/entityId"
+      },
+      "ongoingEffects": {
+        "default": [],
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "spellId": {
+              "$ref": "#/$defs/entityId"
+            },
+            "slotLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "counters": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "required": ["spellId"],
+          "additionalProperties": false
+        }
+      },
+      "familiar": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "creatureType": {
+            "type": "string",
+            "enum": ["celestial", "fey", "fiend"]
+          },
+          "maximumHitPoints": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "currentHitPoints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "presence": {
+            "type": "string",
+            "enum": ["present", "dismissed", "vanished"]
+          },
+          "endsOnLongRest": {
+            "type": "boolean"
+          }
+        },
+        "required": ["form", "creatureType", "maximumHitPoints", "currentHitPoints", "presence"],
+        "additionalProperties": false
+      },
+      "heroicInspiration": {
+        "default": false,
+        "type": "boolean"
+      },
+      "deathSaveSuccesses": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "deathSaveFailures": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "stableAtZeroHitPoints": {
+        "type": "boolean"
+      },
+      "dead": {
+        "type": "boolean"
+      },
+      "exhaustion": {
+        "default": 0,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "loadout": {
+        "type": "object",
+        "properties": {
+          "preparedSpells": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/entityId"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entityId"
+              }
+            }
+          },
+          "currency": {
+            "default": {
+              "cp": 0,
+              "sp": 0,
+              "ep": 0,
+              "gp": 0,
+              "pp": 0
+            },
+            "type": "object",
+            "properties": {
+              "cp": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0
+              },
+              "sp": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0
+              },
+              "ep": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0
+              },
+              "gp": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0
+              },
+              "pp": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "inventory": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "entityId": {
+                  "$ref": "#/$defs/entityId"
+                },
+                "quantity": {
+                  "default": 1,
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "charges": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "timedPowerState": {
+                  "type": "object",
+                  "properties": {
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "remainingRounds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["active", "remainingRounds"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["id", "entityId"],
+              "additionalProperties": false
+            }
+          },
+          "equippedItemIds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "attunedItemIds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "selectedWeaponMasteryIds": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/entityId"
+            }
+          },
+          "choices": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "choiceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "optionIds": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/entityId"
+                  }
+                }
+              },
+              "required": ["choiceId", "optionIds"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": ["currentHitPoints", "loadout"],
+    "additionalProperties": false,
+    "$defs": {
+      "entityId": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+      }
+    }
+  }
+}

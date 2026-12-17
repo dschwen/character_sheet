@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -97,7 +97,7 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
     character.build.learnedSpells[startingClassId(character)] = learnedSpells(character).filter(
       (spellId) => spellId !== "srd521.spell.web",
     );
-    character.loadout.preparedSpells[startingClassId(character)] = [
+    character.state.loadout.preparedSpells[startingClassId(character)] = [
       ...preparedSpells(character),
       "srd521.spell.ray-of-frost",
     ];
@@ -166,9 +166,9 @@ describe("evaluateCharacter Wizard level-5 vertical slice", () => {
 
   it("allows Wizard ritual casting without preparation or a slot", () => {
     const character = loadCharacter();
-    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).filter(
-      (spellId) => spellId !== "srd521.spell.detect-magic",
-    );
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+      character,
+    ).filter((spellId) => spellId !== "srd521.spell.detect-magic");
     preparedSpells(character).push("srd521.spell.burning-hands");
     const ritual = proposeSpellCast(
       { character, packages: [loadRulesPackage()] },

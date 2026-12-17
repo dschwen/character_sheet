@@ -15,7 +15,7 @@ import {
   updateBuilderBackground,
   updateBuilderSpecies,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";

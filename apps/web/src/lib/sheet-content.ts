@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { IconName } from "./icons";
 import type { FormField } from "./creation-form";
 import type { SheetCheckPanel } from "./sheet-checks";
@@ -17,7 +18,7 @@ export interface SheetRollAction {
   inputs: Record<string, unknown>;
   request: DicePoolRollRequest;
   resolve: (dice: readonly number[]) => DiceExpressionResult;
-  changes: Record<string, number>;
+  changes: z.JSONType;
 }
 
 export interface SheetButton {
@@ -108,7 +109,7 @@ export interface SheetRuntime {
   rollPool: (request: DicePoolRollRequest) => Promise<DicePoolRollResult>;
   rollAction: (action: SheetRollAction) => Promise<void>;
   /** Changes the character's state; a campaign carries it out as the command `sheet.<id>`. */
-  applyUpdate: (id: string, changes: Record<string, number>) => Promise<void>;
+  applyUpdate: (id: string, changes: z.JSONType) => Promise<void>;
   rollAlternativePools: (
     name: string,
     request: DicePoolRollRequest,

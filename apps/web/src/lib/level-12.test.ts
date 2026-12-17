@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeAction,
@@ -28,7 +28,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);

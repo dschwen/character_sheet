@@ -5,7 +5,7 @@ import { loadTransitions } from "../../system-workflows/transition-program.mjs";
 import { type EvaluationContext, ExpressionEvaluator } from "./evaluator.js";
 
 /** Package data determines which fields its rules use. */
-type EngineInput = EvaluateCharacterInput<object>;
+type EngineInput = EvaluateCharacterInput;
 
 /** What an expression of a rule record can refer to. */
 type KnownValues = Omit<EvaluationContext, "entities"> & { readonly entityIds: readonly string[] };

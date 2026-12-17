@@ -19,7 +19,7 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   startingClassId,
@@ -105,7 +105,9 @@ describe("shared Expertise grants and Scholar", () => {
       skillId: "srd521.skill.arcana",
       sourceId: scholar,
     }));
-    expect(() => errors(character)).toThrow("Skill expertise choices must be unique per source");
+    expect(errors(character)).toContainEqual(
+      expect.objectContaining({ code: "DUPLICATE_PROFICIENCY" }),
+    );
   });
   it("preserves older Expertise selections on advancement", () => {
     const draft = {
@@ -206,7 +208,7 @@ describe("source-driven Circle of the Land rest choices", () => {
     const landSpells = new Set(Object.values(pools).flatMap((pool) => Object.values(pool).flat()));
     const preparation = spellPreparationEditor(character, rulesPackage);
     if (!preparation) throw new Error("Missing preparation editor");
-    character.loadout.preparedSpells[startingClassId(character)] = preparation.options
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparation.options
       .filter((spell) => !spell.alwaysPrepared && !landSpells.has(spell.id))
       .slice(0, preparation.requiredSelections)
       .map(({ id }) => id);
@@ -326,7 +328,6 @@ describe("source-driven Circle of the Land rest choices", () => {
     );
     expect(rest.applicable).toBe(true);
     if (!rest.nextBuild) throw new Error("Missing choice change");
-    if (!rest.nextLoadout) throw new Error("Missing preparation change");
-    expect(errors({ ...character, build: rest.nextBuild, loadout: rest.nextLoadout })).toEqual([]);
+    expect(errors({ ...character, build: rest.nextBuild, state: rest.nextState })).toEqual([]);
   });
 });

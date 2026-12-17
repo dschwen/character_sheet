@@ -1,5 +1,8 @@
 import { heroicInspirationGrantSchema } from "@dnd/content-schema";
-import type { ActionSummary, ActionUseRequest } from "@dnd/rules-api";
+import type {
+  ActionSummary,
+  ActionUseRequest,
+} from "../../../../packages/rules-core/src/test/dnd/api.js";
 
 export function heroicInspirationGrant(action: ActionSummary) {
   const result = heroicInspirationGrantSchema.safeParse(action.parameters?.grantsHeroicInspiration);

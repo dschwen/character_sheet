@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -140,12 +140,12 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
 
   it("retains Empowered Strikes when armor disables Martial Arts", () => {
     const character = levelSixCharacter();
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "leather-1",
       entityId: "srd521.equipment.armor.light.leather-armor",
       quantity: 1,
     });
-    character.loadout.equippedItemIds.push("leather-1");
+    character.state.loadout.equippedItemIds.push("leather-1");
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
     expect(
       evaluation.attacks.find(({ id }) => id === "attack.unarmed-strike")?.damage,
@@ -203,7 +203,7 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
 
   it("disables Monk defenses and movement when armor and a Shield are equipped", () => {
     const character = loadCharacter();
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       {
         id: "leather-1",
         entityId: "srd521.equipment.armor.light.leather-armor",
@@ -211,7 +211,7 @@ describe("evaluateCharacter Monk levels 1–6 vertical slice", () => {
       },
       { id: "shield-1", entityId: "srd521.equipment.shield", quantity: 1 },
     );
-    character.loadout.equippedItemIds.push("leather-1", "shield-1");
+    character.state.loadout.equippedItemIds.push("leather-1", "shield-1");
 
     const evaluation = evaluateCharacter({
       character,

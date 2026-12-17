@@ -1,3 +1,4 @@
+import { applyStateChanges } from "../src/lib/system-packages.mjs";
 import { z } from "zod";
 import { applySharedCast } from "./campaign-casting.mjs";
 import {
@@ -130,7 +131,7 @@ function applySheetUpdate({ db, rules, campaignId, actor }, id) {
   const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
   const changes = proposeUpdate(rules, character, id);
   if (!changes) throw new RequestError(422, "This action is unavailable on the saved sheet.");
-  const next = { ...character, state: { ...character.state, ...changes } };
+  const next = applyStateChanges(rules.rulesPackage, character, changes);
   const validated = parseRulesCharacter(rules, next).character;
   return db
     .prepare(

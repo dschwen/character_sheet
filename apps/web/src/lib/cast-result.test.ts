@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   bardId,
@@ -14,7 +14,7 @@ import {
 } from "../test/dnd-forms";
 import { loadPackageSheet } from "./declared-sheet";
 import type { DicePoolRollRequest } from "./dice-roll";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -52,7 +52,7 @@ function caster(classId: BuilderClassId, level: number, name: string) {
     const { level: spellLevel } = rulesPackage.entities.find((entity) => entity.id === id)
       ?.body as { level: number };
     if (spellLevel === 0) character.build.learnedSpells[classId]?.splice(0, 1, id);
-    else character.loadout.preparedSpells[classId]?.splice(0, 1, id);
+    else character.state.loadout.preparedSpells[classId]?.splice(0, 1, id);
   }
   expect(known(), name).toBeDefined();
   const controls: Record<string, string | number | boolean> = {};

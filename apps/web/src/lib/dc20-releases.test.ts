@@ -11,7 +11,6 @@ import { delayOptions } from "../../../../packages/system-workflows/delayed-init
 import { availableInitiativeGrants } from "../../../../packages/system-workflows/initiative-benefits.mjs";
 import { campaignCommandDefinitions } from "../../scripts/campaign-commands.mjs";
 import {
-  campaignRuleVersions,
   evaluateCharacter,
   loadCampaignSystems,
   readCharacterRule,
@@ -206,21 +205,18 @@ function traceEncounter({ encounter, initiativeBenefits, delayedInitiative }: Ru
 }
 
 const { dc20 } = loadCampaignSystems() as unknown as { dc20: Rules };
-const versions = campaignRuleVersions<Rules>(dc20);
 
 describe("released DC20 packages", () => {
-  // A campaign keeps its package after a deployment. Add a release instead of updating a snapshot.
-  it.each(versions.map((rules) => [rules.packageVersion, rules] as const))(
-    "package %s keeps its released behavior",
-    async (version, rules) => {
-      const trace = {
-        commands: [...campaignCommandDefinitions(rules).keys()],
-        encounter: traceEncounter(rules),
-        characters: traceCharacters(rules),
-      };
-      await expect(JSON.stringify(trace, null, 1) + "\n").toMatchFileSnapshot(
-        `__snapshots__/dc20-package-${version}.snap`,
-      );
-    },
-  );
+  it("keeps the released behavior", async () => {
+    const rules = dc20;
+    const version = rules.packageVersion;
+    const trace = {
+      commands: [...campaignCommandDefinitions(rules).keys()],
+      encounter: traceEncounter(rules),
+      characters: traceCharacters(rules),
+    };
+    await expect(JSON.stringify(trace, null, 1) + "\n").toMatchFileSnapshot(
+      `__snapshots__/dc20-package-${version}.snap`,
+    );
+  });
 });

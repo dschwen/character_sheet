@@ -19,7 +19,7 @@ import {
 } from "../test/dnd-forms";
 import { resolveD20Roll, rollD20, applyD20MinimumPreference } from "./dice-roll";
 import { rollD20Fullscreen } from "./fullscreen-dice";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { applyPostRollBonus, canApplyPostRollBonus, d20TestFeatures } from "../test/dnd-sheet";
 
 const talentId = "srd521.class-feature.rogue.reliable-talent";
@@ -308,7 +308,7 @@ describe("Rogue level 7, Reliable Talent, and fixed tool checks", () => {
     expect(advanced.build.proficiencyChoices).toEqual(character.build.proficiencyChoices);
     expect(advanced.build.proficiencyChoices.expertise).toHaveLength(4);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
-    expect(advanced.loadout).toEqual(character.loadout);
+    expect(advanced.state.loadout).toEqual(character.state.loadout);
     expect(advanced.state).toEqual(character.state);
     const result = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(result.validations.filter(({ severity }) => severity === "error")).toEqual([]);

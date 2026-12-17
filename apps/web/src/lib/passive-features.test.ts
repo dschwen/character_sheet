@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weaponEnhancementSchema } from "@dnd/content-schema";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeAction,
@@ -13,7 +13,7 @@ import {
   updateBuilderFeatureChoice,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
@@ -45,13 +45,13 @@ function build(slug: string, level: number, invocations: string[] = []) {
   });
 }
 function carrying(character: CharacterDocument, equipped: string[], ...weapons: string[]) {
-  character.loadout.inventory = weapons.map((slug) => ({
+  character.state.loadout.inventory = weapons.map((slug) => ({
     id: slug,
     entityId: `srd521.equipment.weapon.${slug}`,
     quantity: 1,
   }));
-  character.loadout.equippedItemIds = equipped;
-  character.loadout.selectedWeaponMasteryIds = [];
+  character.state.loadout.equippedItemIds = equipped;
+  character.state.loadout.selectedWeaponMasteryIds = [];
   return character;
 }
 const attackWith = (character: CharacterDocument, itemId: string) => {

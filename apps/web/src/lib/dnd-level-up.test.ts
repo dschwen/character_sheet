@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  retainedState,
   asiFeatSelection,
   barbarianId,
   bardId,
@@ -32,7 +33,7 @@ import {
   proposeAction,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -138,11 +139,11 @@ describe("guided character level up", () => {
         },
       };
       const possessions = {
-        inventory: character.loadout.inventory,
-        currency: character.loadout.currency,
-        equippedItemIds: character.loadout.equippedItemIds,
-        attunedItemIds: character.loadout.attunedItemIds,
-        choices: character.loadout.choices,
+        inventory: character.state.loadout.inventory,
+        currency: character.state.loadout.currency,
+        equippedItemIds: character.state.loadout.equippedItemIds,
+        attunedItemIds: character.state.loadout.attunedItemIds,
+        choices: character.state.loadout.choices,
       };
 
       for (let targetLevel = 2; targetLevel <= 5; targetLevel += 1) {
@@ -170,8 +171,8 @@ describe("guided character level up", () => {
           classId,
           hitPointChoice: "fixed",
         });
-        expect(character.state).toEqual(previousState);
-        expect(character.loadout).toMatchObject(possessions);
+        expect(retainedState(character.state)).toEqual(retainedState(previousState));
+        expect(character.state.loadout).toMatchObject(possessions);
         expect(character).not.toHaveProperty("metadata");
         expect(
           evaluateCharacter({ character, packages: [rulesPackage] }).validations.filter(
@@ -1006,7 +1007,7 @@ describe("guided character level up", () => {
       id: original.id,
       now: new Date("2026-08-12T02:30:00.000Z"),
     });
-    expect(advanced.state).toEqual(original.state);
+    expect(retainedState(advanced.state)).toEqual(retainedState(original.state));
     expect(advanced.build.levels[5]?.selectedFeatureChoices).toEqual([
       {
         choiceId: "srd521.choice.sorcerer.draconic.elemental-affinity",
@@ -1171,7 +1172,7 @@ describe("guided character level up", () => {
       });
 
       expect(next.build.levels).toHaveLength(2);
-      expect(next.loadout.inventory).toEqual(fixture.character.loadout.inventory);
+      expect(next.state.loadout.inventory).toEqual(fixture.character.state.loadout.inventory);
       expect(next.state).toEqual(fixture.character.state);
       expect(evaluateCharacter({ character: next, packages: [rulesPackage] }).validations).toEqual(
         [],

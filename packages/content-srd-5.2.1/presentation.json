@@ -1,5 +1,6 @@
 {
   "label": "D&D 5e (2024)",
   "shortLabel": "D&D 5e",
-  "browserPath": "/"
+  "browserPath": "/",
+  "summaryRule": "characterSummary"
 }

@@ -6,6 +6,7 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { reactionAttackSchema } from "@dnd/content-schema";
 import {
+  retainedState,
   barbarianId,
   buildCharacter,
   characterBuilderCatalog,
@@ -14,7 +15,7 @@ import {
   fighterId,
   levelUpCharacter,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { weaponDamageRollRequest } from "../test/dnd-sheet";
 
 const options = { id: "barbarian-ten", now: new Date("2026-10-12T18:00:00Z") };
@@ -46,7 +47,7 @@ describe("Barbarian level 10 and declared Retaliation", () => {
     const { character, evaluation } = setup();
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
     expect(evaluation.values.proficiencyBonus?.value).toBe(4);
-    expect(character.loadout.selectedWeaponMasteryIds).toHaveLength(4);
+    expect(character.state.loadout.selectedWeaponMasteryIds).toHaveLength(4);
     expect(evaluation.facts["attackAction.attacks"]).toBe(2);
     expect(
       evaluation.resources.find(({ id }) => id === "srd521.resource.barbarian.rage"),
@@ -83,11 +84,11 @@ describe("Barbarian level 10 and declared Retaliation", () => {
       options,
     );
     expect(character).toEqual(before);
-    expect(advanced.state).toEqual(before.state);
+    expect(retainedState(advanced.state)).toEqual(retainedState(before.state));
     expect(advanced.build.levels.slice(0, 9)).toEqual(before.build.levels);
     expect(advanced.build.featIds).toEqual(before.build.featIds);
-    expect(advanced.loadout.inventory).toEqual(before.loadout.inventory);
-    expect(advanced.loadout.selectedWeaponMasteryIds).toHaveLength(4);
+    expect(advanced.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+    expect(advanced.state.loadout.selectedWeaponMasteryIds).toHaveLength(4);
   });
   it.each([0, 5])(
     "authorizes exactly one attack at distance %i without Rage or state mutation",

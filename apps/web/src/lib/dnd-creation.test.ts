@@ -35,7 +35,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -446,7 +446,7 @@ describe("guided character builder", () => {
     const wizard = defaultBuilderDraft(wizardId, catalog, 1, "Equipped Wizard");
     const wizardCharacter = buildCharacter(wizard, rulesPackage, options);
 
-    const fighterEntityIds = fighterCharacter.loadout.inventory.map((item) => item.entityId);
+    const fighterEntityIds = fighterCharacter.state.loadout.inventory.map((item) => item.entityId);
     expect(fighterEntityIds).toEqual(
       expect.arrayContaining([
         "srd521.equipment.armor.heavy.chain-mail",
@@ -459,15 +459,18 @@ describe("guided character builder", () => {
       8,
     );
     expect(fighterEntityIds).not.toContain("srd521.equipment.weapon.longbow");
-    expect(fighterCharacter.loadout.equippedItemIds).toEqual(["chain-mail-1", "greatsword-1"]);
-    expect(fighterCharacter.loadout.currency.gp).toBe(4);
-    expect(fighterCharacter.loadout.choices).toEqual([
+    expect(fighterCharacter.state.loadout.equippedItemIds).toEqual([
+      "chain-mail-1",
+      "greatsword-1",
+    ]);
+    expect(fighterCharacter.state.loadout.currency.gp).toBe(4);
+    expect(fighterCharacter.state.loadout.choices).toEqual([
       {
         choiceId: "srd521.choice.class.fighter.starting-equipment",
         optionIds: ["srd521.option.class.fighter.starting-equipment.a"],
       },
     ]);
-    expect(wizardCharacter.loadout.inventory.map((item) => item.entityId)).toEqual([
+    expect(wizardCharacter.state.loadout.inventory.map((item) => item.entityId)).toEqual([
       "srd521.equipment.weapon.dagger",
       "srd521.equipment.weapon.dagger",
       "srd521.equipment.weapon.quarterstaff",
@@ -475,12 +478,12 @@ describe("guided character builder", () => {
       "srd521.equipment.gear.spellbook",
       "srd521.equipment.gear.scholars-pack",
     ]);
-    expect(wizardCharacter.loadout.inventory.slice(0, 2).map((item) => item.id)).toEqual([
+    expect(wizardCharacter.state.loadout.inventory.slice(0, 2).map((item) => item.id)).toEqual([
       "dagger-1",
       "dagger-2",
     ]);
-    expect(wizardCharacter.loadout.equippedItemIds).toEqual(["quarterstaff-1"]);
-    expect(wizardCharacter.loadout.currency.gp).toBe(5);
+    expect(wizardCharacter.state.loadout.equippedItemIds).toEqual(["quarterstaff-1"]);
+    expect(wizardCharacter.state.loadout.currency.gp).toBe(5);
   });
 
   it("supports gold-only equipment alternatives without class-specific assembly", () => {
@@ -491,10 +494,10 @@ describe("guided character builder", () => {
 
     const character = buildCharacter(draft, rulesPackage, options);
 
-    expect(character.loadout.inventory).toEqual([]);
-    expect(character.loadout.equippedItemIds).toEqual([]);
-    expect(character.loadout.currency.gp).toBe(155);
-    expect(character.loadout.choices[0]?.optionIds).toEqual([
+    expect(character.state.loadout.inventory).toEqual([]);
+    expect(character.state.loadout.equippedItemIds).toEqual([]);
+    expect(character.state.loadout.currency.gp).toBe(155);
+    expect(character.state.loadout.choices[0]?.optionIds).toEqual([
       "srd521.option.class.fighter.starting-equipment.c",
     ]);
   });
@@ -620,9 +623,9 @@ describe("guided character builder", () => {
         ),
       ).toBe(level >= 6);
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(5);
-        expect(character.loadout.equippedItemIds).toHaveLength(3);
-        expect(character.loadout.currency.gp).toBe(7);
+        expect(character.state.loadout.inventory).toHaveLength(5);
+        expect(character.state.loadout.equippedItemIds).toHaveLength(3);
+        expect(character.state.loadout.currency.gp).toBe(7);
       }
     }
   });
@@ -687,9 +690,9 @@ describe("guided character builder", () => {
         level >= 3 ? "srd521.subclass.druid.circle-of-the-land" : undefined,
       );
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(5);
-        expect(character.loadout.equippedItemIds).toHaveLength(3);
-        expect(character.loadout.currency.gp).toBe(9);
+        expect(character.state.loadout.inventory).toHaveLength(5);
+        expect(character.state.loadout.equippedItemIds).toHaveLength(3);
+        expect(character.state.loadout.currency.gp).toBe(9);
       }
     }
   });
@@ -728,9 +731,9 @@ describe("guided character builder", () => {
           .alternativeTypes,
       ).toEqual(level >= 6 ? ["force"] : undefined);
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(7);
-        expect(character.loadout.equippedItemIds).toEqual(["spear-1"]);
-        expect(character.loadout.currency.gp).toBe(11);
+        expect(character.state.loadout.inventory).toHaveLength(7);
+        expect(character.state.loadout.equippedItemIds).toEqual(["spear-1"]);
+        expect(character.state.loadout.currency.gp).toBe(11);
       }
     }
   });
@@ -771,7 +774,7 @@ describe("guided character builder", () => {
       expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.paladin.oath-of-devotion" : undefined,
       );
-      expect(character.loadout.selectedWeaponMasteryIds).toEqual([
+      expect(character.state.loadout.selectedWeaponMasteryIds).toEqual([
         "srd521.equipment.weapon.longsword",
         "srd521.equipment.weapon.javelin",
       ]);
@@ -781,13 +784,13 @@ describe("guided character builder", () => {
       expect(evaluation.values.armorClass?.value).toBe(level >= 2 ? 19 : 18);
       expect(evaluation.values["attackAction.attacks"]?.value).toBe(level >= 5 ? 2 : 1);
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(11);
-        expect(character.loadout.equippedItemIds).toEqual([
+        expect(character.state.loadout.inventory).toHaveLength(11);
+        expect(character.state.loadout.equippedItemIds).toEqual([
           "chain-mail-1",
           "shield-1",
           "longsword-1",
         ]);
-        expect(character.loadout.currency.gp).toBe(9);
+        expect(character.state.loadout.currency.gp).toBe(9);
       }
     }
   });
@@ -829,7 +832,7 @@ describe("guided character builder", () => {
             ]
           : undefined,
       );
-      expect(character.loadout.selectedWeaponMasteryIds).toEqual([
+      expect(character.state.loadout.selectedWeaponMasteryIds).toEqual([
         "srd521.equipment.weapon.scimitar",
         "srd521.equipment.weapon.shortsword",
       ]);
@@ -839,13 +842,13 @@ describe("guided character builder", () => {
       expect(evaluation.values["speed.climb"]?.value).toBe(level >= 6 ? 40 : undefined);
       expect(evaluation.values["speed.swim"]?.value).toBe(level >= 6 ? 40 : undefined);
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(7);
-        expect(character.loadout.equippedItemIds).toEqual([
+        expect(character.state.loadout.inventory).toHaveLength(7);
+        expect(character.state.loadout.equippedItemIds).toEqual([
           "studded-leather-armor-1",
           "shortsword-1",
           "longbow-1",
         ]);
-        expect(character.loadout.currency.gp).toBe(7);
+        expect(character.state.loadout.currency.gp).toBe(7);
       }
     }
   });
@@ -888,7 +891,7 @@ describe("guided character builder", () => {
       expect(character.build.subclassIds[0]).toBe(
         level >= 3 ? "srd521.subclass.rogue.thief" : undefined,
       );
-      expect(character.loadout.selectedWeaponMasteryIds).toEqual([
+      expect(character.state.loadout.selectedWeaponMasteryIds).toEqual([
         "srd521.equipment.weapon.dagger",
         "srd521.equipment.weapon.shortsword",
       ]);
@@ -900,13 +903,13 @@ describe("guided character builder", () => {
         level >= 5,
       );
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(8);
-        expect(character.loadout.equippedItemIds).toEqual([
+        expect(character.state.loadout.inventory).toHaveLength(8);
+        expect(character.state.loadout.equippedItemIds).toEqual([
           "leather-armor-1",
           "shortsword-1",
           "shortbow-1",
         ]);
-        expect(character.loadout.currency.gp).toBe(8);
+        expect(character.state.loadout.currency.gp).toBe(8);
       }
     }
   });
@@ -996,9 +999,9 @@ describe("guided character builder", () => {
         expect(evaluation.resistances).toContain("fire");
       }
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(5);
-        expect(character.loadout.equippedItemIds).toEqual(["spear-1"]);
-        expect(character.loadout.currency.gp).toBe(28);
+        expect(character.state.loadout.inventory).toHaveLength(5);
+        expect(character.state.loadout.equippedItemIds).toEqual(["spear-1"]);
+        expect(character.state.loadout.currency.gp).toBe(28);
       }
     }
   });
@@ -1047,9 +1050,9 @@ describe("guided character builder", () => {
         level >= 3,
       );
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(4);
-        expect(character.loadout.equippedItemIds).toEqual(["leather-armor-1", "dagger-1"]);
-        expect(character.loadout.currency.gp).toBe(19);
+        expect(character.state.loadout.inventory).toHaveLength(4);
+        expect(character.state.loadout.equippedItemIds).toEqual(["leather-armor-1", "dagger-1"]);
+        expect(character.state.loadout.currency.gp).toBe(19);
       }
     }
   });
@@ -1128,9 +1131,9 @@ describe("guided character builder", () => {
         ]);
       }
       if (level === 1) {
-        expect(character.loadout.inventory).toHaveLength(7);
-        expect(character.loadout.equippedItemIds).toEqual(["leather-armor-1", "sickle-1"]);
-        expect(character.loadout.currency.gp).toBe(15);
+        expect(character.state.loadout.inventory).toHaveLength(7);
+        expect(character.state.loadout.equippedItemIds).toEqual(["leather-armor-1", "sickle-1"]);
+        expect(character.state.loadout.currency.gp).toBe(15);
       }
     }
   });

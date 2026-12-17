@@ -1,4 +1,5 @@
 // The site cannot read the package directory, so this lists what the package installs.
+import document from "./rules/document.json" with { type: "json" };
 import releases from "./releases.json" with { type: "json" };
 import presentation from "./presentation.json" with { type: "json" };
 import targetedActions from "./targeted-actions.json" with { type: "json" };
@@ -9,6 +10,7 @@ import sheet from "./sheet/index.mjs";
 
 export default {
   releases,
+  document,
   presentation,
   rules,
   sheet,

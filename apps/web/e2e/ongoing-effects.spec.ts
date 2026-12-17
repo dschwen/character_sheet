@@ -15,7 +15,7 @@ async function wizardWithMirrorImage(page: Page) {
   const swap = (id: string) => (id === "srd521.spell.misty-step" ? mirrorImage : id);
   const classId = startingClassId(wizard);
   wizard.build.learnedSpells[classId] = learnedSpells(wizard).map(swap);
-  wizard.loadout.preparedSpells[classId] = preparedSpells(wizard).map(swap);
+  wizard.state.loadout.preparedSpells[classId] = preparedSpells(wizard).map(swap);
   await page.locator('input[type="file"]').setInputFiles({
     name: "mirror-wizard.json",
     mimeType: "application/json",

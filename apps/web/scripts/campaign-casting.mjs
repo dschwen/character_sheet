@@ -1,3 +1,4 @@
+import { parseRulesCharacter } from "./campaign-rules.mjs";
 import { randomUUID } from "node:crypto";
 import { commitDocument } from "@dnd/rules-core";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
@@ -44,7 +45,7 @@ export function endLapsedCast(db, rules, campaignId, character, sheet) {
 /** Casts a spell on characters of a campaign. */
 export function applySharedCast(db, rules, campaignId, caster, targets, spell) {
   const { rulesPackage } = rules;
-  const character = JSON.parse(caster.document);
+  const { character } = parseRulesCharacter(rules, JSON.parse(caster.document));
   const result = rulesEngineOf(rulesPackage).read(
     rules.campaign.sharedCasts.cast,
     [spell.spellId, spell.slotLevel, targets.length],
@@ -52,7 +53,8 @@ export function applySharedCast(db, rules, campaignId, caster, targets, spell) {
   );
   if (result.error !== undefined) throw new RequestError(422, result.error);
   const proposal = {
-    caster: commitDocument(character, { state: result.state }),
+    caster: parseRulesCharacter(rules, commitDocument(character, { state: result.state }))
+      .character,
     statusId: result.statusId,
   };
   endCampaignCast(db, campaignId, caster.id);

@@ -15,7 +15,6 @@ import { campaignEffects, endLapsedCast } from "./campaign-casting.mjs";
 import { campaignCommandDefinitions, runCampaignCommand } from "./campaign-commands.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import {
-  campaignRuleVersions,
   descendingInitiative,
   loadCampaignSystems,
   parseRulesCharacter,
@@ -252,9 +251,7 @@ export function campaignServer(
   const limits = trafficLimits();
   const systems = loadCampaignSystems();
   const commands = new Map(
-    Object.values(systems)
-      .flatMap(campaignRuleVersions)
-      .map((rules) => [rules.bundleDigest, campaignCommandDefinitions(rules)]),
+    Object.values(systems).map((rules) => [rules.bundleDigest, campaignCommandDefinitions(rules)]),
   );
   const events = campaignSheetEvents();
   let pendingFiles = 0;
@@ -543,7 +540,7 @@ export function campaignServer(
         throw new RequestError(403, "Only the GM can delete this campaign.");
       if (body.confirm !== db.prepare("SELECT name FROM campaigns WHERE id=?").get(id).name)
         throw new RequestError(400, "Confirm the campaign name.");
-      atomic(() => deleteCampaign(db, id));
+      atomic(() => deleteCampaign(db, id, systems));
       events.notify(id);
       return {};
     }
@@ -732,7 +729,7 @@ export function campaignServer(
             "The sheet changed. Refresh the character list and try again.",
           );
         atomic(() => {
-          savePersonalCopy(db, { ...row, id: characterId });
+          savePersonalCopy(db, { ...row, id: characterId }, systems);
           deleteCampaignCharacter(db, id, characterId);
         });
         events.notify(id);
@@ -747,7 +744,7 @@ export function campaignServer(
         const actionId = new URL(request.url, publicOrigin()).searchParams.get("action");
         const definition = commands.get(rules.bundleDigest)?.get(actionId);
         if (!definition?.presentation || !definition.options) throw missing();
-        const character = rules.schema.parse(JSON.parse(row.document));
+        const character = parseRulesCharacter(rules, JSON.parse(row.document)).character;
         const choices = definition.options(character);
         const characters = db
           .prepare(
@@ -756,8 +753,8 @@ export function campaignServer(
           .all(id)
           .flatMap(({ id, name, revision, document }) => {
             if (definition.eligibleTarget) {
-              const target = rules.schema.safeParse(JSON.parse(document));
-              if (!target.success || !definition.eligibleTarget(target.data)) return [];
+              const { character: target } = parseRulesCharacter(rules, JSON.parse(document));
+              if (!definition.eligibleTarget(target)) return [];
             }
             return [{ id, name, revision }];
           });
@@ -795,7 +792,7 @@ export function campaignServer(
         return;
       }
       if (method === "GET") {
-        const character = JSON.parse(row.document);
+        const { character } = parseRulesCharacter(rules, JSON.parse(row.document));
         const targetedActions = [...commands.get(rules.bundleDigest).values()]
           .filter(({ presentation, visible }) => presentation && (!visible || visible(character)))
           .map(({ presentation }) => presentation);

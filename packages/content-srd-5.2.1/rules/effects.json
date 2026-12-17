@@ -9,7 +9,7 @@
 
     "magicGear": [
       {
-        "$each": "=character.loadout.inventory",
+        "$each": "=character.state.loadout.inventory",
         "$as": "item",
         "$let": { "entity": "=findEntity(item.entityId)" },
         "$when": "=entity.kind == 'magic-item' || entity.body.healingPotion != null",
@@ -22,7 +22,7 @@
       }
     ],
     "characterAttunementLimit": "=grantedFeatures.reduce((limit, entry) => isNumber(entry.body.attunementLimit) ? max(limit, entry.body.attunementLimit) : limit, attunementLimit)",
-    "gearAttunement": "=attunement(character.loadout, object(magicGear.filter(gear => gear.body.requiresAttunement == true).map(gear => [gear.entity.id, nameOf(gear.entity)])), characterAttunementLimit)",
+    "gearAttunement": "=attunement(character.state.loadout, object(magicGear.filter(gear => gear.body.requiresAttunement == true).map(gear => [gear.entity.id, nameOf(gear.entity)])), characterAttunementLimit)",
     "wornGear": "=magicGear.filter(gear => !gear.isPotion && gear.equipped)",
     "crowdedGearIds": "=wornGear.filter((gear, index) => gear.body.wearSlot != null && wornGear.slice(0, index).some(other => other.body.wearSlot == gear.body.wearSlot)).map(gear => gear.id)",
     "usableGear": [
@@ -120,7 +120,7 @@
         "issue": {
           "code": "INVALID_ATTUNEMENT",
           "message": "=rejected.reason",
-          "paths": ["loadout.attunedItemIds"]
+          "paths": ["state.loadout.attunedItemIds"]
         }
       },
       {
@@ -129,7 +129,7 @@
         "issue": {
           "code": "MULTIPLE_MAGIC_ITEMS_IN_WEAR_SLOT",
           "message": "=`Only one item can occupy the ${gear.body.wearSlot} slot.`",
-          "paths": ["loadout.equippedItemIds"]
+          "paths": ["state.loadout.equippedItemIds"]
         }
       },
       { "$each": "=workingGear", "$as": "gear", "facts": "=gear.body.factGrants ?? {}" }

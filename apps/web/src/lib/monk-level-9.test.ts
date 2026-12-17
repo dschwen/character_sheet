@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { movementCapabilitySchema, featureAutomationBodySchema } from "@dnd/content-schema";
 import {
   evaluateCharacter,
@@ -20,7 +20,7 @@ import {
   validateBuilderDraft,
 } from "../test/dnd-forms";
 import { actionDiceRequest } from "../test/dnd-sheet";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const options = { id: "monk-nine", now: new Date("2026-10-11T21:00:00Z") };
 const featureId = "srd521.class-feature.monk.acrobatic-movement";
@@ -99,7 +99,7 @@ describe("Monk level 9 and shared movement capabilities", () => {
     expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
-    expect(next.loadout).toEqual(before.loadout);
+    expect(next.state.loadout).toEqual(before.state.loadout);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.resources.find(({ id }) => id === focusId)).toMatchObject({
@@ -120,13 +120,13 @@ describe("Monk level 9 and shared movement capabilities", () => {
     if (!entityId) throw new Error("Missing equipment ID");
     const { character, input, rulesPackage } = setup();
     expect(rulesPackage.entities.some(({ id }) => id === entityId)).toBe(true);
-    character.loadout.inventory.push({ id: "movement-test-gear", entityId, quantity: 1 });
+    character.state.loadout.inventory.push({ id: "movement-test-gear", entityId, quantity: 1 });
     expect(evaluateCharacter(input).movementCapabilities?.[0]?.available).toBe(true);
-    character.loadout.equippedItemIds.push("movement-test-gear");
+    character.state.loadout.equippedItemIds.push("movement-test-gear");
     const blocked = evaluateCharacter(input).movementCapabilities?.[0];
     expect(blocked?.available).toBe(false);
     expect(blocked?.reasons.join(" ")).toContain(entityId.includes("shield") ? "Shield" : "armor");
-    character.loadout.equippedItemIds = character.loadout.equippedItemIds.filter(
+    character.state.loadout.equippedItemIds = character.state.loadout.equippedItemIds.filter(
       (id) => id !== "movement-test-gear",
     );
     expect(evaluateCharacter(input).movementCapabilities?.[0]?.available).toBe(true);
@@ -189,12 +189,12 @@ describe("Monk level 9 and shared movement capabilities", () => {
 
   it("does not require wielding only Monk weapons, unspent Focus, or action availability", () => {
     const { character, input } = setup();
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "non-monk-weapon",
       entityId: "srd521.equipment.weapon.longbow",
       quantity: 1,
     });
-    character.loadout.equippedItemIds.push("non-monk-weapon");
+    character.state.loadout.equippedItemIds.push("non-monk-weapon");
     character.state.expendedResources[focusId] = 9;
     character.state.conditionIds.push("srd521.condition.incapacitated");
     const evaluation = evaluateCharacter(input);
@@ -249,12 +249,12 @@ describe("Monk level 9 and shared movement capabilities", () => {
 
   it("keeps Evasion independent of Acrobatic Movement's armor restrictions", () => {
     const { character, input } = setup();
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "shield-test",
       entityId: "srd521.equipment.shield",
       quantity: 1,
     });
-    character.loadout.equippedItemIds.push("shield-test");
+    character.state.loadout.equippedItemIds.push("shield-test");
     const evaluation = evaluateCharacter(input);
     expect(evaluation.movementCapabilities?.[0]?.available).toBe(false);
     expect(

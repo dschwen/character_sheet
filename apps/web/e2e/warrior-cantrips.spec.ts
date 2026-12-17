@@ -1,6 +1,9 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../packages/rules-core/src/test/dnd/character.js";
 import { chooseOption, expect, openApp, test, walkBuilderSteps } from "./support";
-import { learnedSpells } from "../../../packages/rules-core/src/test/starting-class";
+import {
+  learnedSpells,
+  preparedSpells,
+} from "../../../packages/rules-core/src/test/starting-class";
 
 for (const [className, alternative] of [
   ["Paladin", "Blessed Warrior"],
@@ -61,7 +64,11 @@ for (const [className, alternative] of [
         ) as CharacterDocument,
     );
     expect(after.build.levels).toHaveLength(3);
-    expect(after.state).toEqual(before.state);
+    expect(after.state).toEqual({
+      ...before.state,
+      loadout: { ...before.state.loadout, preparedSpells: after.state.loadout.preparedSpells },
+    });
+    expect(preparedSpells(after)).toHaveLength(preparedSpells(before).length + 1);
     const choices = (document: CharacterDocument) =>
       document.build.levels.flatMap((level) => level.selectedFeatureChoices);
     const parentId = `srd521.choice.${className.toLowerCase()}.fighting-style`;

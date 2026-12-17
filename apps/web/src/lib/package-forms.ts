@@ -9,7 +9,7 @@ import { entityLookup } from "./entity-lookup";
 import { guidedFormModel } from "./guided-form-model";
 import { rulesFunctions } from "./rules-functions";
 import { storedCharacterSchema, type StoredCharacter } from "./stored-character";
-import { manifestOf, rulesEngineOf } from "./system-packages.mjs";
+import { manifestOf, rulesEngineOf, readPackageCharacter } from "./system-packages.mjs";
 
 /** Choices that a form starts from, such as the character it edits. */
 export type FormOptions = Readonly<Record<string, unknown>>;
@@ -41,15 +41,12 @@ export function previewForm(
   options: FormOptions,
 ): FormPreview {
   const form = packageForms(rulesPackage).form(id);
-  const { manifest } = rulesPackage;
-  const { releases } = manifestOf(rulesPackage);
+  const { releases, document } = manifestOf(rulesPackage);
   const context = {
-    ruleset: {
-      system: releases.systemId,
-      edition: releases.edition,
-      packages: [{ id: manifest.id, version: manifest.version, sha256: manifest.source.sha256 }],
-    },
     ...options,
+    system: releases.systemId,
+    edition: releases.edition,
+    schemaVersion: document.schemaVersion,
   };
   const evaluate = (character: StoredCharacter) =>
     rulesEngineOf(rulesPackage).evaluate({
@@ -80,7 +77,7 @@ export function completeForm(
   const { character, issues } = previewForm(rulesPackage, id, draft, options);
   if (!character || issues.length > 0)
     throw new Error(issues[0] ?? "The character is not complete.");
-  return character;
+  return readPackageCharacter(rulesPackage, character).character;
 }
 
 export function openPackageForm(

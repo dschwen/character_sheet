@@ -17,7 +17,7 @@
       {
         "$run": "save",
         "$with": [
-          "={...character, settings: {...character.settings, spellComponentTracking: value}}",
+          "={...character, build: {...character.build, settings: {...character.build.settings, spellComponentTracking: value}}}",
           "=value ? 'Spell component tracking enabled.' : 'Spell components are handled at the table.'"
         ]
       }
@@ -75,7 +75,7 @@
           "id": "tracking",
           "label": "Track spell components",
           "type": "checkbox",
-          "checked": "=character.settings.spellComponentTracking != false",
+          "checked": "=character.build.settings.spellComponentTracking != false",
           "action": ["trackComponents"]
         }
       ],

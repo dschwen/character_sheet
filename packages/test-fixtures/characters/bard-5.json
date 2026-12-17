@@ -1,37 +1,31 @@
 {
-  "schemaVersion": "0.1.0",
+  "system": "dnd5e",
+  "edition": "2024",
+  "schemaVersion": "1.0.0",
   "id": "fixture-bard-5",
   "name": "Lyra",
-  "ruleset": {
-    "system": "dnd5e",
-    "edition": "2024",
-    "packages": [
-      {
-        "id": "srd-5.2.1",
-        "version": "0.1.0",
-        "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87"
-      }
-    ]
-  },
   "build": {
     "levels": [
       {
         "characterLevel": 1,
         "classId": "srd521.class.bard",
         "hitPointChoice": "fixed",
-        "selectedFeatureChoices": []
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 2,
         "classId": "srd521.class.bard",
         "hitPointChoice": "fixed",
-        "selectedFeatureChoices": []
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 3,
         "classId": "srd521.class.bard",
         "hitPointChoice": "fixed",
-        "selectedFeatureChoices": []
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 4,
@@ -51,7 +45,8 @@
         "characterLevel": 5,
         "classId": "srd521.class.bard",
         "hitPointChoice": "fixed",
-        "selectedFeatureChoices": []
+        "selectedFeatureChoices": [],
+        "featSelections": []
       }
     ],
     "abilityScores": {
@@ -156,60 +151,8 @@
         "sourceId": "srd521.rule.languages",
         "languageIds": ["srd521.language.dwarvish", "srd521.language.elvish"]
       }
-    ]
-  },
-  "loadout": {
-    "preparedSpells": {
-      "srd521.class.bard": [
-        "srd521.spell.bane",
-        "srd521.spell.command",
-        "srd521.spell.cure-wounds",
-        "srd521.spell.detect-magic",
-        "srd521.spell.dissonant-whispers",
-        "srd521.spell.faerie-fire",
-        "srd521.spell.feather-fall",
-        "srd521.spell.healing-word",
-        "srd521.spell.heroism"
-      ]
-    },
-    "currency": {
-      "cp": 0,
-      "sp": 0,
-      "ep": 0,
-      "gp": 19,
-      "pp": 0
-    },
-    "inventory": [
-      {
-        "id": "leather-armor-1",
-        "entityId": "srd521.equipment.armor.light.leather-armor",
-        "quantity": 1
-      },
-      {
-        "id": "dagger-1",
-        "entityId": "srd521.equipment.weapon.dagger",
-        "quantity": 1
-      },
-      {
-        "id": "dagger-2",
-        "entityId": "srd521.equipment.weapon.dagger",
-        "quantity": 1
-      },
-      {
-        "id": "entertainers-pack-1",
-        "entityId": "srd521.equipment.gear.entertainers-pack",
-        "quantity": 1
-      }
     ],
-    "equippedItemIds": ["leather-armor-1", "dagger-1"],
-    "attunedItemIds": [],
-    "selectedWeaponMasteryIds": [],
-    "choices": [
-      {
-        "choiceId": "srd521.choice.class.bard.starting-equipment",
-        "optionIds": ["srd521.option.class.bard.starting-equipment.a"]
-      }
-    ]
+    "overrides": []
   },
   "state": {
     "currentHitPoints": 38,
@@ -225,10 +168,65 @@
     },
     "conditionIds": [],
     "activeEffectIds": [],
+    "activeEffectSelections": {},
+    "activeEffectParameters": {},
+    "ongoingEffects": [],
     "heroicInspiration": false,
     "deathSaveSuccesses": 0,
     "deathSaveFailures": 0,
-    "exhaustion": 0
-  },
-  "overrides": []
+    "exhaustion": 0,
+    "loadout": {
+      "preparedSpells": {
+        "srd521.class.bard": [
+          "srd521.spell.bane",
+          "srd521.spell.command",
+          "srd521.spell.cure-wounds",
+          "srd521.spell.detect-magic",
+          "srd521.spell.dissonant-whispers",
+          "srd521.spell.faerie-fire",
+          "srd521.spell.feather-fall",
+          "srd521.spell.healing-word",
+          "srd521.spell.heroism"
+        ]
+      },
+      "currency": {
+        "cp": 0,
+        "sp": 0,
+        "ep": 0,
+        "gp": 19,
+        "pp": 0
+      },
+      "inventory": [
+        {
+          "id": "leather-armor-1",
+          "entityId": "srd521.equipment.armor.light.leather-armor",
+          "quantity": 1
+        },
+        {
+          "id": "dagger-1",
+          "entityId": "srd521.equipment.weapon.dagger",
+          "quantity": 1
+        },
+        {
+          "id": "dagger-2",
+          "entityId": "srd521.equipment.weapon.dagger",
+          "quantity": 1
+        },
+        {
+          "id": "entertainers-pack-1",
+          "entityId": "srd521.equipment.gear.entertainers-pack",
+          "quantity": 1
+        }
+      ],
+      "equippedItemIds": ["leather-armor-1", "dagger-1"],
+      "attunedItemIds": [],
+      "selectedWeaponMasteryIds": [],
+      "choices": [
+        {
+          "choiceId": "srd521.choice.class.bard.starting-equipment",
+          "optionIds": ["srd521.option.class.bard.starting-equipment.a"]
+        }
+      ]
+    }
+  }
 }

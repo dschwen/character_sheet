@@ -12,7 +12,7 @@ import {
   fighterId,
 } from "../test/dnd-forms";
 
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 describe("party Aura of Protection status controls", () => {
   it("toggles a chosen bonus on a non-Paladin and combines it with unrelated effects", () => {

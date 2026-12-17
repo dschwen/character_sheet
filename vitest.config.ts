@@ -8,9 +8,6 @@ export default defineConfig({
       "@dnd/calculation-trace": fileURLToPath(
         new URL("./packages/calculation-trace/src/index.ts", import.meta.url),
       ),
-      "@dnd/character-model": fileURLToPath(
-        new URL("./packages/character-model/src/index.ts", import.meta.url),
-      ),
       "@dnd/content-schema": fileURLToPath(
         new URL("./packages/content-schema/src/index.ts", import.meta.url),
       ),

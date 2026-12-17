@@ -47,8 +47,8 @@ test("a Bard gains a Warlock level with separate Pact Magic slots", async ({ pag
   await gain(page, "Bard", "Warlock");
   const saved = await savedCharacter(page);
   expect(saved.build.levels.map(({ classId }) => classId)).toEqual([idOf("Bard"), idOf("Warlock")]);
-  expect(saved.loadout.preparedSpells[idOf("Bard")]).toHaveLength(4);
-  expect(saved.loadout.preparedSpells[idOf("Warlock")]).toHaveLength(2);
+  expect(saved.state.loadout.preparedSpells[idOf("Bard")]).toHaveLength(4);
+  expect(saved.state.loadout.preparedSpells[idOf("Warlock")]).toHaveLength(2);
 
   await openSection(page, "Spells");
   for (const label of [
@@ -83,9 +83,11 @@ test("a Cleric and Druid prepares the spells of each class", async ({ page }) =>
   await page.getByRole("button", { name: "Take a Long Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Long Rest applied");
   const after = await savedCharacter(page);
-  expect(before.loadout.preparedSpells[idOf("Druid")]).not.toContain("srd521.spell.longstrider");
-  expect(after.loadout.preparedSpells[idOf("Druid")]).toContain("srd521.spell.longstrider");
-  expect(after.loadout.preparedSpells[idOf("Cleric")]).toEqual(
-    before.loadout.preparedSpells[idOf("Cleric")],
+  expect(before.state.loadout.preparedSpells[idOf("Druid")]).not.toContain(
+    "srd521.spell.longstrider",
+  );
+  expect(after.state.loadout.preparedSpells[idOf("Druid")]).toContain("srd521.spell.longstrider");
+  expect(after.state.loadout.preparedSpells[idOf("Cleric")]).toEqual(
+    before.state.loadout.preparedSpells[idOf("Cleric")],
   );
 });

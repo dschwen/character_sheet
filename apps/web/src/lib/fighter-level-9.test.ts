@@ -4,7 +4,10 @@ import {
   proposeAction,
   proposeRest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { ActionUseRequest, RollMode } from "@dnd/rules-api";
+import type {
+  ActionUseRequest,
+  RollMode,
+} from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   barbarianId,
   buildCharacter,
@@ -15,10 +18,10 @@ import {
   levelUpCharacter,
   levelUpEligibility,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { failedSaveRerollRequest, selectedAttackMastery } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
-import { abilities } from "./presentation";
+import { abilities } from "../test/abilities";
 
 const actionId = "action.indomitable";
 const resourceId = "srd521.resource.fighter.indomitable";
@@ -80,7 +83,7 @@ describe("Fighter level 9 and source-driven failed-save rerolls", () => {
     expect(next.build.levels.slice(0, 8)).toEqual(character.build.levels);
     expect(next.build.featIds).toEqual(character.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(character.build.featAbilityScoreIncreases);
-    expect(next.loadout).toEqual(character.loadout);
+    expect(next.state.loadout).toEqual(character.state.loadout);
     expect(next.state).toEqual(character.state);
     expect(
       evaluateCharacter({ character: next, packages: [rulesPackage] }).resources.find(
@@ -223,7 +226,7 @@ describe("Fighter level 9 and source-driven failed-save rerolls", () => {
         expect.arrayContaining([expect.objectContaining({ page: 48 })]),
       );
     }
-    character.loadout.selectedWeaponMasteryIds = [];
+    character.state.loadout.selectedWeaponMasteryIds = [];
     const withoutMastery = evaluateCharacter(input);
     expect(
       withoutMastery.attacks.every((attack) => attack.mastery?.replacements === undefined),

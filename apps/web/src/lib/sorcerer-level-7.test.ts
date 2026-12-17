@@ -7,6 +7,7 @@ import {
   setActiveEffectActive,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -18,7 +19,7 @@ import {
   updateBuilderSpecies,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -58,8 +59,8 @@ describe("Sorcerer level 7 and class-scoped Innate Sorcery", () => {
     expect(evaluation.validations).toEqual([]);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(51);
     expect(character).toEqual(original);
-    expect(next.state).toEqual(character.state);
-    expect(next.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(retainedState(next.state)).toEqual(retainedState(character.state));
+    expect(next.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 11,

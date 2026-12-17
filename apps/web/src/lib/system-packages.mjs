@@ -1,10 +1,9 @@
+import {
+  characterDocumentShape,
+  readCharacter,
+} from "../../../../packages/system-workflows/character-document.mjs";
 import { openRules } from "@dnd/rules-core";
-import dnd from "../../../../packages/content-srd-5.2.1/index.mjs";
-import dc20 from "../../../../packages/content-dc20-0.10/index.mjs";
-
-// The installed packages. Their rules, sheets and forms run on the shared engine. Add a package
-// here to install it in the browser; the campaign server finds packages on disk.
-const manifests = [dnd, dc20];
+import { manifests } from "./installed-packages.mjs";
 
 /** @typedef {typeof manifests[number]} PackageManifest */
 
@@ -33,30 +32,41 @@ export function rulesEngineOf(rulesPackage) {
   return openRules(manifestOf(rulesPackage).rules);
 }
 
-/** A package rejected a saved character, either during evaluation or in a validation step. */
-export class CharacterValidationError extends Error {
-  /** @param {import("@dnd/rules-api").ValidationMessage[]} issues */
-  constructor(issues) {
-    super(
-      issues.length
-        ? issues.map(({ message, code }) => message.en ?? code).join(" ")
-        : "The rules engine could not evaluate this character. Check its build and content references.",
-    );
-    this.issues = issues;
-  }
+const schemas = new Map(
+  manifests.map(({ releases, document }) => [
+    releases.systemId,
+    characterDocumentShape({ ...releases, ...document }),
+  ]),
+);
+
+/** @param {string} id */
+export function documentSchema(id) {
+  const schema = schemas.get(id);
+  if (!schema) throw new Error("This game system is not installed.");
+  return schema;
 }
 
-/** Validate a complete document. A form may evaluate an incomplete draft separately.
+/** @param {import("@dnd/rules-api").LoadedRulesPackage} rulesPackage
+ * @param {unknown} input */
+export function readPackageCharacter(rulesPackage, input) {
+  const { releases } = manifestOf(rulesPackage);
+  return readCharacter(documentSchema(releases.systemId), input, (character) =>
+    rulesEngineOf(rulesPackage).evaluate({ character, packages: [rulesPackage] }),
+  );
+}
+
+/** State changes are package data. A target may also be the actor, so combine all changes before validation.
  * @param {import("@dnd/rules-api").LoadedRulesPackage} rulesPackage
- * @param {object} character */
-export function validateCharacter(rulesPackage, character) {
-  let evaluation;
-  try {
-    evaluation = rulesEngineOf(rulesPackage).evaluate({ character, packages: [rulesPackage] });
-  } catch {
-    throw new CharacterValidationError([]);
-  }
-  const errors = evaluation.validations.filter(({ severity }) => severity === "error");
-  if (errors.length) throw new CharacterValidationError(errors);
-  return evaluation;
+ * @param {import("../../../../packages/system-workflows/character-document.mjs").PackageCharacter} character
+ * @param {import("zod").JSONType} changes */
+export function applyStateChanges(rulesPackage, character, changes) {
+  const { campaign } = manifestOf(rulesPackage);
+  if (!("sheet" in campaign) || !campaign.sheet.applyChanges)
+    throw new Error("The package has no rule for applying these changes.");
+  /** @type {import("zod").JSONType} */
+  const state = rulesEngineOf(rulesPackage).read(campaign.sheet.applyChanges, [changes], {
+    character,
+    packages: [rulesPackage],
+  });
+  return { ...character, state };
 }

@@ -13,7 +13,7 @@ import {
   levelUpEligibility,
   warlockId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { actionDiceRequest, applyPostRollBonus, canApplyPostRollBonus } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
@@ -53,7 +53,7 @@ describe("Warlock level 6 and post-roll bonuses", () => {
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(45);
     expect(advanced.state.currentHitPoints).toBe(12);
     expect(advanced.state.expendedSpellSlots.pact).toBe(1);
-    expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(advanced.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(advanced.build.levels.slice(0, 5)).toEqual(character.build.levels);
     expect(classSpellcasting(evaluation)).toMatchObject({
       preparedSpellLimit: 7,

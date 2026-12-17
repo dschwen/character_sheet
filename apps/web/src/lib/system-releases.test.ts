@@ -12,18 +12,16 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  campaignRuleVersions,
-  documentSystem,
   loadCampaignSystems,
   parseRulesCharacter,
   resolveCampaignPin,
 } from "../../scripts/campaign-rules.mjs";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeRest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
 
 interface Release {
@@ -36,7 +34,7 @@ interface Pin {
   engineVersion: string;
   bundleDigest: string;
 }
-const systems = loadCampaignSystems() as unknown as Record<string, Pin & { previous?: Pin[] }>;
+const systems = loadCampaignSystems() as unknown as Record<string, Pin>;
 const packages = fileURLToPath(new URL("../../../../packages/", import.meta.url));
 
 /** The JSON files of a package that no release covers. */
@@ -81,11 +79,8 @@ describe("released game systems", () => {
     for (const { systemId, releases } of loadSystemReleases().values()) {
       const rules = systems[systemId];
       if (!rules) throw new Error("No rules for " + systemId);
-      const installed = campaignRuleVersions<Pin>(rules);
-      expect(installed.map(({ packageVersion }) => packageVersion)).toEqual(
-        releases.map(({ version }) => version).reverse(),
-      );
-      for (const pin of installed) expect(resolveCampaignPin(systems, pin)).toBe(pin);
+      expect(releases.map(({ version }) => version)).toEqual([rules.packageVersion]);
+      expect(resolveCampaignPin(systems, rules)).toBe(rules);
     }
   });
 
@@ -104,8 +99,7 @@ describe("released game systems", () => {
       };
       const read = (file: string) =>
         JSON.parse(readFileSync(join(dc20, file), "utf8")) as Record<string, unknown>;
-      const load = () =>
-        loadCampaignSystems(root) as unknown as Record<string, Pin & { previous: Pin[] }>;
+      const load = () => loadCampaignSystems(root) as unknown as Record<string, Pin>;
       const pin = load().dc20;
       if (!pin) throw new Error("DC20 is missing.");
 
@@ -129,8 +123,8 @@ describe("released game systems", () => {
 describe("released character evaluation", () => {
   const directory = new URL("../../../../packages/test-fixtures/characters/", import.meta.url);
   it.each(readdirSync(directory))("evaluates %s as released", async (file) => {
-    const input = JSON.parse(readFileSync(new URL(file, directory), "utf8")) as unknown;
-    const rules = systems[String(documentSystem(input))];
+    const input = JSON.parse(readFileSync(new URL(file, directory), "utf8")) as { system: string };
+    const rules = systems[input.system];
     const { evaluation } = parseRulesCharacter(rules, input) as unknown as {
       evaluation: Record<string, unknown>;
     };

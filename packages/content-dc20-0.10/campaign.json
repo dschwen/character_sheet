@@ -96,6 +96,7 @@
   "sheet": {
     "checks": "checks",
     "updates": "updates",
+    "applyChanges": "applyResourceChanges",
     "updateIds": [
       "refresh-action-points",
       "heal-from-rest",

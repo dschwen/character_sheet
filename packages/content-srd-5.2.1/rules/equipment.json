@@ -1,6 +1,6 @@
 {
   "definitions": {
-    "carried": "=character.loadout.inventory.map(item => {item, entity: findEntity(item.entityId), equipped: item.id in wornItemIds})",
+    "carried": "=character.state.loadout.inventory.map(item => {item, entity: findEntity(item.entityId), equipped: item.id in wornItemIds})",
     "equippedOf(kind)": "=carried.filter(found => found.equipped && found.entity.kind == kind)",
     "wornArmor": "=equippedOf('equipment-armor')",
     "heldShields": "=equippedOf('equipment-shield')",
@@ -115,7 +115,7 @@
     "equipment": [
       {
         "append": {
-          "inventory": "=carried.map(found => {id: found.item.id, entityId: found.item.entityId, name: found.entity.name.en ?? found.item.entityId, quantity: found.item.quantity, equipped: found.item.id in character.loadout.equippedItemIds, kind: found.entity.kind ?? 'unknown', ...gearSummaries[found.item.id]})"
+          "inventory": "=carried.map(found => {id: found.item.id, entityId: found.item.entityId, name: found.entity.name.en ?? found.item.entityId, quantity: found.item.quantity, equipped: found.item.id in character.state.loadout.equippedItemIds, kind: found.entity.kind ?? 'unknown', ...gearSummaries[found.item.id]})"
         }
       },
       {
@@ -124,7 +124,7 @@
         "issue": {
           "code": "INVENTORY_ENTITY_MISSING",
           "message": "=`Inventory entity ${found.item.entityId} is not loaded.`",
-          "paths": ["loadout.inventory"]
+          "paths": ["state.loadout.inventory"]
         }
       },
       {
@@ -132,7 +132,7 @@
         "issue": {
           "code": "MULTIPLE_ARMOR_SUITES_EQUIPPED",
           "message": "A character can wear only one suit of armor at a time.",
-          "paths": ["loadout.equippedItemIds"]
+          "paths": ["state.loadout.equippedItemIds"]
         }
       },
       {
@@ -140,7 +140,7 @@
         "issue": {
           "code": "MULTIPLE_SHIELDS_EQUIPPED",
           "message": "A character can wield only one Shield at a time.",
-          "paths": ["loadout.equippedItemIds"]
+          "paths": ["state.loadout.equippedItemIds"]
         }
       },
       {
@@ -150,7 +150,7 @@
           "severity": "warning",
           "code": "ARMOR_TRAINING_MISSING",
           "message": "=`${nameOf(found.entity)} is equipped without ${found.entity.body.category} armor training.`",
-          "paths": ["loadout.equippedItemIds"]
+          "paths": ["state.loadout.equippedItemIds"]
         }
       },
       {
@@ -160,7 +160,7 @@
           "severity": "warning",
           "code": "SHIELD_TRAINING_MISSING",
           "message": "=`${nameOf(found.entity)} grants no Armor Class benefit without Shield training.`",
-          "paths": ["loadout.equippedItemIds"]
+          "paths": ["state.loadout.equippedItemIds"]
         }
       },
       {

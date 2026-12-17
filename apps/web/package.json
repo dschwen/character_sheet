@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnd/character-model": "workspace:^",
     "@dnd/content-schema": "workspace:^",
     "@dnd/rules-api": "workspace:^",
     "@dnd/rules-core": "workspace:^",

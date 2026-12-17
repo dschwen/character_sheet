@@ -11,10 +11,10 @@ import { entityLookup } from "./entity-lookup";
 import { openPackageForm, packageForms } from "./package-forms";
 import { sheetBinder } from "./package-sheet";
 import { rulesFunctions } from "./rules-functions";
-import type { SheetContent, SheetRuntime } from "./sheet-content";
-import type { BoundSheet } from "./sheet-packages";
+import type { SheetContent, SheetRuntime, SheetButton } from "./sheet-content";
+
 import { storedCharacterSchema, type StoredCharacter } from "./stored-character";
-import { manifestOf, rulesEngineOf } from "./system-packages.mjs";
+import { applyStateChanges, manifestOf, rulesEngineOf } from "./system-packages.mjs";
 
 const text = z.string();
 const controls = z.record(z.string(), z.union([text, z.number(), z.boolean()]));
@@ -91,9 +91,7 @@ function sheetEffects(
       return runtime.rollWithBenefits(check, advantage);
     },
     applyUpdate: (value) => {
-      const { id, changes } = z
-        .object({ id: text, changes: z.record(z.string(), z.number()) })
-        .parse(value);
+      const { id, changes } = z.object({ id: text, changes: z.json() }).parse(value);
       return runtime.applyUpdate(id, changes);
     },
     // Rolls dice for a command that the campaign server can also carry out, such as an attack.
@@ -104,7 +102,7 @@ function sheetEffects(
           id: text,
           inputs: z.record(z.string(), z.unknown()),
           request: pool,
-          changes: z.record(z.string(), z.number()),
+          changes: z.json(),
           outcome: z.object({ rule: text, args: z.unknown().array() }),
         })
         .parse(value);
@@ -198,8 +196,24 @@ function packageSheet(rulesPackage: LoadedRulesPackage): SheetProgram {
   return program;
 }
 
+export interface BoundSheet {
+  views: readonly SheetView[];
+  /** The character with state changes applied outside a campaign. */
+  updateResources: (changes: z.JSONType) => StoredCharacter;
+  initiative?: () => D20RollRequest | undefined;
+  quickActions?: (runtime: SheetRuntime) => readonly SheetButton[];
+  content: (
+    runtime: SheetRuntime,
+    section: string | undefined,
+  ) => {
+    blocks: Readonly<Record<string, SheetContent>>;
+    summary?: SheetContent;
+    subtitle: string;
+  };
+}
+
 /** Binds a character to the sheet that its package data describes. */
-export function bindDeclaredSheet(
+export function bindSheet(
   character: StoredCharacter,
   rulesPackage: LoadedRulesPackage,
 ): BoundSheet {
@@ -233,7 +247,7 @@ export function bindDeclaredSheet(
   const views = manifest.sheet.views as readonly SheetView[];
   return {
     views,
-    updateResources: () => character,
+    updateResources: (changes) => applyStateChanges(rulesPackage, character, changes),
     initiative: () => d20.optional().parse(idle.initiative()),
     quickActions: (runtime) => {
       const { sheet, buttons } = bind(runtime);

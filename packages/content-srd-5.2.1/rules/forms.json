@@ -7,7 +7,7 @@
     "assumedForm": "=let id = character.state.activeEffectSelections[formStatus.id]; formStatus == null || formEnded || !(id in optionsChosenFor(formStatus.body.assumesFormFrom)) ? null : findEntity(id)",
     "form": "=assumedForm.body",
     "wearsGear": "=form == null || character.state.activeEffectParameters[formStatus.id].equipment == 'worn'",
-    "wornItemIds": "=wearsGear ? character.loadout.equippedItemIds : []",
+    "wornItemIds": "=wearsGear ? character.state.loadout.equippedItemIds : []",
     "speciesTraits": "=form == null ? species : null",
     "ownAbilityScore(ability)": "=character.build.abilityScores[ability] + (character.build.backgroundAbilityScoreIncreases[ability] ?? 0) + (character.build.featAbilityScoreIncreases[ability] ?? 0)",
     "abilityScore(ability)": "=form == null || ability in formStatus.body.keepsAbilities ? ownAbilityScore(ability) : form.abilityScores[ability]",

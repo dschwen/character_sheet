@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@dnd/calculation-trace": "workspace:^",
-    "@dnd/character-model": "workspace:^",
     "@dnd/content-schema": "workspace:^"
   }
 }

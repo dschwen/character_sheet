@@ -7,7 +7,7 @@ import {
 
 import { actionDiceRequest } from "../test/dnd-sheet";
 import { rollDice } from "./dice-roll";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   buildCharacter,
   characterBuilderCatalog,

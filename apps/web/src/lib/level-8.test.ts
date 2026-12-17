@@ -4,8 +4,9 @@ import {
   evaluateCharacter,
   proposeSpellCast,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
+  retainedState,
   abilityScoreImprovementId,
   asiFeatSelection,
   barbarianId,
@@ -31,7 +32,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -126,10 +127,10 @@ describe.each(builderClassIds)("%s level-8 progression", (classId) => {
         abilityScoreIncreases: { dexterity: 1, constitution: 1 },
       },
     ]);
-    expect(next.state).toEqual(before.state);
-    expect(next.loadout.inventory).toEqual(before.loadout.inventory);
-    expect(next.loadout.equippedItemIds).toEqual(before.loadout.equippedItemIds);
-    expect(next.loadout.currency).toEqual(before.loadout.currency);
+    expect(retainedState(next.state)).toEqual(retainedState(before.state));
+    expect(next.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+    expect(next.state.loadout.equippedItemIds).toEqual(before.state.loadout.equippedItemIds);
+    expect(next.state.loadout.currency).toEqual(before.state.loadout.currency);
     expect(evaluation.facts["ability.dexterity.score"]).toBe(
       Number(previous.facts["ability.dexterity.score"]) + 1,
     );

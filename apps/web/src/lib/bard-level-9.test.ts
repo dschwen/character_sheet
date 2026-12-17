@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeRest,
@@ -8,6 +8,7 @@ import {
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   bardId,
   buildCharacter,
   type BuilderClassId,
@@ -24,7 +25,7 @@ import {
   rogueId,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -97,7 +98,7 @@ describe("Bard level 9 and additional Expertise", () => {
     );
     const next = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
-    expect(next.state).toEqual(before.state);
+    expect(retainedState(next.state)).toEqual(retainedState(before.state));
     expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
     expect(next.build.proficiencyChoices.expertise).toEqual(
       expect.arrayContaining(before.build.proficiencyChoices.expertise),
@@ -105,8 +106,8 @@ describe("Bard level 9 and additional Expertise", () => {
     expect(next.build.proficiencyChoices.expertise).toHaveLength(4);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
-    expect(next.loadout.inventory).toEqual(before.loadout.inventory);
-    expect(next.loadout.currency).toEqual(before.loadout.currency);
+    expect(next.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+    expect(next.state.loadout.currency).toEqual(before.state.loadout.currency);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
     expect(classSpellcasting(evaluation)?.slots.find(({ level }) => level === 5)).toMatchObject({

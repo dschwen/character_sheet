@@ -1,19 +1,18 @@
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
-import { characterDocumentSchema } from "@dnd/character-model";
 import {
-  CharacterValidationError,
   packageManifest,
   rulesEngineOf,
-  validateCharacter,
+  readPackageCharacter,
 } from "../src/lib/system-packages.mjs";
+import { ZodError } from "zod";
 import { RequestError } from "./campaign-errors.mjs";
 import {
   actionTimingSchema,
   targetedActionPresentation,
 } from "../../../packages/system-workflows/targeted-actions.mjs";
-import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
+import { CharacterValidationError } from "../../../packages/system-workflows/character-document.mjs";
 import { delayedInitiativeSchema } from "../../../packages/system-workflows/delayed-initiative.mjs";
 import { teamEncounterDefinitionSchema } from "../../../packages/system-workflows/encounter.mjs";
 import { initiativeBenefitsSchema } from "../../../packages/system-workflows/initiative-benefits.mjs";
@@ -40,9 +39,7 @@ export const pinColumns =
   "r.system_id AS systemId,r.edition,r.package_version AS packageVersion,r.engine_version AS engineVersion,r.bundle_digest AS bundleDigest";
 
 /** A system whose package runs on the shared engine. Its `campaign` part declares the encounter
- * type and the rules that time effects and cast spells on other characters. A package that
- * declares its `document` stores characters in the shared shape; D&D keeps its own until every
- * system does. */
+ * type and the rules that time effects and cast spells on other characters. */
 function loadEngineSystem(releases, system, manifest) {
   /** @type {{ encounter?: { type?: string }, initiativeBenefits?: unknown, delayedInitiative?: unknown, timing?: unknown, sheet?: { checks: string, updates: string, updateIds: string[] }, rolledActions?: unknown[], targetedRolls?: Record<string, string> }} */
   const campaign = manifest.campaign;
@@ -50,9 +47,6 @@ function loadEngineSystem(releases, system, manifest) {
   return {
     ...release,
     rulesPackage: loadPackageContent(system.directory),
-    schema: manifest.document
-      ? characterDocumentShape({ ...release, ...manifest.document })
-      : characterDocumentSchema,
     campaign,
     targetedPresentations: targetedActionPresentation.array().parse(manifest.targetedActions ?? []),
     // An encounter of alternating teams, with its initiative benefits and delayed turns.
@@ -157,35 +151,23 @@ export function writeCampaignPin(db, id, rules) {
 
 export function resolveCampaignPin(systems, pin) {
   if (!pin || !Object.hasOwn(systems, pin.systemId)) return undefined;
-  return campaignRuleVersions(systems[pin.systemId]).find(
-    (rules) =>
-      rules.edition === pin.edition &&
-      rules.packageVersion === pin.packageVersion &&
-      rules.engineVersion === pin.engineVersion &&
-      rules.bundleDigest === pin.bundleDigest,
-  );
-}
-
-/** @template {{ bundleDigest: string }} T
- * @param {T & { previous?: readonly T[] }} rules @returns {T[]} */
-export function campaignRuleVersions(rules) {
-  return [rules, ...(rules.previous ?? [])];
-}
-
-export function documentSystem(input) {
-  return input?.system ?? input?.ruleset?.system;
+  const rules = systems[pin.systemId];
+  return rules.edition === pin.edition &&
+    rules.packageVersion === pin.packageVersion &&
+    rules.engineVersion === pin.engineVersion &&
+    rules.bundleDigest === pin.bundleDigest
+    ? rules
+    : undefined;
 }
 
 export function parseRulesCharacter(rules, input) {
-  const edition = input?.edition ?? input?.ruleset?.edition;
-  if (documentSystem(input) !== rules.systemId || edition !== rules.edition)
+  if (input?.system !== rules.systemId || input?.edition !== rules.edition)
     throw new RequestError(409, `Choose a character for ${rules.label}.`);
-  const parsed = rules.schema.safeParse(input);
-  if (!parsed.success) throw new RequestError(400, "Invalid character document.");
-  const character = parsed.data;
   try {
-    return { character, evaluation: validateCharacter(rules.rulesPackage, character) };
+    return readPackageCharacter(rules.rulesPackage, input);
   } catch (error) {
+    if (error instanceof ZodError)
+      throw new RequestError(400, "Invalid character document.", error.issues);
     if (error instanceof CharacterValidationError)
       throw new RequestError(422, error.message, error.issues);
     throw error;

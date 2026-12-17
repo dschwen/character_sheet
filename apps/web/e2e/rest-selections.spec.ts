@@ -49,11 +49,11 @@ test("a Long Rest changes a Fighter's Weapon Mastery, and level up records a rol
   await chooseOption(group.getByRole("combobox").first(), { label: "Maul" });
   await page.getByRole("button", { name: /Take a Short Rest/ }).click();
   await expect(page.locator(".notice")).toContainText("Short Rest applied");
-  expect((await savedCharacter(page)).loadout).toEqual(before.loadout);
+  expect((await savedCharacter(page)).state.loadout).toEqual(before.state.loadout);
   await chooseOption(group.getByRole("combobox").first(), { label: "Maul" });
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expect
-    .poll(async () => (await savedCharacter(page)).loadout.selectedWeaponMasteryIds)
+    .poll(async () => (await savedCharacter(page)).state.loadout.selectedWeaponMasteryIds)
     .toContain("srd521.equipment.weapon.maul");
 
   await page.getByRole("button", { name: "Level up", exact: true }).click();

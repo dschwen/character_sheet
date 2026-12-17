@@ -466,10 +466,9 @@
   "rollableLevels": "=range(isLaterClass ? 1 : 2, draft.level)",
   "hitPointRoll(level)": "=level in rollableLevels ? (draft.hitPointRolls ?? {})[`${level}`] : null",
   "characterDocument": {
-    "schemaVersion": "0.1.0",
+    "schemaVersion": "=options.schemaVersion",
     "id": "=options.id",
     "name": "=draft.name.trim()",
-    "ruleset": "=options.ruleset",
     "build": {
       "levels": [
         {
@@ -537,26 +536,8 @@
         "expertise": "=expertiseSources(draft.level).length == 0 ? [] : draft.expertiseSkillIds.map((id, index) => {skillId: id, sourceId: expertiseSources(draft.level)[index] ?? ''})"
       },
       "toolProficiencyChoices": "=entries(toolSelections).map(entry => {sourceId: entry.key, toolIds: entry.value})",
-      "languageChoices": "=entries(languageSelections).map(entry => {sourceId: entry.key, languageIds: entry.value})"
-    },
-    "loadout": {
-      "$let": {
-        "items": "=equipmentInstances"
-      },
-      "inventory": "=items.map(item => {id: item.id, entityId: item.entityId, quantity: item.quantity})",
-      "currency": {
-        "gp": "=equipmentOption.currencyGp"
-      },
-      "equippedItemIds": "=items.filter(item => item.equipped).map(item => item.id)",
-      "attunedItemIds": [],
-      "selectedWeaponMasteryIds": "=draft.weaponMasteryIds",
-      "preparedSpells": "=selectedClass.spellcasting == null ? {} : {[draft.classId]: draft.preparedSpellIds}",
-      "choices": [
-        {
-          "choiceId": "=selectedClass.startingEquipment.id",
-          "optionIds": "=[equipmentOption.id]"
-        }
-      ]
+      "languageChoices": "=entries(languageSelections).map(entry => {sourceId: entry.key, languageIds: entry.value})",
+      "overrides": []
     },
     "state": {
       "currentHitPoints": "=result.facts['hitPoints.maximum'] ?? 1",
@@ -569,9 +550,29 @@
       "heroicInspiration": false,
       "deathSaveSuccesses": 0,
       "deathSaveFailures": 0,
-      "exhaustion": 0
+      "exhaustion": 0,
+      "loadout": {
+        "$let": {
+          "items": "=equipmentInstances"
+        },
+        "inventory": "=items.map(item => {id: item.id, entityId: item.entityId, quantity: item.quantity})",
+        "currency": {
+          "gp": "=equipmentOption.currencyGp"
+        },
+        "equippedItemIds": "=items.filter(item => item.equipped).map(item => item.id)",
+        "attunedItemIds": [],
+        "selectedWeaponMasteryIds": "=draft.weaponMasteryIds",
+        "preparedSpells": "=selectedClass.spellcasting == null ? {} : {[draft.classId]: draft.preparedSpellIds}",
+        "choices": [
+          {
+            "choiceId": "=selectedClass.startingEquipment.id",
+            "optionIds": "=[equipmentOption.id]"
+          }
+        ]
+      }
     },
-    "overrides": []
+    "system": "=options.system",
+    "edition": "=options.edition"
   },
   "evaluationErrors(evaluation)": "=evaluation.validations.filter(validation => validation.severity == 'error').map(validation => validation.message.en ?? validation.code)"
 }

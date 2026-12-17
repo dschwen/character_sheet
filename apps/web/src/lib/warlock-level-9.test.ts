@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeAction,
@@ -8,6 +8,7 @@ import {
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -19,7 +20,7 @@ import {
   validateBuilderDraft,
   warlockId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -88,15 +89,17 @@ describe("Warlock level 9 Pact Magic and invocation advancement", () => {
       const draft = createLevelUpDraft(character, catalog);
       const next = levelUpCharacter(character, draft, rulesPackage, options);
       expect(character).toEqual(before);
-      expect(next.state).toEqual({ ...before.state, expendedSpellSlots: { pact: spent } });
+      expect(retainedState(next.state)).toEqual(
+        retainedState({ ...before.state, expendedSpellSlots: { pact: spent } }),
+      );
       expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
       expect(next.build.levels[8]?.selectedFeatureChoices).toContainEqual({
         choiceId,
         optionIds: [visions],
       });
       expect(next.build.featIds).toEqual(before.build.featIds);
-      expect(next.loadout.inventory).toEqual(before.loadout.inventory);
-      expect(next.loadout.currency).toEqual(before.loadout.currency);
+      expect(next.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+      expect(next.state.loadout.currency).toEqual(before.state.loadout.currency);
       const input = { character: next, packages: [rulesPackage] };
       const evaluation = evaluateCharacter(input);
       expect(evaluation.validations).toEqual([]);

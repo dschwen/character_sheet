@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import {
+  characterDocumentSchema,
+  type CharacterDocument,
+} from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeAction,
   proposeRest,
   proposeSpellCast,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { ActionUseRequest, SpellCastRequest } from "@dnd/rules-api";
+import type {
+  ActionUseRequest,
+  SpellCastRequest,
+} from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   bardId,
   buildCharacter,
@@ -17,7 +23,7 @@ import {
   sorcererId,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];

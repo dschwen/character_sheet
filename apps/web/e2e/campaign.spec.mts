@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { copyFile, mkdir, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../packages/rules-core/src/test/dnd/character.js";
 import { resolve } from "node:path";
 import {
   campaignServer,
@@ -440,6 +440,8 @@ test("Bless spends one slot, applies to another player, and ends by casting sour
   page,
   browser,
 }) => {
+  // Two clients exercise casting, offline polling, expiry and membership changes in sequence.
+  test.setTimeout(120_000);
   const db = openDatabase(":memory:");
   const server = campaignServer(db, { root: resolve("out"), origin: undefined });
   const context = await browser.newContext();

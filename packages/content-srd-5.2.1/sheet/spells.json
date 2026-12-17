@@ -2,9 +2,9 @@
   "definitions": {
     "findFamiliarId": "srd521.spell.find-familiar",
     "pactOfTheChainId": "srd521.option.warlock.invocation.pact-of-the-chain",
-    "tracksComponents": "=character.settings.spellComponentTracking != false",
+    "tracksComponents": "=character.build.settings.spellComponentTracking != false",
     "trackedComponents": "=kind('equipment-gear').filter(item => 'spell-component' in item.tags && item.body.spellComponent.spellId != null).map(item => {itemId: item.id, spellId: item.body.spellComponent.spellId})",
-    "carriedComponent(spellId)": "=let component = trackedComponents.find(item => item.spellId == spellId); component == null ? null : {itemId: component.itemId, count: character.loadout.inventory.filter(item => item.entityId == component.itemId).map(item => item.quantity).sum()}",
+    "carriedComponent(spellId)": "=let component = trackedComponents.find(item => item.spellId == spellId); component == null ? null : {itemId: component.itemId, count: character.state.loadout.inventory.filter(item => item.entityId == component.itemId).map(item => item.quantity).sum()}",
     "findSpell(id)": "=evaluation.spells.find(spell => spell.id == id)",
     "spellSources(id)": "=findSpell(id).castingOptions ?? []",
     "ownSources(id)": "=spellSources(id).filter(source => source.fromSpellList != true)",

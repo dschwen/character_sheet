@@ -1,5 +1,5 @@
 import { CampaignSheet } from "../../components/campaign-sheet";
-import { campaignRuleVersions, loadCampaignSystems } from "../../../scripts/campaign-rules.mjs";
+import { loadCampaignSystems } from "../../../scripts/campaign-rules.mjs";
 import { loadRulesPackages } from "../../lib/server-data";
 
 export default function CampaignSheetPage() {
@@ -8,12 +8,7 @@ export default function CampaignSheetPage() {
     <CampaignSheet
       rulesPackages={loadRulesPackages()}
       bundleDigests={Object.fromEntries(
-        Object.entries(systems).map(([system, rules]) => [
-          system,
-          campaignRuleVersions<{ bundleDigest: string }>(rules).map(
-            ({ bundleDigest }) => bundleDigest,
-          ),
-        ]),
+        Object.entries(systems).map(([system, rules]) => [system, rules.bundleDigest]),
       )}
     />
   );

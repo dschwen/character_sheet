@@ -1,6 +1,6 @@
 import { expect, test as base } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../packages/rules-core/src/test/dnd/character.js";
 
 export const CHARACTER_NAME = "E2E Verify";
 

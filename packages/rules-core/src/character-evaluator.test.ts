@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -60,26 +60,28 @@ describe("tracked spell components", () => {
       entityId: "srd521.equipment.gear.revivify-diamond",
       quantity: 2,
     };
-    character.loadout.inventory.push(diamond);
+    character.state.loadout.inventory.push(diamond);
     const failed = proposeSpellCast({ character, packages }, { ...request, slotLevel: 2 });
     expect(failed.applicable).toBe(false);
-    expect(failed.nextLoadout).toBeUndefined();
+    expect(failed.nextState.loadout).toEqual(character.state.loadout);
     const success = proposeSpellCast({ character, packages }, request);
     expect(success.applicable).toBe(true);
-    expect(success.nextLoadout?.inventory.find(({ id }) => id === diamond.id)?.quantity).toBe(1);
+    expect(success.nextState.loadout.inventory.find(({ id }) => id === diamond.id)?.quantity).toBe(
+      1,
+    );
     expect(diamond.quantity).toBe(2);
-    character.settings = { spellComponentTracking: false };
+    character.build.settings = { spellComponentTracking: false };
     const disabled = proposeSpellCast({ character, packages }, request);
     expect(disabled.validations.map(({ code }) => code)).toContain(
       "SPELL_COMPONENT_TRACKING_DISABLED",
     );
-    expect(disabled.nextLoadout).toBeUndefined();
+    expect(disabled.nextState.loadout).toEqual(character.state.loadout);
     const manual = proposeSpellCast(
       { character, packages },
       { ...request, useTrackedComponent: false },
     );
     expect(manual.applicable).toBe(true);
-    expect(manual.nextLoadout).toBeUndefined();
+    expect(manual.nextState.loadout).toEqual(character.state.loadout);
   });
 });
 
@@ -231,17 +233,20 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const equipped: CharacterDocument = {
       ...character,
-      loadout: {
-        ...character.loadout,
-        inventory: [
-          ...character.loadout.inventory,
-          {
-            id: "chain-mail-1",
-            entityId: "srd521.equipment.armor.heavy.chain-mail",
-            quantity: 1,
-          },
-        ],
-        equippedItemIds: ["chain-mail-1"],
+      state: {
+        ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          inventory: [
+            ...character.state.loadout.inventory,
+            {
+              id: "chain-mail-1",
+              entityId: "srd521.equipment.armor.heavy.chain-mail",
+              quantity: 1,
+            },
+          ],
+          equippedItemIds: ["chain-mail-1"],
+        },
       },
     };
 
@@ -384,22 +389,25 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const armored: CharacterDocument = {
       ...character,
-      loadout: {
-        ...character.loadout,
-        inventory: [
-          ...character.loadout.inventory,
-          {
-            id: "scale-mail-1",
-            entityId: "srd521.equipment.armor.medium.scale-mail",
-            quantity: 1,
-          },
-          {
-            id: "shield-1",
-            entityId: "srd521.equipment.shield",
-            quantity: 1,
-          },
-        ],
-        equippedItemIds: ["scale-mail-1", "shield-1"],
+      state: {
+        ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          inventory: [
+            ...character.state.loadout.inventory,
+            {
+              id: "scale-mail-1",
+              entityId: "srd521.equipment.armor.medium.scale-mail",
+              quantity: 1,
+            },
+            {
+              id: "shield-1",
+              entityId: "srd521.equipment.shield",
+              quantity: 1,
+            },
+          ],
+          equippedItemIds: ["scale-mail-1", "shield-1"],
+        },
       },
     };
 
@@ -442,20 +450,20 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
           dexterity: 18,
         },
       },
-      loadout: {
-        ...character.loadout,
-        inventory: [
-          {
-            id: "dagger-1",
-            entityId: "srd521.equipment.weapon.dagger",
-            quantity: 1,
-          },
-        ],
-        equippedItemIds: ["dagger-1"],
-        selectedWeaponMasteryIds: [],
-      },
       state: {
         ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          inventory: [
+            {
+              id: "dagger-1",
+              entityId: "srd521.equipment.weapon.dagger",
+              quantity: 1,
+            },
+          ],
+          equippedItemIds: ["dagger-1"],
+          selectedWeaponMasteryIds: [],
+        },
         activeEffectIds: [],
       },
     };
@@ -487,17 +495,20 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
           strength: 11,
         },
       },
-      loadout: {
-        ...character.loadout,
-        inventory: [
-          ...character.loadout.inventory,
-          {
-            id: "chain-mail-1",
-            entityId: "srd521.equipment.armor.heavy.chain-mail",
-            quantity: 1,
-          },
-        ],
-        equippedItemIds: ["chain-mail-1"],
+      state: {
+        ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          inventory: [
+            ...character.state.loadout.inventory,
+            {
+              id: "chain-mail-1",
+              entityId: "srd521.equipment.armor.heavy.chain-mail",
+              quantity: 1,
+            },
+          ],
+          equippedItemIds: ["chain-mail-1"],
+        },
       },
     };
 
@@ -521,20 +532,23 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const tooMany: CharacterDocument = {
       ...character,
-      loadout: {
-        ...character.loadout,
-        inventory: [
-          ...character.loadout.inventory,
-          {
-            id: "dagger-1",
-            entityId: "srd521.equipment.weapon.dagger",
-            quantity: 1,
-          },
-        ],
-        selectedWeaponMasteryIds: [
-          ...character.loadout.selectedWeaponMasteryIds,
-          "srd521.equipment.weapon.dagger",
-        ],
+      state: {
+        ...character.state,
+        loadout: {
+          ...character.state.loadout,
+          inventory: [
+            ...character.state.loadout.inventory,
+            {
+              id: "dagger-1",
+              entityId: "srd521.equipment.weapon.dagger",
+              quantity: 1,
+            },
+          ],
+          selectedWeaponMasteryIds: [
+            ...character.state.loadout.selectedWeaponMasteryIds,
+            "srd521.equipment.weapon.dagger",
+          ],
+        },
       },
     };
 
@@ -737,19 +751,19 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const baseline = evaluateCharacter({ character, packages });
     const cloak = "srd521.magic-item.cloak-of-protection";
     const swimming = "srd521.magic-item.ring-of-swimming";
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       { id: "cloak-one", entityId: cloak, quantity: 1 },
       { id: "cloak-two", entityId: cloak, quantity: 1 },
       { id: "swim-ring", entityId: swimming, quantity: 1 },
     );
-    character.loadout.attunedItemIds = ["cloak-one"];
-    character.loadout.equippedItemIds = ["cloak-two", "swim-ring"];
+    character.state.loadout.attunedItemIds = ["cloak-one"];
+    character.state.loadout.equippedItemIds = ["cloak-two", "swim-ring"];
     const wrongCopy = evaluateCharacter({ character, packages });
     expect(wrongCopy.values.armorClass?.value).toBe(baseline.values.armorClass?.value);
     expect(wrongCopy.values["speed.swim"]?.value).toBe(40);
     expect(wrongCopy.facts["equipment.wearingArmor"]).toBe(false);
 
-    character.loadout.equippedItemIds = ["cloak-one", "swim-ring"];
+    character.state.loadout.equippedItemIds = ["cloak-one", "swim-ring"];
     const active = evaluateCharacter({ character, packages });
     expect(active.values.armorClass?.value).toBe(Number(baseline.values.armorClass?.value) + 1);
     expect(active.d20Tests["savingThrow.death"]?.modifier).toBe(1);
@@ -771,15 +785,15 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
       "cloak-of-the-manta-ray",
       "ring-of-swimming",
     ];
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       ...ids.map((id) => ({
         id,
         entityId: `srd521.magic-item.${id}`,
         quantity: 1,
       })),
     );
-    character.loadout.attunedItemIds = [...ids, "missing"];
-    character.loadout.equippedItemIds = ["ring-of-feather-falling", "cloak-of-the-manta-ray"];
+    character.state.loadout.attunedItemIds = [...ids, "missing"];
+    character.state.loadout.equippedItemIds = ["ring-of-feather-falling", "cloak-of-the-manta-ray"];
     const evaluation = evaluateCharacter({ character, packages });
     expect(evaluation.inventory.filter(({ attuned }) => attuned).map(({ id }) => id)).toEqual(
       ids.slice(0, 3),
@@ -795,14 +809,14 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
   it("casts Water Walk from a worn ring and leaves spell slots untouched", () => {
     const character = loadCharacter();
     const packages = [loadRulesPackage()];
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "water-ring",
       entityId: "srd521.magic-item.ring-of-water-walking",
       quantity: 1,
     });
     const cast = { mode: "cast", itemId: "water-ring" } as const;
     expect(proposeMagicItemUse({ character, packages }, cast).applicable).toBe(false);
-    character.loadout.equippedItemIds.push("water-ring");
+    character.state.loadout.equippedItemIds.push("water-ring");
     character.state.conditionIds.push("srd521.condition.incapacitated");
     expect(proposeMagicItemUse({ character, packages }, cast).applicable).toBe(false);
     character.state.conditionIds = [];
@@ -812,7 +826,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const next = proposal.nextCharacter;
     expect(next.state.expendedSpellSlots).toEqual(character.state.expendedSpellSlots);
     expect(next.state.activeEffectIds).toContain("srd521.status.spell.water-walk");
-    next.loadout = { ...next.loadout, equippedItemIds: [] };
+    next.state.loadout = { ...next.state.loadout, equippedItemIds: [] };
     expect(evaluateCharacter({ character: next, packages }).facts["movement.walkOnLiquids"]).toBe(
       true,
     );
@@ -822,11 +836,11 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const packages = [loadRulesPackage()];
     const wand = "srd521.magic-item.wand-of-magic-missiles";
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       { id: "wand-one", entityId: wand, quantity: 1, charges: 3 },
       { id: "wand-two", entityId: wand, quantity: 1 },
     );
-    character.loadout.equippedItemIds.push("wand-one", "wand-two");
+    character.state.loadout.equippedItemIds.push("wand-one", "wand-two");
     const input = { character, packages };
     const last = { mode: "cast", itemId: "wand-one", charges: 3 } as const;
     expect(proposeMagicItemUse(input, last).applicable).toBe(false);
@@ -835,7 +849,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     expect(survives.applicable && survives.destroyed).toBe(false);
     if (!survives.applicable) return;
     const spent = survives.nextCharacter;
-    expect(spent.loadout.inventory.find(({ id }) => id === "wand-one")?.charges).toBe(0);
+    expect(spent.state.loadout.inventory.find(({ id }) => id === "wand-one")?.charges).toBe(0);
     expect(
       evaluateCharacter({ character: spent, packages }).inventory.find(
         ({ id }) => id === "wand-two",
@@ -852,12 +866,14 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const destroyed = proposeMagicItemUse(input, { ...last, lastChargeRoll: 1 });
     expect(destroyed.applicable && destroyed.destroyed).toBe(true);
     if (!destroyed.applicable) return;
-    expect(destroyed.nextCharacter.loadout.equippedItemIds).not.toContain("wand-one");
-    expect(destroyed.nextCharacter.loadout.inventory.map(({ id }) => id)).not.toContain("wand-one");
+    expect(destroyed.nextCharacter.state.loadout.equippedItemIds).not.toContain("wand-one");
+    expect(destroyed.nextCharacter.state.loadout.inventory.map(({ id }) => id)).not.toContain(
+      "wand-one",
+    );
     expect(destroyed.nextCharacter.state.expendedSpellSlots).toEqual(
       character.state.expendedSpellSlots,
     );
-    expect(character.loadout.inventory.find(({ id }) => id === "wand-one")?.charges).toBe(3);
+    expect(character.state.loadout.inventory.find(({ id }) => id === "wand-one")?.charges).toBe(3);
   });
 
   it("accounts for timed item use and restores the duration on a Long Rest", () => {
@@ -866,11 +882,11 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const input = { character, packages };
     const itemId = "speed-boots";
     const entityId = "srd521.magic-item.boots-of-speed";
-    character.loadout.inventory.push({ id: itemId, entityId, quantity: 1 });
-    character.loadout.equippedItemIds.push(itemId);
+    character.state.loadout.inventory.push({ id: itemId, entityId, quantity: 1 });
+    character.state.loadout.equippedItemIds.push(itemId);
     const toggle = { mode: "toggle", itemId } as const;
     expect(proposeMagicItemUse(input, toggle).applicable).toBe(false);
-    character.loadout.attunedItemIds.push(itemId);
+    character.state.loadout.attunedItemIds.push(itemId);
     const start = proposeMagicItemUse(input, toggle);
     expect(start.applicable).toBe(true);
     if (!start.applicable) return;
@@ -890,22 +906,22 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
       { character: used.nextCharacter, packages },
       { event: "short-rest" },
     );
-    const depleted = interrupted.nextLoadout?.inventory.find(({ id }) => id === itemId);
+    const depleted = interrupted.nextState.loadout.inventory.find(({ id }) => id === itemId);
     expect(depleted?.timedPowerState).toEqual({ active: false, remainingRounds: 0 });
     expect(interrupted.changes.some(({ path }) => path.includes("timedPowerState"))).toBe(true);
-    if (interrupted.nextLoadout === undefined) throw new Error("Missing rest loadout");
     const long = proposeRest(
       {
         character: {
           ...used.nextCharacter,
-          loadout: interrupted.nextLoadout,
           state: interrupted.nextState,
         },
         packages,
       },
       { event: "long-rest" },
     );
-    expect(long.nextLoadout?.inventory.find(({ id }) => id === itemId)?.timedPowerState).toEqual({
+    expect(
+      long.nextState.loadout.inventory.find(({ id }) => id === itemId)?.timedPowerState,
+    ).toEqual({
       active: false,
       remainingRounds: 100,
     });
@@ -915,13 +931,13 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const packages = [loadRulesPackage()];
     const itemId = "evasion-ring";
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: itemId,
       entityId: "srd521.magic-item.ring-of-evasion",
       quantity: 1,
       charges: 1,
     });
-    character.loadout.equippedItemIds.push(itemId);
+    character.state.loadout.equippedItemIds.push(itemId);
     const input = { character, packages };
     const reaction = {
       mode: "saving-throw-reaction",
@@ -930,7 +946,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
       outcome: "failure",
     } as const;
     expect(proposeMagicItemUse(input, reaction).applicable).toBe(false);
-    character.loadout.attunedItemIds.push(itemId);
+    character.state.loadout.attunedItemIds.push(itemId);
     expect(proposeMagicItemUse(input, { ...reaction, ability: "constitution" }).applicable).toBe(
       false,
     );
@@ -942,9 +958,9 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const applied = proposeMagicItemUse(input, reaction);
     if (!applied.applicable) throw new Error(applied.reason);
     expect(applied.destroyed).toBe(false);
-    expect(applied.nextCharacter.loadout.inventory.find(({ id }) => id === itemId)?.charges).toBe(
-      0,
-    );
+    expect(
+      applied.nextCharacter.state.loadout.inventory.find(({ id }) => id === itemId)?.charges,
+    ).toBe(0);
     const spent = { character: applied.nextCharacter, packages };
     expect(proposeMagicItemUse(spent, reaction).applicable).toBe(false);
     expect(proposeMagicItemUse(spent, { mode: "dawn", itemId, roll: 4 }).applicable).toBe(false);
@@ -956,7 +972,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     const character = loadCharacter();
     const packages = [loadRulesPackage()];
     const itemId = "healing-potions";
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: itemId,
       entityId: "srd521.equipment.gear.potion-of-healing",
       quantity: 2,
@@ -977,15 +993,19 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     expect(healed.state.currentHitPoints).toBe(maximum);
     expect(healed.state.temporaryHitPoints).toBe(3);
     expect(healed.state.expendedSpellSlots).toEqual(character.state.expendedSpellSlots);
-    expect(healed.loadout.inventory.find(({ id }) => id === itemId)?.quantity).toBe(1);
-    expect(character.loadout.inventory.find(({ id }) => id === itemId)?.quantity).toBe(2);
+    expect(healed.state.loadout.inventory.find(({ id }) => id === itemId)?.quantity).toBe(1);
+    expect(character.state.loadout.inventory.find(({ id }) => id === itemId)?.quantity).toBe(2);
     const administer = proposeMagicItemUse(
       { character: healed, packages },
       { ...drink, target: "other" },
     );
     if (!administer.applicable) throw new Error(administer.reason);
-    expect(administer.nextCharacter.state).toEqual(healed.state);
-    expect(administer.nextCharacter.loadout.inventory.some(({ id }) => id === itemId)).toBe(false);
+    expect({ ...administer.nextCharacter.state, loadout: healed.state.loadout }).toEqual(
+      healed.state,
+    );
+    expect(administer.nextCharacter.state.loadout.inventory.some(({ id }) => id === itemId)).toBe(
+      false,
+    );
   });
 
   it("reads the three higher-rarity healing roll formulas from the package", () => {
@@ -995,7 +1015,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
       ["superior", 8, 8],
       ["supreme", 10, 20],
     ] as const;
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       ...variants.map(([id]) => ({
         id,
         entityId: `srd521.magic-item.potion-of-healing-${id}`,
@@ -1014,7 +1034,7 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
   it("turns a consumed Potion of Invulnerability into an expiring damage resistance", () => {
     const character = loadCharacter();
     const packages = [loadRulesPackage()];
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "resistance-dose",
       entityId: "srd521.magic-item.potion-of-invulnerability",
       quantity: 1,
@@ -1031,9 +1051,9 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
     if (!used.applicable) throw new Error(used.reason);
     const activated = { character: used.nextCharacter, packages };
     expect(evaluateCharacter(activated).resistances).toContain("all");
-    expect(used.nextCharacter.loadout.inventory.some(({ id }) => id === "resistance-dose")).toBe(
-      false,
-    );
+    expect(
+      used.nextCharacter.state.loadout.inventory.some(({ id }) => id === "resistance-dose"),
+    ).toBe(false);
     const rest = proposeRest(activated, { event: "short-rest" });
     expect(rest.nextState.activeEffectIds).not.toContain(
       "srd521.status.item.potion-of-invulnerability",
@@ -1089,12 +1109,12 @@ describe("evaluateCharacter Barbarian vertical slice", () => {
       ]),
     );
 
-    source.loadout.inventory.push({
+    source.state.loadout.inventory.push({
       id: "chain-mail-1",
       entityId: "srd521.equipment.armor.heavy.chain-mail",
       quantity: 1,
     });
-    source.loadout.equippedItemIds = ["chain-mail-1"];
+    source.state.loadout.equippedItemIds = ["chain-mail-1"];
     const armored = evaluateCharacter({ character: source, packages: [loadRulesPackage()] });
     expect(armored.values.armorClass?.candidates).toEqual(
       expect.arrayContaining([

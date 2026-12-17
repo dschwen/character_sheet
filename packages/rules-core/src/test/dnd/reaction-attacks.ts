@@ -1,5 +1,5 @@
 import type { CalculationTrace } from "@dnd/calculation-trace";
-import type { ActionSummary, AttackSummary, CharacterEvaluation } from "@dnd/rules-api";
+import type { ActionSummary, AttackSummary, CharacterEvaluation } from "./api.js";
 
 import { readRule, resolveRequest } from "./package-rules.js";
 

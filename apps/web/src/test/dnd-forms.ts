@@ -1,8 +1,9 @@
+import type { CharacterEvaluation } from "../../../../packages/rules-core/src/test/dnd/api.js";
 /**
  * Typed access to the D&D creation and level-up forms for tests. The rules live in the package
  * data; nothing here decides anything.
  */
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import type {
   ClassBuilderMetadata,
   ClassFeatureChoice,
@@ -12,10 +13,10 @@ import type {
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 import type { z } from "zod";
 import { completeForm, packageForms, previewForm, type FormPreview } from "../lib/package-forms";
-import { requireDnd } from "../lib/stored-character";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import type { FormField } from "../lib/creation-form";
 import { guidedFormModel } from "../lib/guided-form-model";
-import { abilities, type Ability } from "../lib/presentation";
+import { abilities, type Ability } from "./abilities";
 
 export const fighterId = "srd521.class.fighter";
 export const wizardId = "srd521.class.wizard";
@@ -387,9 +388,10 @@ export function offeredOptions(draft: Draft, catalog: BuilderCatalog, id: string
 
 const saving = ({ id, now }: SaveOptions) => ({ id, now: now.toISOString() });
 /** A preview whose character, if any, is a D&D document. */
-const dndPreview = ({ character, ...preview }: FormPreview) => ({
+const dndPreview = ({ character, evaluation, ...preview }: FormPreview) => ({
+  ...(evaluation && { evaluation: evaluation as CharacterEvaluation }),
   ...preview,
-  ...(character && { character: requireDnd(character) }),
+  ...(character && { character: characterDocumentSchema.parse(character) }),
 });
 export const previewBuilderCharacter = (
   draft: Draft,
@@ -400,7 +402,10 @@ export const buildCharacter = (
   draft: Draft,
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
-) => requireDnd(completeForm(rulesPackage, "create", { ...draft }, saving(options)));
+) =>
+  characterDocumentSchema.parse(
+    completeForm(rulesPackage, "create", { ...draft }, saving(options)),
+  );
 
 interface Advancement {
   eligible: boolean;
@@ -450,7 +455,7 @@ export const levelUpCharacter = (
   rulesPackage: LoadedRulesPackage,
   options: SaveOptions,
 ) =>
-  requireDnd(
+  characterDocumentSchema.parse(
     completeForm(rulesPackage, "advance", { ...draft }, { ...saving(options), character }),
   );
 
@@ -517,4 +522,12 @@ export function featIncreases(selections: readonly AdvancementFeatSelection[]) {
       if (increase !== undefined) result[ability] = (result[ability] ?? 0) + increase;
     }
   return result;
+}
+
+// Advancement can change prepared spells and mastery choices, but should preserve everything else.
+export function retainedState(state: CharacterDocument["state"]) {
+  return {
+    ...state,
+    loadout: { ...state.loadout, preparedSpells: undefined, selectedWeaponMasteryIds: undefined },
+  };
 }

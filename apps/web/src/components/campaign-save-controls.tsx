@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sameSystem, type StoredCharacter } from "../lib/stored-character";
+import type { RulesPackages } from "../lib/server-data";
+import { readStoredCharacter, sameSystem, type StoredCharacter } from "../lib/stored-character";
 import { z } from "zod";
 import { ApiError, campaignRequest } from "../lib/campaign-api";
 import {
@@ -32,12 +33,14 @@ const connectionMessages = {
 
 export function CampaignSaveControls({
   initial,
+  rulesPackages,
   character,
   onEffectsChanged,
   onSheetChanged,
   onReadyRevisionChange,
   paused,
 }: {
+  rulesPackages: RulesPackages;
   initial: StoredSheetSnapshot;
   character: StoredCharacter;
   onEffectsChanged: (effects: StoredSheetSnapshot["effects"]) => void;
@@ -87,7 +90,7 @@ export function CampaignSaveControls({
         if (sameDocument(initial.character, draft.character)) clearCharacterDraft(initial);
         else {
           if (draft.expectedRevision !== initial.revision) setStaleDraft(draft.expectedRevision);
-          onSheetChanged(draft.character);
+          onSheetChanged(readStoredCharacter(draft.character, rulesPackages));
         }
       }
     } catch {
@@ -98,7 +101,7 @@ export function CampaignSaveControls({
     return () => {
       lifetime.abort();
     };
-  }, [initial, onSheetChanged]);
+  }, [initial, onSheetChanged, rulesPackages]);
 
   useEffect(() => {
     if (!newer || busy || (dirty && !sameDocument(newer.character, character))) return;

@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+import { applyStateChanges } from "../src/lib/system-packages.mjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
@@ -57,11 +59,11 @@ function refreshParty({ db, rules, campaignId }, ids, actionId) {
     const changes = proposeUpdate(rules, character, actionId);
     if (!changes)
       throw new RequestError(422, "The encounter could not refresh this character’s resources.");
-    if (Object.entries(changes).every(([id, value]) => character.state[id] === value)) continue;
-    const next = parseRulesCharacter(rules, {
-      ...character,
-      state: { ...character.state, ...changes },
-    }).character;
+    const next = parseRulesCharacter(
+      rules,
+      applyStateChanges(rules.rulesPackage, character, changes),
+    ).character;
+    if (isDeepStrictEqual(character.state, next.state)) continue;
     save.run(JSON.stringify(next), campaignId, id);
   }
 }

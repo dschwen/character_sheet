@@ -16,7 +16,7 @@ import {
   updateBuilderFeatureChoice,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
 
 const options = { id: "recovering-caster", now: new Date("2026-10-09T12:00:00Z") };

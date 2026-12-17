@@ -1,6 +1,6 @@
 // D&D's rules, opened for the tests that exercise them through their former helper functions.
-import { characterDocumentSchema } from "@dnd/character-model";
-import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api";
+import { characterDocumentSchema } from "./character.js";
+import type { CharacterEvaluation, EvaluateCharacterInput } from "./api.js";
 
 import dndRules from "../../../../content-srd-5.2.1/rules/index.mjs";
 import { openRules } from "../../engine.js";
@@ -11,7 +11,7 @@ export function evaluateCharacter(input: EvaluateCharacterInput): CharacterEvalu
   return dndEngine.evaluate({
     ...input,
     character: characterDocumentSchema.parse(input.character),
-  });
+  }) as CharacterEvaluation;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- callers name the type that the data produces

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 
 import {
   applyDamage,
@@ -19,7 +19,7 @@ import {
   setHeroicInspiration,
   setTemporaryHitPoints,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 function character(): CharacterDocument {
   const fixture = loadDndData().fixtures.find(({ filename }) => filename === "wizard-5.json");
@@ -117,9 +117,9 @@ describe("browser play-state edits", () => {
     const source = character();
     const updated = setCurrency(source, "gp", 37);
 
-    expect(updated.loadout.currency.gp).toBe(37);
-    expect(updated.loadout.currency.sp).toBe(source.loadout.currency.sp);
-    expect(source.loadout.currency.gp).not.toBe(37);
+    expect(updated.state.loadout.currency.gp).toBe(37);
+    expect(updated.state.loadout.currency.sp).toBe(source.state.loadout.currency.sp);
+    expect(source.state.loadout.currency.gp).not.toBe(37);
     expect(updated).not.toHaveProperty("metadata");
   });
 

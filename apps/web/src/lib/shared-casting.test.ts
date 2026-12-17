@@ -7,7 +7,7 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { describe, expect, it } from "vitest";
 
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage, fixtures } = loadDndData();
 const packages = [rulesPackage];

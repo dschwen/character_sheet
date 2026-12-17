@@ -1,6 +1,6 @@
 {
   "definitions": {
-    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {loadout: result.loadout})}",
+    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.state.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {state: {...character.state, loadout: result.loadout}})}",
     "preparationOptions": "=rules.read('spellPreparation', [options.classId], {character: options.character})"
   },
   "actions": {

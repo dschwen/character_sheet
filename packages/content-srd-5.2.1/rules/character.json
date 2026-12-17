@@ -8,7 +8,7 @@
     "classTraining(key)": "=classes.flatMap(class => (class.id == startingClass.id ? class.body[key] : multiclassRules(class)[key]) ?? []).unique()",
     "subclassIds": "=character.build.subclassIds",
     "subclassOf(classId)": "=subclassIds.map(id => findEntity(id)).find(entry => entry.kind == 'subclass' && entry.body.parentClassId == classId)",
-    "equippedEntityIds": "=character.loadout.inventory.filter(item => item.id in wornItemIds).map(item => item.entityId)",
+    "equippedEntityIds": "=character.state.loadout.inventory.filter(item => item.id in wornItemIds).map(item => item.entityId)",
     "chosenOptionIds": "=character.build.levels.flatMap(level => level.selectedFeatureChoices).flatMap(choice => choice.optionIds)",
     "featuresOf(levels)": {
       "$let": {
@@ -22,24 +22,13 @@
     "grantedFeatures": "=grantedIds.map(id => findEntity(id)).filter(entry => entry != null)",
     "factOf(sheet, id)": "=let value = sheet.facts[id]; isNumber(value) ? value : fail(`${id} must evaluate to a finite number`)",
     "modifierOf(sheet, ability)": "=factOf(sheet, `ability.${ability}.modifier`)",
-    "proficiencyBonusAt(level)": "=2 + floor((level - 1) / 4)"
+    "proficiencyBonusAt(level)": "=2 + floor((level - 1) / 4)",
+    "inventoryIds": "=character.state.loadout.inventory.map(item => item.id)",
+    "wornIds": "=character.state.loadout.equippedItemIds",
+    "masteryIds": "=character.state.loadout.selectedWeaponMasteryIds",
+    "characterSummary": "=classIds.map(id => `${nameOf(findEntity(id))} ${classLevels(id)}`).join(' / ')"
   },
   "steps": {
-    "packagePins": [
-      {
-        "$each": "=character.ruleset.packages",
-        "$as": "pin",
-        "$let": {
-          "pack": "=packages.find(pack => pack.manifest.id == pin.id && pack.manifest.version == pin.version)"
-        },
-        "$when": "=pack.manifest.source.sha256 != pin.sha256",
-        "issue": {
-          "code": "=pack == null ? 'RULESET_PACKAGE_MISSING' : 'RULESET_PACKAGE_HASH_MISMATCH'",
-          "message": "=pack == null ? `Pinned rules package ${pin.id}@${pin.version} is not loaded.` : `Pinned rules package ${pin.id} does not match the loaded source hash.`",
-          "paths": ["ruleset.packages"]
-        }
-      }
-    ],
     "characterFacts": [
       {
         "facts": {
@@ -113,7 +102,7 @@
         "issue": {
           "code": "RAGE_WITH_HEAVY_ARMOR",
           "message": "Rage ends early when Heavy armor is donned.",
-          "paths": ["state.activeEffectIds", "loadout.equippedItemIds"]
+          "paths": ["state.activeEffectIds", "state.loadout.equippedItemIds"]
         }
       },
       {
@@ -169,7 +158,9 @@
           },
           {
             "$when": "=valid && grants('concentrationKeptOnDamage').some(grant => grant.value == id)",
-            "facts": { "concentration.keptOnDamage": true }
+            "facts": {
+              "concentration.keptOnDamage": true
+            }
           }
         ]
       }

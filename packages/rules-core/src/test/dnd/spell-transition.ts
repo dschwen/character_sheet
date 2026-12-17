@@ -2,7 +2,7 @@ import type {
   EvaluateCharacterInput,
   SpellCastRequest,
   SpellCastTransitionProposal,
-} from "@dnd/rules-api";
+} from "./api.js";
 
 import { proposeTransition } from "./package-rules.js";
 

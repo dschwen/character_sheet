@@ -16,7 +16,7 @@ import {
   monkId,
 } from "../test/dnd-forms";
 
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const evasionId = "srd521.class-feature.monk.evasion";
 const options = { id: "monk-seven", now: new Date("2026-10-10T12:00:00Z") };
@@ -82,11 +82,11 @@ describe("Monk level 7 and shared saving-throw damage resolution", () => {
 
   it("does not require unarmored Martial Arts eligibility", () => {
     const { character, rulesPackage } = setup();
-    character.loadout.inventory.push(
+    character.state.loadout.inventory.push(
       { id: "heavy", entityId: "srd521.equipment.armor.chain-mail", quantity: 1 },
       { id: "shield", entityId: "srd521.equipment.shield", quantity: 1 },
     );
-    character.loadout.equippedItemIds.push("heavy", "shield");
+    character.state.loadout.equippedItemIds.push("heavy", "shield");
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     expect(resolveSavingThrowDamage(evaluation, request("success")).damage).toBe(0);
   });
@@ -214,7 +214,7 @@ describe("Monk level 7 and shared saving-throw damage resolution", () => {
     );
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout).toEqual(character.loadout);
+    expect(advanced.state.loadout).toEqual(character.state.loadout);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
     expect(

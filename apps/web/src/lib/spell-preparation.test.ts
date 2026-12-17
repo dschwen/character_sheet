@@ -6,7 +6,7 @@ import {
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   learnedSpells,
   preparedSpells,
@@ -46,7 +46,7 @@ describe("prepared spell loadouts", () => {
   it("corrects an incomplete Wizard loadout without mutating the source document", () => {
     const { rulesPackage } = loadDndData();
     const wizard = fixture("wizard-5.json");
-    wizard.loadout.preparedSpells["srd521.class.wizard"]?.pop();
+    wizard.state.loadout.preparedSpells["srd521.class.wizard"]?.pop();
     const editor = spellPreparationEditor(wizard, rulesPackage);
     if (editor === undefined) throw new Error("Wizard preparation metadata is missing.");
     const replacement = editor.options.find((spell) => !spell.selected && !spell.alwaysPrepared);
@@ -134,7 +134,7 @@ describe("prepared spell loadouts", () => {
     const cleric = fixture("cleric-5.json");
     const complete = [...preparedSpells(cleric)];
     expect(proposePreparedSpellLoadout(cleric, rulesPackage, complete).applicable).toBe(false);
-    cleric.loadout.preparedSpells["srd521.class.cleric"]?.pop();
+    cleric.state.loadout.preparedSpells["srd521.class.cleric"]?.pop();
     const editor = spellPreparationEditor(cleric, rulesPackage);
     if (editor === undefined) throw new Error("Cleric preparation metadata is missing.");
 

@@ -558,7 +558,7 @@
               "reason": "=`${action.id} uses ${terms.effectOptions.find(option => option.id == request.effectSelection).label}.`",
               "operation": "choose-action-effect",
               "inputs": "=[terms.activatesEffectId, request.effectSelection]",
-              "sources": "=[...actionSources, ...referencesOf(findEntity(request.effectSelection) ?? findEntity(character.loadout.inventory.find(item => item.id == request.effectSelection).entityId))]"
+              "sources": "=[...actionSources, ...referencesOf(findEntity(request.effectSelection) ?? findEntity(character.state.loadout.inventory.find(item => item.id == request.effectSelection).entityId))]"
             },
             {
               "$when": "=terms.endsConditionIds != null",

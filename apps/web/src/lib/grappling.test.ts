@@ -7,7 +7,7 @@ import {
   resolveGrappleMovement,
   type PunchAndGrabRequest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { EvaluateCharacterInput } from "@dnd/rules-api";
+import type { EvaluateCharacterInput } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   buildCharacter,
   type BuilderClassId,
@@ -18,7 +18,7 @@ import {
   updateBuilderBackground,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { grappledTargetRollRequest, punchAndGrabDamageRequest } from "../test/dnd-sheet";
 import { resolveDicePoolRoll } from "./dice-roll";
 
@@ -198,12 +198,12 @@ describe("data-driven declared Grappler benefits", () => {
     expect(
       punchAndGrabDamageRequest(evaluation, { ...punchRequest(), damageType: "force" }).pool?.label,
     ).toContain("force");
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "armor-test",
       entityId: "srd521.equipment.armor.light.leather-armor",
       quantity: 1,
     });
-    character.loadout.equippedItemIds.push("armor-test");
+    character.state.loadout.equippedItemIds.push("armor-test");
     expect(
       evaluate().attacks.find(({ id }) => id === "attack.unarmed-strike")?.grapple?.ability,
     ).toBe("strength");

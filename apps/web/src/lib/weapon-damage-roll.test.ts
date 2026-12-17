@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { AttackSummary } from "@dnd/rules-api";
+import type { AttackSummary } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   barbarianId,
   buildCharacter,
@@ -8,7 +8,7 @@ import {
   defaultBuilderDraft,
   fighterId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   dicePoolRollDetail,
   dicePoolRollExpression,
@@ -31,7 +31,7 @@ function setup(withStyles = true) {
     };
   const character = buildCharacter(draft, rulesPackage, options);
   for (const name of ["quarterstaff", "handaxe", "dagger", "longbow", "hand-crossbow"])
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: `${name}-test`,
       entityId: `srd521.equipment.weapon.${name}`,
       quantity: 1,
@@ -170,23 +170,23 @@ describe("conditional weapon damage modes and physical dice", () => {
   it("rejects unknown modes, occupied shield hands, and missing different Light weapons", () => {
     const { character, attack } = setup();
     expect(() => weaponDamageRollRequest(attack("greatsword"), "light-extra-attack")).toThrow();
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "shield-test",
       entityId: "srd521.equipment.shield",
       quantity: 1,
     });
-    character.loadout.equippedItemIds.push("shield-test");
+    character.state.loadout.equippedItemIds.push("shield-test");
     expect(() => weaponDamageRollRequest(attack("quarterstaff"), "two-handed")).toThrow("shield");
     expect(() => weaponDamageRollRequest(attack("greatsword"))).toThrow("shield");
     const axe = attack("handaxe");
-    character.loadout.inventory = character.loadout.inventory.filter(
+    character.state.loadout.inventory = character.state.loadout.inventory.filter(
       (item) => item.entityId === axe.weaponId,
     );
-    character.loadout.equippedItemIds = [];
+    character.state.loadout.equippedItemIds = [];
     expect(() => weaponDamageRollRequest(attack("handaxe"), "light-extra-attack")).toThrow(
       "different owned Light weapon",
     );
-    const first = character.loadout.inventory[0];
+    const first = character.state.loadout.inventory[0];
     if (!first) throw new Error("Missing axe");
     first.quantity = 2;
     expect(weaponDamageRollRequest(attack("handaxe"), "light-extra-attack")).toBeDefined();
@@ -213,7 +213,7 @@ describe("conditional weapon damage modes and physical dice", () => {
       rulesPackage,
       options,
     );
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "rage-axe",
       entityId: "srd521.equipment.weapon.handaxe",
       quantity: 2,

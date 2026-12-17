@@ -5,7 +5,7 @@ Character storage is shared by account. Character creation begins by choosing a 
 ## Current implementation
 
 - D&D 5e (2024) and DC20 Beta 0.10 each install one release of their rules. Characters and campaigns made before these releases are not supported.
-- Both systems run on one engine: rules in formulas, a sheet program and guided forms in each package directory. DC20 characters are stored as `{system, edition, schemaVersion, id, name, build, state}`, and its rules check the build and state wherever a character is read. A save cannot change a character’s system.
+- Both systems run on one engine: rules in formulas, a sheet program and guided forms in each package directory. Every character uses `{system, edition, schemaVersion, id, name, build, state}`. Each package validates its own build and state. A save cannot change a character’s system.
 - Browser drafts, server revisions, authentication, the character library, and dice rendering are shared.
 - Campaign creation offers D&D 5e (2024) and DC20 Beta 0.10. Each campaign stores the system, edition, package version and rules digest. The library filters assignments by compatibility, and the same boundary applies to server imports and edits.
 - DC20 campaigns support shared rosters, downloads, revision-checked editing and shared dice. The [encounter definition](../packages/content-dc20-0.10/campaign.json) supplies the Encounter DC field, party threshold, turn policy, initiative check and end-of-turn resource action. The same file defines one-use initiative benefits. The command runner spends outgoing benefits when their roll is saved and tracks when the GM resolves the first incoming attack.
@@ -93,13 +93,13 @@ The character creation examples and class tables disagree on some base values. U
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | Introduce the package manifest, catalog, creation workflow and fact validation. Use a single creation renderer for DC20 and D&D. Project the existing D&D catalog and draft rules into the form model so all supported choices remain available.                                                                             | Both systems open the same dialog with package-defined steps and shared fields. The DC20 workflow and D&D fixture exercise JSON validation. The live D&D adapter uses the SRD catalog, builder validation, and derived character preview. Existing DC20 saves round-trip with the same choices, HP and resources.     |
 | 2     | Generate character sheets and actions. Convert DC20 checks and resource actions plus a D&D spell-slot and effect workflow first. Migrate remaining existing controls as equivalent package definitions become available.                                                                                                     | Both sheets display their expected stats and offer valid actions from their package. Editing a formula or recovery rule changes the preview and committed result consistently. Keyboard input and validation work on desktop and narrow viewports.                                                                    |
-| 3     | Add the campaign system picker and package registry. Explicitly map old documents from their recorded system or legacy D&D ruleset. Preserve old rule pins, revisions, and IDs. Use boundary adapters to read legacy documents and commands during the transition.                                                           | Old browser imports and campaigns reopen after an upgrade. Backfilling pins is safe to retry. Cross-system assignment, unavailable packages, and failed upgrade previews leave campaign data intact.                                                                                                                  |
+| 3     | Choose the campaign system from the package registry. Require explicit identity and an exact campaign pin. Reject unsupported documents.                                                                                                                                                                                     |
 | 4     | Move initiative and cross-sheet effects to the generic command runner. Encode existing D&D initiative, Bless and timer behavior, then DC20 encounter setup and initiative from the beta’s combat rules, pp. 115–118. Convert the optional out-of-combat round control to a package-described action.                         | Two players and a GM see the same encounter after reconnecting. A D&D roll enters the sorted tracker once and accepts GM override. A DC20 party check selects the starting side, slots alternate and the package refreshes AP at the declared point. A repeat cast spends once and expiry removes the correct source. |
 | 5     | Complete the supported DC20 level-one catalogs and extend progression within the shared contract. Encode ancestry trait budgets, class options and paths, equipment, spells and maneuvers, rolled attributes, talents, and source-specific grants. Audit the beta’s class tables and changelog against each published slice. | The package has source-linked rules and fixtures for supported options. Tests cover invalid selections, resource and action transitions, and explicit manual adjudication for rules outside automated coverage.                                                                                                       |
 
 D&D and DC20 use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D forms](../packages/content-srd-5.2.1/creation/index.mjs) and the [DC20 forms](../packages/content-dc20-0.10/creation/index.mjs) are both package data. D&D level-up comes from the same data. Changing the D&D forms leaves campaign pins intact.
 
-The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies the package's sheet program, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/rules/targeted.json) use the same form and command runner.
+The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/declared-sheet.ts) supplies the package's sheet program, views, and state changes to the generic character-sheet route. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/rules/targeted.json) use the same form and command runner.
 
 D&D and DC20 now open the shared sheet renderer from browser and campaign routes. Sheet layout records place common blocks for checks, commands, fields, facts, and results. The [D&D sheet](../packages/content-srd-5.2.1/sheet/index.mjs) is package data that calls the rules engine for evaluation and state transitions. The legacy D&D React screens and the sheet modules that replaced them have been removed from the workspace. The campaign tracker and combat announcement use shared renderers. Initiative policies supply visible controls, field options, turn lists, and command parameters from the encounter definition and state. Validate play, advancement, and persistence against the shared entry points before deploying the cutover.
 
@@ -132,25 +132,9 @@ These rules also apply to play and editing:
 
 ## Next steps: one engine for every system
 
-_Review of 2026-12-15. Step 2 has since removed the older engine; the DC20 column describes what it replaced._ DC20 has no rules in code, but it runs on an older engine than D&D, and
-the host still knows which package is D&D. That is why the two sheets look different: the DC20
-header lists `readouts` as plain text, while the D&D header gets value cards and an initiative
-button from the `summary` in its [sheet frame](../packages/content-srd-5.2.1/sheet/frame.json).
-The bare "Net advantage" field, plain resource inputs and two identical edit buttons have the same
-cause.
-
-| Part         | D&D 5e (2024)                                                                                                                                               | DC20 Beta 0.10                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Formulas     | `=` formulas and templates ([formula](../packages/system-workflows/formula.mjs), [program](../packages/system-workflows/program.mjs))                       | `kind` expression trees ([expression](../packages/system-workflows/expression.mjs))                                 |
-| Sheet        | Sheet program: views, blocks and commands ([sheet-program](../packages/system-workflows/sheet-program.mjs))                                                 | `sheet.json` panels and `presentation.json` views, drawn by [system-content](../apps/web/src/lib/system-content.ts) |
-| Rules        | Evaluation steps and transitions in `rules/`, called through `rules-core`                                                                                   | `sheet.mjs`, `attacks.mjs` and `targeted-actions.mjs` evaluate `sheet.json`                                         |
-| Character    | `@dnd/character-model`, whose fields are D&D's                                                                                                              | `SystemCharacter` from [document](../packages/system-workflows/document.mjs)                                        |
-| Installation | Imported by name in `declared-sheet.ts`, `package-forms.ts`, `system-presentation.ts`, `package-rules.ts` and the campaign scripts, with `"dnd5e"` literals | Listed in [installed packages](../apps/web/src/lib/system-packages.mjs)                                             |
-
-The goal is not sheets that look alike but one engine: every system runs on the same rules
-runtime, sheet runtime, form runtime and character document, and a system is only its package
-directory. Each step keeps both systems working, ends with the full browser suite and a
-deployment, and may reset test characters and campaigns.
+Every system runs on the same rules runtime, sheet runtime, form runtime and character document.
+The [browser registry](../apps/web/src/lib/installed-packages.mjs) lists the installed manifests.
+Keep behavior in the packages. Check both systems in the full browser suite before deployment.
 
 | Step                         | Deliverable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Acceptance check                                                                                                                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -158,8 +142,6 @@ deployment, and may reset test characters and campaigns.
 | 2. DC20 on the shared engine | Rewrite DC20 as a new release in the shared formats: `rules/` with evaluation steps and transitions in formulas (facts, resources, checks, attacks, Heal and Mass Heal, rests, encounter actions), a `sheet/` program with frame, views, blocks and commands, and guided creation forms. Then delete the second engine: expression trees, `sheet.mjs`, `attacks.mjs`, `creation.mjs`, `system-content.ts`, the `readouts` header and the server's `legacyCombat` branch.                                                                         | DC20 gives the same results as its recorded release snapshots, its header and controls are D&D's, and its campaign commands run through the transition runtime.                                        |
 | 3. One character document    | Store every character as `{system, edition, schemaVersion, id, name, build, state}`, with the shapes of `build` and `state` declared by the package. D&D's fields leave the shared model.                                                                                                                                                                                                                                                                                                                                                        | Import, export, browser storage, account sync and campaign saves validate through the package. A schema change in a package needs no code change.                                                      |
 | 4. DC20 content              | Reuse D&D's features: conditions, status cards, ongoing effects, rests, inventory with the equipment catalog, the level-up form and feature actions. Then add level 2 and later, talents, class features and paths for all 13 classes, ancestry traits, maneuvers, the full spell lists and Death's Door, checked against the beta PDF.                                                                                                                                                                                                          | Each slice has source-linked rules, unit tests and a browser test, like the D&D levels.                                                                                                                |
-
-DC20 content waits for step 2, so no feature is written twice.
 
 Progress on step 1: `rules-core` opens any package's rules, and the browser, server and command-line tool find D&D through its [manifest](../packages/content-srd-5.2.1/index.mjs) instead of importing its files. Sheets and forms use the generic verbs.
 
@@ -181,7 +163,7 @@ Progress on step 2, in six slices:
    - `sheet` names the evaluation's checks and updates. Initiative, rolls with encounter benefits, rests and the encounter's resource refreshes read them.
    - `rolledActions` are rolls by one character, such as a weapon attack: a rule proposes the roll and its costs, and another turns the dice into the result.
    - `targetedRolls` are one roll that changes other characters, such as Heal and Mass Heal: rules for the caster's choices, each target, the cast and the outcome. They live in [`rules/targeted.json`](../packages/content-dc20-0.10/rules/targeted.json).
-   - A package that declares `document` stores characters in the [shared document shape](../packages/system-workflows/character-document.mjs) (system, edition, schema version, ID, name, build, state); its rules check the build and state when the server or the browser reads one.
+   - Every package stores characters in the [shared document shape](../packages/system-workflows/character-document.mjs) (system, edition, schema version, ID, name, build, state); its rules check the build and state when the server or the browser reads one.
 
    An invalid build is now rejected with status 422 and the rules' messages. The DC20 tests run on the shared engine through a [test helper](../apps/web/src/test/dc20-rules.mts) that builds characters the way the forms do.
 
@@ -189,25 +171,19 @@ Progress on step 2, in six slices:
 
 ### Where things stand (2026-12-17)
 
-Steps 1 and 2 are deployed. Both systems run on one rules runtime, one sheet runtime and one form runtime. The first slice of step 3 is implemented.
+Steps 1 and 2 are deployed. Step 3 is implemented in the repository. The next content work is DC20 conditions and timed effects.
 
-- **The character document.** DC20 uses the [shared shape](../packages/system-workflows/character-document.mjs). D&D still uses [`@dnd/character-model`](../packages/character-model/src/index.ts) for its `ruleset`, `loadout`, `settings` and `overrides`. The shared modules that use `requireDnd`, `isSystemCharacter` and the D&D types in `rules-api` still need to move to the shared shape.
-- **DC20 content.** DC20 covers level-one creation, checks, resources, rests, weapon attacks, the Cleric Order, Heal and Mass Heal. None of D&D's richer features (conditions, ongoing effects, inventory, level-up) are used by DC20 yet.
-- **Housekeeping.** DC20's `rules/`, `sheet/` and `creation/` files were converted from release 11 by one-off scripts. From now on the JSON in the package is the source and is edited directly. `campaignRuleVersions` still allows earlier releases (`previous`) that no package installs. The campaign browser test allows two minutes for the combined dice replays, offline conflict and database reopen. The level 10 Monk's Temporary Hit Points test timed out once under load and passed on rerun.
+**Breaking change.** D&D 0.18.0 and DC20 release 14 each install one release. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
+
+### Step 3 completed
+
+- The [shared reader](../packages/system-workflows/character-document.mjs) checks the identity, parses JSON and evaluates the package. [D&D's document data](../packages/content-srd-5.2.1/rules/document.json) specifies structural constraints and defaults. [Evaluation guards](../packages/content-srd-5.2.1/rules/evaluation.json) check relations such as equipped items referencing inventory. DC20 validates its own resources and build through evaluation. A form preview can evaluate a partial draft.
+- D&D keeps settings and overrides in `build` and mutable equipment, inventory, currency, mastery and preparations in `state.loadout`. Rest and spell proposals apply all changes in one state update. A short preparation list that the sheet can correct produces a warning. Excess preparations and invalid choices remain errors.
+- The CLI, browser imports, exports, saved sheets, account sync and campaign commands use the same reader. The server returns 400 for malformed documents, 409 for a mismatched campaign system and 422 for package errors. A campaign whose pin is unavailable still offers raw JSON downloads. Storage owns revisions and dates.
+- The shared API exposes common evaluation fields. D&D fixture types live under test helpers. The [neutral-code test](../apps/web/src/lib/system-neutral-code.test.ts) checks the host, CLI, rules API, engine and workflow code for system names and direct access to package fields. [Document tests](../apps/web/src/lib/character-document.test.ts) compare local and server validation.
+- `campaign.sheet.applyChanges` names the package rule that applies changes to state. Offline updates, encounters, attacks and targeted actions call it. A caster targeting themselves receives costs and benefits together before validation.
 
 ### Next steps
-
-**Step 3: one character document.** Every character is `{system, edition, schemaVersion, id, name, build, state}`, and the package's rules decide what `build` and `state` may hold. Slices:
-
-1. Done. The [shared document](../packages/system-workflows/character-document.mjs) accepts any JSON for `build` and `state`. The [browser reader](../apps/web/src/lib/stored-character.ts) for imports and local sheets and the server save routes use the same [package validation](../apps/web/src/lib/system-packages.mjs). Forms can still evaluate incomplete drafts.
-   - An evaluation can declare `guards` with `issue` entries that run before derived values. If any guard reports an error, the engine returns the initial sheet with the issues. DC20 [release 13](../packages/content-dc20-0.10/rules/evaluation.json) checks the class, level and resource record there. Its regular validation steps check the build, reject unknown resources and require whole numbers in range. The release 12 behavior snapshot still matches. Campaigns pinned to release 12 need the existing `upgrade-rules` preview and upgrade when deploying release 13.
-   - Browser library entries and SQLite rows own revision, creation time and update time. The [database migration](../apps/web/scripts/campaign-characters.mjs) retains the server revision, copies existing dates and fills missing dates with the migration time. Assignment and unassignment preserve the original creation date. Older D&D exports remain readable. New saves and exports omit `metadata`.
-   - [Document tests](../apps/web/src/lib/character-document.test.ts) cover JSON values, consistent rejection of invalid saves and repeatable migration. [Browser tests](../apps/web/e2e/dc20.spec.mts) cover invalid imports, local revisions, synchronization and moves between the two stores. The [release 11 fixture](../packages/test-fixtures/system-workflows/dc20-package-11.snap) remains the reference for the original forms and engine.
-2. Move D&D to the shared shape. `ruleset` becomes `system` and `edition`; `loadout` (prepared spells, currency, inventory) moves into `state`; `settings` and `overrides` move into `build`. D&D's checks that today live in `characterDocumentSchema` become validations in its `rules/`. Update the D&D formulas, sheet program and forms for the new paths, and give D&D a new release. Existing test characters and campaigns may be reset.
-3. One way to read a character. Import, export, browser storage, account sync and campaign saves all call one function that checks the shape and then the package's validations. Delete `requireDnd`, `isSystemCharacter`, the union in [stored characters](../apps/web/src/lib/stored-character.ts) and the D&D types in `rules-api`. Then delete `@dnd/character-model`, or keep it only as a test fixture.
-4. Point the command-line tool and the remaining D&D-specific server modules (for example the character import in `campaign-characters.mjs`) at the shared reader.
-
-Acceptance: a schema change in a package needs no code change, and the [neutral-code test](../apps/web/src/lib/system-neutral-code.test.ts) also rejects D&D-only field names in shared code.
 
 **Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
 
@@ -218,11 +194,11 @@ Acceptance: a schema change in a package needs no code change, and the [neutral-
 5. Classes and ancestries: class features and subclass paths for all 13 classes, and ancestry traits with their point budgets.
 6. Spells and maneuvers: the full spell lists and maneuvers, each as rules the sheet can roll.
 
-**Remaining cleanup** includes removing `previous` from campaign rule versions and investigating the intermittent level 10 Monk browser test timeout.
+The level 10 Monk browser test previously timed out under load. Monitor it in the full browser run.
 
 ### Defining a system with package data
 
-A system is only its package directory; no code names it. Each package's `index.mjs` exports the same manifest:
+Only the browser registry lists package imports. Each package's `index.mjs` exports the same manifest:
 
 - `releases.json`: the system, edition, engine version and the files each release's digest covers.
 - `presentation.json`: the system's labels and browser path.
@@ -230,11 +206,11 @@ A system is only its package directory; no code names it. Each package's `index.
 - `sheet/`: the sheet program, with its frame (summary, subtitle, quick actions, initiative), views, blocks and commands.
 - `creation/`: guided forms that read the rules, such as create, edit and level-up.
 - `campaign.json`: what the campaign server does for the system, by rule name (see step 1 and slice 5 above).
-- `document` (optional): declares that characters use the [shared document shape](../packages/system-workflows/character-document.mjs).
+- The required `document` entry supplies `schemaVersion` and optional JSON Schemas for `build` and `state` to the [shared reader](../packages/system-workflows/character-document.mjs).
 
 When a rule does not fit, extend the formula language or the generic host effects for every system. Do not add a module for one system.
 
-To install a new system, add its package directory with a `releases.json`. The campaign server finds it there. The static site needs a line in the [installed packages](../apps/web/src/lib/system-packages.mjs).
+To install a new system, add its package directory with a `releases.json`. The campaign server finds it there. The static site needs a line in the [installed packages](../apps/web/src/lib/installed-packages.mjs).
 
 ### Forms whose choices depend on each other
 
@@ -266,7 +242,7 @@ Sheet and form formulas reach the package's rules through five [generic verbs](.
 - `rules.resolve(id, evaluation, request)` answers a request, such as an attack roll's options.
 - `rules.commit(character, parts)` returns the character with new parts, such as `{state}`, and counts the revision.
 
-The D&D sheet's `base.json` builds helpers from them, such as `stateChange(character, rule, args)` and `loadoutChange(character, rule, args)`. The [host](../apps/web/src/lib/declared-sheet.ts) finds a package's sheet, forms and rules in the [installed packages](../apps/web/src/lib/system-packages.mjs) by the ruleset of its content, carries out each step and contains no D&D rules. [`openRules`](../packages/rules-core/src/engine.ts) opens the rules of any package; the former D&D-named helpers survive only for tests, in `packages/rules-core/src/test/dnd`. Digests leave the sheet out because the pinned rules engine checks every saved character.
+The D&D sheet's `base.json` builds helpers from them, such as `stateChange(character, rule, args)` and `loadoutChange(character, rule, args)`. The [host](../apps/web/src/lib/declared-sheet.ts) finds a package's sheet, forms and rules in the [installed packages](../apps/web/src/lib/installed-packages.mjs) by the ruleset of its content, carries out each step and contains no D&D rules. [`openRules`](../packages/rules-core/src/engine.ts) opens the rules of any package; the former D&D-named helpers survive only for tests, in `packages/rules-core/src/test/dnd`. Digests leave the sheet out because the pinned rules engine checks every saved character.
 
 ### Rules that change a character
 
@@ -296,16 +272,15 @@ These steps followed the conversion:
 - The D&D release digest covers the `rules` directory and the multiclassing data.
 - A campaign always has a complete pin. The server no longer guesses the system, edition or rules of a campaign or character that does not name them, and the older roll and encounter endpoints are gone. Every change goes through the campaign command endpoint.
 - A D&D save must record its tool choices and the feat chosen at each level. The dialog that filled in missing tool choices is gone.
-- DC20 release 13 retains the shared engine results of release 12 and adds validation for imported characters.
+- DC20 release 14 retains the evaluated results of release 13 and declares its state updates in package data.
 
 ### Releasing a rules package
 
-Each system package has a `releases.json` ([D&D](../packages/content-srd-5.2.1/releases.json), [DC20](../packages/content-dc20-0.10/releases.json)). It names the system, edition and engine version, and lists each release’s data files and content digest. The [release reader](../apps/web/scripts/system-releases.mjs) handles every system the same way and contains no system names.
+Each system package has a `releases.json` ([D&D](../packages/content-srd-5.2.1/releases.json), [DC20](../packages/content-dc20-0.10/releases.json)). It names the system, edition and engine version, and lists the installed release’s data files and content digest. The [release reader](../apps/web/scripts/system-releases.mjs) handles every system the same way and contains no system names.
 
-A content digest covers the release’s own data and every earlier release, and campaigns store it as their pin. A [test](../apps/web/src/lib/system-releases.test.ts) lists the files that no digest covers, so a new data file cannot be missed. If released data changes, that release and all later ones receive new digests, so campaigns pinned to them stop resolving and the [release test](../apps/web/src/lib/system-releases.test.ts) fails.
+Campaigns store the digest of the installed release. The [release tests](../apps/web/src/lib/system-releases.test.ts) check which files the digest covers and detect changes. A changed digest invalidates the previous pin.
 
 Source code is outside the digest, so refactoring and rebuilding leave pins intact. Recorded snapshots cover behavior: [evaluated characters](../apps/web/src/lib/system-releases.test.ts) for D&D, and [characters, sheets, rolls, healing, attacks, turn order and the command list](../apps/web/src/lib/dc20-releases.test.ts) for DC20.
 
-- When released data changes, give the release a new version and digest. Campaigns on the earlier release need the rules upgrade command.
-- Every system installs one release at a time, so a campaign moves to a new release with the upgrade command.
+- When released data changes, give the release a new version and digest. Use the rules upgrade command only for campaigns whose characters still validate.
 - When D&D code changes a snapshot, update the snapshot if pinned campaigns keep their results, such as for an added field. Otherwise change `engineVersion`, which also requires the upgrade command.

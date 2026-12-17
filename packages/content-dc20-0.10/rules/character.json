@@ -2,6 +2,7 @@
   "definitions": {
     "build": "=character.build",
     "state": "=character.state ?? {}",
+    "applyResourceChanges(changes)": "={...state, ...changes}",
     "attributeIds": ["Might", "Agility", "Intelligence", "Charisma"],
     "attribute(id)": "=build.attributes[id] ?? 0",
     "bonus(id)": "=build.bonuses[id] ?? 0",

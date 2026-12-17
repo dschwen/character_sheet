@@ -1,4 +1,4 @@
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./character.js";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
 import { readRule } from "./package-rules.js";
@@ -17,12 +17,12 @@ export function changeLoadout(
   packages: LoadedRulesPackage[] = [],
 ): LoadoutProposal {
   const { loadout, ...result } = readRule<
-    LoadoutProposal & { loadout?: CharacterDocument["loadout"] }
-  >(rule, [character.loadout, ...args], { character, packages });
+    LoadoutProposal & { loadout?: CharacterDocument["state"]["loadout"] }
+  >(rule, [character.state.loadout, ...args], { character, packages });
   if (loadout === undefined) return result;
   const nextCharacter = characterDocumentSchema.parse({
     ...character,
-    loadout,
+    state: { ...character.state, loadout },
   });
   return { ...result, nextCharacter };
 }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -231,10 +231,9 @@ describe("evaluateCharacter Cleric levels 1–6 vertical slice", () => {
     }
     firstLevel.selectedFeatureChoices = [];
     learnedSpells(character).push("srd521.spell.bless");
-    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
-      0,
-      8,
-    );
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+      character,
+    ).slice(0, 8);
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 

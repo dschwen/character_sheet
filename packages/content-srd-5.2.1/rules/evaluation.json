@@ -25,7 +25,6 @@
       "languages": []
     },
     "steps": [
-      "packagePins",
       "origins",
       "progression",
       "advancementFeats",
@@ -90,6 +89,72 @@
       "spellBenefits",
       "coverage"
     ],
-    "result": "={...partial, useCounters: partial.useCounters.length == 0 ? null : partial.useCounters, grappleBenefits: partial.grappleBenefits.length == 0 ? null : partial.grappleBenefits, attackRollBonusDice: attackBonusDice, resistances: partial.resistances.unique().sortBy(type => type)}"
+    "result": "={...partial, useCounters: partial.useCounters.length == 0 ? null : partial.useCounters, grappleBenefits: partial.grappleBenefits.length == 0 ? null : partial.grappleBenefits, attackRollBonusDice: attackBonusDice, resistances: partial.resistances.unique().sortBy(type => type)}",
+    "guards": [
+      {
+        "$when": "=character.build.levels.some((level, index) => level.characterLevel != index + 1)",
+        "issue": {
+          "code": "LEVEL_ORDER",
+          "message": "Character levels must be contiguous and ordered from 1.",
+          "paths": ["build.levels"]
+        }
+      },
+      {
+        "$when": "=character.build.levels.some(level => level.hitPointChoice == 'rolled' && level.hitPointRoll == null)",
+        "issue": {
+          "code": "HIT_POINT_ROLL",
+          "message": "A rolled hit-point choice requires a roll.",
+          "paths": ["build.levels"]
+        }
+      },
+      {
+        "$when": "=values(character.build.proficiencyChoices).some(choices => choices.unique().length != choices.length)",
+        "issue": {
+          "code": "DUPLICATE_PROFICIENCY",
+          "message": "Proficiency choices must be unique per source.",
+          "paths": ["build.proficiencyChoices"]
+        }
+      },
+      {
+        "$when": "=inventoryIds.unique().length != inventoryIds.length",
+        "issue": {
+          "code": "DUPLICATE_ITEM",
+          "message": "Inventory item IDs must be unique.",
+          "paths": ["state.loadout.inventory"]
+        }
+      },
+      {
+        "$when": "=wornIds.unique().length != wornIds.length",
+        "issue": {
+          "code": "DUPLICATE_EQUIPMENT",
+          "message": "Equipped item IDs must be unique.",
+          "paths": ["state.loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$when": "=wornIds.some(id => !(id in inventoryIds))",
+        "issue": {
+          "code": "UNKNOWN_EQUIPMENT",
+          "message": "Equipped items must reference inventory item IDs.",
+          "paths": ["state.loadout.equippedItemIds"]
+        }
+      },
+      {
+        "$when": "=masteryIds.unique().length != masteryIds.length",
+        "issue": {
+          "code": "DUPLICATE_MASTERY",
+          "message": "Selected Weapon Mastery IDs must be unique.",
+          "paths": ["state.loadout.selectedWeaponMasteryIds"]
+        }
+      },
+      {
+        "$when": "=character.state.familiar != null && character.state.familiar.currentHitPoints > character.state.familiar.maximumHitPoints",
+        "issue": {
+          "code": "FAMILIAR_HEALTH",
+          "message": "Familiar hit points cannot exceed the maximum.",
+          "paths": ["state.familiar.currentHitPoints"]
+        }
+      }
+    ]
   }
 }

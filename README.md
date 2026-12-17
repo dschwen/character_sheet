@@ -1,9 +1,12 @@
-# D&D SRD Character Manager
+# Character Manager
 
-A deterministic, versioned D&D SRD 5.2.1 rules engine and character manager. The repository
-currently provides strict schemas, reproducible source extraction, a validated content package,
-reviewable authoring IR, a traced declarative rules evaluator with atomic state-transition
-proposals, and a web character sheet with browser and server storage.
+D&D 5e (2024, SRD 5.2.1) and DC20 Beta 0.10 share one rules engine, character builder,
+sheet renderer and campaign service. Each [system package](docs/multi-system-plan.md) supplies
+its forms, rules, sheet and character validation. DC20 currently covers level one.
+
+**Breaking change.** Both systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
+`build` and `state`. D&D inventory and spell preparation are in `state.loadout`. Older D&D
+documents cannot be imported. Back up existing data before replacing an installation.
 
 New developers: read the [handoff guide](docs/developer-handoff.md),
 [updated implementation plan](dnd_srd_character_manager_implementation_plan.md#0-current-execution-plan-and-handoff)
@@ -242,11 +245,9 @@ replacement; Sorcerer advancement permits its one prepared-spell and Metamagic
 replacement; Warlock advancement supports growing and replacing Eldritch Invocations plus its
 one prepared-spell and cantrip replacement when gaining a level. Magic Initiate permits one
 same-level feat spell replacement while preserving its original casting ability.
-Levels 8–20 for Fighter, Barbarian, Monk, Rogue, Ranger, Paladin, and Bard, and levels 7–20 for the other
-classes remain future work.
 
-The CLI remains useful for automation and does not require the web interface. Build once, then pass
-a character JSON document to it:
+The CLI selects the installed package from the system and edition in a character export.
+Build once, then pass a JSON file from either system to the command.
 
 ```bash
 corepack pnpm build
@@ -271,7 +272,7 @@ resources, validations, and calculation traces:
 corepack pnpm character packages/test-fixtures/characters/wizard-5.json --json
 ```
 
-Character JSON remains the source document: copy one of the reviewed fixtures, give it a new ID and
+For D&D, copy one of the reviewed fixtures, give it a new ID and
 name, and edit its choices and play-state. The schemas reject malformed documents, and the engine
 reports rules-invalid choices without changing the input. The implemented builder/advancement caps
 are level 14 for all twelve classes; see

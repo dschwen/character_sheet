@@ -4,8 +4,8 @@ import {
   proposeRest,
   restSelections,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { CharacterDocument } from "@dnd/character-model";
-import type { RestRequest } from "@dnd/rules-api";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
+import type { RestRequest } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   barbarianId,
   bardId,
@@ -25,7 +25,7 @@ import {
   wizardId,
   type BuilderClassId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const catalog = characterBuilderCatalog(rulesPackage);
@@ -73,7 +73,7 @@ describe("Wizard cantrips on a Long Rest", () => {
         ),
       },
     });
-    expect(result.nextLoadout).toEqual(before.loadout);
+    expect(result.nextState.loadout).toEqual(before.state.loadout);
     expect(result.nextState).toEqual(rest(character, { event: "long-rest" }).nextState);
     expect(character).toEqual(before);
     if (!result.nextBuild) throw new Error("Missing build");
@@ -172,11 +172,10 @@ describe("Weapon Mastery on a Long Rest", () => {
     });
     expect(result.validations).toEqual([]);
     expect(result.nextBuild).toEqual(before.build);
-    if (!result.nextLoadout) throw new Error("Missing loadout");
-    expect(new Set(result.nextLoadout.selectedWeaponMasteryIds)).toEqual(
+    expect(new Set(result.nextState.loadout.selectedWeaponMasteryIds)).toEqual(
       new Set([...changes.slice(0, limit).map(({ to }) => to), ...selected.slice(limit)]),
     );
-    expect(errors({ ...character, loadout: result.nextLoadout })).toEqual([]);
+    expect(errors({ ...character, state: result.nextState })).toEqual([]);
     for (const request of [
       { event: "short-rest" as const, selectionReplacements: changes.slice(0, 1) },
       ...(limit < count
@@ -231,18 +230,17 @@ describe("prepared spells on a rest", () => {
             selectionReplacements: changes.slice(0, limit + 1),
           });
           expect(extra.applicable).toBe(false);
-          expect(extra.nextLoadout).toBeUndefined();
+          expect(extra.nextState.loadout).toEqual(character.state.loadout);
         }
         if (limit === 0) continue;
         const allowed = changes.slice(0, limit);
         const result = rest(character, { event, selectionReplacements: allowed });
         expect(result.validations).toEqual([]);
         expect(result.nextBuild).toEqual(before.build);
-        if (!result.nextLoadout) throw new Error("Missing loadout");
-        expect(new Set(result.nextLoadout.preparedSpells[classId])).toEqual(
+        expect(new Set(result.nextState.loadout.preparedSpells[classId])).toEqual(
           new Set([...allowed.map(({ to }) => to), ...selected.slice(allowed.length)]),
         );
-        expect(errors({ ...character, loadout: result.nextLoadout })).toEqual([]);
+        expect(errors({ ...character, state: result.nextState })).toEqual([]);
       }
       expect(character).toEqual(before);
     },

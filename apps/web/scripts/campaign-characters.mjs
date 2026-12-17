@@ -1,20 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
-import { characterDocumentSchema } from "@dnd/character-model";
-import { commitDocument, openRules } from "@dnd/rules-core";
-import { packageManifest } from "../src/lib/system-packages.mjs";
+import { commitDocument } from "@dnd/rules-core";
 import { endCampaignCast } from "./campaign-casting.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { removeCharacterFromEncounter, touchEncounter } from "./campaign-encounters.mjs";
 import { syncCharacterTimers } from "./campaign-status-timers.mjs";
 import {
-  documentSystem,
   parseRulesCharacter,
+  readCharacterRule,
   pinColumns,
   resolveCampaignPin,
 } from "./campaign-rules.mjs";
 
 function parsePersonalCharacter(systems, input) {
-  const system = documentSystem(input);
+  const system = input?.system;
   if (typeof system !== "string" || !Object.hasOwn(systems, system))
     throw new RequestError(400, "Invalid character system.");
   return parseRulesCharacter(systems[system], input).character;
@@ -30,7 +28,6 @@ export function initPersonalCharacters(db) {
     document_hash TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(owner_id, source_key)
   )`);
   for (const table of ["characters", "personal_characters"]) {
-    // Keep the authoritative server revision. Older documents also carried a client revision.
     if (
       !db
         .prepare(`PRAGMA table_info(${table})`)
@@ -42,10 +39,8 @@ export function initPersonalCharacters(db) {
         ALTER TABLE ${table} ADD COLUMN created_at TEXT;
         ALTER TABLE ${table} ADD COLUMN updated_at TEXT;
         UPDATE ${table} SET
-          created_at=coalesce(json_extract(document,'$.metadata.createdAt'),strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-          updated_at=coalesce(json_extract(document,'$.metadata.updatedAt'),strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-          document=CASE WHEN json_type(document,'$.metadata') IS NULL THEN document
-                        ELSE json_remove(document,'$.metadata') END;
+          created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+          updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now');
         RELEASE character_dates;
       `);
     }
@@ -86,8 +81,8 @@ export function listCharacters(db, owner) {
       .prepare(
         `
       SELECT id,name,revision,created_at AS createdAt,updated_at AS updatedAt,NULL AS campaignId,NULL AS campaignName,
-        coalesce(json_extract(document, '$.system'), json_extract(document, '$.ruleset.system')) AS system,
-        coalesce(json_extract(document, '$.edition'), json_extract(document, '$.ruleset.edition')) AS edition
+        json_extract(document, '$.system') AS system,
+        json_extract(document, '$.edition') AS edition
       FROM personal_characters WHERE owner_id=?
       UNION ALL
       SELECT ch.id,ch.name,ch.revision,ch.created_at,ch.updated_at,c.id,c.name,r.system_id,r.edition FROM characters ch
@@ -133,7 +128,7 @@ export function personalCharacters(
             .prepare(
               `UPDATE personal_characters SET name=?,document=?,revision=revision+1
               WHERE owner_id=? AND id=? AND revision=?
-              AND coalesce(json_extract(document, '$.system'), json_extract(document, '$.ruleset.system'))=?`,
+              AND json_extract(document, '$.system')=?`,
             )
             .run(
               character.name,
@@ -141,7 +136,7 @@ export function personalCharacters(
               user.id,
               character.id,
               prior.revision,
-              documentSystem(character),
+              character?.system,
             );
           if (!updated.changes)
             throw new RequestError(
@@ -196,8 +191,8 @@ export function personalCharacters(
     return;
   }
   if (action === "edit" && method === "GET") {
-    const character = JSON.parse(row.document);
-    const rules = systems[documentSystem(character)];
+    const character = parsePersonalCharacter(systems, JSON.parse(row.document));
+    const rules = systems[character?.system];
     return {
       character,
       revision: row.revision,
@@ -231,7 +226,7 @@ export function personalCharacters(
         )
         .get(body.campaignId, user.id);
     if (!campaign) throw new RequestError(404, "Choose a campaign you belong to.");
-    if (documentSystem(document) !== campaign.systemId)
+    if (document?.system !== campaign.systemId)
       throw new RequestError(409, "The character and campaign use different game systems.");
     checkCharacterQuota(db, user.id, campaign.id, true);
     const rules = resolveCampaignPin(systems, campaign);
@@ -281,28 +276,27 @@ export function deleteCampaignCharacter(db, campaign, id) {
   removeCharacterFromEncounter(db, campaign, id);
 }
 
-/** Ends the Concentration of a character whose campaign cast stays behind. */
-function withoutConcentration(json) {
-  const character = characterDocumentSchema.parse(JSON.parse(json));
-  const manifest = packageManifest(character.ruleset.system);
-  if (!manifest) throw new Error(`No package is installed for ${character.ruleset.system}.`);
-  const state = openRules(manifest.rules).read(manifest.campaign.sharedCasts.abandoned, [
-    character.state,
-  ]);
-  return commitDocument(character, { state });
+/** End any sustained campaign cast before moving its caster into personal storage. */
+function endSharedCast(systems, json) {
+  const character = parsePersonalCharacter(systems, JSON.parse(json));
+  const rules = systems[character.system];
+  const rule = rules.campaign.sharedCasts?.abandoned;
+  if (!rule) throw new Error("The campaign package has no rule for ending this cast.");
+  const state = readCharacterRule(rules, rule, [character.state], character);
+  return parseRulesCharacter(rules, commitDocument(character, { state })).character;
 }
 
-export function savePersonalCopy(db, row) {
+export function savePersonalCopy(db, row, systems) {
   const casting = db
     .prepare("SELECT 1 FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(row.id);
-  const document = casting ? JSON.stringify(withoutConcentration(row.document)) : row.document;
+  const document = casting ? JSON.stringify(endSharedCast(systems, row.document)) : row.document;
   db.prepare(
     "INSERT INTO personal_characters (id,owner_id,name,document,revision,created_at) VALUES (?,?,?,?,?,?)",
   ).run(row.id, row.owner_id, row.name, document, row.revision + 1, row.created_at);
 }
 
-export function deleteCampaign(db, campaign) {
+export function deleteCampaign(db, campaign, systems) {
   const rows = db
     .prepare(
       `SELECT c.id,c.name,c.owner_id,c.document,c.revision,c.created_at
@@ -310,7 +304,7 @@ export function deleteCampaign(db, campaign) {
     WHERE c.campaign_id=? AND coalesce(a.deleted,0)=0`,
     )
     .all(campaign);
-  for (const row of rows) savePersonalCopy(db, row);
+  for (const row of rows) savePersonalCopy(db, row, systems);
   db.prepare(
     "DELETE FROM campaign_cast_targets WHERE cast_id IN (SELECT id FROM campaign_casts WHERE campaign_id=?)",
   ).run(campaign);

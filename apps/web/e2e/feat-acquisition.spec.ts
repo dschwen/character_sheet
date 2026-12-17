@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../packages/rules-core/src/test/dnd/character.js";
 import { chooseOption, expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
 
 async function start(page: Page, level: number): Promise<Locator> {

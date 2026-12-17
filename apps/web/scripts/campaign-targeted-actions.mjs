@@ -1,3 +1,4 @@
+import { applyStateChanges } from "../src/lib/system-packages.mjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { RequestError } from "./campaign-errors.mjs";
@@ -52,14 +53,14 @@ export function targetedRollCommand(rules, presentation) {
       const outcome = read(names.resolve, [proposal, dice, []], character);
 
       const updated = new Map([
-        [character.id, { ...character, state: { ...character.state, ...proposal.changes } }],
+        [character.id, applyStateChanges(rules.rulesPackage, character, proposal.changes)],
       ]);
       targets.forEach((target, index) => {
         const current = updated.get(target.id) ?? target;
-        updated.set(target.id, {
-          ...current,
-          state: { ...current.state, ...outcome.targets[index] },
-        });
+        updated.set(
+          target.id,
+          applyStateChanges(rules.rulesPackage, current, outcome.targets[index]),
+        );
       });
       const write = db.prepare(
         "UPDATE characters SET document=?,revision=revision+1 WHERE campaign_id=? AND id=?",

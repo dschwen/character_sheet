@@ -20,7 +20,7 @@
         "isPact": "=class.body.spellcastingModel == 'pact-magic'",
         "selections": "=spellSelectionsOf(class, level)",
         "learnedIds": "=character.build.learnedSpells[class.id] ?? []",
-        "preparedIds": "=character.loadout.preparedSpells[class.id] ?? []"
+        "preparedIds": "=character.state.loadout.preparedSpells[class.id] ?? []"
       }
     ],
     "casterOf(classId)": "=casters.find(caster => caster.id == classId)",
@@ -475,7 +475,7 @@
         }
       },
       {
-        "$each": "=[{path: 'build.learnedSpells', spells: character.build.learnedSpells}, {path: 'loadout.preparedSpells', spells: character.loadout.preparedSpells}].flatMap(found => entries(found.spells).filter(entry => entry.value.length > 0 && casterOf(entry.key) == null).map(entry => {id: entry.key, path: `${found.path}.${entry.key}`}))",
+        "$each": "=[{path: 'build.learnedSpells', spells: character.build.learnedSpells}, {path: 'state.loadout.preparedSpells', spells: character.state.loadout.preparedSpells}].flatMap(found => entries(found.spells).filter(entry => entry.value.length > 0 && casterOf(entry.key) == null).map(entry => {id: entry.key, path: `${found.path}.${entry.key}`}))",
         "$as": "found",
         "issue": {
           "code": "SPELL_CLASS_UNAVAILABLE",
@@ -499,7 +499,7 @@
               "issue": {
                 "code": "EXPANDED_PREPARED_SPELL_LIMIT",
                 "message": "=`Choose no more than ${limit} off-list preparations acquired through new selections and level-up replacements.`",
-                "paths": ["=`loadout.preparedSpells.${caster.id}`"]
+                "paths": ["=`state.loadout.preparedSpells.${caster.id}`"]
               }
             },
             {
@@ -532,7 +532,7 @@
               "name": "=caster.name",
               "lists": "=preparedLists(caster.class, caster.level, entities)",
               "learnedPath": "=`build.learnedSpells.${caster.id}`",
-              "preparedPath": "=`loadout.preparedSpells.${caster.id}`",
+              "preparedPath": "=`state.loadout.preparedSpells.${caster.id}`",
               "always": "=alwaysPrepared(partial, caster)",
               "learned": "=spellPicks(caster.learnedIds, learnedPath)",
               "prepared": "=spellPicks(caster.preparedIds, preparedPath)",
@@ -634,6 +634,7 @@
                 "$when": "=caster.preparedIds.unique().length != caster.row.preparedSpells",
                 "issue": {
                   "code": "PREPARED_SPELL_COUNT",
+                  "severity": "=caster.mode in ['spellbook', 'full-list'] && caster.preparedIds.length < caster.row.preparedSpells ? 'warning' : 'error'",
                   "message": "=`${name} level ${caster.level} requires ${caster.row.preparedSpells} prepared spells.`",
                   "paths": ["=preparedPath"]
                 }

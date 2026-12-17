@@ -1,17 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { readStoredCharacter, type StoredCharacter } from "./stored-character";
 import { loadPackageContent, repositoryRoot } from "../../scripts/campaign-rules.mjs";
 import { loadSystemReleases } from "../../scripts/system-releases.mjs";
-import { enginePackages } from "./system-packages.mjs";
-import { classSummary } from "./presentation";
+import { enginePackages, manifestOf, rulesEngineOf } from "./system-packages.mjs";
+
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
 export interface FixtureOption {
   filename: string;
   label: string;
-  character: CharacterDocument;
+  character: StoredCharacter;
 }
 
 /** The content of each installed package on the shared engine, by system ID. */
@@ -29,15 +29,29 @@ function readJson(path: string): unknown {
 }
 
 export function loadWebData(): WebData {
+  const rulesPackages = loadRulesPackages();
   const fixtures = readdirSync(fixturesRoot)
     .filter((filename) => filename.endsWith(".json"))
     .sort()
     .map((filename) => {
-      const character = characterDocumentSchema.parse(readJson(resolve(fixturesRoot, filename)));
-      return { filename, character, label: `${character.name} · ${classSummary(character)}` };
+      const character = readStoredCharacter(
+        readJson(resolve(fixturesRoot, filename)),
+        rulesPackages,
+      );
+      const pack = rulesPackages[character.system];
+      if (!pack) throw new Error("Missing fixture package.");
+      const { presentation } = manifestOf(pack);
+      const summary =
+        "summaryRule" in presentation
+          ? rulesEngineOf(pack).read<string>(presentation.summaryRule, [], {
+              character,
+              packages: [pack],
+            })
+          : presentation.shortLabel;
+      return { filename, character, label: `${character.name} · ${summary}` };
     });
 
-  return { rulesPackages: loadRulesPackages(), fixtures };
+  return { rulesPackages, fixtures };
 }
 
 /** Reads the content of every installed package on the shared engine. */

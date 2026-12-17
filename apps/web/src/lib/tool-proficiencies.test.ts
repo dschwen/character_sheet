@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
   advancementToolCandidates,
@@ -20,7 +20,7 @@ import {
   updateBuilderBackground,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const skilled = "srd521.feat.origin.skilled";
 const options = { id: "tools", now: new Date("2026-11-14T12:00:00Z") };
@@ -127,7 +127,7 @@ describe("source-driven tool proficiency choices", () => {
     expect(advanced.build.toolProficiencyChoices).toEqual(before.build.toolProficiencyChoices);
     expect(advanced.build.levels.slice(0, 4)).toEqual(before.build.levels);
     expect(advanced.state).toEqual(before.state);
-    expect(advanced.loadout.inventory).toEqual(before.loadout.inventory);
+    expect(advanced.state.loadout.inventory).toEqual(before.state.loadout.inventory);
     next.advancementFeats[0] = {
       featId: skilled,
       abilityScoreIncreases: {},

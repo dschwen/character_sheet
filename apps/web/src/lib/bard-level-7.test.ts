@@ -3,8 +3,9 @@ import {
   evaluateCharacter,
   proposeAction,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { ActionUseRequest } from "@dnd/rules-api";
+import type { ActionUseRequest } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
+  retainedState,
   bardId,
   buildCharacter,
   characterBuilderCatalog,
@@ -13,7 +14,7 @@ import {
   levelUpCharacter,
   levelUpEligibility,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { savingThrowRerollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, rollD20 } from "./dice-roll";
 import { classSpellcasting } from "../../../../packages/rules-core/src/test/starting-class";
@@ -63,8 +64,8 @@ describe("Bard level 7 Countercharm and shared saving-throw rerolls", () => {
       rulesPackage,
       options,
     );
-    expect(next.state).toEqual(character.state);
-    expect(next.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(retainedState(next.state)).toEqual(retainedState(character.state));
+    expect(next.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);

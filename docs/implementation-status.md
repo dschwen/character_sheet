@@ -291,9 +291,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
-4. Run every system on one engine: a generic host and package registry, DC20 rewritten in the
-   shared formats, one character document, then more DC20 content; see
-   [Next steps](multi-system-plan.md#next-steps-one-engine-for-every-system).
+4. The shared host, engine, forms and character document are implemented. Continue with
+   [DC20 conditions and timed effects](multi-system-plan.md#next-steps).
 5. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.
 

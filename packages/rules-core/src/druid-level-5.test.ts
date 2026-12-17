@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -106,10 +106,9 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
     firstLevel.selectedFeatureChoices = [];
     thirdLevel.selectedFeatureChoices = [];
     learnedSpells(character).push("srd521.spell.entangle");
-    character.loadout.preparedSpells[startingClassId(character)] = preparedSpells(character).slice(
-      0,
-      8,
-    );
+    character.state.loadout.preparedSpells[startingClassId(character)] = preparedSpells(
+      character,
+    ).slice(0, 8);
 
     const evaluation = evaluateCharacter({ character, packages: [loadRulesPackage()] });
 
@@ -126,7 +125,7 @@ describe("evaluateCharacter Druid level-5 vertical slice", () => {
   it("applies the Magician cantrip grant as the alternate Primal Order", () => {
     const character = loadCharacter();
     const firstLevel = character.build.levels[0];
-    const armor = character.loadout.inventory.find((item) => item.id === "chain-shirt-1");
+    const armor = character.state.loadout.inventory.find((item) => item.id === "chain-shirt-1");
     if (firstLevel?.selectedFeatureChoices[0] === undefined || armor === undefined) {
       throw new Error("Druid fixture requires its Primal Order and armor");
     }

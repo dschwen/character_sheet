@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { characterBuilderCatalog, ritualCasterSpellIds } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const referenceFeatIds = [
   "dnd2014.feat.general.ritual-caster",

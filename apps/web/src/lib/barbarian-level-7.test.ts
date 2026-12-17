@@ -15,7 +15,7 @@ import {
   rogueId,
 } from "../test/dnd-forms";
 import { actionDiceRequest, actionMovementMessage } from "../test/dnd-sheet";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const options = { id: "barbarian-seven", now: new Date("2026-10-10T12:00:00Z") };
 const feral = "srd521.class-feature.barbarian.feral-instinct";
@@ -215,7 +215,7 @@ describe("Barbarian level 7 and action movement enhancements", () => {
       options,
     );
     expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout).toEqual(character.loadout);
+    expect(advanced.state.loadout).toEqual(character.state.loadout);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
     const result = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(result.d20Tests.initiative?.rollMode).toBe("advantage");

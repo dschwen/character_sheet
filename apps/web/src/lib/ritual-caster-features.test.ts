@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 
 import {
   advancementOptions,
@@ -20,7 +20,7 @@ import {
   validateBuilderDraft,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const ritual2014Id = "dnd2014.feat.general.ritual-caster";
 const ritual2024Id = "dnd2024.feat.general.ritual-caster";

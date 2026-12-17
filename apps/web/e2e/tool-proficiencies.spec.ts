@@ -1,4 +1,4 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../packages/rules-core/src/test/dnd/character.js";
 import type { Page } from "@playwright/test";
 import { chooseOption, expect, levelUpOnce, openApp, test, walkBuilderSteps } from "./support";
 

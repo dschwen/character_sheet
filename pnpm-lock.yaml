@@ -58,9 +58,6 @@ importers:
 
   apps/cli:
     dependencies:
-      '@dnd/character-model':
-        specifier: workspace:^
-        version: link:../../packages/character-model
       '@dnd/content-schema':
         specifier: workspace:^
         version: link:../../packages/content-schema
@@ -73,9 +70,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@dnd/character-model':
-        specifier: workspace:^
-        version: link:../../packages/character-model
       '@dnd/content-schema':
         specifier: workspace:^
         version: link:../../packages/content-schema
@@ -116,12 +110,6 @@ importers:
 
   packages/calculation-trace: {}
 
-  packages/character-model:
-    dependencies:
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-
   packages/content-schema:
     dependencies:
       zod:
@@ -135,9 +123,6 @@ importers:
       '@dnd/calculation-trace':
         specifier: workspace:^
         version: link:../calculation-trace
-      '@dnd/character-model':
-        specifier: workspace:^
-        version: link:../character-model
       '@dnd/content-schema':
         specifier: workspace:^
         version: link:../content-schema
@@ -147,9 +132,6 @@ importers:
       '@dnd/calculation-trace':
         specifier: workspace:^
         version: link:../calculation-trace
-      '@dnd/character-model':
-        specifier: workspace:^
-        version: link:../character-model
       '@dnd/content-schema':
         specifier: workspace:^
         version: link:../content-schema

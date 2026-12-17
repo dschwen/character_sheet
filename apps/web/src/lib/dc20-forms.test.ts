@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { openRules } from "@dnd/rules-core";
 import rules from "../../../../packages/content-dc20-0.10/rules/index.mjs";
 import { packageForms, previewForm } from "./package-forms";
-import { loadWebData } from "./server-data";
+import { loadRulesPackages } from "./server-data";
 
 type Build = Record<string, unknown>;
 
@@ -127,7 +127,7 @@ describe("DC20 builds on the shared rules engine", () => {
 });
 
 describe("DC20 creation forms", () => {
-  const rulesPackage = loadWebData().rulesPackages.dc20;
+  const rulesPackage = loadRulesPackages().dc20;
   if (!rulesPackage) throw new Error("DC20 is not installed.");
   const create = packageForms(rulesPackage).form("create");
   const options = { id: "character-aster" };

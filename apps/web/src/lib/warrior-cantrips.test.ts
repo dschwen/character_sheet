@@ -5,6 +5,7 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { featureChoiceEnabled } from "@dnd/content-schema";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -16,7 +17,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -149,8 +150,8 @@ describe.each(classes)("$name source-driven Fighting Style alternative", (entry)
     };
     expect(previewLevelUp(character, next, rulesPackage, options).issues).toEqual([]);
     const advanced = levelUpCharacter(character, next, rulesPackage, options);
-    expect(advanced.state).toEqual(before.state);
-    expect(advanced.loadout.inventory).toEqual(before.loadout.inventory);
+    expect(retainedState(advanced.state)).toEqual(retainedState(before.state));
+    expect(advanced.state.loadout.inventory).toEqual(before.state.loadout.inventory);
     expect(character).toEqual(before);
     expect(advanced.build.levels[0]).toEqual(before.build.levels[0]);
     expect(

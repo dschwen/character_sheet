@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { heroicInspirationGrantSchema } from "@dnd/content-schema";
 import {
   evaluateCharacter,
   proposeAction,
   proposeRest,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { ActionUseRequest } from "@dnd/rules-api";
+import type { ActionUseRequest } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
+  retainedState,
   abilityScoreImprovementId,
   barbarianId,
   buildCharacter,
@@ -19,8 +20,8 @@ import {
   levelUpEligibility,
   updateBuilderSpecies,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
-import { heroicInspirationGrant, heroicInspirationTrigger } from "./heroic-inspiration";
+import { loadDndData } from "../test/dnd-test-data";
+import { heroicInspirationGrant, heroicInspirationTrigger } from "../test/heroic-inspiration";
 import { actionDiceRequest } from "../test/dnd-sheet";
 
 const actionId = "action.heroic-warrior";
@@ -51,7 +52,7 @@ describe("Fighter level 10 and declared Heroic Inspiration grants", () => {
       maximum: 4,
       current: 4,
     });
-    expect(character.loadout.selectedWeaponMasteryIds).toHaveLength(5);
+    expect(character.state.loadout.selectedWeaponMasteryIds).toHaveLength(5);
     expect(character.build.featIds.filter((id) => id === abilityScoreImprovementId)).toHaveLength(
       3,
     );
@@ -93,16 +94,16 @@ describe("Fighter level 10 and declared Heroic Inspiration grants", () => {
     const draft = createLevelUpDraft(character, catalog);
     const next = levelUpCharacter(character, draft, rulesPackage, options);
     expect(character).toEqual(before);
-    expect(next.state).toEqual(before.state);
+    expect(retainedState(next.state)).toEqual(retainedState(before.state));
     expect(next.build.levels.slice(0, 9)).toEqual(before.build.levels);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);
-    expect(next.loadout.inventory).toEqual(before.loadout.inventory);
-    expect(next.loadout.equippedItemIds).toEqual(before.loadout.equippedItemIds);
-    expect(next.loadout.currency).toEqual(before.loadout.currency);
-    expect(next.loadout.selectedWeaponMasteryIds).toHaveLength(5);
-    expect(next.loadout.selectedWeaponMasteryIds).toEqual(
-      expect.arrayContaining(before.loadout.selectedWeaponMasteryIds),
+    expect(next.state.loadout.inventory).toEqual(before.state.loadout.inventory);
+    expect(next.state.loadout.equippedItemIds).toEqual(before.state.loadout.equippedItemIds);
+    expect(next.state.loadout.currency).toEqual(before.state.loadout.currency);
+    expect(next.state.loadout.selectedWeaponMasteryIds).toHaveLength(5);
+    expect(next.state.loadout.selectedWeaponMasteryIds).toEqual(
+      expect.arrayContaining(before.state.loadout.selectedWeaponMasteryIds),
     );
     const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);

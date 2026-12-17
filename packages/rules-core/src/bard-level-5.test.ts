@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
@@ -138,10 +138,9 @@ describe("evaluateCharacter Bard level-5 vertical slice", () => {
       (id) => id !== "srd521.feat.general.ability-score-improvement",
     );
     levelFour.build.featAbilityScoreIncreases = {};
-    levelFour.loadout.preparedSpells[startingClassId(levelFour)] = preparedSpells(levelFour).slice(
-      0,
-      7,
-    );
+    levelFour.state.loadout.preparedSpells[startingClassId(levelFour)] = preparedSpells(
+      levelFour,
+    ).slice(0, 7);
     levelFour.state.expendedSpellSlots = { "1": 1, "2": 1 };
 
     const fifthLevelRest = proposeRest(

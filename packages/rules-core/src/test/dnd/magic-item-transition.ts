@@ -1,5 +1,5 @@
-import type { CharacterDocument } from "@dnd/character-model";
-import type { EvaluateCharacterInput } from "@dnd/rules-api";
+import type { CharacterDocument } from "./character.js";
+import type { EvaluateCharacterInput } from "./api.js";
 
 import { proposeTransition } from "./package-rules.js";
 

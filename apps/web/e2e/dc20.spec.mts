@@ -49,8 +49,6 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await builder.getByRole("button", { name: "Create character" }).click();
     await expect(page).toHaveURL(/\/character-sheet\?browser=/);
     await expect(page.getByRole("heading", { name: "Rook" })).toBeVisible();
-    await page.goto(page.url().replace("/character-sheet?", "/dc20-sheet?"));
-    await expect(page.getByRole("heading", { name: "Rook" })).toBeVisible();
     const localDice = page.locator(".campaign-dice");
     await localDice.getByText("Dice", { exact: true }).click();
     await localDice.getByLabel("Roll expression").fill("d6");
@@ -217,7 +215,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 13")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 14")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(

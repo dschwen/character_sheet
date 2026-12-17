@@ -4,7 +4,7 @@ import {
   proposeSpellCast,
   spellPreparationEditor,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   bardId,
   buildCharacter,
@@ -20,7 +20,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   preparedSpells,
@@ -81,7 +81,7 @@ describe("Bard level 6 Magical Discoveries", () => {
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(39);
     expect(advanced.state.currentHitPoints).toBe(13);
     expect(advanced.state.expendedSpellSlots["2"]).toBe(1);
-    expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(advanced.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(advanced.build.levels.slice(0, 5)).toEqual(character.build.levels);
     expect(advanced.build.levels[5]?.selectedFeatureChoices).toEqual([
       { choiceId, optionIds: ["srd521.spell.counterspell", "srd521.spell.spiritual-weapon"] },

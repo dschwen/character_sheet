@@ -3,7 +3,7 @@
     "stateChange(character, rule, args)": "=rules.commit(character, {state: rules.read(rule, [character.state, ...args])})",
     "stateChangeIfAny(character, rule, args)": "=let next = rules.read(rule, [character.state, ...args]); next == character.state ? character : rules.commit(character, {state: next})",
     "focusEnded(character, effectIds)": "=rules.commit(character, {state: rules.read('unfocusedState', [rules.read('withoutEffects', [character.state, effectIds])])})",
-    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {loadout: result.loadout})}",
+    "loadoutChange(character, rule, args)": "=let result = rules.read(rule, [character.state.loadout, ...args], {character}); result.loadout == null ? result : {...result, nextCharacter: rules.commit(character, {state: {...character.state, loadout: result.loadout}})}",
     "label(id)": "=entity(id).name.en ?? shortName(id)",
     "localized(message)": "=message.en ?? values(message)[0] ?? ''",
     "joined(parts, separator)": "=parts.filter(part => part != null && part != '').join(separator)",
@@ -109,7 +109,7 @@
           "$when": "=proposal.changes.length > 0",
           "$run": "save",
           "$with": [
-            "={...character, build: proposal.nextBuild ?? character.build, loadout: proposal.nextLoadout ?? character.loadout, state: proposal.nextState}",
+            "={...character, build: proposal.nextBuild ?? character.build, state: proposal.nextState}",
             "=message",
             "=rested",
             "=restore"

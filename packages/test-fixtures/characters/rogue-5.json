@@ -1,39 +1,37 @@
 {
-  "schemaVersion": "0.1.0",
+  "system": "dnd5e",
+  "edition": "2024",
+  "schemaVersion": "1.0.0",
   "id": "fixture-rogue-5",
   "name": "Mira",
-  "ruleset": {
-    "system": "dnd5e",
-    "edition": "2024",
-    "packages": [
-      {
-        "id": "srd-5.2.1",
-        "version": "0.1.0",
-        "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87"
-      }
-    ]
-  },
   "build": {
     "levels": [
       {
         "characterLevel": 1,
         "classId": "srd521.class.rogue",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 2,
         "classId": "srd521.class.rogue",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 3,
         "classId": "srd521.class.rogue",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [],
+        "featSelections": []
       },
       {
         "characterLevel": 4,
         "classId": "srd521.class.rogue",
         "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [],
         "featSelections": [
           {
             "featId": "srd521.feat.general.ability-score-improvement",
@@ -46,7 +44,9 @@
       {
         "characterLevel": 5,
         "classId": "srd521.class.rogue",
-        "hitPointChoice": "fixed"
+        "hitPointChoice": "fixed",
+        "selectedFeatureChoices": [],
+        "featSelections": []
       }
     ],
     "abilityScores": {
@@ -73,6 +73,8 @@
       "srd521.feat.origin.skilled",
       "srd521.feat.general.ability-score-improvement"
     ],
+    "learnedSpells": {},
+    "choices": [],
     "proficiencyChoices": {
       "skills": [
         {
@@ -134,38 +136,62 @@
         "sourceId": "srd521.class-feature.rogue.thieves-cant",
         "languageIds": ["srd521.language.goblin"]
       }
-    ]
-  },
-  "loadout": {
-    "inventory": [
-      {
-        "id": "studded-leather-1",
-        "entityId": "srd521.equipment.armor.light.studded-leather-armor",
-        "quantity": 1
-      },
-      {
-        "id": "daggers-1",
-        "entityId": "srd521.equipment.weapon.dagger",
-        "quantity": 2
-      },
-      {
-        "id": "shortsword-1",
-        "entityId": "srd521.equipment.weapon.shortsword",
-        "quantity": 1
-      },
-      {
-        "id": "shortbow-1",
-        "entityId": "srd521.equipment.weapon.shortbow",
-        "quantity": 1
-      }
     ],
-    "equippedItemIds": ["studded-leather-1", "daggers-1", "shortsword-1", "shortbow-1"],
-    "selectedWeaponMasteryIds": [
-      "srd521.equipment.weapon.dagger",
-      "srd521.equipment.weapon.shortbow"
-    ]
+    "overrides": []
   },
   "state": {
-    "currentHitPoints": 30
+    "currentHitPoints": 30,
+    "temporaryHitPoints": 0,
+    "expendedResources": {},
+    "expendedHitDice": {},
+    "expendedSpellSlots": {},
+    "conditionIds": [],
+    "activeEffectIds": [],
+    "activeEffectSelections": {},
+    "activeEffectParameters": {},
+    "ongoingEffects": [],
+    "heroicInspiration": false,
+    "deathSaveSuccesses": 0,
+    "deathSaveFailures": 0,
+    "exhaustion": 0,
+    "loadout": {
+      "preparedSpells": {},
+      "currency": {
+        "cp": 0,
+        "sp": 0,
+        "ep": 0,
+        "gp": 0,
+        "pp": 0
+      },
+      "inventory": [
+        {
+          "id": "studded-leather-1",
+          "entityId": "srd521.equipment.armor.light.studded-leather-armor",
+          "quantity": 1
+        },
+        {
+          "id": "daggers-1",
+          "entityId": "srd521.equipment.weapon.dagger",
+          "quantity": 2
+        },
+        {
+          "id": "shortsword-1",
+          "entityId": "srd521.equipment.weapon.shortsword",
+          "quantity": 1
+        },
+        {
+          "id": "shortbow-1",
+          "entityId": "srd521.equipment.weapon.shortbow",
+          "quantity": 1
+        }
+      ],
+      "equippedItemIds": ["studded-leather-1", "daggers-1", "shortsword-1", "shortbow-1"],
+      "attunedItemIds": [],
+      "selectedWeaponMasteryIds": [
+        "srd521.equipment.weapon.dagger",
+        "srd521.equipment.weapon.shortbow"
+      ],
+      "choices": []
+    }
   }
 }

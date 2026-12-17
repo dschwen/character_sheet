@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import {
+  characterDocumentSchema,
+  type CharacterDocument,
+} from "../../../../packages/rules-core/src/test/dnd/character.js";
 
 import {
   addInventoryItem,
@@ -14,7 +17,7 @@ import {
   toggleEquippedItem,
   type LoadoutProposal,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 function fixture(filename: string): CharacterDocument {
   const result = loadDndData().fixtures.find((candidate) => candidate.filename === filename);
@@ -63,15 +66,15 @@ describe("inventory management", () => {
     if (basket === undefined) throw new Error("Basket is missing");
     const source = characterDocumentSchema.parse({
       ...fixture("wizard-5.json"),
-      loadout: { currency: { gp: 1 } },
+      state: { ...fixture("wizard-5.json").state, loadout: { currency: { gp: 1 } } },
     });
 
     const purchased = changed(purchaseInventoryItem(source, basket, 1));
 
-    expect(currencyInCopper(source.loadout.currency)).toBe(100);
+    expect(currencyInCopper(source.state.loadout.currency)).toBe(100);
     expect(currencyFromCopper(60)).toEqual({ cp: 0, sp: 6, ep: 0, gp: 0, pp: 0 });
-    expect(purchased.loadout.currency).toEqual({ cp: 0, sp: 6, ep: 0, gp: 0, pp: 0 });
-    expect(purchased.loadout.inventory).toEqual([
+    expect(purchased.state.loadout.currency).toEqual({ cp: 0, sp: 6, ep: 0, gp: 0, pp: 0 });
+    expect(purchased.state.loadout.inventory).toEqual([
       { id: "basket-1", entityId: basket.id, quantity: 1 },
     ]);
   });
@@ -84,14 +87,17 @@ describe("inventory management", () => {
     if (arrows === undefined) throw new Error("Arrows are missing");
     const funded = characterDocumentSchema.parse({
       ...fixture("wizard-5.json"),
-      loadout: { currency: { gp: 2 } },
+      state: { ...fixture("wizard-5.json").state, loadout: { currency: { gp: 2 } } },
     });
 
     const purchased = changed(purchaseInventoryItem(funded, arrows, 1));
     const rejected = purchaseInventoryItem(fixture("wizard-5.json"), arrows, 1);
 
-    expect(purchased.loadout.inventory[0]).toMatchObject({ entityId: arrows.id, quantity: 20 });
-    expect(purchased.loadout.currency.gp).toBe(1);
+    expect(purchased.state.loadout.inventory[0]).toMatchObject({
+      entityId: arrows.id,
+      quantity: 20,
+    });
+    expect(purchased.state.loadout.currency.gp).toBe(1);
     expect(rejected).toMatchObject({
       applicable: false,
       issues: ["Not enough currency to buy Arrows."],
@@ -109,13 +115,13 @@ describe("inventory management", () => {
     const firstRobe = changed(addInventoryItem(daggers, robe, 1));
     const secondRobe = changed(addInventoryItem(firstRobe, robe, 1));
 
-    expect(daggers.loadout.inventory).toEqual([
+    expect(daggers.state.loadout.inventory).toEqual([
       { id: "dagger-1", entityId: dagger.id, quantity: 1 },
       { id: "dagger-2", entityId: dagger.id, quantity: 1 },
     ]);
-    expect(secondRobe.loadout.inventory.find((item) => item.entityId === robe.id)?.quantity).toBe(
-      2,
-    );
+    expect(
+      secondRobe.state.loadout.inventory.find((item) => item.entityId === robe.id)?.quantity,
+    ).toBe(2);
   });
 
   it("adjusts stacks, removes instance references, and enforces one equipped armor suit", () => {
@@ -131,12 +137,14 @@ describe("inventory management", () => {
     const adjustedJavelins = changed(adjustInventoryQuantity(equippedLeather, "javelins", -3));
     const removed = changed(removeInventoryItem(adjustedJavelins, "leather-armor-1"));
 
-    expect(equippedLeather.loadout.equippedItemIds).not.toContain("chain-mail-1");
-    expect(equippedLeather.loadout.equippedItemIds).toContain("leather-armor-1");
+    expect(equippedLeather.state.loadout.equippedItemIds).not.toContain("chain-mail-1");
+    expect(equippedLeather.state.loadout.equippedItemIds).toContain("leather-armor-1");
     expect(
-      adjustedJavelins.loadout.inventory.find((item) => item.id === "javelins")?.quantity,
+      adjustedJavelins.state.loadout.inventory.find((item) => item.id === "javelins")?.quantity,
     ).toBe(5);
-    expect(removed.loadout.inventory.some((item) => item.id === "leather-armor-1")).toBe(false);
-    expect(removed.loadout.equippedItemIds).not.toContain("leather-armor-1");
+    expect(removed.state.loadout.inventory.some((item) => item.id === "leather-armor-1")).toBe(
+      false,
+    );
+    expect(removed.state.loadout.equippedItemIds).not.toContain("leather-armor-1");
   });
 });

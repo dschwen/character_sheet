@@ -4,7 +4,7 @@ import {
   resolveAttackRollOptions,
   type AttackRollDeclaration,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   barbarianId,
   buildCharacter,
@@ -15,7 +15,7 @@ import {
   levelUpCharacter,
   levelUpEligibility,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import { attackTradeoffDamageRequest, declaredAttackRollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll, resolveDicePoolRoll } from "./dice-roll";
 
@@ -96,7 +96,7 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
       character.build.featAbilityScoreIncreases,
     );
     expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout).toEqual(character.loadout);
+    expect(advanced.state.loadout).toEqual(character.state.loadout);
     expect(character).toEqual(before);
     expect(characterDocumentSchema.parse(JSON.parse(JSON.stringify(advanced)))).toEqual(advanced);
   });
@@ -255,7 +255,7 @@ describe("Barbarian level 9 and source-driven attack Advantage tradeoffs", () =>
     const { input } = setup();
     input.character.build.abilityScores.strength = 10;
     input.character.build.abilityScores.dexterity = 20;
-    input.character.loadout.inventory.push({
+    input.character.state.loadout.inventory.push({
       id: "rapier",
       entityId: "srd521.equipment.weapon.rapier",
       quantity: 1,

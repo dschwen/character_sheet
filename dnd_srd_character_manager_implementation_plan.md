@@ -268,9 +268,9 @@ dnd-character-manager/
   apps/
     web/                         # Next.js web application
     content-review/              # extraction/review UI
-    cli/                         # validate, inspect, and migrate characters
+    cli/                         # validate and inspect characters
   packages/
-    character-model/             # persisted character schemas
+    system-workflows/            # shared character reader, forms and sheets
     rules-core/                  # expression evaluator and effect engine
     rules-api/                   # public engine API and result types
     content-schema/              # Zod and JSON Schema definitions
@@ -313,42 +313,27 @@ Recommended tooling:
 
 ## 5. Domain model
 
-### 5.1 Persist choices, not calculated values
+### 5.1 Persist choices and play state
 
-The persisted character document should contain user choices and mutable play-state. Derived statistics are cacheable outputs, never authoritative input.
+The [shared character reader](packages/system-workflows/character-document.mjs) checks the identity and delegates the two JSON values to the installed package. Storage owns timestamps and revisions. Campaigns pin the release and its digest. Derived statistics are calculated from the document and package.
 
 ```ts
 export interface CharacterDocument {
+  system: string;
+  edition: string;
   schemaVersion: string;
   id: string;
   name: string;
-  ruleset: RulesetReference;
-  build: CharacterBuild;
-  loadout: CharacterLoadout;
-  state: CharacterState;
-  overrides: CharacterOverride[];
-  metadata: CharacterMetadata;
+  build: JsonValue;
+  state: JsonValue;
 }
 ```
 
-```ts
-export interface RulesetReference {
-  system: "dnd5e";
-  edition: "2024";
-  packages: Array<{
-    id: string;
-    version: string;
-    sha256: string;
-  }>;
-}
-```
+The [D&D package](packages/content-srd-5.2.1/rules/document.json) defines these fields.
 
-Separate the character into:
-
-- **Build:** levels, classes, subclass, species, background, feats, ability choices, proficiencies, learned spells, permanent selections.
-- **Loadout:** prepared spells, equipped items, attuned items, selected weapon masteries, active configurable feature choices.
-- **State:** current HP, temporary HP, expended resources, spell slots, conditions, concentration, death saves, exhaustion, temporary effects.
-- **Overrides:** explicit GM or user deviations, each labeled and auditable.
+- `build` records levels, classes, species, feats, ability choices, proficiencies, learned spells, settings and overrides.
+- `state` records HP, expended resources, spell slots, conditions, concentration, death saves, exhaustion and temporary effects.
+- `state.loadout` holds prepared spells, inventory, currency, equipment, attunement and selected weapon masteries.
 
 ### 5.2 Preserve leveling history
 

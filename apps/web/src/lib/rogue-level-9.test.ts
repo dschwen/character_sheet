@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { onHitExtraDamageSchema } from "@dnd/content-schema";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
@@ -25,7 +25,7 @@ import {
 } from "../test/dnd-sheet";
 import { rollDiceFullscreen } from "./fullscreen-dice";
 import { rollDice } from "./dice-roll";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const options = { id: "rogue-nine", now: new Date("2026-10-12T12:00:00Z") };
 const supremeId = "srd521.subclass-feature.rogue.thief.supreme-sneak";
@@ -104,7 +104,7 @@ describe("Rogue level 9 and declared on-hit extra damage", () => {
     );
     expect(character).toEqual(before);
     expect(next.state).toEqual(before.state);
-    expect(next.loadout).toEqual(before.loadout);
+    expect(next.state.loadout).toEqual(before.state.loadout);
     expect(next.build.levels.slice(0, 8)).toEqual(before.build.levels);
     expect(next.build.featIds).toEqual(before.build.featIds);
     expect(next.build.featAbilityScoreIncreases).toEqual(before.build.featAbilityScoreIncreases);

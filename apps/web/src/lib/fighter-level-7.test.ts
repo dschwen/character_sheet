@@ -10,7 +10,7 @@ import {
   updateBuilderFeatureChoice,
   validateBuilderDraft,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const baseChoice = "srd521.choice.fighter.fighting-style";
 const extraChoice = "srd521.choice.fighter.champion.additional-fighting-style";
@@ -65,7 +65,7 @@ describe("Fighter level 7 and shared feature feat selections", () => {
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(evaluation.validations.filter(({ severity }) => severity === "error")).toEqual([]);
     expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout).toEqual(character.loadout);
+    expect(advanced.state.loadout).toEqual(character.state.loadout);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(60);
     expect(advanced.build.featIds).toEqual(
@@ -98,7 +98,7 @@ describe("Fighter level 7 and shared feature feat selections", () => {
 
   it("applies Archery only to ranged weapons with a source-linked trace", () => {
     const { character, rulesPackage } = setup();
-    character.loadout.inventory.push({
+    character.state.loadout.inventory.push({
       id: "archery-test-bow",
       entityId: "srd521.equipment.weapon.longbow",
       quantity: 1,

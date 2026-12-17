@@ -24,7 +24,7 @@
         },
         {
           "$let": {
-            "armored": "=next.loadout.inventory.some(item => item.id in next.loadout.equippedItemIds && catalogItem(item.entityId).kind == 'equipment-armor')",
+            "armored": "=next.state.loadout.inventory.some(item => item.id in next.state.loadout.equippedItemIds && catalogItem(item.entityId).kind == 'equipment-armor')",
             "ended": "=armored ? statuses.filter(status => status.id in next.state.activeEffectIds && status.body.armorClassCandidate.requiresUnarmored == true).map(status => status.id) : []"
           },
           "$run": "save",
@@ -113,7 +113,7 @@
         {
           "$run": "save",
           "$with": [
-            "=rules.commit(character, {loadout: rules.read('withCoins', [character.loadout, id, value])})",
+            "=rules.commit(character, {state: {...character.state, loadout: rules.read('withCoins', [character.state.loadout, id, value])}})",
             "=`Updated ${id.upper()}.`"
           ]
         }
@@ -215,7 +215,7 @@
     },
     "currency": {
       "type": "commands",
-      "fields": "=['pp', 'gp', 'ep', 'sp', 'cp'].map(id => {id: id, type: 'integer', label: id.upper(), value: character.loadout.currency[id], min: 0, max: 999999, action: ['setCoins', id]})",
+      "fields": "=['pp', 'gp', 'ep', 'sp', 'cp'].map(id => {id: id, type: 'integer', label: id.upper(), value: character.state.loadout.currency[id], min: 0, max: 999999, action: ['setCoins', id]})",
       "commands": []
     }
   }

@@ -1,4 +1,4 @@
-import type { CharacterEvaluation, SpellSummary } from "@dnd/rules-api";
+import type { CharacterEvaluation, SpellSummary } from "./api.js";
 
 import { readRule } from "./package-rules.js";
 

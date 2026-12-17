@@ -36,7 +36,7 @@ test("Revivify spends a diamond with the slot and honors the saved tracking sett
   await cast.click();
   await expect(spell.getByRole("checkbox", { name: /0 carried/ })).toBeDisabled();
   const spent = await savedCharacter(page);
-  expect(spent.loadout.inventory.some(({ entityId }) => entityId === diamondId)).toBe(false);
+  expect(spent.state.loadout.inventory.some(({ entityId }) => entityId === diamondId)).toBe(false);
   expect(spent.state.expendedSpellSlots["3"]).toBe((before.state.expendedSpellSlots["3"] ?? 0) + 1);
   await page.getByRole("button", { name: /Undo last state change/ }).click();
   expect(await savedCharacter(page)).toEqual(before);
@@ -54,10 +54,12 @@ test("Revivify spends a diamond with the slot and honors the saved tracking sett
   await expect(spell).toContainText("a diamond worth 300+ GP");
   await cast.click();
   await expect(page.getByText(/Revivify was cast with a level 3 slot/)).toBeVisible();
-  expect((await savedCharacter(page)).loadout.inventory).toEqual(before.loadout.inventory);
+  expect((await savedCharacter(page)).state.loadout.inventory).toEqual(
+    before.state.loadout.inventory,
+  );
 
   await page.getByRole("button", { name: /Undo last state change/ }).click();
-  expect((await savedCharacter(page)).settings?.spellComponentTracking).toBe(false);
+  expect((await savedCharacter(page)).build.settings?.spellComponentTracking).toBe(false);
   await openSection(page, "Settings");
   await tracking.check();
   await openSection(page, "Play");

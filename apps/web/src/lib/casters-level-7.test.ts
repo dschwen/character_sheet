@@ -1,4 +1,4 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { describe, expect, it } from "vitest";
 import {
   evaluateCharacter,
@@ -7,6 +7,7 @@ import {
   proposeSpellCast,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   createLevelUpDraft,
@@ -20,7 +21,7 @@ import {
   warlockId,
   wizardId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   classSpellcasting,
   learnedSpells,
@@ -53,8 +54,8 @@ describe("Wizard and Warlock level 7", () => {
     const evaluation = evaluateCharacter({ character: advanced, packages: [rulesPackage] });
     expect(evaluation.validations).toEqual([]);
     expect(character).toEqual(original);
-    expect(advanced.state).toEqual(character.state);
-    expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
+    expect(retainedState(advanced.state)).toEqual(retainedState(character.state));
+    expect(advanced.state.loadout.inventory).toEqual(character.state.loadout.inventory);
     expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
     expect(learnedSpells(advanced)).toHaveLength(26);
     expect(learnedSpells(advanced)).toEqual(expect.arrayContaining(learnedSpells(character)));
@@ -152,8 +153,10 @@ describe("Wizard and Warlock level 7", () => {
       const evaluation = evaluateCharacter(input);
       expect(evaluation.validations).toEqual([]);
       expect(character).toEqual(original);
-      expect(advanced.state).toEqual({ ...character.state, expendedSpellSlots: { pact: spent } });
-      expect(advanced.loadout.inventory).toEqual(character.loadout.inventory);
+      expect(retainedState(advanced.state)).toEqual(
+        retainedState({ ...character.state, expendedSpellSlots: { pact: spent } }),
+      );
+      expect(advanced.state.loadout.inventory).toEqual(character.state.loadout.inventory);
       expect(advanced.build.levels.slice(0, 6)).toEqual(character.build.levels);
       expect(evaluation.values["hitPoints.maximum"]?.value).toBe(52);
       expect(classSpellcasting(evaluation)).toMatchObject({

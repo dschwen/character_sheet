@@ -2,7 +2,7 @@ import type {
   CharacterEvaluation,
   SavingThrowDamageRequest,
   SavingThrowDamageResolution,
-} from "@dnd/rules-api";
+} from "./api.js";
 
 import { readRule } from "./package-rules.js";
 

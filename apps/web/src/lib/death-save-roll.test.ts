@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   deathSaveStatus,
   evaluateCharacter,
@@ -20,7 +20,7 @@ import {
   updateBuilderSpecies,
   warlockId,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 import { deathSaveRollRequest, failedSaveRerollRequest } from "../test/dnd-sheet";
 import { resolveD20Roll } from "./dice-roll";

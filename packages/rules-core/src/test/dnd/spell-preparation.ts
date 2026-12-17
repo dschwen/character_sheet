@@ -1,4 +1,4 @@
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "./character.js";
 import type { ContentEntity } from "@dnd/content-schema";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 

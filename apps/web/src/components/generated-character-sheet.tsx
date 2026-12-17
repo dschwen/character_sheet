@@ -52,7 +52,7 @@ import {
   readStoredCharacter,
   type StoredCharacter,
 } from "../lib/stored-character";
-import { bindSheet } from "../lib/sheet-packages";
+import { bindSheet } from "../lib/declared-sheet";
 import { characterOptionLabel, systemPresentation } from "../lib/system-presentation";
 import { CharacterSwitch, type CharacterOption } from "./character-switch";
 import { ActionIcon } from "./action-icon";
@@ -251,7 +251,8 @@ export function GeneratedCharacterSheet({
     setUndoDocument(undefined);
   }, []);
 
-  function store(document: StoredCharacter) {
+  function store(input: StoredCharacter) {
+    const document = readStoredCharacter(input, rulesPackages);
     if (!snapshot) {
       const id = queueBrowserCharacter(document, ownerId, key);
       setKey(id);
@@ -473,7 +474,7 @@ export function GeneratedCharacterSheet({
     }
   }
 
-  async function applyAction(id: string, changes: Record<string, number>) {
+  async function applyAction(id: string, changes: z.JSONType) {
     if (!character || !sheet) return;
     if (!campaignId || !snapshot || !navigator.onLine) {
       save(sheet.updateResources(changes));
@@ -772,6 +773,7 @@ export function GeneratedCharacterSheet({
           )}
           {snapshot && character && (
             <CampaignSaveControls
+              rulesPackages={rulesPackages}
               initial={snapshot}
               character={character}
               onEffectsChanged={setEffects}
@@ -845,14 +847,21 @@ export function GeneratedCharacterSheet({
                 aria-label="Export"
                 title="Export JSON"
                 onClick={() => {
-                  const url = URL.createObjectURL(
-                    new Blob([JSON.stringify(character, null, 2)], { type: "application/json" }),
-                  );
-                  const link = document.createElement("a");
-                  link.href = url;
-                  link.download = character.name + ".json";
-                  link.click();
-                  URL.revokeObjectURL(url);
+                  try {
+                    const validated = readStoredCharacter(character, rulesPackages);
+                    const url = URL.createObjectURL(
+                      new Blob([JSON.stringify(validated, null, 2)], { type: "application/json" }),
+                    );
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = character.name + ".json";
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error ? cause.message : "Could not export this character.",
+                    );
+                  }
                 }}
               >
                 <ActionIcon name="download" />

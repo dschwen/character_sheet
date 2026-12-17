@@ -4,6 +4,8 @@ import { characterDocumentShape } from "../../../../packages/system-workflows/ch
 import { initPersonalCharacters } from "../../scripts/campaign-characters.mjs";
 import { loadCampaignSystems, parseRulesCharacter } from "../../scripts/campaign-rules.mjs";
 import { defaultBuild, makeDc20Character } from "../test/dc20-rules.mjs";
+import fighter from "../../../../packages/test-fixtures/characters/fighter-1.json";
+import wizard from "../../../../packages/test-fixtures/characters/wizard-5.json";
 import { loadRulesPackages } from "./server-data";
 import { readStoredCharacter, storedCharacterSchema } from "./stored-character";
 
@@ -54,42 +56,116 @@ describe("shared character documents", () => {
     }
   });
 
-  it("moves older timestamps into storage once without changing either server revision", () => {
+  it("checks D&D shapes and cross-field rules on both import and save", () => {
+    const packages = loadRulesPackages();
+    const rules = loadCampaignSystems().dnd5e;
+    expect(readStoredCharacter(fighter, packages)).toEqual(fighter);
+    const { build, state } = fighter;
+    const { loadout } = state;
+    for (const input of [
+      { ...fighter, loadout },
+      { ...fighter, metadata: { revision: 1 } },
+      { ...fighter, build: { ...build, abilityScores: { ...build.abilityScores, strength: 40 } } },
+      { ...fighter, state: { ...state, exhaustion: -1 } },
+      { ...fighter, state: { ...state, loadout: undefined } },
+    ]) {
+      expect(() => readStoredCharacter(input, packages)).toThrow();
+      expect(() => parseRulesCharacter(rules, input)).toThrow(
+        expect.objectContaining({ status: 400 }),
+      );
+    }
+    for (const [input, message] of [
+      [
+        { ...fighter, build: { ...build, levels: [{ ...build.levels[0], characterLevel: 2 }] } },
+        "contiguous",
+      ],
+      [
+        {
+          ...fighter,
+          build: { ...build, levels: [{ ...build.levels[0], hitPointChoice: "rolled" }] },
+        },
+        "requires a roll",
+      ],
+      [
+        {
+          ...fighter,
+          state: {
+            ...state,
+            loadout: { ...loadout, inventory: [...loadout.inventory, ...loadout.inventory] },
+          },
+        },
+        "Inventory item IDs must be unique",
+      ],
+      [
+        { ...fighter, state: { ...state, loadout: { ...loadout, equippedItemIds: ["unknown"] } } },
+        "reference inventory",
+      ],
+      [
+        {
+          ...fighter,
+          state: {
+            ...state,
+            loadout: {
+              ...loadout,
+              selectedWeaponMasteryIds: [
+                ...loadout.selectedWeaponMasteryIds,
+                ...loadout.selectedWeaponMasteryIds,
+              ],
+            },
+          },
+        },
+        "Mastery IDs must be unique",
+      ],
+    ] as const) {
+      expect(() => readStoredCharacter(input, packages)).toThrow(message);
+      expect(() => parseRulesCharacter(rules, input)).toThrow(message);
+      expect(() => parseRulesCharacter(rules, input)).toThrow(
+        expect.objectContaining({ status: 422 }),
+      );
+    }
+  });
+
+  it("allows a short, correctable preparation list while rejecting extra selections", () => {
+    const rules = loadCampaignSystems().dnd5e;
+    const character = structuredClone(wizard);
+    const prepared = character.state.loadout.preparedSpells["srd521.class.wizard"];
+    const last = prepared.pop();
+    expect(parseRulesCharacter(rules, character).evaluation.validations).toContainEqual(
+      expect.objectContaining({ code: "PREPARED_SPELL_COUNT", severity: "warning" }),
+    );
+    const extra = character.build.learnedSpells["srd521.class.wizard"].find(
+      (id) => !prepared.includes(id) && id !== last,
+    );
+    if (!last || !extra) throw new Error("Missing fixture spells");
+    prepared.push(last, extra);
+    expect(() => parseRulesCharacter(rules, character)).toThrow("requires 9 prepared spells");
+  });
+
+  it("records timestamps independently of the character document and revision", () => {
     const db = new DatabaseSync(":memory:");
     try {
-      const createdAt = "2026-01-02T01:02:03.000Z";
-      const updatedAt = "2026-02-01T01:02:03.000Z";
       const tables = ["characters", "personal_characters"];
       for (const table of tables) {
         db.exec(`CREATE TABLE ${table}(id TEXT PRIMARY KEY, document TEXT, revision INTEGER)`);
         const insert = db.prepare(`INSERT INTO ${table} VALUES (?,?,?)`);
-        insert.run(
-          "old",
-          JSON.stringify({ id: "old", metadata: { createdAt, updatedAt, revision: 99 } }),
-          4,
-        );
         insert.run("new", JSON.stringify(document), 2);
       }
       initPersonalCharacters(db);
       initPersonalCharacters(db);
       for (const table of tables) {
         const read = db.prepare(`SELECT * FROM ${table} WHERE id=?`);
-        expect(read.get("old")).toMatchObject({
-          created_at: createdAt,
-          updated_at: updatedAt,
-          revision: 4,
-          document: '{"id":"old"}',
-        });
         expect(read.get("new")).toMatchObject({
           revision: 2,
           document: JSON.stringify(document),
           created_at: expect.any(String) as unknown,
           updated_at: expect.any(String) as unknown,
         });
-        db.exec(`UPDATE ${table} SET revision=revision+1 WHERE id='old'`);
-        const updated = read.get("old");
-        expect(updated).toMatchObject({ created_at: createdAt, revision: 5 });
-        expect(updated?.updated_at).not.toBe(updatedAt);
+        const created = read.get("new")?.created_at;
+        db.exec(`UPDATE ${table} SET updated_at='old' WHERE id='new'`);
+        db.exec(`UPDATE ${table} SET revision=revision+1 WHERE id='new'`);
+        const updated = read.get("new");
+        expect(updated).toMatchObject({ created_at: created, revision: 3 });
+        expect(updated?.updated_at).not.toBe("old");
       }
     } finally {
       db.close();

@@ -56,7 +56,7 @@ test("a Wizard changes prepared spells with a rest, undoably and persistently", 
   await chooseOption(second, { index: 1 });
   await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
   await expect(page.locator(".notice")).toContainText("Replace no more than 1");
-  expect((await savedCharacter(page)).loadout).toEqual(before.loadout);
+  expect((await savedCharacter(page)).state.loadout).toEqual(before.state.loadout);
   await chooseOption(picker, { label: "Lightning Bolt" });
   await chooseOption(second, original);
   await page.getByRole("button", { name: "Take a Short Rest", exact: true }).click();
@@ -110,7 +110,7 @@ test("an incomplete preparation can be corrected without a rest", async ({ page 
   await openApp(page);
   await selectFixture(page, "Wizard 5");
   const character = await savedCharacter(page);
-  character.loadout.preparedSpells["srd521.class.wizard"] = preparedSpells(character).filter(
+  character.state.loadout.preparedSpells["srd521.class.wizard"] = preparedSpells(character).filter(
     (id) => id !== detect,
   );
   await page.locator('input[type="file"]').setInputFiles({

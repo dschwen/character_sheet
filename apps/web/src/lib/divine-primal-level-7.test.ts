@@ -5,6 +5,7 @@ import {
   proposeSpellCast,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import {
+  retainedState,
   buildCharacter,
   characterBuilderCatalog,
   clericId,
@@ -16,7 +17,7 @@ import {
   updateBuilderBackground,
   updateBuilderFeatureChoice,
 } from "../test/dnd-forms";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 import {
   damageRiderRollRequest,
   spellDamageRollRequest,
@@ -83,8 +84,8 @@ describe.each(definitions)("$slug level 7 and shared battle blessings", (definit
       const next = levelUpCharacter(character, draft, rulesPackage, options);
       const evaluation = evaluateCharacter({ character: next, packages: [rulesPackage] });
       expect(evaluation.validations).toEqual([]);
-      expect(next.state).toEqual(character.state);
-      expect(next.loadout.inventory).toEqual(character.loadout.inventory);
+      expect(retainedState(next.state)).toEqual(retainedState(character.state));
+      expect(next.state.loadout.inventory).toEqual(character.state.loadout.inventory);
       expect(next.build.levels.slice(0, 6)).toEqual(character.build.levels);
       expect(next.build.levels[6]?.selectedFeatureChoices).toContainEqual({
         choiceId: choiceId(definition),

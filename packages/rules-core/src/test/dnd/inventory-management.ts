@@ -1,8 +1,4 @@
-import type {
-  CharacterCurrency,
-  CharacterDocument,
-  CurrencyDenomination,
-} from "@dnd/character-model";
+import type { CharacterCurrency, CharacterDocument, CurrencyDenomination } from "./character.js";
 import type { LoadedRulesPackage } from "@dnd/rules-api";
 
 import { attunementLimit } from "./attunement.js";

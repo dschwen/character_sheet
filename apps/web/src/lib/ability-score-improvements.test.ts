@@ -15,9 +15,9 @@ import {
   previewLevelUp,
   updateBuilderLevel,
 } from "../test/dnd-forms";
-import { characterDocumentSchema } from "@dnd/character-model";
+import { characterDocumentSchema } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import { evaluateCharacter } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const options = { id: "repeat-asi", now: new Date("2026-10-10T16:00:00Z") };
 function setup(level = 7) {
@@ -92,7 +92,7 @@ describe("repeatable, per-level Ability Score Improvements", () => {
     });
     expect(next.build.featIds.filter((id) => id === abilityScoreImprovementId)).toHaveLength(3);
     expect(next.state).toEqual(character.state);
-    expect(next.loadout).toEqual(character.loadout);
+    expect(next.state.loadout).toEqual(character.state.loadout);
     expect(evaluation.values["hitPoints.maximum"]?.value).toBe(76);
     expect(evaluation.values.proficiencyBonus?.value).toBe(3);
     expect(levelUpEligibility(next, catalog)).toMatchObject({

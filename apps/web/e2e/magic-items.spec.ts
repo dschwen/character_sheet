@@ -45,11 +45,11 @@ test("a cloak grants traced protection only while equipped and attuned", async (
   const beforeRemoval = await savedCharacter(page);
   await cloak.getByRole("button", { name: "Remove Cloak of Protection", exact: true }).click();
   await expect(armor).toHaveText("17");
-  expect((await savedCharacter(page)).loadout.attunedItemIds).toEqual([]);
+  expect((await savedCharacter(page)).state.loadout.attunedItemIds).toEqual([]);
   await openSection(page, "Play");
   await page.getByRole("button", { name: /Undo last state change/u }).click();
   expect(await savedCharacter(page)).toEqual(beforeRemoval);
-  expect(beforeRemoval.loadout).toEqual(active.loadout);
+  expect(beforeRemoval.state.loadout).toEqual(active.state.loadout);
   await expect(armor).toHaveText("18");
 });
 
@@ -248,7 +248,8 @@ test("Ring of Evasion turns a declared failed Dexterity save into a success", as
   const after = await savedCharacter(page);
   expect(after.state.currentHitPoints).toBe(before.state.currentHitPoints - 4);
   expect(
-    after.loadout.inventory.find((item) => item.entityId.endsWith(".ring-of-evasion"))?.charges,
+    after.state.loadout.inventory.find((item) => item.entityId.endsWith(".ring-of-evasion"))
+      ?.charges,
   ).toBe(2);
   expect(after).not.toHaveProperty("metadata");
   const undo = page.getByRole("button", { name: /Undo last state change/u });
@@ -280,7 +281,7 @@ test("a healing potion is bought and consumed with atomic healing and Undo", asy
   );
   await page.getByLabel("Lots", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Buy", exact: true }).click();
-  expect((await savedCharacter(page)).loadout.currency.gp).toBe(0);
+  expect((await savedCharacter(page)).state.loadout.currency.gp).toBe(0);
   await openSection(page, "Play");
   await page.getByLabel("Damage or healing amount").fill("99");
   await page.getByRole("button", { name: "Heal", exact: true }).click();

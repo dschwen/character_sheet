@@ -13,7 +13,7 @@ import { LiveTeamEncounter } from "./team-encounter";
 import {
   characterRules,
   gameSystemSchema,
-  storedCharacterSchema,
+  readStoredCharacter,
   type StoredCharacter,
 } from "../lib/stored-character";
 
@@ -424,11 +424,12 @@ export function CampaignPanel({
                             title={`Download sheet for ${entry.name}`}
                             onClick={() => {
                               void run(async () => {
-                                const copy = storedCharacterSchema.parse(
-                                  await request(
-                                    "/api/campaigns/" + campaign.id + "/characters/" + entry.id,
-                                  ),
+                                const raw = await request(
+                                  "/api/campaigns/" + campaign.id + "/characters/" + entry.id,
                                 );
+                                const copy = roster.rules.available
+                                  ? readStoredCharacter(raw, rulesPackages)
+                                  : raw;
                                 const url = URL.createObjectURL(
                                   new Blob([JSON.stringify(copy, null, 2)], {
                                     type: "application/json",

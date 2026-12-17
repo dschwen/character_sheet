@@ -82,7 +82,7 @@
         "editor": "=spellPreparation(classId)",
         "issues": "=selectionIssues(ids, editor)",
         "next": "={...loadout, preparedSpells: {...loadout.preparedSpells, [editor.classId]: ids}}",
-        "errors": "=rules.evaluate({character: {...character, loadout: next}, packages}).validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('loadout.preparedSpells'))).map(issue => issue.message.en)",
+        "errors": "=rules.evaluate({character: {...character, state: {...character.state, loadout: next}}, packages}).validations.filter(issue => issue.severity == 'error' && issue.paths.some(path => path.startsWith('state.loadout.preparedSpells'))).map(issue => issue.message.en)",
         "found": "=issues.length > 0 ? issues : errors"
       },
       "$value": "=found.length > 0 ? {applicable: false, issues: found} : accepted(next)"

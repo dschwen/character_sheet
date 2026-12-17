@@ -1,9 +1,9 @@
-import type { CharacterState } from "@dnd/character-model";
+import type { CharacterState } from "./character.js";
 import type {
   DeathSavingThrowProposal,
   DeathSavingThrowRequest,
   EvaluateCharacterInput,
-} from "@dnd/rules-api";
+} from "./api.js";
 
 import { proposeTransition, readRule } from "./package-rules.js";
 

@@ -9,7 +9,7 @@
     "martialArtsDie": "=classRow(martialClass).martialArtsDie",
     "isMonkWeapon(weapon)": "=let monk = martialArts.monkWeapon; weapon.attackType == monk.attackType && (weapon.category in monk.categories || monk.conditionalCategories.some(grant => grant.category == weapon.category && hasAll(weapon, grant.requiredProperties)))",
     "usesMartialArts": "=martialArts != null && martialArtsDie != null && wornArmor.length == 0 && heldShields.length == 0 && weapons.filter(found => found.equipped).every(found => isMonkWeapon(found.body))",
-    "selectedMasteries": "=character.loadout.selectedWeaponMasteryIds.unique()",
+    "selectedMasteries": "=character.state.loadout.selectedWeaponMasteryIds.unique()",
     "masteryClasses": "=classes.map(class => {class, count: classRow(class).weaponMastery ?? 0}).filter(found => found.count > 0)",
     "masteryCapacity": "=masteryClasses.map(found => found.count).sum()",
     "masteryGroups": "=masteryClasses.reduce((groups, found) => [...groups, ...groups.map(group => [...group, found])], [[]]).filter(group => group.length > 0)",
@@ -124,7 +124,7 @@
         "issue": {
           "code": "WEAPON_MASTERY_SELECTION_LIMIT",
           "message": "=`Selected Weapon Masteries exceed the maximum of ${masteryCapacity}.`",
-          "paths": ["loadout.selectedWeaponMasteryIds"]
+          "paths": ["state.loadout.selectedWeaponMasteryIds"]
         }
       },
       {
@@ -132,7 +132,7 @@
         "issue": {
           "code": "WEAPON_MASTERY_SELECTION_COUNT",
           "message": "=`Select ${masteryCapacity} Weapon Masteries for this class level.`",
-          "paths": ["loadout.selectedWeaponMasteryIds"]
+          "paths": ["state.loadout.selectedWeaponMasteryIds"]
         }
       },
       {
@@ -140,7 +140,7 @@
         "issue": {
           "code": "WEAPON_MASTERY_CLASS_RESTRICTION",
           "message": "Each Weapon Mastery must fit the class that grants it.",
-          "paths": ["loadout.selectedWeaponMasteryIds"]
+          "paths": ["state.loadout.selectedWeaponMasteryIds"]
         }
       },
       {
@@ -154,7 +154,7 @@
           "severity": "=found.severity ?? 'error'",
           "code": "=found.code",
           "message": "=`${id} ${found.text}`",
-          "paths": ["loadout.selectedWeaponMasteryIds"]
+          "paths": ["state.loadout.selectedWeaponMasteryIds"]
         }
       }
     ],

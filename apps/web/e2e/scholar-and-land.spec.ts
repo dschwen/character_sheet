@@ -73,7 +73,11 @@ test("Scholar offers Expertise from Skilled and preserves it through reload and 
     before.build.proficiencyChoices.expertise,
   );
   expect(after.build.levels.slice(0, 2)).toEqual(before.build.levels);
-  expect(after.state).toEqual(before.state);
+  expect(after.state).toEqual({
+    ...before.state,
+    loadout: { ...before.state.loadout, preparedSpells: after.state.loadout.preparedSpells },
+  });
+  expect(preparedSpells(after)).toHaveLength(preparedSpells(before).length + 1);
   // Imported malformed selections are reported, never silently corrected to a default skill.
   const invalid = structuredClone(after);
   invalid.build.proficiencyChoices.expertise = [
@@ -84,33 +88,16 @@ test("Scholar offers Expertise from Skilled and preserves it through reload and 
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(invalid)),
   });
-  await expect(page.locator(".notice")).toContainText("Imported");
-  await page
-    .getByRole("navigation", { name: "Character sheet sections" })
-    .getByRole("button", { name: /^Diagnostics(?: \d+)?$/u })
-    .click();
-  await expect(page.getByText("EXPERTISE_CHOICE_NOT_ALLOWED", { exact: true })).toBeVisible();
-  expect((await savedCharacter(page)).build.proficiencyChoices.expertise).toEqual(
-    invalid.build.proficiencyChoices.expertise,
-  );
+  await expect(page.locator(".notice")).toContainText("requires an eligible proficient skill");
+  expect(await savedCharacter(page)).toEqual(after);
   invalid.build.proficiencyChoices.expertise = [];
   await page.getByLabel("Import a character JSON file", { exact: true }).setInputFiles({
     name: "missing-scholar.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(invalid)),
   });
-  await expect(page.locator(".notice")).toContainText("Imported");
-  await expect
-    .poll(async () => (await savedCharacter(page)).build.proficiencyChoices.expertise)
-    .toEqual([]);
-  await page.getByRole("button", { name: "Level up", exact: true }).click();
-  const levelUp = page.getByRole("dialog", { name: "Level up character" });
-  await levelUp.getByRole("button", { name: "Review level up", exact: true }).click();
-  await expect(levelUp.locator(".builder-issues")).toContainText(
-    "Existing Expertise records must match their granted counts",
-  );
-  await expect(levelUp.getByRole("button", { name: "Apply level 4", exact: true })).toBeDisabled();
-  expect((await savedCharacter(page)).build.proficiencyChoices.expertise).toEqual([]);
+  await expect(page.locator(".notice")).toContainText("requires 1 Expertise selection");
+  expect(await savedCharacter(page)).toEqual(after);
 });
 
 test("Circle land changes only on a Long Rest and supports Undo, spell-pool reload and advancement", async ({
@@ -133,7 +120,7 @@ test("Circle land changes only on a Long Rest and supports Undo, spell-pool relo
   await page.getByRole("button", { name: /Take a Long Rest/ }).click();
   await expectChosen(picker, landId("tropical"));
   const after = await savedCharacter(page);
-  expect(after.loadout).toEqual(before.loadout);
+  expect(after.state.loadout).toEqual(before.state.loadout);
   expect({ ...after.build, levels: before.build.levels }).toEqual(before.build);
   expect(
     after.build.levels

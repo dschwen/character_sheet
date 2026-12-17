@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { SpellSummary } from "@dnd/rules-api";
+import type { SpellSummary } from "../../../../packages/rules-core/src/test/dnd/api.js";
 
 import { spellStatusMessage } from "../test/dnd-sheet";
 

@@ -1,4 +1,4 @@
-import type { CharacterDocument, CharacterState, CurrencyDenomination } from "@dnd/character-model";
+import type { CharacterDocument, CharacterState, CurrencyDenomination } from "./character.js";
 import { readRule } from "./package-rules.js";
 
 export function commitCharacterState(
@@ -161,10 +161,10 @@ export function setCurrency(
   denomination: CurrencyDenomination,
   amount: number,
 ): CharacterDocument {
-  const loadout = readRule<CharacterDocument["loadout"]>("withCoins", [
-    character.loadout,
+  const loadout = readRule<CharacterDocument["state"]["loadout"]>("withCoins", [
+    character.state.loadout,
     denomination,
     amount,
   ]);
-  return { ...character, loadout };
+  return { ...character, state: { ...character.state, loadout } };
 }

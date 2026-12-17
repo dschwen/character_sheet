@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { characterDocumentSchema, type CharacterDocument } from "@dnd/character-model";
+import { characterDocumentSchema, type CharacterDocument } from "./test/dnd/character.js";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
-import type { EvaluateCharacterInput, LoadedRulesPackage, RestRequest } from "@dnd/rules-api";
+import type { EvaluateCharacterInput, LoadedRulesPackage, RestRequest } from "./test/dnd/api.js";
 
 import { proposeRest } from "./test/dnd/rest.js";
 

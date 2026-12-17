@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { onHitExtraDamageSchema } from "@dnd/content-schema";
-import type { CharacterDocument } from "@dnd/character-model";
+import type { CharacterDocument } from "../../../../packages/rules-core/src/test/dnd/character.js";
 import {
   evaluateCharacter,
   proposeAction,
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
-import type { ActionUseRequest } from "@dnd/rules-api";
+import type { ActionUseRequest } from "../../../../packages/rules-core/src/test/dnd/api.js";
 import {
   barbarianId,
   buildCharacter,
@@ -24,7 +24,7 @@ import {
   onHitRequirements,
   type OnHitDamageContext,
 } from "../test/dnd-sheet";
-import { loadDndData } from "./dnd-test-data";
+import { loadDndData } from "../test/dnd-test-data";
 
 const { rulesPackage } = loadDndData();
 const packages = [rulesPackage];
