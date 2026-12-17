@@ -83,7 +83,7 @@ Reference the supplied _DC20 RPG 0.10 Beta v1.0_ PDF. The implementation uses it
 | Play               | Flat attribute and skill checks, attribute saves, attack, martial, spell and initiative checks, stacked advantage or disadvantage, critical dice, HP and resource tracking, manual rest actions | 24–32, 35, 41–42, 115–116, 146             |
 | Storage            | Browser sheets, account synchronization, revision-aware autosave, edit and delete, JSON export and import                                                                                       | Application behavior                       |
 
-The DC20 [sheet presentation](../packages/content-dc20-0.10/presentation.json) groups existing rules into Overview, Combat, and Spellcasting. The shared renderer displays attribute cards and mastery rows and routes all checks through the existing roll evaluator. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. It also displays the Cleric’s learned spells and resolves two targeted healing spells.
+The DC20 [sheet program](../packages/content-dc20-0.10/sheet/index.mjs) groups the rules into Overview, Combat, and Spellcasting. It draws attribute cards and mastery rows with the same blocks as D&D, and every check reads the rules' evaluation. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. It also displays the Cleric’s learned spells and resolves two targeted healing spells.
 
 The character creation examples and class tables disagree on some base values. Use the class tables for class HP, mana and stamina. Use the general formulas for checks and defenses. Class and ancestry features, equipment, spells and maneuvers can be recorded in notes. Numeric ancestry, class, or equipment adjustments can be entered separately where the sheet exposes a corresponding bonus.
 
@@ -99,7 +99,7 @@ The character creation examples and class tables disagree on some base values. U
 
 D&D and DC20 use the same [creation renderer](../apps/web/src/components/creation-form.tsx) for step navigation, choices, input controls, review, and validation feedback. The [D&D forms](../packages/content-srd-5.2.1/creation/index.mjs) and the [DC20 forms](../packages/content-dc20-0.10/creation/index.mjs) are both package data. D&D level-up comes from the same data. Changing the D&D forms leaves campaign pins intact.
 
-The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies definitions, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/campaign.json) use the same form and command runner.
+The system picker opens a single [creation dialog](../apps/web/src/components/creation-dialog.tsx). A [sheet binding](../apps/web/src/lib/sheet-packages.ts) supplies the package's sheet program, views, and state changes to the generic character-sheet route. The earlier DC20 browser URL remains a bookmark alias. Both systems use package-described navigation, the same attribute and skill controls, and the same character switcher. The pinned rules package supplies action metadata, eligible targets, and available resource choices to the shared action form. D&D [Bless](../packages/content-srd-5.2.1/targeted-actions.json) and DC20 [Heal](../packages/content-dc20-0.10/rules/targeted.json) use the same form and command runner.
 
 D&D and DC20 now open the shared sheet renderer from browser and campaign routes. Sheet layout records place common blocks for checks, commands, fields, facts, and results. The [D&D sheet](../packages/content-srd-5.2.1/sheet/index.mjs) is package data that calls the rules engine for evaluation and state transitions. The legacy D&D React screens and the sheet modules that replaced them have been removed from the workspace. The campaign tracker and combat announcement use shared renderers. Initiative policies supply visible controls, field options, turn lists, and command parameters from the encounter definition and state. Validate play, advancement, and persistence against the shared entry points before deploying the cutover.
 
@@ -107,7 +107,7 @@ The DC20 creation, sheet, membership and team encounter slices run in the applic
 
 DC20 includes the base Heal cast from beta page 100. The [command runner](../apps/web/scripts/campaign-commands.mjs) spends 1 AP and 1 MP, rolls the Spell Check, caps restored HP at the recipient’s maximum, and records the roll in one transaction. The committing server notifies both sheets through the campaign event stream. Players confirm their ability to act and a living target within five spaces because the sheet does not track positions. Enhancements, situational modifiers, and critical-failure conditions remain table adjudications.
 
-[Mass Heal](../packages/content-dc20-0.10/campaign.json) comes from beta page 102. Its declaration spends 2 AP and 1 MP and applies one Spell Check’s result to every selected recipient in a declared two-space-diameter sphere. Every participating revision is checked before the server spends points or restores HP.
+[Mass Heal](../packages/content-dc20-0.10/rules/targeted.json) comes from beta page 102. Its declaration spends 2 AP and 1 MP and applies one Spell Check’s result to every selected recipient in a declared two-space-diameter sphere. Every participating revision is checked before the server spends points or restores HP.
 
 The [Cleric spell loadout](../packages/content-dc20-0.10/spells.json) uses the Divine spell list and the starting allotment on beta pages 67 and 187. The builder validates four distinct spells and the generated sheet lists each selection. Heal and Mass Heal open the shared targeting dialog from their spell rows. Both the action options and the committing server command check the saved loadout. The remaining Divine spells can be learned and resolved at the table.
 
@@ -187,6 +187,36 @@ Progress on step 2, in six slices:
 
 6. Done. The old engine is gone: expression trees, the sheet evaluator, the old creation, attack and targeted-action logic, the system loader and release patches, `system-content.ts`, and both packages' `sheet.json` stubs. The sheet host draws only what a package's sheet program produces, and the line under a character's name is the program's `subtitle`. The test that ran an invented system on the old engine went with it; a [test](../apps/web/src/lib/system-neutral-code.test.ts) still checks that shared code names no system.
 
+### Where things stand (2026-12-17)
+
+Steps 1 and 2 are done and deployed. Both systems run on one rules runtime, one sheet runtime and one form runtime, and the campaign server has no code for either. What still differs:
+
+- **The character document.** DC20 characters use the [shared shape](../packages/system-workflows/character-document.mjs), but its `state` only holds whole numbers. D&D still uses [`@dnd/character-model`](../packages/character-model/src/index.ts), whose fields are D&D's: `ruleset`, `loadout`, `settings`, `overrides`, and a `metadata` block with timestamps and revision. About ten shared modules still know that model, through `requireDnd`, `isSystemCharacter` and the D&D types in `rules-api`.
+- **DC20 content.** DC20 covers level-one creation, checks, resources, rests, weapon attacks, the Cleric Order, Heal and Mass Heal. None of D&D's richer features (conditions, ongoing effects, inventory, level-up) are used by DC20 yet.
+- **Housekeeping.** DC20's `rules/`, `sheet/` and `creation/` files were converted from release 11 by one-off scripts. From now on the JSON in the package is the source and is edited directly. `campaignRuleVersions` still allows earlier releases (`previous`) that no package installs. Two browser tests timed out once each under the full suite's load and passed every rerun: the campaign test's "Charmed" click and the level 10 Monk's Temporary Hit Points.
+
+### Next steps
+
+**Step 3: one character document.** Every character is `{system, edition, schemaVersion, id, name, build, state}`, and the package's rules decide what `build` and `state` may hold. Slices:
+
+1. Widen the shared shape. `build` and `state` become any JSON, and the package's evaluation checks them with `issue` entries, as DC20 already does. Move the revision and timestamps out of the document into storage, which already keeps a revision for campaign characters and account sync.
+2. Move D&D to the shared shape. `ruleset` becomes `system` and `edition`; `loadout` (prepared spells, currency, inventory) moves into `state`; `settings` and `overrides` move into `build`. D&D's checks that today live in `characterDocumentSchema` become validations in its `rules/`. Update the D&D formulas, sheet program and forms for the new paths, and give D&D a new release. Existing test characters and campaigns may be reset.
+3. One way to read a character. Import, export, browser storage, account sync and campaign saves all call one function that checks the shape and then the package's validations. Delete `requireDnd`, `isSystemCharacter`, the union in [stored characters](../apps/web/src/lib/stored-character.ts) and the D&D types in `rules-api`. Then delete `@dnd/character-model`, or keep it only as a test fixture.
+4. Point the command-line tool and the remaining D&D-specific server modules (for example the character import in `campaign-characters.mjs`) at the shared reader.
+
+Acceptance: a schema change in a package needs no code change, and the [neutral-code test](../apps/web/src/lib/system-neutral-code.test.ts) also rejects D&D-only field names in shared code.
+
+**Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
+
+1. Conditions and ongoing effects: DC20's conditions on the shared status cards, with timers through the campaign's effect timers.
+2. Inventory and equipment: the equipment catalog in an inventory instead of the fixed three-slot kit, keeping held items and their defenses.
+3. Rests and Death's Door: short and long rest forms, Rest Points, and the Death's Door track.
+4. Level-up: a DC20 advancement form on the shared level-up host, then levels 2 and later from the class tables, with talents.
+5. Classes and ancestries: class features and subclass paths for all 13 classes, and ancestry traits with their point budgets.
+6. Spells and maneuvers: the full spell lists and maneuvers, each as rules the sheet can roll.
+
+**Cleanup that can come with any step:** drop `previous` from campaign rule versions; look into the two flaky browser tests; move the release-11 character fixture that the form tests read out of `__snapshots__` into a test fixture directory.
+
 ### Defining a system with package data
 
 A system is only its package directory; no code names it. Each package's `index.mjs` exports the same manifest:
@@ -263,7 +293,7 @@ These steps followed the conversion:
 - The D&D release digest covers the `rules` directory and the multiclassing data.
 - A campaign always has a complete pin. The server no longer guesses the system, edition or rules of a campaign or character that does not name them, and the older roll and encounter endpoints are gone. Every change goes through the campaign command endpoint.
 - A D&D save must record its tool choices and the feat chosen at each level. The dialog that filled in missing tool choices is gone.
-- DC20 has one release. It behaves like the last of its ten earlier packages.
+- DC20 has one release, release 12, on the shared engine. It behaves like release 11, the last on the old engine.
 
 ### Releasing a rules package
 
