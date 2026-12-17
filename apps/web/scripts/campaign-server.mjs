@@ -707,7 +707,7 @@ export function campaignServer(
     if (action === "characters" && characterId) {
       const row = db
         .prepare(
-          "SELECT name,document,revision,owner_id FROM characters WHERE campaign_id=? AND id=?",
+          "SELECT name,document,revision,owner_id,created_at FROM characters WHERE campaign_id=? AND id=?",
         )
         .get(id, characterId);
       if (!row) throw missing();

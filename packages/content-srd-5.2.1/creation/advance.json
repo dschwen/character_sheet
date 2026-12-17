@@ -242,11 +242,6 @@
         "$spread": "=whole.loadout",
         "selectedWeaponMasteryIds": "=target.loadout.selectedWeaponMasteryIds",
         "preparedSpells": "={...whole.loadout.preparedSpells, ...target.loadout.preparedSpells}"
-      },
-      "metadata": {
-        "$spread": "=saved.metadata",
-        "updatedAt": "=options.now",
-        "revision": "=saved.metadata.revision + 1"
       }
     },
     "lockField(field, ids)": "=field.type == 'group' ? {...field, fields: field.fields.map(child => lockField(child, ids))} : field.type == 'choices' ? {...field, options: field.options.map(option => option.id in ids && option.id in field.selected ? {...option, unavailable: 'Already granted'} : option)} : field",

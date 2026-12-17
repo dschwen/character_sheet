@@ -211,13 +211,7 @@ describe("spellcasting of several classes", () => {
     );
     const chosen = [...cleric.selectedSpellIds.slice(1), free?.id ?? ""];
     character.loadout.preparedSpells[idOf("cleric")] = cleric.selectedSpellIds.slice(1);
-    const proposal = proposePreparedSpellLoadout(
-      character,
-      rulesPackage,
-      chosen,
-      options.now,
-      idOf("cleric"),
-    );
+    const proposal = proposePreparedSpellLoadout(character, rulesPackage, chosen, idOf("cleric"));
     expect(proposal.nextCharacter?.loadout.preparedSpells).toEqual({
       ...character.loadout.preparedSpells,
       [idOf("cleric")]: chosen,

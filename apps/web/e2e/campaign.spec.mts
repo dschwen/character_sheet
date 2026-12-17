@@ -26,6 +26,9 @@ test("two accounts join a persistent campaign and share an independent character
   page,
   browser,
 }, testInfo) => {
+  // Two clients animate and replay several rolls before the offline edits and database reopen.
+  // Keep each assertion's deadline while allowing enough time for the combined scenario.
+  test.setTimeout(120_000);
   await mkdir(testInfo.outputDir, { recursive: true });
   const file = testInfo.outputPath("campaign.sqlite");
   const db = openDatabase(file);

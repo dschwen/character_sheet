@@ -28,7 +28,13 @@ interface Evaluated {
 // The results that release 11, on the former engine, recorded for the same characters.
 const recorded = (
   JSON.parse(
-    readFileSync(new URL("__snapshots__/dc20-package-11.snap", import.meta.url), "utf8"),
+    readFileSync(
+      new URL(
+        "../../../../packages/test-fixtures/system-workflows/dc20-package-11.snap",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   ) as { characters: Recorded[] }
 ).characters.filter((entry) => entry.character);
 
@@ -37,10 +43,12 @@ describe("DC20 on the shared rules engine", () => {
   it.each(recorded.map((entry) => [entry.id, entry] as const))(
     "%s keeps the facts, resources and actions of release 11",
     (_id, entry) => {
+      const { character } = entry;
+      if (!character) throw new Error("Missing character.");
       const sheet = engine.evaluate({
-        character: entry.character,
+        character,
         packages: [],
-      } as never) as unknown as Evaluated;
+      }) as unknown as Evaluated;
       expect(sheet.facts).toEqual(entry.facts);
       expect(
         Object.fromEntries(
@@ -80,13 +88,13 @@ describe("DC20 on the shared rules engine", () => {
         const proposal = engine.read<{ available: boolean }>(
           "weaponAttack",
           [{ slot, defense: 10, advantage: 0 }],
-          { character: entry.character } as never,
+          { character },
         );
         return proposal.available
           ? [1, 4, 12, 20].map((die) =>
               engine.read("attackOutcome", [proposal, [die], []], {
-                character: entry.character,
-              } as never),
+                character,
+              }),
             )
           : null;
       });

@@ -43,6 +43,8 @@ describe("characterDocumentSchema", () => {
   it("fills defaults while preserving only choices and mutable state", () => {
     const character = characterDocumentSchema.parse(baseCharacter);
 
+    expect(character).not.toHaveProperty("metadata");
+    expect(characterDocumentSchema.parse(character)).toEqual(character);
     expect(character.build.featIds).toEqual([]);
     expect(character.build.backgroundAbilityScoreIncreases).toEqual({});
     expect(character.build.featAbilityScoreIncreases).toEqual({});

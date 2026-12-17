@@ -469,6 +469,14 @@
     ],
     "validations": [
       {
+        "$each": "=keys(state).filter(id => !(id in keys(resourceLimits)))",
+        "issue": {
+          "code": "DC20_RESOURCE",
+          "message": "Unknown character resource.",
+          "paths": "=[`state.${item}`]"
+        }
+      },
+      {
         "$each": "=buildIssues",
         "issue": {
           "code": "DC20_BUILD",
@@ -500,6 +508,7 @@
     ],
     "updates": [
       {
+        "$when": "=resourceDefinitions.every(resource => isInteger(state[resource.id]))",
         "append": {
           "updates": "=updateDefinitions.map(update => {id: update.id, label: update.label, changes: update.changes, available: (update.when ?? true) && entries(update.changes).every(change => accepts(change.key, change.value))})"
         }
@@ -507,6 +516,32 @@
     ]
   },
   "evaluation": {
+    "guards": [
+      {
+        "$when": "=!isRecord(build) || classProfiles[build.className] == null",
+        "issue": {
+          "code": "DC20_BUILD",
+          "message": "Choose a supported class.",
+          "paths": ["build.className"]
+        }
+      },
+      {
+        "$when": "=build.level != 1",
+        "issue": {
+          "code": "DC20_BUILD",
+          "message": "Choose a level 1 character.",
+          "paths": ["build.level"]
+        }
+      },
+      {
+        "$when": "=!isRecord(character.state)",
+        "issue": {
+          "code": "DC20_RESOURCE",
+          "message": "Supply the character’s resource values.",
+          "paths": ["state"]
+        }
+      }
+    ],
     "start": {
       "resources": [],
       "checks": [],

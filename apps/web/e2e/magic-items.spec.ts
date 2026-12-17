@@ -250,7 +250,7 @@ test("Ring of Evasion turns a declared failed Dexterity save into a success", as
   expect(
     after.loadout.inventory.find((item) => item.entityId.endsWith(".ring-of-evasion"))?.charges,
   ).toBe(2);
-  expect(after.metadata.revision).toBe(before.metadata.revision + 1);
+  expect(after).not.toHaveProperty("metadata");
   const undo = page.getByRole("button", { name: /Undo last state change/u });
   await undo.click();
   expect(await savedCharacter(page)).toEqual(before);
@@ -297,7 +297,7 @@ test("a healing potion is bought and consumed with atomic healing and Undo", asy
   await expect(card).toContainText("1 dose ·");
   const healed = await savedCharacter(page);
   expect(healed.state.currentHitPoints).toBe(full.state.currentHitPoints);
-  expect(healed.metadata.revision).toBe(wounded.metadata.revision + 1);
+  expect(healed).not.toHaveProperty("metadata");
   await undo.click();
   expect(await savedCharacter(page)).toEqual(wounded);
   await drink.click();

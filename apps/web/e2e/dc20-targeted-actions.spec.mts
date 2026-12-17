@@ -6,15 +6,8 @@ import type { APIRequestContext } from "@playwright/test";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { chooseOption, expect, expectChosen, openSection, test } from "./support";
-import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
-import { defaultBuild, makeDc20Character } from "../src/test/dc20-rules.mjs";
 
-// A saved DC20 character.
-const dc20Document = characterDocumentShape({
-  systemId: "dc20",
-  edition: "0.10",
-  schemaVersion: "0.1.0",
-});
+import { dc20Document, defaultBuild, makeDc20Character } from "../src/test/dc20-rules.mjs";
 
 test("Heal and Mass Heal use the shared target dialog and refresh recipients' sheets", async ({
   page,

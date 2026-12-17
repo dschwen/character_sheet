@@ -16,8 +16,6 @@ import {
 } from "../../../../packages/rules-core/src/test/dnd/index.js";
 import { loadDndData } from "./dnd-test-data";
 
-const updatedAt = new Date("2026-08-07T12:00:00.000Z");
-
 function fixture(filename: string): CharacterDocument {
   const result = loadDndData().fixtures.find((candidate) => candidate.filename === filename);
   if (result === undefined) throw new Error(`Missing fixture ${filename}`);
@@ -68,7 +66,7 @@ describe("inventory management", () => {
       loadout: { currency: { gp: 1 } },
     });
 
-    const purchased = changed(purchaseInventoryItem(source, basket, 1, updatedAt));
+    const purchased = changed(purchaseInventoryItem(source, basket, 1));
 
     expect(currencyInCopper(source.loadout.currency)).toBe(100);
     expect(currencyFromCopper(60)).toEqual({ cp: 0, sp: 6, ep: 0, gp: 0, pp: 0 });
@@ -89,8 +87,8 @@ describe("inventory management", () => {
       loadout: { currency: { gp: 2 } },
     });
 
-    const purchased = changed(purchaseInventoryItem(funded, arrows, 1, updatedAt));
-    const rejected = purchaseInventoryItem(fixture("wizard-5.json"), arrows, 1, updatedAt);
+    const purchased = changed(purchaseInventoryItem(funded, arrows, 1));
+    const rejected = purchaseInventoryItem(fixture("wizard-5.json"), arrows, 1);
 
     expect(purchased.loadout.inventory[0]).toMatchObject({ entityId: arrows.id, quantity: 20 });
     expect(purchased.loadout.currency.gp).toBe(1);
@@ -107,9 +105,9 @@ describe("inventory management", () => {
     const robe = catalog.find((item) => item.id === "srd521.equipment.gear.robe");
     if (dagger === undefined || robe === undefined) throw new Error("Catalog fixtures are missing");
 
-    const daggers = changed(addInventoryItem(fixture("wizard-5.json"), dagger, 2, updatedAt));
-    const firstRobe = changed(addInventoryItem(daggers, robe, 1, updatedAt));
-    const secondRobe = changed(addInventoryItem(firstRobe, robe, 1, updatedAt));
+    const daggers = changed(addInventoryItem(fixture("wizard-5.json"), dagger, 2));
+    const firstRobe = changed(addInventoryItem(daggers, robe, 1));
+    const secondRobe = changed(addInventoryItem(firstRobe, robe, 1));
 
     expect(daggers.loadout.inventory).toEqual([
       { id: "dagger-1", entityId: dagger.id, quantity: 1 },
@@ -128,14 +126,10 @@ describe("inventory management", () => {
     );
     if (leather === undefined) throw new Error("Leather Armor is missing");
     const fighter = fixture("fighter-5.json");
-    const withLeather = changed(addInventoryItem(fighter, leather, 1, updatedAt));
-    const equippedLeather = changed(
-      toggleEquippedItem(withLeather, "leather-armor-1", catalog, updatedAt),
-    );
-    const adjustedJavelins = changed(
-      adjustInventoryQuantity(equippedLeather, "javelins", -3, updatedAt),
-    );
-    const removed = changed(removeInventoryItem(adjustedJavelins, "leather-armor-1", updatedAt));
+    const withLeather = changed(addInventoryItem(fighter, leather, 1));
+    const equippedLeather = changed(toggleEquippedItem(withLeather, "leather-armor-1", catalog));
+    const adjustedJavelins = changed(adjustInventoryQuantity(equippedLeather, "javelins", -3));
+    const removed = changed(removeInventoryItem(adjustedJavelins, "leather-armor-1"));
 
     expect(equippedLeather.loadout.equippedItemIds).not.toContain("chain-mail-1");
     expect(equippedLeather.loadout.equippedItemIds).toContain("leather-armor-1");

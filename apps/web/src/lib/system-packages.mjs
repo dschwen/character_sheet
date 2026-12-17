@@ -32,3 +32,31 @@ export function manifestOf(rulesPackage) {
 export function rulesEngineOf(rulesPackage) {
   return openRules(manifestOf(rulesPackage).rules);
 }
+
+/** A package rejected a saved character, either during evaluation or in a validation step. */
+export class CharacterValidationError extends Error {
+  /** @param {import("@dnd/rules-api").ValidationMessage[]} issues */
+  constructor(issues) {
+    super(
+      issues.length
+        ? issues.map(({ message, code }) => message.en ?? code).join(" ")
+        : "The rules engine could not evaluate this character. Check its build and content references.",
+    );
+    this.issues = issues;
+  }
+}
+
+/** Validate a complete document. A form may evaluate an incomplete draft separately.
+ * @param {import("@dnd/rules-api").LoadedRulesPackage} rulesPackage
+ * @param {object} character */
+export function validateCharacter(rulesPackage, character) {
+  let evaluation;
+  try {
+    evaluation = rulesEngineOf(rulesPackage).evaluate({ character, packages: [rulesPackage] });
+  } catch {
+    throw new CharacterValidationError([]);
+  }
+  const errors = evaluation.validations.filter(({ severity }) => severity === "error");
+  if (errors.length) throw new CharacterValidationError(errors);
+  return evaluation;
+}

@@ -43,7 +43,7 @@ test("Mage Armor raises unarmored AC and ends when armor is donned", async ({ pa
   await expect(toggle).toBeDisabled();
   const armored = await savedCharacter(page);
   expect(armored.state.activeEffectIds).not.toContain(statusId);
-  expect(armored.metadata.revision).toBe(active.metadata.revision + 1);
+  expect(armored).not.toHaveProperty("metadata");
 
   await page.getByRole("button", { name: /Undo last state change/ }).click();
   await expect(armor).toHaveText("15");
@@ -363,9 +363,7 @@ for (const [spellName, spellId, statusName, statusId] of [
       ...targetBefore.state,
       activeEffectIds: [...targetBefore.state.activeEffectIds, statusId],
     });
-    expect({ ...targetAfter, state: targetBefore.state, metadata: targetBefore.metadata }).toEqual(
-      targetBefore,
-    );
+    expect({ ...targetAfter, state: targetBefore.state }).toEqual(targetBefore);
     if (spellName === "Shield of Faith") {
       await expect(armor).toHaveText(String(baseArmor + 2));
     } else {

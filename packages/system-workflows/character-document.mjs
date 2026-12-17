@@ -13,8 +13,8 @@ export function characterDocumentShape({ systemId, edition, schemaVersion }) {
       schemaVersion: z.literal(schemaVersion),
       id: z.string().min(1),
       name: z.string().trim().min(1).max(80),
-      build: z.record(z.string(), z.unknown()),
-      state: z.record(z.string(), z.number().int()),
+      build: z.json(),
+      state: z.json(),
     })
     .strict();
 }

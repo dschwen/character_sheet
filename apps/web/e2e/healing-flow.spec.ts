@@ -28,8 +28,8 @@ test("Second Wind rolls its authored die, heals once and preserves feedback unti
       "srd521.resource.fighter.second-wind": 2,
     },
   });
-  expect({ ...after, state: before.state, metadata: before.metadata }).toEqual(before);
-  expect(after.metadata.revision).toBe(before.metadata.revision + 1);
+  expect({ ...after, state: before.state }).toEqual(before);
+  expect(after).not.toHaveProperty("metadata");
   await expect(page.locator(".notice")).toContainText("Second Wind applied");
   await expect(page.locator(".notice")).toContainText(
     `Restored ${String(after.state.currentHitPoints - before.state.currentHitPoints)} HP.`,
@@ -93,7 +93,7 @@ test("Lay on Hands validates spending and applies bounded healing without dice",
     },
   });
   await expect(page.locator(".dice-result")).toHaveCount(0);
-  expect({ ...after, state: before.state, metadata: before.metadata }).toEqual(before);
+  expect({ ...after, state: before.state }).toEqual(before);
   await openSection(page, "Play");
   await page.getByRole("button", { name: /Undo last state change/ }).click();
   expect(await savedCharacter(page)).toEqual(before);

@@ -1,4 +1,3 @@
-import type { CharacterDocument } from "@dnd/character-model";
 import type { CharacterEvaluation, LoadedRulesPackage } from "@dnd/rules-api";
 import {
   loadGuidedForms,
@@ -45,7 +44,6 @@ export function previewForm(
   const { manifest } = rulesPackage;
   const { releases } = manifestOf(rulesPackage);
   const context = {
-    now: new Date().toISOString(),
     ruleset: {
       system: releases.systemId,
       edition: releases.edition,
@@ -53,10 +51,9 @@ export function previewForm(
     },
     ...options,
   };
-  // The engine reads any system's document; its type names D&D's until documents are shared.
   const evaluate = (character: StoredCharacter) =>
     rulesEngineOf(rulesPackage).evaluate({
-      character: character as CharacterDocument,
+      character,
       packages: [rulesPackage],
     });
   try {

@@ -333,9 +333,14 @@ export const characterDocumentSchema = z
     state: characterStateSchema,
     settings: z.object({ spellComponentTracking: z.boolean() }).strict().optional(),
     overrides: z.array(characterOverrideSchema).default([]),
-    metadata: characterMetadataSchema,
+    // Older exported characters carried storage bookkeeping. Never pass it on to a save.
+    metadata: characterMetadataSchema.optional(),
   })
-  .strict();
+  .strict()
+  .transform((character): Omit<typeof character, "metadata"> => {
+    delete character.metadata;
+    return character;
+  });
 
 export type EntityId = z.infer<typeof entityIdSchema>;
 export type CharacterLevel = z.infer<typeof characterLevelSchema>;

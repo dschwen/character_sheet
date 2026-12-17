@@ -45,44 +45,36 @@ export function addInventoryItem(
   character: CharacterDocument,
   item: InventoryCatalogItem,
   lots = 1,
-  updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("addItem", character, [item, lots], updatedAt);
+  return changeLoadout("addItem", character, [item, lots]);
 }
 
 export function purchaseInventoryItem(
   character: CharacterDocument,
   item: InventoryCatalogItem,
   lots = 1,
-  updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("buyItem", character, [item, lots], updatedAt);
+  return changeLoadout("buyItem", character, [item, lots]);
 }
 
 export function adjustInventoryQuantity(
   character: CharacterDocument,
   itemId: string,
   delta: number,
-  updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("changeQuantity", character, [itemId, delta], updatedAt);
+  return changeLoadout("changeQuantity", character, [itemId, delta]);
 }
 
-export function removeInventoryItem(
-  character: CharacterDocument,
-  itemId: string,
-  updatedAt = new Date(),
-): LoadoutProposal {
-  return changeLoadout("removeItem", character, [itemId], updatedAt);
+export function removeInventoryItem(character: CharacterDocument, itemId: string): LoadoutProposal {
+  return changeLoadout("removeItem", character, [itemId]);
 }
 
 export function toggleEquippedItem(
   character: CharacterDocument,
   itemId: string,
   catalog: InventoryCatalogItem[],
-  updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("toggleEquipped", character, [itemId, catalog], updatedAt);
+  return changeLoadout("toggleEquipped", character, [itemId, catalog]);
 }
 
 export function toggleAttunedItem(
@@ -90,7 +82,6 @@ export function toggleAttunedItem(
   itemId: string,
   catalog: InventoryCatalogItem[],
   limit = attunementLimit(),
-  updatedAt = new Date(),
 ): LoadoutProposal {
-  return changeLoadout("toggleAttuned", character, [itemId, catalog, limit], updatedAt);
+  return changeLoadout("toggleAttuned", character, [itemId, catalog, limit]);
 }

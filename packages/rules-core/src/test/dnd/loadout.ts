@@ -14,7 +14,6 @@ export function changeLoadout(
   rule: string,
   character: CharacterDocument,
   args: readonly unknown[],
-  updatedAt: Date,
   packages: LoadedRulesPackage[] = [],
 ): LoadoutProposal {
   const { loadout, ...result } = readRule<
@@ -24,11 +23,6 @@ export function changeLoadout(
   const nextCharacter = characterDocumentSchema.parse({
     ...character,
     loadout,
-    metadata: {
-      ...character.metadata,
-      updatedAt: updatedAt.toISOString(),
-      revision: character.metadata.revision + 1,
-    },
   });
   return { ...result, nextCharacter };
 }

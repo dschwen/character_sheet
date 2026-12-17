@@ -229,6 +229,7 @@ export const formulaFunctions = {
   isNumber: (value) => typeof value === "number" && Number.isFinite(value),
   isText: (value) => typeof value === "string",
   isList: (value) => Array.isArray(value),
+  isRecord,
   keys: (value) => (isObject(value) ? Object.keys(value) : []),
   values: (value) => (isObject(value) ? Object.values(value) : []),
   entries: (value) =>

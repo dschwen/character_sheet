@@ -27,12 +27,10 @@ function character(): CharacterDocument {
   return fixture.character;
 }
 
-const updatedAt = new Date("2026-08-02T12:00:00.000Z");
-
 describe("browser play-state edits", () => {
   it("applies damage to temporary HP before current HP", () => {
-    const source = setTemporaryHitPoints(character(), 5, updatedAt);
-    const damaged = applyDamage(source, 8, updatedAt);
+    const source = setTemporaryHitPoints(character(), 5);
+    const damaged = applyDamage(source, 8);
 
     expect(damaged.state.temporaryHitPoints).toBe(0);
     expect(damaged.state.currentHitPoints).toBe(source.state.currentHitPoints - 3);
@@ -54,10 +52,10 @@ describe("browser play-state edits", () => {
       },
     };
     const options = { dropToOneEffectId: id, maximumHitPoints: 15, critical: true };
-    const scratched = applyDamage(warded, 3, updatedAt, options);
+    const scratched = applyDamage(warded, 3, options);
     expect(scratched.state.activeEffectIds).toContain(id);
     expect(scratched.state.currentHitPoints).toBe(4);
-    const protectedCharacter = applyDamage(warded, 30, updatedAt, options);
+    const protectedCharacter = applyDamage(warded, 30, options);
     expect(protectedCharacter.state).toMatchObject({
       currentHitPoints: 1,
       temporaryHitPoints: 0,
@@ -67,11 +65,11 @@ describe("browser play-state edits", () => {
       activeEffectIds: ["srd521.status.spell.haste"],
     });
     expect(protectedCharacter.state.dead).not.toBe(true);
-    expect(protectedCharacter.metadata.revision).toBe(warded.metadata.revision + 1);
-    expect(applyDamage(protectedCharacter, 1, updatedAt, options).state.currentHitPoints).toBe(0);
+    expect(protectedCharacter).not.toHaveProperty("metadata");
+    expect(applyDamage(protectedCharacter, 1, options).state.currentHitPoints).toBe(0);
 
     const alreadyAtZero = { ...warded, state: { ...warded.state, currentHitPoints: 0 } };
-    expect(applyDamage(alreadyAtZero, 5, updatedAt, options).state.activeEffectIds).toContain(id);
+    expect(applyDamage(alreadyAtZero, 5, options).state.activeEffectIds).toContain(id);
   });
 
   it("uses Death Ward when ending Aid would drop the character to zero", () => {
@@ -88,7 +86,7 @@ describe("browser play-state edits", () => {
         concentrationSpellId: "srd521.spell.haste",
       },
     };
-    const ended = setActiveEffectWithHitPointBonus(aided, aid, false, 5, "2", updatedAt, id);
+    const ended = setActiveEffectWithHitPointBonus(aided, aid, false, 5, "2", id);
     expect(ended.state).toMatchObject({
       currentHitPoints: 1,
       concentrationSpellId: "srd521.spell.haste",
@@ -97,19 +95,18 @@ describe("browser play-state edits", () => {
     });
   });
 
-  it("caps healing at maximum HP and advances document metadata", () => {
+  it("caps healing at maximum HP without adding storage metadata", () => {
     const source = character();
-    const healed = applyHealing(source, 100, 32, updatedAt);
+    const healed = applyHealing(source, 100, 32);
 
     expect(healed.state.currentHitPoints).toBe(32);
-    expect(healed.metadata.revision).toBe(source.metadata.revision + 1);
-    expect(healed.metadata.updatedAt).toBe(updatedAt.toISOString());
+    expect(healed).not.toHaveProperty("metadata");
   });
 
   it("bounds exhaustion and updates other direct play state", () => {
-    const inspired = setHeroicInspiration(character(), true, updatedAt);
-    const exhausted = setExhaustion(inspired, 20, updatedAt);
-    const unconcentrated = clearConcentration(exhausted, updatedAt);
+    const inspired = setHeroicInspiration(character(), true);
+    const exhausted = setExhaustion(inspired, 20);
+    const unconcentrated = clearConcentration(exhausted);
 
     expect(unconcentrated.state.heroicInspiration).toBe(true);
     expect(unconcentrated.state.exhaustion).toBe(6);
@@ -118,25 +115,20 @@ describe("browser play-state edits", () => {
 
   it("updates one currency denomination without mutating the source", () => {
     const source = character();
-    const updated = setCurrency(source, "gp", 37, updatedAt);
+    const updated = setCurrency(source, "gp", 37);
 
     expect(updated.loadout.currency.gp).toBe(37);
     expect(updated.loadout.currency.sp).toBe(source.loadout.currency.sp);
     expect(source.loadout.currency.gp).not.toBe(37);
-    expect(updated.metadata.revision).toBe(source.metadata.revision + 1);
+    expect(updated).not.toHaveProperty("metadata");
   });
 
   it("toggles conditions and active effects without duplicating state IDs", () => {
     const source = character();
-    const blinded = setConditionActive(source, "srd521.condition.blinded", true, updatedAt);
-    const stillBlinded = setConditionActive(blinded, "srd521.condition.blinded", true, updatedAt);
-    const raging = setActiveEffectActive(
-      stillBlinded,
-      "srd521.effect.barbarian.rage",
-      true,
-      updatedAt,
-    );
-    const cleared = setConditionActive(raging, "srd521.condition.blinded", false, updatedAt);
+    const blinded = setConditionActive(source, "srd521.condition.blinded", true);
+    const stillBlinded = setConditionActive(blinded, "srd521.condition.blinded", true);
+    const raging = setActiveEffectActive(stillBlinded, "srd521.effect.barbarian.rage", true);
+    const cleared = setConditionActive(raging, "srd521.condition.blinded", false);
 
     expect(stillBlinded.state.conditionIds).toEqual(["srd521.condition.blinded"]);
     expect(raging.state.activeEffectIds).toEqual(["srd521.effect.barbarian.rage"]);
@@ -146,16 +138,10 @@ describe("browser play-state edits", () => {
 
   it("stores an active effect choice and clears it when the effect ends", () => {
     const effectId = "srd521.status.spell.guidance";
-    const active = setActiveEffectActive(character(), effectId, true, updatedAt);
-    const selected = setActiveEffectSelection(active, effectId, "skill.stealth", updatedAt);
-    const parameterized = setActiveEffectParameter(
-      selected,
-      effectId,
-      "damageType",
-      "fire",
-      updatedAt,
-    );
-    const ended = setActiveEffectActive(parameterized, effectId, false, updatedAt);
+    const active = setActiveEffectActive(character(), effectId, true);
+    const selected = setActiveEffectSelection(active, effectId, "skill.stealth");
+    const parameterized = setActiveEffectParameter(selected, effectId, "damageType", "fire");
+    const ended = setActiveEffectActive(parameterized, effectId, false);
 
     expect(selected.state.activeEffectSelections[effectId]).toBe("skill.stealth");
     expect(ended.state.activeEffectSelections[effectId]).toBeUndefined();
@@ -176,13 +162,13 @@ describe("browser play-state edits", () => {
       },
     };
 
-    const ended = clearConcentrationAndEffects(active, [effectId], updatedAt);
+    const ended = clearConcentrationAndEffects(active, [effectId]);
     expect(ended.state.concentrationSpellId).toBeUndefined();
     expect(ended.state.activeEffectIds).toEqual([]);
     expect(ended.state.activeEffectSelections).toEqual({});
     expect(ended.state.activeEffectParameters).toEqual({});
 
-    const replaced = endActiveEffects(active, [effectId], updatedAt);
+    const replaced = endActiveEffects(active, [effectId]);
     expect(replaced.state.concentrationSpellId).toBe("srd521.spell.dragon-s-breath");
     expect(replaced.state.activeEffectIds).toEqual([]);
   });
@@ -190,15 +176,9 @@ describe("browser play-state edits", () => {
   it("adjusts current HP as a selected Aid bonus changes and ends", () => {
     const effectId = "srd521.status.spell.aid";
     const source = character();
-    const aided = setActiveEffectWithHitPointBonus(source, effectId, true, 5, "2", updatedAt);
-    const heightened = setActiveEffectSelectionWithHitPointAdjustment(
-      aided,
-      effectId,
-      "3",
-      5,
-      updatedAt,
-    );
-    const ended = setActiveEffectWithHitPointBonus(heightened, effectId, false, 10, "3", updatedAt);
+    const aided = setActiveEffectWithHitPointBonus(source, effectId, true, 5, "2");
+    const heightened = setActiveEffectSelectionWithHitPointAdjustment(aided, effectId, "3", 5);
+    const ended = setActiveEffectWithHitPointBonus(heightened, effectId, false, 10, "3");
 
     expect(aided.state.currentHitPoints).toBe(source.state.currentHitPoints + 5);
     expect(heightened.state.currentHitPoints).toBe(source.state.currentHitPoints + 10);
@@ -218,29 +198,22 @@ describe("browser play-state edits", () => {
         deathSaveSuccesses: 3,
       },
     };
-    const aided = setActiveEffectWithHitPointBonus(stable, effectId, true, 5, "2", updatedAt);
+    const aided = setActiveEffectWithHitPointBonus(stable, effectId, true, 5, "2");
     expect(aided.state).toMatchObject({
       currentHitPoints: 5,
       stableAtZeroHitPoints: false,
       deathSaveSuccesses: 0,
     });
-    expect(setActiveEffectWithHitPointBonus(aided, effectId, true, 5, "2", updatedAt)).toBe(aided);
+    expect(setActiveEffectWithHitPointBonus(aided, effectId, true, 5, "2")).toBe(aided);
     const concentrating = {
       ...aided,
       state: { ...aided.state, concentrationSpellId: "srd521.spell.bless" },
     };
-    const ended = setActiveEffectWithHitPointBonus(
-      concentrating,
-      effectId,
-      false,
-      5,
-      "2",
-      updatedAt,
-    );
+    const ended = setActiveEffectWithHitPointBonus(concentrating, effectId, false, 5, "2");
     expect(ended.state.currentHitPoints).toBe(0);
     expect(ended.state.concentrationSpellId).toBeUndefined();
     const dead = { ...stable, state: { ...stable.state, dead: true } };
-    expect(setActiveEffectWithHitPointBonus(dead, effectId, true, 5, "2", updatedAt)).toBe(dead);
+    expect(setActiveEffectWithHitPointBonus(dead, effectId, true, 5, "2")).toBe(dead);
   });
 
   it("ends concentration when condition data says the condition breaks it", () => {
@@ -250,13 +223,7 @@ describe("browser play-state edits", () => {
       state: { ...source.state, concentrationSpellId: "srd521.spell.bless" },
     };
 
-    const updated = setConditionActive(
-      concentrating,
-      "srd521.condition.incapacitated",
-      true,
-      updatedAt,
-      true,
-    );
+    const updated = setConditionActive(concentrating, "srd521.condition.incapacitated", true, true);
 
     expect(updated.state.concentrationSpellId).toBeUndefined();
     expect(updated.state.conditionIds).toContain("srd521.condition.incapacitated");

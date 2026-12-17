@@ -14,12 +14,10 @@ export function expireCharacterRoundEffects(
   rulesPackage: LoadedRulesPackage,
   statusIds: readonly string[],
   concentration: boolean,
-  now: Date,
 ): CharacterDocument {
   const input = { character, packages: [rulesPackage] };
   return commitCharacterState(
     character,
     readRule("expiredState", [statusIds, concentration], input),
-    now,
   );
 }

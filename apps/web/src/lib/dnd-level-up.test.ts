@@ -172,8 +172,7 @@ describe("guided character level up", () => {
         });
         expect(character.state).toEqual(previousState);
         expect(character.loadout).toMatchObject(possessions);
-        expect(character.metadata.createdAt).toBe(original.metadata.createdAt);
-        expect(character.metadata.revision).toBe(targetLevel - 1);
+        expect(character).not.toHaveProperty("metadata");
         expect(
           evaluateCharacter({ character, packages: [rulesPackage] }).validations.filter(
             (validation) => validation.severity === "error",

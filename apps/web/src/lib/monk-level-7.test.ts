@@ -132,14 +132,13 @@ describe("Monk level 7 and shared saving-throw damage resolution", () => {
     character.state.temporaryHitPoints = 4;
     const evaluation = evaluateCharacter({ character, packages: [rulesPackage] });
     const result = resolveSavingThrowDamage(evaluation, request("failure"));
-    const updated = applyDamage(character, result.damage, options.now);
+    const updated = applyDamage(character, result.damage);
     expect(updated.state.temporaryHitPoints).toBe(0);
     expect(updated.state.currentHitPoints).toBe(14);
-    expect(updated.metadata.revision).toBe(character.metadata.revision + 1);
+    expect(updated).not.toHaveProperty("metadata");
     const avoided = applyDamage(
       character,
       resolveSavingThrowDamage(evaluation, request("success")).damage,
-      options.now,
     );
     expect(avoided.state).toEqual(character.state);
   });

@@ -2,7 +2,12 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
 import { characterDocumentSchema } from "@dnd/character-model";
-import { packageManifest, rulesEngineOf } from "../src/lib/system-packages.mjs";
+import {
+  CharacterValidationError,
+  packageManifest,
+  rulesEngineOf,
+  validateCharacter,
+} from "../src/lib/system-packages.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import {
   actionTimingSchema,
@@ -178,20 +183,11 @@ export function parseRulesCharacter(rules, input) {
   const parsed = rules.schema.safeParse(input);
   if (!parsed.success) throw new RequestError(400, "Invalid character document.");
   const character = parsed.data;
-  let evaluation;
   try {
-    evaluation = rulesEngineOf(rules.rulesPackage).evaluate({
-      character,
-      packages: [rules.rulesPackage],
-    });
-  } catch {
-    throw new RequestError(
-      422,
-      "The rules engine could not evaluate this character. Check its build and content references.",
-    );
+    return { character, evaluation: validateCharacter(rules.rulesPackage, character) };
+  } catch (error) {
+    if (error instanceof CharacterValidationError)
+      throw new RequestError(422, error.message, error.issues);
+    throw error;
   }
-  const errors = evaluation.validations.filter(({ severity }) => severity === "error");
-  if (errors.length)
-    throw new RequestError(422, errors.map(({ message }) => message.en).join(" "), errors);
-  return { character, evaluation };
 }

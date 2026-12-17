@@ -16,14 +16,13 @@ export function sharedCastChoices(
 export function proposeSharedCast(
   input: EvaluateCharacterInput,
   { spellId, slotLevel, targetCount }: { spellId: string; slotLevel: number; targetCount: number },
-  now: Date,
 ): { error: string } | { caster: CharacterDocument; statusId: string } {
   const result = readRule<
     { error: string } | { error?: undefined; state: CharacterDocument["state"]; statusId: string }
   >("sharedCast", [spellId, slotLevel, targetCount], input);
   if (result.error !== undefined) return { error: result.error };
   return {
-    caster: commitCharacterState(input.character, result.state, now),
+    caster: commitCharacterState(input.character, result.state),
     statusId: result.statusId,
   };
 }

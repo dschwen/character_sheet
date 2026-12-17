@@ -4,6 +4,9 @@ import type { CharacterEvaluation, EvaluateCharacterInput } from "@dnd/rules-api
 import { loadTransitions } from "../../system-workflows/transition-program.mjs";
 import { type EvaluationContext, ExpressionEvaluator } from "./evaluator.js";
 
+/** Package data determines which fields its rules use. */
+type EngineInput = EvaluateCharacterInput<object>;
+
 /** What an expression of a rule record can refer to. */
 type KnownValues = Omit<EvaluationContext, "entities"> & { readonly entityIds: readonly string[] };
 
@@ -14,16 +17,16 @@ const evaluatorFor = ({ entityIds, ...context }: KnownValues) =>
 /** Reads, evaluations and changes that a package's rules describe. Nothing here knows a system. */
 export interface RulesEngine {
   /** Works out the sheet of a character. */
-  evaluate: (input: EvaluateCharacterInput) => CharacterEvaluation;
+  evaluate: (input: EngineInput) => CharacterEvaluation;
   /** Works out a transition, such as a rest, from a request. */
-  propose: <Proposal>(id: string, input: EvaluateCharacterInput, request: unknown) => Proposal;
+  propose: <Proposal>(id: string, input: EngineInput, request: unknown) => Proposal;
   /** Answers a request from an evaluated character, or throws the reason to refuse it. */
   resolve: <Resolution>(id: string, sheet: CharacterEvaluation, request: unknown) => Resolution;
   /** Reads a definition of the rules, calling it with `args` when it is a function. */
   read: <Result>(
     definition: string,
     args?: readonly unknown[],
-    input?: Partial<EvaluateCharacterInput> & { sheet?: CharacterEvaluation },
+    input?: Partial<EngineInput> & { sheet?: CharacterEvaluation },
   ) => Result;
 }
 /* eslint-enable @typescript-eslint/no-unnecessary-type-parameters */
@@ -37,11 +40,11 @@ const opened = new WeakMap<object, RulesEngine>();
 export function openRules(program: object): RulesEngine {
   const known = opened.get(program);
   if (known) return known;
-  const evaluate = (input: EvaluateCharacterInput) =>
+  const evaluate = (input: EngineInput) =>
     transitions.evaluate({ ...input }) as CharacterEvaluation;
   const propose = (
     id: string,
-    { character, packages, context }: EvaluateCharacterInput,
+    { character, packages, context }: EngineInput,
     request: unknown,
   ): unknown => transitions.propose(id, { character, packages, context }, request);
   const transitions = loadTransitions(program, {
@@ -68,32 +71,17 @@ export function openRules(program: object): RulesEngine {
     read: (
       definition: string,
       args?: readonly unknown[],
-      input?: Partial<EvaluateCharacterInput> & { sheet?: CharacterEvaluation },
+      input?: Partial<EngineInput> & { sheet?: CharacterEvaluation },
     ) => transitions.read(definition, args, { ...input }),
   } as RulesEngine;
   opened.set(program, engine);
   return engine;
 }
 
-/**
- * Saves new values for parts of a character document, such as its `state`, and counts the change
- * in its metadata when the document keeps one.
- */
-export function commitDocument<Document extends { metadata?: { revision: number } }>(
+/** Applies a change without mutating the document. Storage owns the revision. */
+export function commitDocument<Document extends object>(
   character: Document,
   parts: Partial<Document>,
-  updatedAt = new Date(),
 ): Document {
-  const { metadata } = character;
-  return {
-    ...character,
-    ...parts,
-    ...(metadata && {
-      metadata: {
-        ...metadata,
-        updatedAt: updatedAt.toISOString(),
-        revision: metadata.revision + 1,
-      },
-    }),
-  };
+  return { ...character, ...parts };
 }

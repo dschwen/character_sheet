@@ -142,11 +142,13 @@ const resolutionSchema = z
  * The `steps` build the sheet of a character. Each is a list of templates that add to the sheet, as
  * `evaluation-steps.mjs` describes. Each template sees the sheet so far as `partial`. One part has
  * the `evaluation`: the parts of the sheet at the `start`, the order of the `steps` and the
- * `result`, which sees the finished sheet as `partial`.
+ * `result`, which sees the finished sheet as `partial`. Optional `guards` can report issues
+ * before running any calculations that require a well-formed character.
  */
 const evaluationSchema = z
   .object({
     start: z.record(z.string(), z.unknown()),
+    guards: z.unknown().array().default([]),
     steps: name.array().min(1),
     result: z.unknown(),
   })
@@ -312,6 +314,10 @@ export function loadTransitions(data, { inputs, lasting, document, functions = {
   for (const id of Object.keys(steps))
     if (order.filter((other) => other === id).length !== 1)
       throw new Error(`The evaluation must run step ${id} once.`);
+  const guards =
+    evaluation?.guards.map((entry, index) =>
+      program.template([entry], `evaluation guard ${String(index + 1)}`),
+    ) ?? [];
   const orderedSteps = order.flatMap((id) => steps[id] ?? []);
   const finish = program.template(evaluation?.result, "evaluation result", ["partial"]);
 
@@ -321,6 +327,12 @@ export function loadTransitions(data, { inputs, lasting, document, functions = {
     const scope = program.bind(values);
     /** @type {import("./evaluation-steps.mjs").Sheet} */
     const sheet = { facts: {}, values: {}, traces: {}, validations: [], ...evaluation.start };
+    for (const guard of guards) {
+      const entries = /** @type {unknown[]} */ (guard(scope));
+      for (const entry of entries.flat(Infinity)) applyEntry(sheet, entry);
+    }
+    if (sheet.validations.some((issue) => isRecord(issue) && issue.severity === "error"))
+      return sheet;
     for (const template of orderedSteps) {
       const entries = /** @type {unknown[]} */ (template(scope, { partial: sheet }));
       for (const entry of entries.flat(Infinity)) applyEntry(sheet, entry);

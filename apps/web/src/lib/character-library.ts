@@ -23,6 +23,8 @@ export const librarySchema = z.object({
       id: z.string(),
       name: z.string(),
       revision: z.number(),
+      createdAt: z.iso.datetime().optional(),
+      updatedAt: z.iso.datetime().optional(),
       campaignId: z.string().nullable(),
       campaignName: z.string().nullable(),
       system: gameSystemSchema,
@@ -36,11 +38,25 @@ const browserPrefix = "dnd-character-manager.browser-character.";
 const browserCharacterSchema = z.object({
   key: z.string(),
   character: storedCharacterSchema,
+  // Entries saved before storage owned the dates have no timestamps.
+  revision: z.number().int().positive().default(1),
+  createdAt: z.iso.datetime().optional(),
+  updatedAt: z.iso.datetime().optional(),
   ownerId: z.string().optional(),
   serverId: z.string().optional(),
   pending: z.boolean(),
 });
 type BrowserCharacter = z.infer<typeof browserCharacterSchema>;
+
+const legacyBrowserDates = z.object({
+  character: z.object({
+    metadata: z.object({
+      revision: z.number().int().nonnegative(),
+      createdAt: z.iso.datetime(),
+      updatedAt: z.iso.datetime(),
+    }),
+  }),
+});
 
 export function characterUrl({ id, campaignId }: Pick<LibraryCharacter, "id" | "campaignId">) {
   const query = new URLSearchParams({ character: id });
@@ -73,7 +89,15 @@ export function characterLibraryChanged() {
 function readBrowserCharacter(key: string) {
   const raw = localStorage.getItem(browserPrefix + key);
   try {
-    if (raw) return browserCharacterSchema.parse(JSON.parse(raw));
+    if (!raw) return undefined;
+    const input: unknown = JSON.parse(raw);
+    const entry = browserCharacterSchema.parse(input);
+    if (entry.createdAt) return entry;
+    // The first edit of an older browser save retains its original creation date.
+    const legacy = legacyBrowserDates.safeParse(input);
+    if (!legacy.success) return entry;
+    const { revision, createdAt, updatedAt } = legacy.data.character.metadata;
+    return { ...entry, revision: Math.max(1, revision), createdAt, updatedAt };
   } catch {
     return undefined;
   }
@@ -102,8 +126,12 @@ export function queueBrowserCharacter(character: StoredCharacter, ownerId?: stri
   const saved = key ? readBrowserCharacter(key) : undefined;
   if (saved?.ownerId && saved.ownerId !== ownerId) return saved.key;
   if (saved && JSON.stringify(saved.character) === JSON.stringify(character)) return saved.key;
+  const now = new Date().toISOString();
   const entry = {
     ...saved,
+    revision: (saved?.revision ?? 0) + 1,
+    createdAt: saved?.createdAt ?? now,
+    updatedAt: now,
     key: saved?.key ?? crypto.randomUUID(),
     ownerId: saved?.ownerId ?? ownerId,
     character,

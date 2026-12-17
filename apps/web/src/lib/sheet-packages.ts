@@ -29,7 +29,10 @@ export function bindSheet(
   return {
     ...bindDeclaredSheet(character, rulesPackage),
     updateResources: (changes) =>
-      isSystemCharacter(character)
+      isSystemCharacter(character) &&
+      character.state !== null &&
+      typeof character.state === "object" &&
+      !Array.isArray(character.state)
         ? { ...character, state: { ...character.state, ...changes } }
         : character,
   };

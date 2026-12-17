@@ -49,7 +49,7 @@ import {
 import {
   browserCharacterUrl,
   characterRules,
-  storedCharacterSchema,
+  readStoredCharacter,
   type StoredCharacter,
 } from "../lib/stored-character";
 import { bindSheet } from "../lib/sheet-packages";
@@ -203,7 +203,7 @@ export function GeneratedCharacterSheet({
       return;
     }
     try {
-      const document = storedCharacterSchema.parse(JSON.parse(saved) as unknown);
+      const document = readStoredCharacter(JSON.parse(saved), rulesPackages);
       const example = fixtures.find(({ character }) => sameDocument(character, document));
       setCharacter(document);
       setFixture(example?.filename ?? "");
@@ -216,17 +216,21 @@ export function GeneratedCharacterSheet({
     } catch {
       setError("This browser’s last character could not be restored.");
     }
-  }, [snapshot, fixtures]);
+  }, [snapshot, fixtures, rulesPackages]);
 
   const browserEntry = browser.find((entry) => entry.key === key);
   useEffect(() => {
     if (!snapshot && !character && browserEntry) {
-      setCharacter(browserEntry.character);
-      setError(`Restored ${browserEntry.character.name} from this browser.`);
-      if (fixtures.length)
-        localStorage.setItem(previousDocument, JSON.stringify(browserEntry.character));
+      try {
+        const document = readStoredCharacter(browserEntry.character, rulesPackages);
+        setCharacter(document);
+        setError(`Restored ${document.name} from this browser.`);
+        if (fixtures.length) localStorage.setItem(previousDocument, JSON.stringify(document));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not restore the character.");
+      }
     }
-  }, [snapshot, character, browserEntry, fixtures]);
+  }, [snapshot, character, browserEntry, fixtures, rulesPackages]);
 
   useEffect(() => {
     if (
@@ -459,7 +463,7 @@ export function GeneratedCharacterSheet({
   async function importCharacter(file?: File) {
     if (!file) return;
     try {
-      const document = storedCharacterSchema.parse(JSON.parse(await file.text()) as unknown);
+      const document = readStoredCharacter(JSON.parse(await file.text()), rulesPackages);
       startDocument(document);
       setError(`Imported ${document.name}.`);
     } catch (cause) {
@@ -720,6 +724,14 @@ export function GeneratedCharacterSheet({
                   (entry) => browserCharacterUrl(entry.character, entry.key) === target,
                 );
                 if (document && fixtures.length && !snapshot) {
+                  try {
+                    readStoredCharacter(document.character, rulesPackages);
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error ? cause.message : "Could not restore the character.",
+                    );
+                    return;
+                  }
                   actorVersion.current += 1;
                   localStorage.setItem(lastBrowserKey, document.key);
                   localStorage.setItem(previousDocument, JSON.stringify(document.character));

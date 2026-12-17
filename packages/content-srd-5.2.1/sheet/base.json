@@ -81,7 +81,7 @@
             "finalState": "=halted.length == 0 ? applied : stateChange({...next, state: applied}, 'withoutEffects', [halted]).state"
           },
           "$save": {
-            "character": "=rules.commit({...next, metadata: character.metadata}, {state: finalState})",
+            "character": "=rules.commit(next, {state: finalState})",
             "message": "=joined([message, followUps.length > 0 ? `Applied ${followUps.map(id => label(id)).join(', ')}.` : '', halted.length > 0 ? `${halted.map(id => label(id)).join(', ')} ended.` : ''], ' ')",
             "restore": "=restore"
           }

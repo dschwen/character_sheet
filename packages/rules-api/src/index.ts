@@ -14,8 +14,8 @@ export interface LoadedRulesPackage {
   authoringIr?: AuthoringIr[];
 }
 
-export interface EvaluateCharacterInput {
-  character: CharacterDocument;
+export interface EvaluateCharacterInput<Document = CharacterDocument> {
+  character: Document;
   packages: LoadedRulesPackage[];
   context?: EvaluationContext;
 }

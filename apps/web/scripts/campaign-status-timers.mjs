@@ -96,13 +96,12 @@ export function updateStatusTimers(db, rules, campaignId, round, initial) {
   const save = db.prepare(
     "UPDATE characters SET document=?,revision=revision+1 WHERE campaign_id=? AND id=?",
   );
-  const now = new Date();
   for (const id of changed) {
     const row = load.get(campaignId, id);
     const character = rules.schema.parse(JSON.parse(row.document));
     const timers = (timedOut.get(id) ?? []).map(({ kind, effectId }) => ({ kind, effectId }));
     const state = timerRule(rules, "expire", [timers, endingCasts.has(id)], character);
-    const ended = commitDocument(character, { state }, now);
+    const ended = commitDocument(character, { state });
     save.run(JSON.stringify(ended), campaignId, id);
     endLapsedCast(db, rules, campaignId, ended);
     syncCharacterTimers(db, rules, campaignId, ended, round);

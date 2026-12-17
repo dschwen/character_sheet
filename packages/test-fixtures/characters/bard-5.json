@@ -230,10 +230,5 @@
     "deathSaveFailures": 0,
     "exhaustion": 0
   },
-  "overrides": [],
-  "metadata": {
-    "createdAt": "2026-08-09T00:00:00.000Z",
-    "updatedAt": "2026-08-09T00:00:00.000Z",
-    "revision": 0
-  }
+  "overrides": []
 }

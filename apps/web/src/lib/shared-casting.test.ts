@@ -13,7 +13,6 @@ const { rulesPackage, fixtures } = loadDndData();
 const packages = [rulesPackage];
 const bless = "srd521.spell.bless";
 const blessed = "srd521.status.spell.bless";
-const now = new Date("2026-12-13T12:00:00Z");
 const load = (classId: string) => {
   const found = fixtures.find(
     ({ character: { build } }) => build.levels.length === 5 && build.levels[0]?.classId === classId,
@@ -55,7 +54,7 @@ describe("casting on other characters", () => {
     character.state.concentrationSpellId = (other.body as { sourceSpellId: string }).sourceSpellId;
     character.state.activeEffectIds = [other.id, "srd521.status.spell.aid"];
     const spell = { spellId: bless, slotLevel: 2 };
-    const result = proposeSharedCast({ character, packages }, { ...spell, targetCount: 4 }, now);
+    const result = proposeSharedCast({ character, packages }, { ...spell, targetCount: 4 });
     if ("error" in result) throw new Error(result.error);
     expect(result.statusId).toBe(blessed);
     expect(result.caster.state).toMatchObject({
@@ -63,13 +62,13 @@ describe("casting on other characters", () => {
       concentrationSpellId: bless,
       activeEffectIds: ["srd521.status.spell.aid"],
     });
-    expect(result.caster.metadata.revision).toBe(character.metadata.revision + 1);
+    expect(result.caster).not.toHaveProperty("metadata");
   });
 
   it("refuses too many targets and casts the rules do not allow", () => {
     const character = load("srd521.class.cleric");
     const cast = (targetCount: number, slotLevel = 1) =>
-      proposeSharedCast({ character, packages }, { spellId: bless, slotLevel, targetCount }, now);
+      proposeSharedCast({ character, packages }, { spellId: bless, slotLevel, targetCount });
     const limit = { error: "Choose up to 3 targets for Bless." };
     expect(cast(4)).toEqual(limit);
     expect(cast(0)).toEqual(limit);

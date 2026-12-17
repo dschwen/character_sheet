@@ -571,12 +571,7 @@
       "deathSaveFailures": 0,
       "exhaustion": 0
     },
-    "overrides": [],
-    "metadata": {
-      "createdAt": "=options.now",
-      "updatedAt": "=options.now",
-      "revision": 0
-    }
+    "overrides": []
   },
   "evaluationErrors(evaluation)": "=evaluation.validations.filter(validation => validation.severity == 'error').map(validation => validation.message.en ?? validation.code)"
 }

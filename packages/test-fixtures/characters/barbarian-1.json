@@ -104,10 +104,5 @@
       "srd521.resource.barbarian.rage": 1
     },
     "activeEffectIds": ["srd521.effect.barbarian.rage"]
-  },
-  "metadata": {
-    "createdAt": "2026-07-29T00:00:00.000Z",
-    "updatedAt": "2026-07-29T00:00:00.000Z",
-    "revision": 0
   }
 }

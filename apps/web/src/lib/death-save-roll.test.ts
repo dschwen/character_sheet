@@ -283,7 +283,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
       deathSaveFailures: 1,
       stableAtZeroHitPoints: false,
     });
-    const critical = applyDamage(temporary, 1, undefined, { critical: true });
+    const critical = applyDamage(temporary, 1, { critical: true });
     expect(critical.state.deathSaveFailures).toBe(2);
     expect(applyDamage(temporary, 0).state.stableAtZeroHitPoints).toBe(true);
   });
@@ -296,7 +296,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
       "srd521.status.spell.bless",
       "srd521.status.spell.longstrider",
     ];
-    const dead = applyDamage(character, 12, undefined, {
+    const dead = applyDamage(character, 12, {
       maximumHitPoints: 10,
       concentrationEffectIds: ["srd521.status.spell.bless"],
     });
@@ -307,9 +307,7 @@ describe("Death Saving Throws and deferred final-result resolution", () => {
     expect(dead.state.activeEffectIds).toEqual(["srd521.status.spell.longstrider"]);
     const protectedCharacter = setTemporaryHitPoints(character, 5);
     expect(
-      deathSaveStatus(
-        applyDamage(protectedCharacter, 12, undefined, { maximumHitPoints: 10 }).state,
-      ),
+      deathSaveStatus(applyDamage(protectedCharacter, 12, { maximumHitPoints: 10 }).state),
     ).toBe("dying");
   });
 

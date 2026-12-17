@@ -12,8 +12,6 @@ import {
   preparedSpells,
 } from "../../../../packages/rules-core/src/test/starting-class";
 
-const updatedAt = new Date("2026-08-07T12:00:00.000Z");
-
 function fixture(filename: string) {
   const { fixtures } = loadDndData();
   const match = fixtures.find((option) => option.filename === filename);
@@ -56,12 +54,11 @@ describe("prepared spell loadouts", () => {
     expect(editor.editable).toBe(true);
     const selectedSpellIds = [...editor.selectedSpellIds, replacement.id];
 
-    const proposal = proposePreparedSpellLoadout(wizard, rulesPackage, selectedSpellIds, updatedAt);
+    const proposal = proposePreparedSpellLoadout(wizard, rulesPackage, selectedSpellIds);
 
     expect(proposal.applicable).toBe(true);
     expect(preparedSpells(proposal.nextCharacter)).toEqual(selectedSpellIds);
-    expect(proposal.nextCharacter?.metadata.revision).toBe(wizard.metadata.revision + 1);
-    expect(proposal.nextCharacter?.metadata.updatedAt).toBe(updatedAt.toISOString());
+    expect(proposal.nextCharacter).not.toHaveProperty("metadata");
     expect(preparedSpells(wizard)).not.toEqual(selectedSpellIds);
     expect(
       evaluateCharacter({
@@ -103,7 +100,7 @@ describe("prepared spell loadouts", () => {
       requiredSelections: 9,
     });
     expect(
-      proposePreparedSpellLoadout(sorcerer, rulesPackage, [...preparedSpells(sorcerer)], updatedAt),
+      proposePreparedSpellLoadout(sorcerer, rulesPackage, [...preparedSpells(sorcerer)]),
     ).toEqual({
       applicable: false,
       issues: [
@@ -124,7 +121,7 @@ describe("prepared spell loadouts", () => {
       changeDescription: "Replace up to 1 prepared spell when gaining a Bard level",
       requiredSelections: 9,
     });
-    expect(proposePreparedSpellLoadout(bard, rulesPackage, [], updatedAt)).toEqual({
+    expect(proposePreparedSpellLoadout(bard, rulesPackage, [])).toEqual({
       applicable: false,
       issues: [
         "This Bard list is complete. Replace up to 1 prepared spell when gaining a Bard level.",
@@ -136,9 +133,7 @@ describe("prepared spell loadouts", () => {
     const { rulesPackage } = loadDndData();
     const cleric = fixture("cleric-5.json");
     const complete = [...preparedSpells(cleric)];
-    expect(proposePreparedSpellLoadout(cleric, rulesPackage, complete, updatedAt).applicable).toBe(
-      false,
-    );
+    expect(proposePreparedSpellLoadout(cleric, rulesPackage, complete).applicable).toBe(false);
     cleric.loadout.preparedSpells["srd521.class.cleric"]?.pop();
     const editor = spellPreparationEditor(cleric, rulesPackage);
     if (editor === undefined) throw new Error("Cleric preparation metadata is missing.");
@@ -147,14 +142,11 @@ describe("prepared spell loadouts", () => {
       cleric,
       rulesPackage,
       editor.selectedSpellIds.slice(0, 8),
-      updatedAt,
     );
-    const automatic = proposePreparedSpellLoadout(
-      cleric,
-      rulesPackage,
-      [...complete.slice(1), editor.alwaysPreparedSpellIds[0] ?? "missing"],
-      updatedAt,
-    );
+    const automatic = proposePreparedSpellLoadout(cleric, rulesPackage, [
+      ...complete.slice(1),
+      editor.alwaysPreparedSpellIds[0] ?? "missing",
+    ]);
 
     expect(incomplete).toMatchObject({
       applicable: false,
@@ -171,7 +163,7 @@ describe("prepared spell loadouts", () => {
     const fighter = fixture("fighter-5.json");
 
     expect(spellPreparationEditor(fighter, rulesPackage)).toBeUndefined();
-    expect(proposePreparedSpellLoadout(fighter, rulesPackage, [], updatedAt)).toMatchObject({
+    expect(proposePreparedSpellLoadout(fighter, rulesPackage, [])).toMatchObject({
       applicable: false,
       issues: ["This character does not prepare spells."],
     });

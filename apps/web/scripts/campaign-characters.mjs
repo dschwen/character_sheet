@@ -29,6 +29,37 @@ export function initPersonalCharacters(db) {
     owner_id TEXT NOT NULL REFERENCES users, source_key TEXT NOT NULL, character_id TEXT NOT NULL,
     document_hash TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(owner_id, source_key)
   )`);
+  for (const table of ["characters", "personal_characters"]) {
+    // Keep the authoritative server revision. Older documents also carried a client revision.
+    if (
+      !db
+        .prepare(`PRAGMA table_info(${table})`)
+        .all()
+        .some(({ name }) => name === "created_at")
+    ) {
+      db.exec(`
+        SAVEPOINT character_dates;
+        ALTER TABLE ${table} ADD COLUMN created_at TEXT;
+        ALTER TABLE ${table} ADD COLUMN updated_at TEXT;
+        UPDATE ${table} SET
+          created_at=coalesce(json_extract(document,'$.metadata.createdAt'),strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          updated_at=coalesce(json_extract(document,'$.metadata.updatedAt'),strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          document=CASE WHEN json_type(document,'$.metadata') IS NULL THEN document
+                        ELSE json_remove(document,'$.metadata') END;
+        RELEASE character_dates;
+      `);
+    }
+    // This covers all write paths, including commands that update several sheets atomically.
+    db.exec(`
+      CREATE TRIGGER IF NOT EXISTS ${table}_insert_dates AFTER INSERT ON ${table} BEGIN
+        UPDATE ${table} SET created_at=coalesce(NEW.created_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS ${table}_edit_date AFTER UPDATE OF revision ON ${table} BEGIN
+        UPDATE ${table} SET updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id;
+      END;
+    `);
+  }
 }
 
 export function checkCharacterQuota(db, owner, campaign, moving = false) {
@@ -54,12 +85,12 @@ export function listCharacters(db, owner) {
     characters: db
       .prepare(
         `
-      SELECT id,name,revision,NULL AS campaignId,NULL AS campaignName,
+      SELECT id,name,revision,created_at AS createdAt,updated_at AS updatedAt,NULL AS campaignId,NULL AS campaignName,
         coalesce(json_extract(document, '$.system'), json_extract(document, '$.ruleset.system')) AS system,
         coalesce(json_extract(document, '$.edition'), json_extract(document, '$.ruleset.edition')) AS edition
       FROM personal_characters WHERE owner_id=?
       UNION ALL
-      SELECT ch.id,ch.name,ch.revision,c.id,c.name,r.system_id,r.edition FROM characters ch
+      SELECT ch.id,ch.name,ch.revision,ch.created_at,ch.updated_at,c.id,c.name,r.system_id,r.edition FROM characters ch
       JOIN campaigns c ON c.id=ch.campaign_id JOIN campaign_rules r ON r.campaign_id=c.id
       JOIN active_campaign_members m ON m.campaign_id=c.id AND m.user_id=ch.owner_id
       WHERE ch.owner_id=? ORDER BY name,id
@@ -148,7 +179,9 @@ export function personalCharacters(
     return { id: character.id };
   }
   const row = db
-    .prepare("SELECT name,document,revision FROM personal_characters WHERE id=? AND owner_id=?")
+    .prepare(
+      "SELECT name,document,revision,created_at FROM personal_characters WHERE id=? AND owner_id=?",
+    )
     .get(id, user.id);
   if (!row) throw missing();
   if (action === "edit/events" && method === "GET") {
@@ -206,8 +239,8 @@ export function personalCharacters(
     const { character } = parseRulesCharacter(rules, document);
     transaction(() => {
       db.prepare(
-        "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document,revision) VALUES (?,?,?,?,?,?,?)",
-      ).run(id, campaign.id, user.id, id, row.name, row.document, row.revision + 1);
+        "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document,revision,created_at) VALUES (?,?,?,?,?,?,?,?)",
+      ).run(id, campaign.id, user.id, id, row.name, row.document, row.revision + 1, row.created_at);
       db.prepare("DELETE FROM personal_characters WHERE id=?").run(id);
       if (rules.campaign?.effectTimers) syncCharacterTimers(db, rules, campaign.id, character);
       touchEncounter(db, campaign.id);
@@ -264,19 +297,15 @@ export function savePersonalCopy(db, row) {
     .prepare("SELECT 1 FROM campaign_casts WHERE caster_id=? AND ended=0")
     .get(row.id);
   const document = casting ? JSON.stringify(withoutConcentration(row.document)) : row.document;
-  db.prepare("INSERT INTO personal_characters VALUES (?,?,?,?,?)").run(
-    row.id,
-    row.owner_id,
-    row.name,
-    document,
-    row.revision + 1,
-  );
+  db.prepare(
+    "INSERT INTO personal_characters (id,owner_id,name,document,revision,created_at) VALUES (?,?,?,?,?,?)",
+  ).run(row.id, row.owner_id, row.name, document, row.revision + 1, row.created_at);
 }
 
 export function deleteCampaign(db, campaign) {
   const rows = db
     .prepare(
-      `SELECT c.id,c.name,c.owner_id,c.document,c.revision
+      `SELECT c.id,c.name,c.owner_id,c.document,c.revision,c.created_at
     FROM characters c LEFT JOIN account_auth a ON a.user_id=c.owner_id
     WHERE c.campaign_id=? AND coalesce(a.deleted,0)=0`,
     )

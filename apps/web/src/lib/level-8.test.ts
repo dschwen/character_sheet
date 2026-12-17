@@ -136,7 +136,7 @@ describe.each(builderClassIds)("%s level-8 progression", (classId) => {
     expect(evaluation.facts["ability.constitution.score"]).toBe(
       Number(previous.facts["ability.constitution.score"]) + 1,
     );
-    expect(next.metadata.revision).toBe(before.metadata.revision + 1);
+    expect(next).not.toHaveProperty("metadata");
     expect(previewLevelUp(next, draft, rulesPackage, options).issues.length).toBeGreaterThan(0);
   });
 });

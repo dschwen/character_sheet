@@ -1,3 +1,4 @@
+import { dc20Document } from "../src/test/dc20-rules.mjs";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -5,14 +6,6 @@ import { resolve } from "node:path";
 import { campaignServer, createUser, openDatabase } from "../scripts/campaign-server.mjs";
 import type { CampaignCommand } from "../src/lib/campaign-command";
 import { accountAction, chooseOption, expect, openSection, test } from "./support";
-import { characterDocumentShape } from "../../../packages/system-workflows/character-document.mjs";
-
-// A saved DC20 character.
-const dc20Document = characterDocumentShape({
-  systemId: "dc20",
-  edition: "0.10",
-  schemaVersion: "0.1.0",
-});
 
 test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D campaigns separate", async ({
   page,
@@ -96,14 +89,42 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     const heal = page.getByRole("button", { name: "Spend a Rest Point to heal" });
     const rest = page.getByRole("spinbutton", { name: "Rest points (11 max)" });
     await expect(heal).toBeDisabled();
+    const localRecord = () =>
+      page.evaluate(() => {
+        const id = new URL(location.href).searchParams.get("browser");
+        if (!id) throw new Error("Missing browser character key.");
+        return JSON.parse(
+          localStorage.getItem("dnd-character-manager.browser-character." + id) ?? "null",
+        ) as {
+          character: object;
+          revision: number;
+          createdAt: string;
+          updatedAt: string;
+        };
+      });
+    const before = await localRecord();
+    const invalidState = { ...before.character, state: null };
+    await page.getByLabel("Import a character JSON file").setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(invalidState)),
+    });
+    await expect(page.getByText("Supply the character’s resource values.")).toBeVisible();
+    expect(await localRecord()).toEqual(before);
     await health.fill("7");
     await heal.click();
+    const after = await localRecord();
+    expect(after.character).not.toHaveProperty("metadata");
+    expect(after.revision).toBe(before.revision + 2);
+    expect(after.createdAt).toBe(before.createdAt);
+    expect(Date.parse(after.updatedAt)).toBeGreaterThanOrEqual(Date.parse(before.updatedAt));
     await expect(health).toHaveValue("8");
     await expect(rest).toHaveValue("10");
     await page.getByRole("spinbutton", { name: "Net advantage" }).fill("2");
     await athletics.click();
     const result = page.locator(".dice-result");
-    await expect(result).toContainText("Athletics · Advantage");
+    // The WebGL roller alone can take seven seconds to settle on a busy host.
+    await expect(result).toContainText("Athletics · Advantage", { timeout: 15_000 });
     await expect(result).toContainText(/3d20 rolled: \d+, \d+, \d+/);
     await page.reload();
     await expect(health).toHaveValue("8");
@@ -196,7 +217,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 12")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 13")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(
@@ -219,6 +240,10 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await builder.getByRole("button", { name: "Create character" }).click();
     const choices = page.getByLabel("Campaign for Rook");
     await expect(choices.getByRole("option", { name: "D&D table" })).toHaveCount(0);
+    const original = db
+      .prepare("SELECT created_at FROM personal_characters WHERE name='Rook'")
+      .get();
+    expect(original?.created_at).toEqual(expect.any(String));
     await chooseOption(choices, { label: "Moonwater" });
     await page.getByRole("button", { name: "Assign Rook" }).click();
     const row = page.locator(".campaign-character-list li").filter({ hasText: "Rook" });
@@ -331,6 +356,13 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
       revision: 5,
       character: { system: "dc20", state: { health: 9, rest: 10 } },
     });
+    const moved = db
+      .prepare("SELECT created_at,updated_at FROM personal_characters WHERE id=?")
+      .get(characterId);
+    expect(moved?.created_at).toBe(original?.created_at);
+    expect(Date.parse(String(moved?.updated_at))).toBeGreaterThan(
+      Date.parse(String(original?.created_at)),
+    );
     await editor.close();
     await page.goto("about:blank");
 

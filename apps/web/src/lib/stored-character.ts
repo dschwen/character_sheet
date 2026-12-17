@@ -5,7 +5,8 @@ import {
   characterDocumentShape,
   type PackageCharacter,
 } from "../../../../packages/system-workflows/character-document.mjs";
-import { packageManifest } from "./system-packages.mjs";
+import type { RulesPackages } from "./server-data";
+import { packageManifest, validateCharacter } from "./system-packages.mjs";
 
 /** A character saved in the shared document shape of its package. */
 export type SystemCharacter = PackageCharacter;
@@ -64,4 +65,13 @@ export function browserCharacterUrl(character: StoredCharacter, key: string) {
     "?browser=" +
     encodeURIComponent(key)
   );
+}
+
+/** Check the envelope and the package's rules before opening an imported or local document. */
+export function readStoredCharacter(input: unknown, packages: RulesPackages): StoredCharacter {
+  const character = storedCharacterSchema.parse(input);
+  const rulesPackage = packages[characterRules(character).systemId];
+  if (!rulesPackage) throw new Error("This game system is not installed.");
+  validateCharacter(rulesPackage, character);
+  return character;
 }

@@ -9,7 +9,13 @@ type Build = Record<string, unknown>;
 
 const recorded = (
   JSON.parse(
-    readFileSync(new URL("__snapshots__/dc20-package-11.snap", import.meta.url), "utf8"),
+    readFileSync(
+      new URL(
+        "../../../../packages/test-fixtures/system-workflows/dc20-package-11.snap",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
   ) as { characters: { id: string; character?: { build: Build } }[] }
 ).characters.flatMap(({ id, character }) => (character ? [[id, character.build] as const] : []));
 
@@ -19,7 +25,7 @@ const issuesOf = (build: Build) =>
     .read<{ message: string }[]>("buildIssues", [], {
       character: { build, state: {} },
       packages: [],
-    } as never)
+    })
     .map(({ message }) => message);
 
 const first = recorded[0]?.[1] ?? {};
@@ -93,7 +99,7 @@ describe("DC20 builds on the shared rules engine", () => {
   it("reports build issues and resources outside their limits when evaluating", () => {
     const [, build] = complete[0] ?? [];
     const evaluate = (character: object) =>
-      engine.evaluate({ character, packages: [] } as never).validations.map(({ code }) => code);
+      engine.evaluate({ character, packages: [] }).validations.map(({ code }) => code);
     const state = { health: 1, action: 0, stamina: 0, mana: 0, grit: 0, rest: 0 };
     expect(evaluate({ build, state })).toEqual([]);
     expect(evaluate({ build, state: { ...state, health: 99 } })).toEqual(["DC20_RESOURCE"]);

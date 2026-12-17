@@ -71,9 +71,8 @@ export function proposePreparedSpellLoadout(
   character: CharacterDocument,
   rulesPackage: LoadedRulesPackage,
   selectedSpellIds: string[],
-  updatedAt = new Date(),
   classId?: string,
 ): LoadoutProposal {
   const change = [selectedSpellIds, classId];
-  return changeLoadout("prepareSpells", character, change, updatedAt, [rulesPackage]);
+  return changeLoadout("prepareSpells", character, change, [rulesPackage]);
 }

@@ -1,7 +1,19 @@
+import { z } from "zod";
+import { characterDocumentShape } from "../../../../packages/system-workflows/character-document.mjs";
 import { randomUUID } from "node:crypto";
 import { openRules } from "@dnd/rules-core";
 import rules from "../../../../packages/content-dc20-0.10/rules/index.mjs";
 import forms from "../../../../packages/content-dc20-0.10/creation/index.mjs";
+
+/** A test-specific view of the JSON used by DC20's resource assertions. */
+export const dc20Document = characterDocumentShape({
+  systemId: "dc20",
+  edition: "0.10",
+  schemaVersion: "0.1.0",
+}).extend({
+  build: z.record(z.string(), z.json()),
+  state: z.record(z.string(), z.number().int()),
+});
 
 /** A saved DC20 character. */
 export interface Dc20Character {
@@ -28,8 +40,10 @@ interface Evaluation {
 
 /** The shared engine with DC20's rules. Read a rule with `engine.read(name, args, inputOf(…))`. */
 export const engine = openRules(rules);
-const input = (build: Build, state: Record<string, number> = {}) =>
-  ({ character: { build, state }, packages: [] }) as never;
+const input = (build: Build, state: Record<string, number> = {}) => ({
+  character: { build, state },
+  packages: [],
+});
 
 /** The input for reading a rule of a character or a build. */
 export function inputOf(character: { build: Build; state?: Record<string, number> }) {
@@ -40,7 +54,7 @@ export function inputOf(character: { build: Build; state?: Record<string, number
 export const defaultBuild = forms.definitions.defaultBuild as Build;
 
 export function evaluateDc20(character: Pick<Dc20Character, "build" | "state">) {
-  return engine.evaluate({ character, packages: [] } as never) as unknown as Evaluation;
+  return engine.evaluate({ character, packages: [] }) as unknown as Evaluation;
 }
 
 /** The messages of the build's issues. */
