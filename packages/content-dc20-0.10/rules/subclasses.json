@@ -1,0 +1,503 @@
+{
+  "definitions": {
+    "thirdLevel": {
+      "Barbarian": {
+        "page": 178,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "elemental-fury",
+            "label": "Elemental Fury",
+            "page": 180,
+            "feature": "Raging Elements",
+            "detail": "While raging, retaliate against attackers in your two-space aura. Spend 1 AP and 1 SP for an elemental blast."
+          },
+          {
+            "id": "spirit-guardian",
+            "label": "Spirit Guardian",
+            "page": 180,
+            "feature": "Ancestral Guardian",
+            "detail": "Learn a protective maneuver and use your spiritual aura while raging."
+          }
+        ]
+      },
+      "Bard": {
+        "page": 181,
+        "health": 1,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "eloquence",
+            "label": "Eloquence",
+            "page": 183,
+            "feature": "Beguiling Presence",
+            "detail": "Learn Charm. Damage no longer ends your Charm. When your charm ends, you can deal 1 Psychic damage.",
+            "grant": "dc20.spell.charm"
+          },
+          {
+            "id": "jester",
+            "label": "Jester",
+            "page": 183,
+            "feature": "Antagonizing Act",
+            "detail": "Once per round, heckle a creature that fails a save in your performance to taunt its next attack."
+          }
+        ]
+      },
+      "Champion": {
+        "page": 184,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "hero",
+            "label": "Hero",
+            "page": 186,
+            "feature": "Hero’s Resolve",
+            "detail": "Second Wind grants +5 to Martial Attacks and Checks until your turn ends. Heavy martial hits ignore Physical Resistances. Gain 1 temporary HP when starting a turn Bloodied."
+          },
+          {
+            "id": "sentinel",
+            "label": "Sentinel",
+            "page": 186,
+            "feature": "Stalwart Protector",
+            "detail": "Deflect attacks targeting creatures in your melee range. Use Defensive Bash with a defensive maneuver."
+          }
+        ]
+      },
+      "Cleric": {
+        "page": 187,
+        "health": 1,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "inquisitor",
+            "label": "Inquisitor",
+            "page": 190,
+            "feature": "Vanquish Heresy",
+            "detail": "Resist Charmed, Intimidated and Taunted. Damage no longer ends intimidation caused by your Divine Rebuke."
+          },
+          {
+            "id": "priest",
+            "label": "Priest",
+            "page": 190,
+            "feature": "Sanctification",
+            "detail": "Grant temporary HP for excess healing paid for with Mana. Improve healing at Death’s Door."
+          }
+        ]
+      },
+      "Commander": {
+        "page": 191,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "crusader",
+            "label": "Crusader",
+            "page": 193,
+            "feature": "Virtuous Vanguard",
+            "detail": "Allies you choose in your Commanding Aura resist Frightened and Intimidated."
+          },
+          {
+            "id": "warlord",
+            "label": "Warlord",
+            "page": 193,
+            "feature": "Offensive Tactics",
+            "detail": "Gain the Priority Target aura option. Once per combat, Intimidate for free when using Commander’s Call."
+          }
+        ]
+      },
+      "Druid": {
+        "page": 194,
+        "health": 1,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "phoenix",
+            "label": "Phoenix",
+            "page": 198,
+            "feature": "Flames of Rebirth",
+            "detail": "Wild Form can become a fire elemental. Gain Fire Resistance (1) in Wild Form and optionally deal Fire damage with natural weapons."
+          },
+          {
+            "id": "rampant-growth",
+            "label": "Rampant Growth",
+            "page": 198,
+            "feature": "Overgrowth",
+            "detail": "Wild Form can become a plant. Your Wild Forms are immune to Bleeding."
+          }
+        ]
+      },
+      "Hunter": {
+        "page": 199,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "monster-slayer",
+            "label": "Monster Slayer",
+            "page": 202,
+            "feature": "Monstrous Concoctions",
+            "detail": "Learn three recipes. Use the Object Action to prepare a known concoction."
+          },
+          {
+            "id": "trapper",
+            "label": "Trapper",
+            "page": 203,
+            "feature": "Dynamic Traps",
+            "detail": "Set traps and enhance them with Hunter’s Strike. Resolve triggers and placement at the table."
+          }
+        ]
+      },
+      "Monk": {
+        "page": 204,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "astral-self",
+            "label": "Astral Self",
+            "page": 206,
+            "feature": "Astral Awakening",
+            "detail": "Astral Arms have Reach and deal your chosen Mystical damage. Choose PD or AD for each attack."
+          },
+          {
+            "id": "shifting-tide",
+            "label": "Shifting Tide",
+            "page": 206,
+            "feature": "Ebb and Flow",
+            "detail": "Gain two spaces of movement when entering a new stance. Spend 1 AP to counter a melee attack with Uncanny Dodge."
+          }
+        ]
+      },
+      "Rogue": {
+        "page": 207,
+        "health": 2,
+        "stamina": 1,
+        "maneuvers": 1,
+        "subclasses": [
+          {
+            "id": "long-death",
+            "label": "Long Death",
+            "page": 209,
+            "feature": "Thousand Cuts",
+            "detail": "On a failed save against your Debilitating Strike, the target also begins Bleeding."
+          },
+          {
+            "id": "swashbuckler",
+            "label": "Swashbuckler",
+            "page": 209,
+            "feature": "Renegade Duelist",
+            "detail": "Add Disarm and Dodge to Cunning Action."
+          }
+        ]
+      },
+      "Sorcerer": {
+        "page": 210,
+        "health": 1,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "angelic",
+            "label": "Angelic",
+            "page": 212,
+            "feature": "Celestial Spark",
+            "detail": "Careful costs 0 Mana. Gain two Angelborn trait points and one language rank in Celestial or another language if fluent.",
+            "meta": "Careful",
+            "language": "Celestial"
+          },
+          {
+            "id": "draconic",
+            "label": "Draconic",
+            "page": 212,
+            "feature": "Draconic Spark",
+            "detail": "Transmuted is free for your origin damage type. Gain two Dragonborn trait points and one language rank in Draconic or another language if fluent.",
+            "meta": "Transmuted",
+            "language": "Draconic"
+          }
+        ]
+      },
+      "Spellblade": {
+        "page": 213,
+        "health": 2,
+        "maneuvers": 1,
+        "mana": 2,
+        "subclasses": [
+          {
+            "id": "paladin",
+            "label": "Paladin",
+            "page": 216,
+            "feature": "Holy Warrior",
+            "detail": "Grant advantage on Mental Saves to selected creatures within two spaces. Change Spellstrike damage to your chosen type. Once per Long Rest, use Acolyte for free with +5 to the Spell Check. Record your oath and its tenets in Notes."
+          },
+          {
+            "id": "rune-knight",
+            "label": "Rune Knight",
+            "page": 217,
+            "feature": "Rune Weapon",
+            "detail": "Learn two runes. Inscribe one on your Bound Weapon and change it after a Quick Rest."
+          }
+        ]
+      },
+      "Warlock": {
+        "page": 218,
+        "health": 2,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "eldritch",
+            "label": "Eldritch",
+            "page": 221,
+            "feature": "Otherworldly Gift",
+            "detail": "Learn one additional Psychic spell and add Psychic spells to your list. After a Short or Long Rest, choose a temporary spell costing 2 less Mana. Spend 1 HP on Eldritch Bargain to choose PD or AD.",
+            "tag": "Psychic",
+            "extraTag": "Psychic",
+            "language": "Deep Speech",
+            "fluent": true
+          },
+          {
+            "id": "fey",
+            "label": "Fey",
+            "page": 221,
+            "feature": "Fey Aspect",
+            "detail": "Resist your chosen condition. After being hit, react for 1 AP to teleport up to three spaces and become Invisible until your next turn. Track Fey Step uses and Beguiling Bargain at the table."
+          }
+        ]
+      },
+      "Wizard": {
+        "page": 222,
+        "health": 1,
+        "mana": 2,
+        "spells": 1,
+        "subclasses": [
+          {
+            "id": "portal-mage",
+            "label": "Portal Mage",
+            "page": 224,
+            "feature": "Portal Magic",
+            "detail": "Spend 1 additional Mana to link two Arcane Sigils. You may learn Teleportation spells from any source.",
+            "tag": "Teleportation"
+          },
+          {
+            "id": "witch",
+            "label": "Witch",
+            "page": 224,
+            "feature": "Coven’s Gift",
+            "detail": "Learn one additional Curse spell. You may learn Curse spells from any source.",
+            "tag": "Curse",
+            "extraTag": "Curse"
+          }
+        ]
+      }
+    },
+    "specialization": "=hasSubclass && isRecord(build.specialization) ? build.specialization : {}",
+    "growth": "=hasSubclass ? thirdLevel[build.className] ?? {} : {}",
+    "subclasses": "=growth.subclasses ?? []",
+    "subclass": "=subclasses.find(item => item.id == specialization.subclass)",
+    "thirdBonus(key)": "=!hasSubclass ? 0 : (growth[key] ?? 0) + (key in ['skills','trades'] ? 1 : 0) + (key == 'maneuvers' && subclass.id == 'spirit-guardian' ? 1 : 0) + (key == 'maneuvers' && grantedDiscipline == 'warrior' ? 1 : 0) + (key == 'spells' && grantedDiscipline == 'magus' ? 1 : 0)",
+    "levelBonus(key)": "=secondBonus(key) + thirdBonus(key)",
+    "priorDisciplines": "=ownsFeature('disciplines') ? [...listOf(build.disciplines),...listOf(advancement.disciplines)] : []",
+    "grantedDiscipline": "=subclass.id != 'paladin' ? null : 'acolyte' in priorDisciplines ? specialization.discipline : 'acolyte'",
+    "thirdMeta": "=subclass.meta in listOf(advancement.meta) ? specialization.meta : subclass.meta",
+    "priorManeuvers": "=[...domainMoves,...listOf(advancement.maneuvers)]",
+    "thirdManeuvers": "=optionsOf('maneuvers').filter(item => !(item.id in priorManeuvers))",
+    "guardianMoves": "=thirdManeuvers.filter(item => item.id in ['brace','parry','protect'])",
+    "priorSpells": "=[...baseSpells,...bonusSpells]",
+    "extraSpell": "=subclass.extraTag != null ? specialization.bonusSpell : subclass.grant",
+    "thirdSpells": "=[...listOf(specialization.spells),extraSpell].filter(id => id != null && !(id in priorSpells))",
+    "thirdSpellOptions": "=catalogs.taggedSpells.filter(spell => !(spell.id in priorSpells) && spell.id != extraSpell && (allowedSpell(spell) || subclass.tag in spell.tags)).map(spell => {id:spell.id,label:spell.label})",
+    "thirdHelp": "=growth.health == null ? [] : [`+${growth.health} HP · +${growth.mana ?? growth.stamina} ${growth.mana == null ? 'Stamina' : 'Mana'} · +1 Combat Mastery · p. ${growth.page}`, 'Gain one attribute point (maximum 3), one skill point and one trade point.',...(subclass == null ? [] : [`${subclass.feature} · p. ${subclass.page}`,subclass.detail]),...charmNotice]",
+    "metaOptions": ["Careful", "Distant", "Quickened", "Subtle", "Transmuted", "Vicious"],
+    "specializationSection": {
+      "id": "specialization",
+      "group": "specialization",
+      "label": "Level 3",
+      "help": "=thirdHelp",
+      "budgets": [],
+      "unexpected": "Remove unused subclass choices.",
+      "fields": [
+        {
+          "id": "specialization.subclass",
+          "keys": ["specialization", "subclass"],
+          "label": "Subclass",
+          "type": "choice",
+          "active": true,
+          "options": "=subclasses.map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "id": "specialization.attribute",
+          "keys": ["specialization", "attribute"],
+          "label": "Level 3 attribute +1",
+          "type": "choice",
+          "active": true,
+          "options": "=choicesOf(attributeIds.filter(id => (build.attributes[id] ?? 0) + secondAttribute(id) < 3))"
+        },
+        {
+          "id": "specialization.rage",
+          "keys": ["specialization", "rage"],
+          "label": "Elemental Rage damage",
+          "type": "choice",
+          "active": "=subclass.id == 'elemental-fury'",
+          "options": "=choicesOf(['Cold', 'Fire', 'Lightning', 'Physical'])"
+        },
+        {
+          "id": "specialization.aura",
+          "keys": ["specialization", "aura"],
+          "label": "Aura type",
+          "type": "choice",
+          "active": "=subclass.id == 'elemental-fury'",
+          "options": "=choicesOf(['Slowing', 'Splashing', 'Stunning', 'Pushing'])"
+        },
+        {
+          "id": "specialization.protection",
+          "keys": ["specialization", "protection"],
+          "label": "Bestowed Protection",
+          "type": "choice",
+          "active": "=subclass.id == 'spirit-guardian'",
+          "options": "=guardianMoves.length > 0 ? guardianMoves : thirdManeuvers"
+        },
+        {
+          "id": "specialization.recipes",
+          "keys": ["specialization", "recipes"],
+          "label": "Concoction recipes",
+          "type": "multiple",
+          "active": "=subclass.id == 'monster-slayer'",
+          "options": "=choicesOf(['Elemental Infusion', 'Hydra’s Blood', 'Basilisk Eye', 'Ooze Gel', 'Aberrant Tumor', 'Deathweed', 'Plant Fibers', 'Divine Water'])",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "id": "specialization.astral",
+          "keys": ["specialization", "astral"],
+          "label": "Astral damage",
+          "type": "choice",
+          "active": "=subclass.id == 'astral-self'",
+          "options": "=choicesOf(['Psychic', 'Radiant', 'Umbral'])"
+        },
+        {
+          "id": "specialization.origin",
+          "keys": ["specialization", "origin"],
+          "label": "Draconic Origin",
+          "type": "choice",
+          "active": "=subclass.id == 'draconic'",
+          "options": "=optionsOf('divineDamage')"
+        },
+        {
+          "id": "specialization.meta",
+          "keys": ["specialization", "meta"],
+          "label": "Additional Meta Magic",
+          "type": "choice",
+          "active": "=subclass.meta != null && subclass.meta in listOf(advancement.meta)",
+          "options": "=choicesOf(metaOptions.filter(id => !(id in listOf(advancement.meta))))"
+        },
+        {
+          "id": "specialization.language",
+          "keys": ["specialization", "language"],
+          "label": "Additional language rank",
+          "type": "choice",
+          "active": "=replaceLanguage",
+          "options": "=optionsOf('languages').filter(item => languageRank(item.id) < 2)"
+        },
+        {
+          "id": "specialization.strike",
+          "keys": ["specialization", "strike"],
+          "label": "Divine Strike damage",
+          "type": "choice",
+          "active": "=subclass.id == 'paladin'",
+          "options": "=choicesOf(['Radiant', 'Umbral'])"
+        },
+        {
+          "id": "specialization.discipline",
+          "keys": ["specialization", "discipline"],
+          "label": "Additional discipline",
+          "type": "choice",
+          "active": "=subclass.id == 'paladin' && 'acolyte' in priorDisciplines",
+          "options": "=disciplineChoices.filter(item => !(item.id in priorDisciplines))"
+        },
+        {
+          "id": "specialization.runes",
+          "keys": ["specialization", "runes"],
+          "label": "Known runes",
+          "type": "multiple",
+          "active": "=subclass.id == 'rune-knight'",
+          "options": "=choicesOf(['Earth', 'Flame', 'Frost', 'Lightning', 'Water', 'Wind'])",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "specialization.aspect",
+          "keys": ["specialization", "aspect"],
+          "label": "Fey Aspect condition",
+          "type": "choice",
+          "active": "=subclass.id == 'fey'",
+          "options": "=choicesOf(['Charmed', 'Intimidated'])"
+        },
+        {
+          "id": "specialization.bonusSpell",
+          "keys": ["specialization", "bonusSpell"],
+          "label": "=`Additional ${subclass.extraTag ?? ''} spell`",
+          "type": "choice",
+          "active": "=subclass.extraTag != null",
+          "options": "=taggedWith(subclass.extraTag).filter(item => !(item.id in priorSpells)).map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "id": "specialization.maneuvers",
+          "keys": ["specialization", "maneuvers"],
+          "label": "Level 3 maneuvers",
+          "type": "multiple",
+          "active": "=growth.maneuvers != null",
+          "options": "=thirdManeuvers.filter(item => item.id != specialization.protection)",
+          "min": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0)",
+          "max": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0)"
+        },
+        {
+          "id": "specialization.source",
+          "keys": ["specialization", "source"],
+          "label": "Spell source",
+          "type": "choice",
+          "active": "=thirdBonus('spells') > 0 && spellList.chooseSource == true && secondBonus('spells') == 0",
+          "options": "=choicesOf(spellSources)"
+        },
+        {
+          "id": "specialization.schools",
+          "keys": ["specialization", "schools"],
+          "label": "Spell schools",
+          "type": "multiple",
+          "active": "=thirdBonus('spells') > 0 && spellList.chooseSchools != null && secondBonus('spells') == 0",
+          "options": "=choicesOf(spellSchools)",
+          "min": "=spellList.chooseSchools ?? 0",
+          "max": "=spellList.chooseSchools ?? 0"
+        },
+        {
+          "id": "specialization.spells",
+          "keys": ["specialization", "spells"],
+          "label": "Level 3 spells",
+          "type": "multiple",
+          "active": "=thirdBonus('spells') > 0",
+          "options": "=thirdSpellOptions",
+          "min": "=thirdBonus('spells')",
+          "max": "=thirdBonus('spells')"
+        }
+      ]
+    },
+    "specializationKeys": "=specializationSection.fields.filter(field => field.active).map(field => field.keys[1])",
+    "specializationIssues": "=hasSubclass && (!isRecord(build.specialization) || keys(specialization).some(key => !(key in specializationKeys))) ? [{message:'Review level 3 choices.'}] : []",
+    "specializationLines": "=[subclass.detail,...specializationSection.fields.filter(field => field.active && !(field.keys[1] in ['subclass','meta','discipline'])).map(field => let value = specialization[field.keys[1]]; let names = field.options.filter(option => option.id == value || option.id in listOf(value)).map(option => option.label ?? option.id); `${field.label} · ${names.join(', ')}`),...(thirdMeta == null ? [] : [`Additional Meta Magic · ${thirdMeta}`]),...charmNotice]",
+    "languageRank(name)": "=listOf(build.languages).find(entry => entry.name == name).rank ?? 0",
+    "replaceLanguage": "=subclass.language != null && subclass.fluent != true && languageRank(subclass.language) == 2",
+    "grantedLanguage": "=replaceLanguage ? specialization.language : subclass.language",
+    "knownLanguages": "=let languages = listOf(build.languages); grantedLanguage == null ? languages : [...languages.filter(entry => entry.name != grantedLanguage),{name:grantedLanguage,rank:subclass.fluent == true ? 2 : min(2,languageRank(grantedLanguage)+1)}]",
+    "charmNotice": "=subclass.grant != null && subclass.grant in priorSpells ? ['Charm is already known. The beta catalog has no other Charmed spell. Agree on a replacement with the GM.'] : []",
+    "hasSubclass": "=build.level == 3"
+  }
+}

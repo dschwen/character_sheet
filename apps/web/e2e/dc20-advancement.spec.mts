@@ -32,7 +32,7 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await expect(page.getByLabel("Health (13 max)")).toHaveValue("9");
   await expect(page.getByLabel("Stamina points (3 max)")).toHaveValue("2");
   await expect(page.getByRole("heading", { name: "Adaptive Tactics" })).toBeVisible();
-  await expect(button("Level up")).toBeDisabled();
+  await expect(button("Level up")).toBeEnabled();
   await button("Undo").click();
   await expect(page.getByLabel("Health (11 max)")).toHaveValue("7");
   await button("Level up").click();
@@ -48,7 +48,23 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await editor.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name: "Rook II", exact: true })).toBeVisible();
   await page.reload();
+  await expect(button("Level up")).toBeEnabled();
+  await button("Level up").click();
+  const finish = form.getByRole("button", { name: "Advance to level 3" });
+  await chooseOption(form.getByRole("combobox", { name: "Subclass", exact: true }), "hero");
+  await select("Level 3 attribute +1", "Intelligence");
+  await form.getByRole("checkbox", { name: "Parry", exact: true }).check();
+  await form.getByRole("button", { name: "Masteries", exact: true }).click();
+  await form.getByRole("checkbox", { name: "Awareness", exact: true }).check();
+  await finish.click();
+  await expect(page.getByRole("heading", { name: "Hero · Hero’s Resolve" })).toBeVisible();
+  await expect(page.getByLabel("Health (15 max)")).toHaveValue("11");
+  await expect(page.getByLabel("Stamina points (3 max)")).toHaveValue("2");
   await expect(button("Level up")).toBeDisabled();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hero · Hero’s Resolve" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Adaptive Tactics" })).toBeVisible();
   await openSection(page, "Spellcasting");
   await expect(page.getByRole("heading", { name: "Heal", exact: true })).toBeVisible();
 });

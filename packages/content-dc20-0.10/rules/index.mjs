@@ -9,6 +9,7 @@ import evaluation from "./evaluation.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
 import features from "./features.json" with { type: "json" };
 import advancement from "./advancement.json" with { type: "json" };
+import subclasses from "./subclasses.json" with { type: "json" };
 import build from "./build.json" with { type: "json" };
 import targeted from "./targeted.json" with { type: "json" };
 
@@ -24,6 +25,7 @@ export default {
     attacks,
     features,
     advancement,
+    subclasses,
     build,
     targeted,
   ],

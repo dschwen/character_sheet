@@ -9,8 +9,8 @@
   "form": {
     "title": "Level up",
     "subtitle": "=`${draft.name} · ${draft.build.className} · Level ${draft.build.level}`",
-    "submitLabel": "Advance to level 2",
-    "steps": "=[{id:'advancement',label:'Path and talent',fields:advancementSections.map(sectionField)}]",
+    "submitLabel": "=`Advance to level ${draft.build.level}`",
+    "steps": "=[{id:'advancement',label:draft.build.level == 3 ? 'Subclass' : 'Path and talent',fields:advancementSections.map(sectionField)},...(draft.build.level == 3 ? [{id:'masteries',label:'Masteries',fields:masterySections.map(sectionField)}] : [])]",
     "issues": "=issues",
     "issuesLabel": "Level-up choices",
     "submitDisabled": "=issues.length > 0"

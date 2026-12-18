@@ -38,7 +38,11 @@ const cleric = {
 function session(character: Dc20Character, choices: Record<string, unknown> = {}) {
   const options = { character, id: character.id };
   let draft = advance.start(options);
-  function set(key: string, value: unknown, keys = ["advancement", key]) {
+  function set(
+    key: string,
+    value: unknown,
+    keys = [character.build.level === 2 ? "specialization" : "advancement", key],
+  ) {
     draft = advance.act(draft, "setValue", { args: [keys], value }, options);
   }
   for (const [key, value] of Object.entries(choices)) set(key, value);
@@ -105,7 +109,7 @@ describe("DC20 level 2", () => {
       const edit = forms.form("edit");
       const options = { character: next, id: next.id };
       expect(completeForm(pkg, "edit", edit.start(options), options)).toEqual(next);
-      expect(session(next).issues()).toContain("Level 2 is the highest supported level.");
+      expect(session(next).issues()).toContain("Review subclass.");
     },
   );
   it("binds the form, requires choices and rejects invalid imports", () => {
@@ -141,7 +145,7 @@ describe("DC20 level 2", () => {
       first: "Might",
       second: "Intelligence",
     });
-    expect(draft.issues()).toContain("An attribute cannot exceed 3 at level 2.");
+    expect(draft.issues()).toContain("An attribute cannot exceed 3 at this level.");
     draft.set("first", "Intelligence");
     const result = draft.complete();
     expect(result.build.attributes).toEqual(rook.build.attributes);
@@ -465,5 +469,275 @@ describe("DC20 active class features", () => {
     expect(advantage(here, "survival")).toBe(1);
     expect(advantage(select(here, "terrain", ""), "survival")).toBe(0);
     expect(() => select(rook, "terrain", "Coast")).toThrow();
+  });
+});
+
+describe("DC20 level 3", () => {
+  const move = { maneuvers: ["parry"] };
+  const fire = { spells: ["dc20.spell.fireball"] };
+  const schools = ["Elemental", "Invocation", "Astromancy"];
+  const tables: [
+    string,
+    number,
+    number,
+    number,
+    Record<string, unknown>,
+    Record<string, unknown>,
+  ][] = [
+    [
+      "Barbarian",
+      2,
+      1,
+      0,
+      { subclass: "elemental-fury", ...move, rage: "Cold", aura: "Slowing" },
+      { subclass: "spirit-guardian", ...move, protection: "brace" },
+    ],
+    [
+      "Bard",
+      1,
+      0,
+      2,
+      { subclass: "eloquence", spells: ["dc20.spell.heal"] },
+      { subclass: "jester", spells: ["dc20.spell.bless"] },
+    ],
+    ["Champion", 2, 1, 0, { subclass: "hero", ...move }, { subclass: "sentinel", ...move }],
+    [
+      "Cleric",
+      1,
+      0,
+      2,
+      { subclass: "priest", spells: ["dc20.spell.bane"] },
+      { subclass: "inquisitor", spells: ["dc20.spell.charm"] },
+    ],
+    ["Commander", 2, 1, 0, { subclass: "crusader", ...move }, { subclass: "warlord", ...move }],
+    ["Druid", 1, 0, 2, { subclass: "phoenix", ...fire }, { subclass: "rampant-growth", ...fire }],
+    [
+      "Hunter",
+      2,
+      1,
+      0,
+      { subclass: "trapper", ...move },
+      { subclass: "monster-slayer", ...move, recipes: ["Divine Water", "Ooze Gel", "Deathweed"] },
+    ],
+    [
+      "Monk",
+      2,
+      1,
+      0,
+      { subclass: "astral-self", ...move, astral: "Umbral" },
+      { subclass: "shifting-tide", ...move },
+    ],
+    ["Rogue", 2, 1, 0, { subclass: "long-death", ...move }, { subclass: "swashbuckler", ...move }],
+    [
+      "Sorcerer",
+      1,
+      0,
+      2,
+      { subclass: "angelic", source: "Arcane", meta: "Distant", ...fire },
+      { subclass: "draconic", origin: "Fire", source: "Primal", ...fire },
+    ],
+    [
+      "Spellblade",
+      2,
+      0,
+      2,
+      { subclass: "paladin", strike: "Radiant", ...move },
+      { subclass: "rune-knight", runes: ["Earth", "Wind"], ...move },
+    ],
+    [
+      "Warlock",
+      2,
+      0,
+      2,
+      { subclass: "eldritch", bonusSpell: "dc20.spell.psi-bolt", schools, ...fire },
+      { subclass: "fey", aspect: "Charmed", schools, ...fire },
+    ],
+    [
+      "Wizard",
+      1,
+      0,
+      2,
+      { subclass: "portal-mage", ...fire },
+      { subclass: "witch", bonusSpell: "dc20.spell.hex", spells: ["dc20.spell.bane"] },
+    ],
+  ];
+  it.each(tables)(
+    "advances both %s subclasses and keeps level 2 choices and resource deficits",
+    (className, hp, sp, mp, first, second) => {
+      const base = makeDc20Character("Star", {
+        ...defaultBuild,
+        ...(className === "Cleric" ? cleric : { className }),
+      });
+      const before = session(base, {
+        ...martial,
+        ...(className === "Sorcerer" ? { meta: ["Careful", "Quickened"] } : {}),
+      }).complete();
+      before.state.health -= 3;
+      before.state.stamina = 0;
+      before.state.mana = 0;
+      for (const choices of [first, second]) {
+        const form = session(before, { attribute: "Intelligence", ...choices });
+        expect(form.issues(), String(choices.subclass)).toEqual([]);
+        const after = form.complete();
+        expect(after.build).toEqual({
+          ...before.build,
+          level: 3,
+          specialization: { attribute: "Intelligence", ...choices },
+        });
+        expect(after.state).toEqual({
+          ...before.state,
+          health: before.state.health + hp,
+          rest: before.state.rest + hp,
+          stamina: sp,
+          mana: mp,
+        });
+        expect(factsOf(after)).toMatchObject({
+          combatMastery: 2,
+          precision: (factsOf(before).precision ?? 0) + 2,
+          area: (factsOf(before).area ?? 0) + 1,
+        });
+        expect(engine.read("unspent", [], inputOf(after))).toMatchObject({
+          skills: "7 skill points",
+          trades: "4 trade points",
+        });
+        expect(parseRulesCharacter(campaign, after).character).toEqual(after);
+        expect(session(after).issues()).toContain("Level 3 is the highest supported level.");
+        const options = { character: after, id: after.id };
+        expect(completeForm(pkg, "edit", forms.form("edit").start(options), options)).toEqual(
+          after,
+        );
+      }
+    },
+  );
+  it("rejects unavailable subclasses, capped attributes, duplicate maneuvers and inactive choices", () => {
+    const before = session(rook, martial).complete();
+    const form = session(before, { subclass: "hero", attribute: "Agility", ...move });
+    const after = form.complete();
+    for (const invalid of [
+      { subclass: "crusader" },
+      { attribute: "Might" },
+      { maneuvers: martial.maneuvers },
+      { runes: ["Wind", "Frost"] },
+      { extra: true },
+    ]) {
+      expect(() =>
+        parseRulesCharacter(campaign, {
+          ...after,
+          build: {
+            ...after.build,
+            specialization: { subclass: "hero", attribute: "Agility", ...move, ...invalid },
+          },
+        }),
+      ).toThrow();
+    }
+    expect(() =>
+      parseRulesCharacter(campaign, {
+        ...before,
+        build: { ...before.build, specialization: after.build.specialization },
+      }),
+    ).toThrow();
+  });
+  it("preserves the previous source and rejects duplicate or off-list spells", () => {
+    const sorcerer = makeDc20Character("Vesper", { ...defaultBuild, className: "Sorcerer" });
+    const before = session(sorcerer, {
+      path: "spellcaster",
+      talent: "ancestry",
+      source: "Primal",
+      meta: ["Subtle", "Distant"],
+      ...fire,
+    }).complete();
+    const form = session(before, {
+      subclass: "draconic",
+      origin: "Cold",
+      attribute: "Agility",
+      ...fire,
+    });
+    expect(form.issues()).toContain("Review level 3 spells.");
+    form.set("spells", ["dc20.spell.heal"]);
+    expect(form.issues()).toContain("Review level 3 spells.");
+    form.set("spells", ["dc20.spell.fire-bolt"]);
+    form.set("subclass", "angelic");
+    expect(form.issues()).toEqual([]);
+    const next = form.complete();
+    expect(next.build.specialization).not.toHaveProperty("origin");
+    expect(engine.read("learnedSpells", [], inputOf(next))).toEqual([
+      "dc20.spell.fireball",
+      "dc20.spell.fire-bolt",
+    ]);
+    expect(engine.read("thirdMeta", [], inputOf(next))).toBe("Careful");
+  });
+  it("grants a replacement language and Meta Magic without spending the background budget", () => {
+    const base = makeDc20Character("Sky", {
+      ...defaultBuild,
+      className: "Sorcerer",
+      languages: [{ name: "Celestial", rank: 2 }],
+    });
+    const before = session(base, { ...martial, meta: ["Careful", "Subtle"] }).complete();
+    const form = session(before, {
+      subclass: "angelic",
+      attribute: "Charisma",
+      source: "Primal",
+      ...fire,
+    });
+    expect(form.issues()).toEqual(
+      expect.arrayContaining(["Review additional language rank.", "Review additional meta magic."]),
+    );
+    form.set("language", "Draconic");
+    form.set("meta", "Transmuted");
+    const after = form.complete();
+    expect(engine.read("knownLanguages", [], inputOf(after))).toEqual([
+      { name: "Celestial", rank: 2 },
+      { name: "Draconic", rank: 1 },
+    ]);
+    expect(after.build.languages).toEqual(before.build.languages);
+    expect(engine.read("thirdMeta", [], inputOf(after))).toBe("Transmuted");
+  });
+  it("restricts an Eldritch bonus spell by tag and grants fluency", () => {
+    const base = makeDc20Character("Vox", { ...defaultBuild, className: "Warlock" });
+    const before = session(base, martial).complete();
+    const form = session(before, {
+      attribute: "Agility",
+      subclass: "eldritch",
+      schools,
+      ...fire,
+      bonusSpell: "dc20.spell.light",
+    });
+    expect(form.issues()).toContain("Review additional psychic spell.");
+    form.set("bonusSpell", "dc20.spell.psi-bolt");
+    const after = form.complete();
+    expect(engine.read("learnedSpells", [], inputOf(after))).toEqual([
+      "dc20.spell.fireball",
+      "dc20.spell.psi-bolt",
+    ]);
+    expect(engine.read("knownLanguages", [], inputOf(after))).toEqual([
+      { name: "Deep Speech", rank: 2 },
+    ]);
+  });
+  it("replaces a known Acolyte discipline, then removes its grants on changing subclass", () => {
+    const base = makeDc20Character("Storm", {
+      ...defaultBuild,
+      className: "Spellblade",
+      disciplines: ["acolyte", "warrior"],
+    });
+    const before = session(base, martial).complete();
+    const form = session(before, {
+      attribute: "Intelligence",
+      subclass: "paladin",
+      strike: "Umbral",
+      ...move,
+    });
+    expect(form.issues()).toContain("Review additional discipline.");
+    form.set("discipline", "magus");
+    form.set("schools", ["Elemental", "Invocation"]);
+    form.set("spells", fire.spells);
+    const paladin = form.complete();
+    expect(paladin.state.mana).toBe(before.state.mana + 3);
+    expect(engine.read("learnedSpells", [], inputOf(paladin))).toEqual(fire.spells);
+    form.set("subclass", "rune-knight");
+    form.set("runes", ["Earth", "Frost"]);
+    const knight = form.complete();
+    expect(knight.build.specialization).not.toHaveProperty("discipline");
+    expect(knight.state.mana).toBe(before.state.mana + 2);
+    expect(engine.read("learnedSpells", [], inputOf(knight))).toEqual([]);
   });
 });

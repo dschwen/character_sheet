@@ -32,9 +32,9 @@
         "defaults": "spell"
       },
       "advancement": {
-        "applies": "=build.level == 2",
+        "applies": "=hasAdvancement",
         "defaults": {},
-        "unavailable": "Only level 2 characters can make advancement choices."
+        "unavailable": "Advancement choices require level 2."
       },
       "terrains": {
         "applies": "=ownsFeature('terrain')",
@@ -58,6 +58,11 @@
           "spells": ["dc20.spell.arcane-bolt", "dc20.spell.arcane-wave"]
         },
         "unavailable": "This character does not have Spell School Initiate."
+      },
+      "specialization": {
+        "applies": "=hasSubclass",
+        "defaults": {},
+        "unavailable": "Subclass choices require level 3."
       }
     },
     "buildSections": [
@@ -191,7 +196,7 @@
             "type": "integer",
             "active": true,
             "min": 0,
-            "max": "=19 + 2 * (levelBonus('skills') + sumOf(domains,'skillPoints'))"
+            "max": "=19 + thirdBonus('trades') + 2 * (levelBonus('skills') + sumOf(domains,'skillPoints'))"
           }
         ]
       },
@@ -499,7 +504,11 @@
           }
         ]
       },
-      "=advancementSection"
+      "=advancementSection",
+      {
+        "$when": "=hasSubclass",
+        "$value": "=specializationSection"
+      }
     ],
     "activeSections": "=buildSections.filter(section => section.group == null || buildGroups[section.group].applies)",
     "activeFields": "=activeSections.flatMap(section => section.fields.filter(field => field.active))",
@@ -572,7 +581,7 @@
       {
         "id": "trades",
         "label": "trade points",
-        "amount": "=(3 + (hasDomain('knowledge') ? (build.trades ?? []).filter(entry => entry.rank == 2 && entry.name in ['Arcana', 'Engineering', 'History', 'Nature', 'Occultism', 'Religion']).length : 0))",
+        "amount": "=(3 + thirdBonus('trades') + (hasDomain('knowledge') ? (build.trades ?? []).filter(entry => entry.rank == 2 && entry.name in ['Arcana', 'Engineering', 'History', 'Nature', 'Occultism', 'Religion']).length : 0))",
         "gains": [
           {
             "field": "skillConversions",

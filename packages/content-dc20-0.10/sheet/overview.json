@@ -161,7 +161,7 @@
     },
     "notes": {
       "type": "paragraphs",
-      "lines": "=[`${fact('spells')} spell choices · ${fact('maneuvers')} maneuvers`, ...((build.trades ?? []).length == 0 ? [] : [`Trades: ${rankedList(build.trades, {'1': 'Novice', '2': 'Adept'}).join(', ')}`]), `Languages: ${['Common (Fluent)', ...rankedList(build.languages, {'1': 'Limited', '2': 'Fluent'})].join(', ')}`, ...(build.notes == null || build.notes == '' ? [] : [build.notes])]"
+      "lines": "=[`${fact('spells')} spell choices · ${fact('maneuvers')} maneuvers`, ...((build.trades ?? []).length == 0 ? [] : [`Trades: ${rankedList(build.trades, {'1': 'Novice', '2': 'Adept'}).join(', ')}`]), `Languages: ${['Common (Fluent)', ...rankedList(rules.read('knownLanguages',[],{character}), {'1': 'Limited', '2': 'Fluent'})].join(', ')}`, ...(build.notes == null || build.notes == '' ? [] : [build.notes])]"
     },
     "progression": {
       "type": "cards",
@@ -192,7 +192,7 @@
           "lines": "=lines"
         },
         {
-          "$when": "=build.level == 2",
+          "$when": "=build.level >= 2",
           "$let": {
             "feature": "=rules.read('levelFeature',[],{character})"
           },
@@ -202,7 +202,7 @@
           "lines": "=[feature.detail,...(build.advancement.meta == null ? [] : [build.advancement.meta.join(' · ')])]"
         },
         {
-          "$when": "=build.level == 2",
+          "$when": "=build.level >= 2",
           "$let": {
             "path": "=rules.read('pathBenefit',[],{character})",
             "talent": "=rules.read('talentBenefit',[],{character})"
@@ -210,6 +210,16 @@
           "id": "path",
           "title": "=`${path.label} path · ${talent.label}`",
           "lines": "=rules.read('advancementSummary',[],{character})"
+        },
+        {
+          "$when": "=build.level >= 3",
+          "$let": {
+            "subclass": "=rules.read('subclass',[],{character})"
+          },
+          "id": "subclass",
+          "title": "=`${subclass.label} · ${subclass.feature}`",
+          "detail": "=`Level 3 · p. ${subclass.page} · Resolve actions at the table`",
+          "lines": "=rules.read('specializationLines',[],{character})"
         }
       ]
     }

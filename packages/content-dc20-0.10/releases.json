@@ -5,7 +5,7 @@
   "engineVersion": "0.1.0",
   "releases": [
     {
-      "version": "19",
+      "version": "20",
       "files": [
         "generated/manifest.json",
         "generated/entities.json",
@@ -14,7 +14,7 @@
         "campaign.json",
         "rules/"
       ],
-      "contentDigest": "c3b8d8c29212f758771cdf5a5c8fed08a8cd52d261c95d8af334ac20a078f31a"
+      "contentDigest": "427b509eef3d5c7ca72129d29f185d8c77682996d7acfd37b828adb384698181"
     }
   ]
 }

@@ -316,7 +316,7 @@
         "label": "Familiar"
       }
     ],
-    "disciplines": "=ownsFeature('disciplines') ? [...listOf(build.disciplines),...listOf(advancement.disciplines)] : []",
+    "disciplines": "=[...priorDisciplines,...(grantedDiscipline == null ? [] : [grantedDiscipline])]",
     "newDisciplines": "=noviceFeature.id == 'disciplines' ? listOf(build.disciplines) : advancement.talent == 'expanded-disciplines' ? listOf(advancement.disciplines) : []",
     "boons": "=ownsFeature('pact') ? [build.pact,advancement.boon].filter(id => id != null) : []",
     "arcaneSchools": "=spellSchools.filter(school => schoolSpells(school).length >= 2)",
