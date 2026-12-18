@@ -1,0 +1,335 @@
+{
+  "definitions": {
+    "secondLevel": {
+      "Barbarian": {
+        "health": 2,
+        "page": 179,
+        "feature": "Battlecry",
+        "detail": "Spend 1 AP and 1 SP on a shout affecting chosen creatures within 5 spaces until your next turn."
+      },
+      "Bard": {
+        "health": 1,
+        "page": 182,
+        "feature": "Bardic Performance",
+        "detail": "Spend 1 AP and 1 MP to begin a one-minute performance with a 10-space aura."
+      },
+      "Champion": {
+        "health": 2,
+        "page": 185,
+        "feature": "Adaptive Tactics",
+        "detail": "Gain a d8 Tactical Die at initiative and at the end of your turn if you have none."
+      },
+      "Cleric": {
+        "health": 1,
+        "page": 189,
+        "feature": "Channel Divinity",
+        "detail": "Choose a divine intervention or rebuke once per Short Rest."
+      },
+      "Commander": {
+        "health": 2,
+        "page": 192,
+        "feature": "Commanding Aura",
+        "detail": "Use your 5-space aura to support creatures that can see or hear you."
+      },
+      "Druid": {
+        "health": 1,
+        "page": 197,
+        "feature": "Nature’s Torrent",
+        "detail": "React for 1 AP when a creature within 10 spaces takes elemental damage."
+      },
+      "Hunter": {
+        "health": 2,
+        "page": 201,
+        "feature": "Hunter’s Strike",
+        "detail": "Spend 1 SP on a martial enhancement for a weapon attack. Each additional SP adds 1 damage."
+      },
+      "Monk": {
+        "health": 2,
+        "page": 206,
+        "feature": "Spiritual Balance",
+        "detail": "Your maximum Ki equals your maximum Stamina. Track Ki at the table."
+      },
+      "Rogue": {
+        "health": 1,
+        "page": 208,
+        "feature": "Cheap Shot",
+        "detail": "Add 1 damage to martial attacks when hidden from the target or when it is flanked, prone or affected by a condition other than Invisible."
+      },
+      "Sorcerer": {
+        "health": 1,
+        "page": 212,
+        "feature": "Meta Magic",
+        "detail": "Use one of your chosen enhancements per spell. This MP does not count against the Mana Spend Limit."
+      },
+      "Spellblade": {
+        "health": 1,
+        "page": 215,
+        "feature": "Spellstrike",
+        "detail": "Once on your turn, combine a martial attack with a single-target spell for 1 less AP."
+      },
+      "Warlock": {
+        "health": 1,
+        "page": 220,
+        "feature": "Life Tap",
+        "detail": "Spend HP in place of MP within the Mana Spend Limit. Track uses at the table."
+      },
+      "Wizard": {
+        "health": 1,
+        "page": 223,
+        "feature": "Prepared Spell",
+        "detail": "Choose one known spell after a Long Rest to prepare until your next Long Rest."
+      }
+    },
+    "paths": [
+      {
+        "id": "martial",
+        "label": "Martial",
+        "stamina": 1,
+        "maneuvers": 1,
+        "training": ["Weapons"],
+        "detail": "Gain 1 Stamina, weapon training and one maneuver."
+      },
+      {
+        "id": "spellcaster",
+        "label": "Spellcaster",
+        "mana": 3,
+        "spells": 1,
+        "training": ["Spell Focuses"],
+        "detail": "Gain 3 Mana, focus training and one spell."
+      }
+    ],
+    "talents": [
+      {
+        "id": "ancestry",
+        "label": "Ancestry Increase",
+        "detail": "Gain 4 Ancestry Points. Choose traits at the table."
+      },
+      {
+        "id": "attributes",
+        "label": "Attribute Increase",
+        "detail": "Assign two points. No attribute can exceed 3."
+      },
+      {
+        "id": "skills",
+        "label": "Skill Increase",
+        "skills": 4,
+        "detail": "Gain four Skill Points. You can convert these to trade or language points."
+      },
+      {
+        "id": "martial",
+        "label": "Martial Expansion",
+        "maneuvers": 2,
+        "training": ["Weapons", "Heavy Armor", "Light Shields", "Heavy Shields"],
+        "detail": "Learn two maneuvers, choose Stamina regeneration and train with weapons, heavy armor and all shields."
+      },
+      {
+        "id": "spells",
+        "label": "Spellcasting Expansion",
+        "spells": 3,
+        "training": ["Spell Focuses"],
+        "detail": "Learn three spells, gain focus training and add one source or three schools to your spell list."
+      }
+    ],
+    "advancement": "=build.level == 2 && isRecord(build.advancement) ? build.advancement : {}",
+    "levelFeature": "=secondLevel[build.className]",
+    "pathBenefit": "=paths.find(option => option.id == advancement.path)",
+    "talentBenefit": "=talents.find(option => option.id == advancement.talent)",
+    "levelBonus(key)": "=build.level == 2 ? (levelFeature[key] ?? 0) + (pathBenefit[key] ?? 0) + (talentBenefit[key] ?? 0) : 0",
+    "attributeGain(id)": "=advancement.talent == 'attributes' ? [advancement.first,advancement.second].filter(chosen => chosen == id).length : 0",
+    "advanceTraining": "=[...(pathBenefit.training ?? []),...(talentBenefit.training ?? [])]",
+    "spellLists": {
+      "Bard": {
+        "tags": ["Embolden", "Enfeeble", "Healing", "Illusion", "Sound"],
+        "school": "Enchantment"
+      },
+      "Cleric": {
+        "source": "Divine"
+      },
+      "Druid": {
+        "source": "Primal"
+      },
+      "Sorcerer": {
+        "chooseSource": true
+      },
+      "Spellblade": {
+        "chooseSchools": 2,
+        "tags": ["Weapon", "Ward"]
+      },
+      "Warlock": {
+        "chooseSchools": 3
+      },
+      "Wizard": {
+        "source": "Arcane"
+      }
+    },
+    "listClass": "=spellLists[build.className] != null ? build.className : advancement.path == 'spellcaster' ? advancement.list : null",
+    "spellList": "=spellLists[listClass] ?? {}",
+    "spellSources": ["Arcane", "Divine", "Primal"],
+    "spellSchools": [
+      "Astromancy",
+      "Conjuration",
+      "Divination",
+      "Elemental",
+      "Enchantment",
+      "Invocation",
+      "Nullification",
+      "Transmutation"
+    ],
+    "listOf(value)": "=isList(value) ? value : []",
+    "baseSpells": "=[...listOf(build.spells), build.order.first.spell, build.order.second.spell].filter(id => id != null)",
+    "bonusSpells": "=levelBonus('spells') > 0 ? listOf(advancement.spells) : []",
+    "allowedSpell(spell)": "=classSpell(spell) || expansionSpell(spell)",
+    "orderSpellIds": "=catalog('orderSpells').map(spell => spell.id)",
+    "advancedSpells": "=levelBonus('spells') == 0 ? [] : catalogs.taggedSpells.filter(spell => !(spell.id in baseSpells) && allowedSpell(spell)).map(spell => {id:spell.id,label:spell.label})",
+    "choicesOf(names)": "=names.map(id => {id,label:id})",
+    "advancementHelp": "=levelFeature == null ? [] : [`+${levelFeature.health} HP · ${levelFeature.feature} (p. ${levelFeature.page})`,levelFeature.detail,pathBenefit.detail,pathRegen,talentBenefit.detail].filter(line => line != null)",
+    "advancementIssues": "=build.level != 2 ? [] : [...(attributeIds.some(id => isInteger(build.attributes[id]) && attribute(id) > 3) ? [{message:'An attribute cannot exceed 3 at level 2.'}] : []), ...(!isRecord(build.advancement) || keys(advancement).some(key => !(key in advancementKeys)) ? [{message:'Review level 2 choices.'}] : [])]",
+    "advancementKeys": "=advancementSection.fields.filter(field => field.active).map(field => field.keys[1])",
+    "cleanBuild": "=build.level != 2 ? build : {...build, advancement:object(entries(advancement).filter(entry => entry.key in advancementKeys).map(entry => [entry.key,entry.value]))}",
+    "advancementSection": {
+      "id": "advancement",
+      "group": "advancement",
+      "label": "Level 2",
+      "budgets": [],
+      "help": "=advancementHelp",
+      "unexpected": "Remove unused level choices.",
+      "fields": [
+        {
+          "id": "advancement.path",
+          "keys": ["advancement", "path"],
+          "label": "Character path",
+          "active": true,
+          "type": "choice",
+          "options": "=paths.map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "id": "advancement.talent",
+          "keys": ["advancement", "talent"],
+          "label": "General talent",
+          "active": true,
+          "type": "choice",
+          "options": "=talents.map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "id": "advancement.first",
+          "keys": ["advancement", "first"],
+          "label": "First attribute +1",
+          "active": "=advancement.talent == 'attributes'",
+          "type": "choice",
+          "options": "=choicesOf(attributeIds)"
+        },
+        {
+          "id": "advancement.second",
+          "keys": ["advancement", "second"],
+          "label": "Second attribute +1",
+          "active": "=advancement.talent == 'attributes'",
+          "type": "choice",
+          "options": "=choicesOf(attributeIds)"
+        },
+        {
+          "id": "advancement.regen",
+          "keys": ["advancement", "regen"],
+          "label": "Stamina regeneration",
+          "active": "=advancement.talent == 'martial'",
+          "type": "choice",
+          "options": "=choicesOf([...keys(classProfiles).filter(id => classProfiles[id].stamina > 0),'Spellcaster'])"
+        },
+        {
+          "id": "advancement.maneuvers",
+          "keys": ["advancement", "maneuvers"],
+          "label": "New maneuvers",
+          "active": "=levelBonus('maneuvers') > 0",
+          "type": "multiple",
+          "options": "=optionsOf('maneuvers').filter(item => !(item.id in [build.order.first.maneuver,build.order.second.maneuver]))",
+          "min": "=levelBonus('maneuvers')",
+          "max": "=levelBonus('maneuvers')"
+        },
+        {
+          "id": "advancement.list",
+          "keys": ["advancement", "list"],
+          "label": "Spell list class",
+          "active": "=advancement.path == 'spellcaster' && spellLists[build.className] == null",
+          "type": "choice",
+          "options": "=choicesOf(keys(spellLists))"
+        },
+        {
+          "id": "advancement.source",
+          "keys": ["advancement", "source"],
+          "label": "Spell source",
+          "active": "=levelBonus('spells') > 0 && spellList.chooseSource == true",
+          "type": "choice",
+          "options": "=choicesOf(spellSources)"
+        },
+        {
+          "id": "advancement.schools",
+          "keys": ["advancement", "schools"],
+          "label": "Class spell schools",
+          "active": "=levelBonus('spells') > 0 && spellList.chooseSchools != null",
+          "type": "multiple",
+          "options": "=choicesOf(spellSchools)",
+          "min": "=spellList.chooseSchools ?? 0",
+          "max": "=spellList.chooseSchools ?? 0"
+        },
+        {
+          "id": "advancement.expansion",
+          "keys": ["advancement", "expansion"],
+          "label": "Expand spell list",
+          "active": "=advancement.talent == 'spells'",
+          "type": "choice",
+          "options": [
+            {
+              "id": "source",
+              "label": "One source"
+            },
+            {
+              "id": "schools",
+              "label": "Three schools"
+            }
+          ]
+        },
+        {
+          "id": "advancement.extraSource",
+          "keys": ["advancement", "extraSource"],
+          "label": "Additional spell source",
+          "active": "=advancement.talent == 'spells' && advancement.expansion == 'source'",
+          "type": "choice",
+          "options": "=choicesOf(spellSources.filter(name => name != (spellList.chooseSource ? advancement.source : spellList.source)))"
+        },
+        {
+          "id": "advancement.extraSchools",
+          "keys": ["advancement", "extraSchools"],
+          "label": "Additional spell schools",
+          "active": "=advancement.talent == 'spells' && advancement.expansion == 'schools'",
+          "type": "multiple",
+          "options": "=choicesOf(spellSchools.filter(name => name != spellList.school && !(name in listOf(advancement.schools))))",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "id": "advancement.spells",
+          "keys": ["advancement", "spells"],
+          "label": "New spells",
+          "active": "=levelBonus('spells') > 0",
+          "type": "multiple",
+          "options": "=advancedSpells",
+          "min": "=levelBonus('spells')",
+          "max": "=levelBonus('spells')"
+        },
+        {
+          "id": "advancement.meta",
+          "keys": ["advancement", "meta"],
+          "label": "Meta Magic enhancements",
+          "active": "=build.className == 'Sorcerer'",
+          "type": "multiple",
+          "options": "=choicesOf(['Careful','Distant','Quickened','Subtle','Transmuted','Vicious'])",
+          "min": 2,
+          "max": 2
+        }
+      ]
+    },
+    "classSpell(spell)": "=let source = spellList.chooseSource ? advancement.source : spellList.source; source in spell.sources || spell.school == spellList.school || (spellList.chooseSchools != null && spell.school in listOf(advancement.schools)) || spell.tags.some(tag => tag in (spellList.tags ?? [])) || (build.className == 'Cleric' && spell.id in orderSpellIds)",
+    "expansionSpell(spell)": "=advancement.talent == 'spells' && (advancement.expansion == 'source' ? advancement.extraSource in spell.sources : spell.school in listOf(advancement.extraSchools))",
+    "pathRegen": "=advancement.path == 'martial' && profile.stamina == 0 ? 'Once per round, using a Spell Enhancement can restore up to half your maximum Stamina.' : null",
+    "advancementSummary": "=[pathBenefit.detail,pathRegen,talentBenefit.detail,advancement.first == null ? null : `+1 ${advancement.first} · +1 ${advancement.second}`,advancement.regen == null ? null : `Stamina regeneration · ${advancement.regen}`,advancement.list == null ? null : `Spell list · ${advancement.list}`,...(listOf(advancement.maneuvers).map(id => let move = catalogEntry('maneuvers',id); `${move.label} · p. ${move.sourcePage}`))].filter(line => line != null)"
+  }
+}

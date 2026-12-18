@@ -3,7 +3,7 @@
     "primeModifier": "=max(...attributeIds.map(attribute))",
     "combatMastery": "=ceil(build.level * 0.5)",
     "combatCheck": "=primeModifier + combatMastery",
-    "baseHealth": "=max(1, profile.health + attribute('Might') + bonus('health'))",
+    "baseHealth": "=max(1, profile.health + levelBonus('health') + attribute('Might') + bonus('health'))",
     "maximumHealth": "=maxHealth(conditions)",
     "precisionDefense": "=8 + combatMastery + attribute('Agility') + attribute('Intelligence') + bonus('precision') + firstOf(armor, 'precision') + firstOf(held('shield'), 'precision') + largestOf(held('weapon'), 'precision')",
     "areaDefense": "=8 + combatMastery + attribute('Might') + attribute('Charisma') + bonus('area') + firstOf(armor, 'area') + firstOf(held('shield'), 'area') + largestOf(held('focus'), 'area')",
@@ -12,8 +12,8 @@
     "deathThreshold": "=-1 * combatCheck",
     "speedSpaces": "=rooted || incapacitated ? 0 : max(0, 5 + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty') - exhaustion)",
     "jumpSpaces": "=max(1, attribute('Agility'))",
-    "classManeuvers": "=profile.maneuvers",
-    "classSpells": "=profile.spells",
+    "classManeuvers": "=profile.maneuvers + levelBonus('maneuvers')",
+    "classSpells": "=profile.spells + levelBonus('spells')",
     "facts": {
       "prime": "=primeModifier",
       "combatMastery": "=combatMastery",
@@ -41,8 +41,8 @@
       "deathThreshold": "Death threshold",
       "speed": "Speed",
       "jump": "Jump",
-      "maneuvers": "Class-table maneuvers",
-      "spells": "Class-table spells"
+      "maneuvers": "Maneuver choices",
+      "spells": "Spell choices"
     },
     "skillAttributes": {
       "Athletics": "Might",
@@ -78,14 +78,14 @@
         "id": "stamina",
         "label": "Stamina points",
         "min": "=0",
-        "max": "=max(0, profile.stamina + bonus('stamina'))",
+        "max": "=max(0, profile.stamina + levelBonus('stamina') + bonus('stamina'))",
         "keep": 1
       },
       {
         "id": "mana",
         "label": "Mana points",
         "min": "=0",
-        "max": "=max(0, profile.mana + bonus('mana') + sumOf(domains, 'mana'))",
+        "max": "=max(0, profile.mana + levelBonus('mana') + bonus('mana') + sumOf(domains, 'mana'))",
         "keep": 1
       },
       {
@@ -486,7 +486,7 @@
             "freeHands": "=2 - handsUsed(loadout.held)",
             "domains": "=domains"
           },
-          "spells": "=learnedSpells.map(id => catalogEntry('orderSpells', id) ?? catalogEntry('taggedSpells', id) ?? {id: id, label: id})"
+          "spells": "=learnedSpells.map(id => catalogEntry('taggedSpells',id))"
         }
       }
     ],
@@ -510,10 +510,10 @@
         }
       },
       {
-        "$when": "=build.level != 1",
+        "$when": "=!(build.level in [1,2])",
         "issue": {
           "code": "DC20_BUILD",
-          "message": "Choose a level 1 character.",
+          "message": "Choose a level 1 or 2 character.",
           "paths": ["build.level"]
         }
       },

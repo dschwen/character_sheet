@@ -13,7 +13,7 @@
     "attributes.Intelligence",
     "attributes.Charisma"
   ],
-  "searchableFields": ["spells"],
+  "searchableFields": ["spells", "advancement.spells"],
   "label(option)": "=option.label ?? option.id",
   "inputField(field)": "=let value = valueAt(field.keys); field.type == 'text' ? {id: field.id, label: field.label, type: 'text', value: value ?? '', multiline: field.multiline, maxLength: field.maxLength, action: ['setValue', field.keys]} : field.type == 'integer' ? (field.select == true ? {id: field.id, label: field.label, type: 'select', appearance: field.id in cardFields ? 'card' : null, value: `${value ?? ''}`, options: range(field.min, field.max).map(number => {id: `${number}`, label: field.id in cardFields ? signed(number) : `${number}`}), action: ['setNumber', field.keys]} : {id: field.id, label: field.label, type: 'integer', value: isInteger(value) ? value : number('NaN'), min: field.min, max: field.max, action: ['setValue', field.keys]}) : field.type == 'choice' ? choiceField(field, value) : field.type == 'multiple' ? (field.slots == null ? listField(field, value ?? []) : slotField(field, value ?? [])) : rankedField(field, value ?? [])",
   "choiceField(field, value)": "=let available = field.options.some(option => option.id == value); {id: field.id, label: field.label, type: 'select', value: available ? value : '', options: available ? field.options : [{id: '', label: 'Choose an option', unavailable: 'Required'}, ...field.options], action: ['setValue', field.keys]}",
@@ -88,7 +88,7 @@
     },
     "notes": ""
   },
-  "prepared(build)": "=entries(groupsOf(build)).reduce((value, group) => group.value.applies && value[group.key] == null ? {...value, [group.key]: group.value.defaults} : value, build)",
+  "prepared(build)": "=let preparedBuild = entries(groupsOf(build)).reduce((value, group) => group.value.applies && value[group.key] == null ? {...value, [group.key]: group.value.defaults} : value, build); rules.read('cleanBuild',[],{character:{build:preparedBuild,state:{}}})",
   "setAt(value, keys, next)": "=keys.length == 1 ? {...(value ?? {}), [keys[0]]: next} : {...(value ?? {}), [keys[0]]: setAt((value ?? {})[keys[0]], keys.slice(1), next)}",
   "finished": "=rules.read('finishedBuild', [], input)",
   "previousResources": "=options.character == null ? null : rules.evaluate(options.character).resources",
@@ -110,5 +110,8 @@
     "appearance": "fieldset",
     "help": ["Choose what to carry and hold. Change your gear later in Inventory."],
     "fields": "=starter.fields.map(field => {...field,type:'select',action:['pickGear',field.id]})"
-  }
+  },
+  "advancement": "={eligible:options.character.build.level == 1, reason:options.character.build.level == 1 ? 'Choose your level 2 path and talent.' : 'Level 2 is the highest supported level.'}",
+  "advancementSections": "=[...sections.filter(section => section.id == 'advancement'),...(showMasteries ? sections.filter(section => section.id in ['background','trades','languages']) : [])]",
+  "showMasteries": "=draft.build.advancement.talent == 'skills' || rules.read('attributeGain',['Intelligence'],input) > 0 || ['skills','adeptSkills','trades','languages','skillConversions','tradeConversions'].some(id => draft.build[id] != options.character.build[id])"
 }

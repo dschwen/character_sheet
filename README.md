@@ -2,7 +2,9 @@
 
 D&D 5e (2024, SRD 5.2.1) and DC20 Beta 0.10 share one rules engine, character builder,
 sheet renderer and campaign service. Each [system package](docs/multi-system-plan.md) supplies
-its forms, rules, sheet and character validation. DC20 currently covers level one.
+its forms, rules, sheet and character validation. DC20 characters start at level 1. Use **Level up**
+to choose a path and a general talent at level 2. Class features appear on the sheet for use
+at the table.
 
 **Breaking change.** Both systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
 `build` and `state`. Both packages store inventory in `state.loadout`. D&D also stores spell

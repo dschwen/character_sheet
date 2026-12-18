@@ -51,6 +51,21 @@ const magic = {
   second: { domain: "magic", tag: "Healing", spell: "dc20.spell.close-wound" },
 };
 const documents = [
+  document(
+    "advanced",
+    {
+      level: 2,
+      advancement: {
+        path: "spellcaster",
+        list: "Cleric",
+        talent: "attributes",
+        first: "Agility",
+        second: "Intelligence",
+        spells: ["dc20.spell.heal"],
+      },
+    },
+    { mana: 3 },
+  ),
   document("champion", { skills: ["Athletics", "Awareness"] }, { stamina: 1 }),
   document("dead", {}, { health: -4, action: 0 }),
   document("down", {}, { health: 0, action: 1 }),

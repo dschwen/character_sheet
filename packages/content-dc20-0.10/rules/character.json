@@ -4,7 +4,7 @@
     "state": "=character.state ?? {}",
     "applyResourceChanges(changes)": "=conditionState(changes)",
     "attributeIds": ["Might", "Agility", "Intelligence", "Charisma"],
-    "attribute(id)": "=build.attributes[id] ?? 0",
+    "attribute(id)": "=(build.attributes[id] ?? 0) + attributeGain(id)",
     "bonus(id)": "=build.bonuses[id] ?? 0",
     "chosenDomains": "=[build.order.first.domain, build.order.second.domain]",
     "hasDomain(id)": "=id in chosenDomains",
@@ -107,6 +107,6 @@
     "firstOf(items, property)": "=items[0][property] ?? 0",
     "largestOf(items, property)": "=items.reduce((largest, item) => max(largest, item[property] ?? 0), 0)",
     "sumOf(items, property)": "=items.map(item => item[property] ?? 0).sum()",
-    "learnedSpells": "=[...(build.spells ?? []), build.order.first.spell, build.order.second.spell].filter(id => id != null)"
+    "learnedSpells": "=[...baseSpells,...bonusSpells]"
   }
 }

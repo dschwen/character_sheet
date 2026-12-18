@@ -39,7 +39,7 @@ describe("shared character documents", () => {
     const rook = makeDc20Character("Rook", defaultBuild);
     expect(readStoredCharacter(rook, packages)).toEqual(rook);
     for (const [input, message] of [
-      [{ ...rook, build: { ...rook.build, level: 40 } }, "Choose a level 1 character."],
+      [{ ...rook, build: { ...rook.build, level: 40 } }, "Choose a level 1 or 2 character."],
       [{ ...rook, state: { ...rook.state, action: 1.5 } }, "Action points is outside"],
       [{ ...rook, state: { ...rook.state, mana: [1] } }, "Mana points is outside"],
       [{ ...rook, state: { ...rook.state, extra: true } }, "Unknown character resource."],

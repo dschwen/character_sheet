@@ -17,7 +17,7 @@ const order = {
 };
 type Character = Dc20Character;
 
-function table() {
+function table(healerBuild: Record<string, unknown> = { className: "Cleric", spells, order }) {
   const db = openDatabase(":memory:");
   const { dc20: rules } = loadCampaignSystems() as unknown as { dc20: object };
   const definitions = campaignCommandDefinitions(rules);
@@ -29,9 +29,7 @@ function table() {
   db.prepare("INSERT INTO members VALUES (?,?,'gm')").run(campaignId, user.id);
   const healer = makeDc20Character("Aster", {
     ...defaultBuild,
-    className: "Cleric",
-    spells,
-    order,
+    ...healerBuild,
   });
   const patient = makeDc20Character("Rook", defaultBuild);
   patient.state = { ...patient.state, health: 5, stamina: 0 };
@@ -98,6 +96,22 @@ function table() {
 describe("DC20 campaign commands", () => {
   const swing = { item: "short-sword", defense: 10, advantage: 0 };
   const heal = { cast: 1, eligibleConfirmed: true };
+
+  it("uses the spell learned through the Spellcaster path on the saved character", () => {
+    const { healer, patient, act, saved } = table({
+      level: 2,
+      advancement: {
+        path: "spellcaster",
+        talent: "ancestry",
+        list: "Cleric",
+        spells: ["dc20.spell.heal"],
+      },
+    });
+    expect(() => act("sheet.mass-heal", healer, heal, patient)).toThrow();
+    const { healed } = act("sheet.heal-target", healer, heal, patient);
+    expect(saved(healer).state).toMatchObject({ action: 3, mana: 2 });
+    expect(saved(patient).state.health).toBe(5 + healed);
+  });
 
   it("only spends AP for weapons currently held in the saved inventory", () => {
     const { patient, act, saved, set } = table();

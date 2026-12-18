@@ -105,6 +105,16 @@
             "source": "current-conditions"
           }
         ]
+      },
+      {
+        "id": "progression",
+        "title": "Level features",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "progression"
+          }
+        ]
       }
     ]
   },
@@ -182,6 +192,16 @@
           {
             "type": "projection",
             "source": "current-conditions"
+          }
+        ]
+      },
+      {
+        "id": "progression",
+        "title": "Level features",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "progression"
           }
         ]
       }

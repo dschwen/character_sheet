@@ -41,7 +41,15 @@
           }
         }
       ]
-    }
+    },
+    "openAdvance": [
+      {
+        "$openForm": {
+          "id": "advance",
+          "options": "={character, id: character.id}"
+        }
+      }
+    ]
   },
   "blocks": {
     "attributes": {
@@ -119,7 +127,7 @@
       "panel": {
         "id": "combat-checks",
         "title": "Combat checks",
-        "eyebrow": "=`${fact('maneuvers')} maneuver choices from your class`",
+        "eyebrow": "=`${fact('maneuvers')} maneuver choices`",
         "layout": "cards",
         "entries": "=['initiative', 'attack', 'martial'].map(id => checkEntry(id, null, null, null))"
       }
@@ -129,7 +137,7 @@
       "panel": {
         "id": "spell-checks",
         "title": "Spell checks",
-        "eyebrow": "=`Save DC ${fact('saveDc')} · ${fact('spells')} spell choices from your class`",
+        "eyebrow": "=`Save DC ${fact('saveDc')} · ${fact('spells')} spell choices`",
         "layout": "cards",
         "entries": "=[checkEntry('spell', null, null, null)]"
       }
@@ -141,7 +149,32 @@
     },
     "notes": {
       "type": "paragraphs",
-      "lines": "=[`${fact('spells')} class-table spell choices · ${fact('maneuvers')} class-table maneuvers`, ...((build.trades ?? []).length == 0 ? [] : [`Trades: ${rankedList(build.trades, {'1': 'Novice', '2': 'Adept'}).join(', ')}`]), `Languages: ${['Common (Fluent)', ...rankedList(build.languages, {'1': 'Limited', '2': 'Fluent'})].join(', ')}`, ...(build.notes == null || build.notes == '' ? [] : [build.notes])]"
+      "lines": "=[`${fact('spells')} spell choices · ${fact('maneuvers')} maneuvers`, ...((build.trades ?? []).length == 0 ? [] : [`Trades: ${rankedList(build.trades, {'1': 'Novice', '2': 'Adept'}).join(', ')}`]), `Languages: ${['Common (Fluent)', ...rankedList(build.languages, {'1': 'Limited', '2': 'Fluent'})].join(', ')}`, ...(build.notes == null || build.notes == '' ? [] : [build.notes])]"
+    },
+    "progression": {
+      "type": "cards",
+      "cards": [
+        {
+          "$when": "=build.level == 2",
+          "$let": {
+            "feature": "=rules.read('levelFeature',[],{character})"
+          },
+          "id": "feature",
+          "title": "=feature.feature",
+          "detail": "=`Level 2 · p. ${feature.page} · Resolve at the table`",
+          "lines": "=[feature.detail,...(build.advancement.meta == null ? [] : [build.advancement.meta.join(' · ')])]"
+        },
+        {
+          "$when": "=build.level == 2",
+          "$let": {
+            "path": "=rules.read('pathBenefit',[],{character})",
+            "talent": "=rules.read('talentBenefit',[],{character})"
+          },
+          "id": "path",
+          "title": "=`${path.label} path · ${talent.label}`",
+          "lines": "=rules.read('advancementSummary',[],{character})"
+        }
+      ]
     }
   }
 }

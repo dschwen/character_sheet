@@ -7,6 +7,16 @@
       "action": ["openEdit"]
     },
     {
+      "$let": {
+        "advancement": "=readForm('advancement', {character})"
+      },
+      "id": "level-up",
+      "label": "Level up",
+      "title": "=advancement.reason",
+      "disabled": "=!advancement.eligible",
+      "action": ["openAdvance"]
+    },
+    {
       "$when": "=canUndo",
       "id": "undo",
       "label": "Undo",

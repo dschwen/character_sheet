@@ -8,7 +8,7 @@
   "issues": "=formIssues",
   "form": {
     "title": "Edit DC20 character",
-    "subtitle": "DC20 Beta 0.10 · Level 1",
+    "subtitle": "=`DC20 Beta 0.10 · Level ${draft.build.level}`",
     "submitLabel": "Save changes",
     "steps": "=[{id: 'build', label: 'Edit DC20 character', fields: [nameField, ...sections.map(sectionField)]}]",
     "issues": "=issues"

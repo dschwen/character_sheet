@@ -79,6 +79,7 @@ Reference the supplied _DC20 RPG 0.10 Beta v1.0_ PDF. The implementation uses it
 | Area               | Implemented                                                                                                                                                                           | PDF pages                                  |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Level-one creation | Point buy, standard array, one or two ancestry names, all 13 base class choices, background skill, trade and language selections and point conversions                                | 11, 15, 19–23, 151–154, 163–164, 177–223   |
+| Level 2            | All 13 class HP gains, feature references, character paths, five general talents, new spells and maneuvers                                                                            | 52–58, 68–114, 154–155, 161, 178–223       |
 | Derived sheet      | Prime modifier, combat mastery, class HP and resources, PD, AD, save DC, initiative, speed, jump, Death’s Door threshold and editable damage reduction                                | 12, 23–28, 34–38, 41–42, 115, class tables |
 | Play               | Flat attribute and skill checks, attribute saves, attack, martial, spell and initiative checks, stacked advantage or disadvantage, critical dice, temporary HP, Death Saves and rests | 24–32, 35, 41–42, 115–116, 146             |
 | Storage            | Browser sheets, account synchronization, revision-aware autosave, edit and delete, JSON export and import                                                                             | Application behavior                       |
@@ -109,7 +110,7 @@ DC20 includes the base Heal cast from beta page 100. The [command runner](../app
 
 [Mass Heal](../packages/content-dc20-0.10/rules/targeted.json) comes from beta page 102. Its declaration spends 2 AP and 1 MP and applies one Spell Check’s result to every selected recipient in a declared two-space-diameter sphere. Every participating revision is checked before the server spends points or restores HP.
 
-The [Cleric spell loadout](../packages/content-dc20-0.10/rules/catalogs.json) uses the Divine spell list and the starting allotment on beta pages 67 and 187. The builder validates four distinct spells and the generated sheet lists each selection. Heal and Mass Heal open the shared targeting dialog from their spell rows. Both the action options and the committing server command check the saved loadout. The remaining Divine spells can be learned and resolved at the table.
+The [Cleric spell loadout](../packages/content-dc20-0.10/rules/catalogs.json) uses the Divine spell list and the starting allotment on beta pages 68–114 and 187. The builder validates four distinct spells and the generated sheet lists each selection. Heal and Mass Heal open the shared targeting dialog from their spell rows. Both the action options and the committing server command check the saved loadout. The remaining Divine spells can be learned and resolved at the table.
 
 Players can add spell choices in Edit character. Classes without a spell loadout can resolve spells at the table.
 
@@ -119,7 +120,7 @@ From **Combat → Equipment**, a player can attack with a held weapon against a 
 
 The [Cleric Order](../packages/content-dc20-0.10/rules/build.json) comes from beta page 188. A Cleric chooses an Elemental or Mystical damage type and two domains. Magic can repeat and increases maximum Mana, grants a spell, and expands regular spell choices by its selected [tag](../packages/content-dc20-0.10/rules/catalogs.json). Knowledge adds two Skill Points and removes the point normally spent raising a Knowledge Trade’s mastery limit to Adept. War and Peace grant training and an Attack or Defense Maneuver respectively. Peace unlocks heavy armor and shields, including their defense and Speed adjustments.
 
-The sheet presents the selected domains and their other benefits for use at the table, including reactions, aura effects, damage reduction and resistance, Darkvision and maneuvers. Level 2 advancement remains open.
+The sheet presents the selected domains and their other benefits for use at the table, including reactions, aura effects, damage reduction and resistance, Darkvision and maneuvers. Higher-level Cleric features are tracked in Step 4.4.
 
 These rules also apply to play and editing:
 
@@ -171,9 +172,9 @@ Progress on step 2, in six slices:
 
 ### Where things stand (2026-12-18)
 
-Steps 1 and 2 are deployed. Steps 3 and 4.1–4.3 are implemented in the repository. DC20 advancement is next.
+Steps 1 and 2 are deployed. Steps 3 and 4.1–4.3 are implemented in the repository. Step 4.4 now covers level 2 with the five general talents. Class and multiclass talents and higher levels remain open.
 
-**Breaking change.** The installed releases are D&D 0.18.0 and DC20 17. DC20 requires a saved inventory in `state.loadout` and rejects the former `build.equipment` kit. The new AP limits also apply to imported characters at zero or negative HP and characters with six stacks of Exhaustion. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
+**Breaking change.** The installed releases are D&D 0.18.0 and DC20 release 18. DC20 requires a saved inventory in `state.loadout` and rejects the former `build.equipment` kit. Cleric spell choices now follow individual spell entries. A saved choice of Blind from the old index must be replaced. The new AP limits also apply to imported characters at zero or negative HP and characters with six stacks of Exhaustion. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
 
 ### Step 3 completed
 
@@ -209,11 +210,19 @@ Steps 1 and 2 are deployed. Steps 3 and 4.1–4.3 are implemented in the reposit
 - The shared command runner accepts package-declared inputs in `sheet.inputUpdates`. It evaluates the proposal against the current actor revision, rejects a proposal that needs a roll and blocks downtime actions for encounter participants. A rolled action can supply changes with its result. Only the roll goes into the campaign dice history.
 - [Rules tests](../apps/web/src/lib/dc20-recovery.test.ts) cover damage, thresholds, save outcomes, AP, daily limits, recovery after editing and invalid input. [Campaign tests](../apps/web/src/lib/dc20-campaign.test.ts) check timing and server validation. [Browser tests](../apps/web/e2e/dc20-recovery.spec.mts) exercise the generated forms, Undo, local rolls and reload.
 
+### Step 4.4 in progress — level 2 advancement
+
+- The [level-up form](../packages/content-dc20-0.10/creation/advance.json) uses the shared guided form and sheet commands. It requires one path and one general talent. Creation starts at level 1. Editing preserves the current level and exposes the same choices. The level-up button stops at level 2.
+- [Advancement data](../packages/content-dc20-0.10/rules/advancement.json) follows the beta progression and path rules on pp. 154–155 and 161 and the class tables on pp. 178, 181, 184, 187, 191, 194, 199, 204, 207, 210, 213, 218 and 222. Barbarian, Champion, Commander, Hunter and Monk gain 2 HP. The other classes gain 1 HP. The adjustment preserves resource expenditure, negative HP, conditions, inventory and rest counters.
+- Martial grants weapon training, 1 Stamina and a maneuver. Spellcaster grants focus training, 3 Mana and a spell. Characters without a spell list choose a class list. The form asks for sources or schools where applicable. It enforces spell eligibility and prevents duplicate spell selections. The [catalog](../packages/content-dc20-0.10/rules/catalogs.json) includes attack, defense, grapple and utility maneuvers (pp. 52–58) and 126 spells. Individual entries (pp. 68–114) govern source and school where the index disagrees, including Bind on p. 73 and Command on p. 96.
+- Attribute Increase preserves the starting array and applies two points within the cap. Skill Increase adds four points to the existing mastery and conversion budgets. The two expansion talents add training and require their granted choices. Ancestry Increase records four points for use at the table. The sheet shows class features with page references, including the Sorcerer's selected Meta Magic options. Resolve class actions, regeneration triggers, ancestry traits and unautomated spell and maneuver effects at the table.
+- [Advancement tests](../apps/web/src/lib/dc20-advancement.test.ts) exercise all classes, budgets, lists, validation and editing. [Campaign tests](../apps/web/src/lib/dc20-campaign.test.ts) verify learned spells against saved choices. [Browser tests](../apps/web/e2e/dc20-advancement.spec.mts) cover both paths, Undo, editing and reload on desktop and narrow screens.
+
 ### Next steps
 
 **Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
 
-4. Level-up: a DC20 advancement form on the shared level-up host, then levels 2 and later from the class tables, with talents.
+4. Finish level 2 talent options using the prerequisites on pp. 156–160. Add level 3 with class-specific progression, Combat Mastery, attribute and mastery budgets and subclass choices. Preserve prior choices through subsequent levels and check repeatable talent limits.
 5. Classes and ancestries: class features and subclass paths for all 13 classes, and ancestry traits with their point budgets.
 6. Spells and maneuvers: the full spell lists and maneuvers, each as rules the sheet can roll.
 
