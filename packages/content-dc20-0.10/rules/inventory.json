@@ -19,7 +19,7 @@
     "gearById": "=object(equipmentCatalog.map(item => [item.id,item]))",
     "gear(id)": "=gearById[id]",
     "kit": "=startingKits[build.className]",
-    "training": "=[...kit.training,...advanceTraining, ...domains.flatMap(domain => domain.training ?? []), ...(isList(build.disciplines) && 'warrior' in build.disciplines ? ['Heavy Armor','Heavy Shields'] : [])]",
+    "training": "=[...kit.training,...advanceTraining, ...domains.flatMap(domain => domain.training ?? []), ...('warrior' in disciplines ? ['Heavy Armor','Heavy Shields'] : [])]",
     "trained(item)": "=item.kind == 'focus' ? 'Spell Focuses' in training : item.kind == 'weapon' ? 'Weapons' in training : item.kind == 'shield' ? (item.heavy ? 'Heavy Shields' : 'Light Shields') in training : item.kind == 'armor' ? (item.heavy ? 'Heavy Armor' : 'Light Armor') in training : true",
     "startingOption(item)": "=item.kind == 'tool' ? item.id in kit.tools : trained(item) || item.kind in (kit.additionalChoices ?? []) || (item.kind == 'weapon' && build.pact == 'weapon') || (item.kind == 'armor' && build.pact == 'armor')",
     "startingGear": "=equipmentCatalog.filter(item => startingOption(item))",

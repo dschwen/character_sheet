@@ -3,12 +3,16 @@
 D&D 5e (2024, SRD 5.2.1) and DC20 Beta 0.10 share one rules engine, character builder,
 sheet renderer and campaign service. Each [system package](docs/multi-system-plan.md) supplies
 its forms, rules, sheet and character validation. DC20 characters start at level 1. Use **Level up**
-to choose a path and a general talent at level 2. Class features appear on the sheet for use
-at the table.
+to choose a path and a general talent, eligible class talent or Novice Multiclass at level 2.
+Characters with Favored Terrain or Monk Stance can set their current terrain or stance on the sheet.
+The sheet applies movement and check modifiers and shows reminders for situational effects.
 
 **Breaking change.** Both systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
 `build` and `state`. Both packages store inventory in `state.loadout`. D&D also stores spell
-preparation there. Older D&D documents and DC20 saves without an inventory cannot be imported. Back up existing data before replacing an installation.
+preparation there. Older D&D documents and DC20 saves without an inventory cannot be imported.
+DC20 release 19 also requires terrain choices for Hunters, an Iron Palm style and stances for Monks,
+and a school and spells for Wizards. Earlier saves missing these choices have no automatic conversion.
+Back up existing data before replacing an installation.
 
 New developers: read the [handoff guide](docs/developer-handoff.md),
 [updated implementation plan](dnd_srd_character_manager_implementation_plan.md#0-current-execution-plan-and-handoff)

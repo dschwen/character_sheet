@@ -59,7 +59,8 @@
         "health": 1,
         "page": 212,
         "feature": "Meta Magic",
-        "detail": "Use one of your chosen enhancements per spell. This MP does not count against the Mana Spend Limit."
+        "detail": "Use one of your chosen enhancements per spell. This MP does not count against the Mana Spend Limit.",
+        "id": "meta"
       },
       "Spellblade": {
         "health": 1,
@@ -128,13 +129,19 @@
         "spells": 3,
         "training": ["Spell Focuses"],
         "detail": "Learn three spells, gain focus training and add one source or three schools to your spell list."
+      },
+      {
+        "id": "novice",
+        "label": "Novice Multiclass",
+        "detail": "Choose one first-level feature from another class. Flavor features are excluded.",
+        "page": 160
       }
     ],
     "advancement": "=build.level == 2 && isRecord(build.advancement) ? build.advancement : {}",
     "levelFeature": "=secondLevel[build.className]",
     "pathBenefit": "=paths.find(option => option.id == advancement.path)",
-    "talentBenefit": "=talents.find(option => option.id == advancement.talent)",
-    "levelBonus(key)": "=build.level == 2 ? (levelFeature[key] ?? 0) + (pathBenefit[key] ?? 0) + (talentBenefit[key] ?? 0) : 0",
+    "talentBenefit": "=eligibleTalents.find(option => option.id == advancement.talent)",
+    "levelBonus(key)": "=build.level == 2 ? (levelFeature[key] ?? 0) + (pathBenefit[key] ?? 0) + (talentBenefit[key] ?? 0) + (noviceFeature[key] ?? 0) + (key == 'maneuvers' && 'warrior' in newDisciplines ? 1 : 0) + (key == 'spells' && 'magus' in newDisciplines ? 1 : 0) + (key == 'spells' && noviceFeature.id == 'innate' && advancement.origin == 'Intuitive Magic' ? 2 : 0) : 0",
     "attributeGain(id)": "=advancement.talent == 'attributes' ? [advancement.first,advancement.second].filter(chosen => chosen == id).length : 0",
     "advanceTraining": "=[...(pathBenefit.training ?? []),...(talentBenefit.training ?? [])]",
     "spellLists": {
@@ -162,7 +169,7 @@
         "source": "Arcane"
       }
     },
-    "listClass": "=spellLists[build.className] != null ? build.className : advancement.path == 'spellcaster' ? advancement.list : null",
+    "listClass": "=spellLists[build.className] != null ? build.className : needsList ? advancement.list : 'magus' in newDisciplines ? 'Spellblade' : null",
     "spellList": "=spellLists[listClass] ?? {}",
     "spellSources": ["Arcane", "Divine", "Primal"],
     "spellSchools": [
@@ -176,16 +183,16 @@
       "Transmutation"
     ],
     "listOf(value)": "=isList(value) ? value : []",
-    "baseSpells": "=[...listOf(build.spells), build.order.first.spell, build.order.second.spell].filter(id => id != null)",
+    "baseSpells": "=[...listOf(build.spells),...domainSlots.map(slot => build.order[slot].spell),...featureSpells].filter(id => id != null)",
     "bonusSpells": "=levelBonus('spells') > 0 ? listOf(advancement.spells) : []",
     "allowedSpell(spell)": "=classSpell(spell) || expansionSpell(spell)",
     "orderSpellIds": "=catalog('orderSpells').map(spell => spell.id)",
     "advancedSpells": "=levelBonus('spells') == 0 ? [] : catalogs.taggedSpells.filter(spell => !(spell.id in baseSpells) && allowedSpell(spell)).map(spell => {id:spell.id,label:spell.label})",
     "choicesOf(names)": "=names.map(id => {id,label:id})",
-    "advancementHelp": "=levelFeature == null ? [] : [`+${levelFeature.health} HP · ${levelFeature.feature} (p. ${levelFeature.page})`,levelFeature.detail,pathBenefit.detail,pathRegen,talentBenefit.detail].filter(line => line != null)",
-    "advancementIssues": "=build.level != 2 ? [] : [...(attributeIds.some(id => isInteger(build.attributes[id]) && attribute(id) > 3) ? [{message:'An attribute cannot exceed 3 at level 2.'}] : []), ...(!isRecord(build.advancement) || keys(advancement).some(key => !(key in advancementKeys)) ? [{message:'Review level 2 choices.'}] : [])]",
+    "advancementHelp": "=levelFeature == null ? [] : [`+${levelFeature.health} HP · ${levelFeature.feature} (p. ${levelFeature.page})`,levelFeature.detail,pathBenefit.detail,pathRegen,talentBenefit.detail,...noviceDetails].filter(line => line != null)",
+    "advancementIssues": "=[...(domainSlots.length == 2 && (build.order.third != null || build.order.fourth != null) ? [{message:'Additional domains require Expanded Order.'}] : []), ...(build.level == 2 && attributeIds.some(id => isInteger(build.attributes[id]) && attribute(id) > 3) ? [{message:'An attribute cannot exceed 3 at level 2.'}] : []), ...(build.level == 2 && (!isRecord(build.advancement) || keys(advancement).some(key => !(key in advancementKeys))) ? [{message:'Review level 2 choices.'}] : [])]",
     "advancementKeys": "=advancementSection.fields.filter(field => field.active).map(field => field.keys[1])",
-    "cleanBuild": "=build.level != 2 ? build : {...build, advancement:object(entries(advancement).filter(entry => entry.key in advancementKeys).map(entry => [entry.key,entry.value]))}",
+    "cleanBuild": "=build.level != 2 ? build : {...cleanOrder, advancement:object(entries(advancement).filter(entry => entry.key in advancementKeys).map(entry => [entry.key,entry.value]))}",
     "advancementSection": {
       "id": "advancement",
       "group": "advancement",
@@ -205,10 +212,116 @@
         {
           "id": "advancement.talent",
           "keys": ["advancement", "talent"],
-          "label": "General talent",
+          "label": "Talent",
           "active": true,
           "type": "choice",
-          "options": "=talents.map(item => {id:item.id,label:item.label})"
+          "options": "=eligibleTalents.map(item => {id:item.id,label:item.label})"
+        },
+        {
+          "id": "advancement.feature",
+          "keys": ["advancement", "feature"],
+          "label": "First-level feature",
+          "type": "choice",
+          "options": "=noviceOptions.map(item => {id:item.id,label:`${item.owner} · ${item.label}`})",
+          "active": "=advancement.talent == 'novice'"
+        },
+        {
+          "id": "advancement.terrains",
+          "keys": ["advancement", "terrains"],
+          "label": "Additional favored terrains",
+          "type": "multiple",
+          "options": "=choicesOf(terrainNames.filter(name => !(name in listOf(build.terrains))))",
+          "active": "=advancement.talent == 'expanded-terrains'",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "advancement.stances",
+          "keys": ["advancement", "stances"],
+          "label": "Additional Monk stances",
+          "type": "multiple",
+          "options": "=choicesOf(stanceNames.filter(name => !(name in listOf(build.stances))))",
+          "active": "=advancement.talent == 'expanded-stances'",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "advancement.disciplines",
+          "keys": ["advancement", "disciplines"],
+          "label": "Additional disciplines",
+          "type": "multiple",
+          "options": "=disciplineChoices.filter(item => !(item.id in listOf(build.disciplines)))",
+          "active": "=advancement.talent == 'expanded-disciplines'",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "advancement.boon",
+          "keys": ["advancement", "boon"],
+          "label": "Additional Pact Boon",
+          "type": "choice",
+          "options": "=boonChoices.filter(item => item.id != build.pact)",
+          "active": "=advancement.talent == 'expanded-boon'"
+        },
+        {
+          "id": "advancement.school",
+          "keys": ["advancement", "school"],
+          "label": "Additional spell school",
+          "type": "choice",
+          "options": "=choicesOf(arcaneSchools.filter(name => name != build.initiate.school))",
+          "active": "=advancement.talent == 'expanded-school'"
+        },
+        {
+          "id": "advancement.schoolSpells",
+          "keys": ["advancement", "schoolSpells"],
+          "label": "Additional school spells",
+          "type": "multiple",
+          "options": "=schoolSpells(advancement.school)",
+          "active": "=advancement.talent == 'expanded-school'",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "advancement.expression",
+          "keys": ["advancement", "expression"],
+          "label": "Magical expression",
+          "type": "choice",
+          "options": "=choicesOf(['Visual','Auditory'])",
+          "active": "=noviceFeature.id == 'repertoire'"
+        },
+        {
+          "id": "advancement.secrets",
+          "keys": ["advancement", "secrets"],
+          "label": "Magical Secrets",
+          "type": "multiple",
+          "options": "=optionsOf('taggedSpells')",
+          "active": "=noviceFeature.id == 'repertoire'",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "id": "advancement.damage",
+          "keys": ["advancement", "damage"],
+          "label": "Feature damage type",
+          "type": "choice",
+          "options": "=optionsOf('divineDamage')",
+          "active": "=noviceFeature.id in ['blessing','bound']"
+        },
+        {
+          "id": "advancement.origin",
+          "keys": ["advancement", "origin"],
+          "label": "Sorcerous origin",
+          "type": "choice",
+          "options": "=choicesOf(['Intuitive Magic','Resilient Magic','Unstable Magic'])",
+          "active": "=noviceFeature.id == 'innate'"
+        },
+        {
+          "id": "advancement.property",
+          "keys": ["advancement", "property"],
+          "label": "Focus property",
+          "type": "choice",
+          "options": "=choicesOf(['Channeling','Close Quarters','Long-Ranged','Muffled','Protective','Reach','Reactive','Vicious','Warded'])",
+          "active": "=noviceFeature.id == 'innate'"
         },
         {
           "id": "advancement.first",
@@ -240,7 +353,7 @@
           "label": "New maneuvers",
           "active": "=levelBonus('maneuvers') > 0",
           "type": "multiple",
-          "options": "=optionsOf('maneuvers').filter(item => !(item.id in [build.order.first.maneuver,build.order.second.maneuver]))",
+          "options": "=optionsOf('maneuvers').filter(item => !(item.id in domainMoves))",
           "min": "=levelBonus('maneuvers')",
           "max": "=levelBonus('maneuvers')"
         },
@@ -248,7 +361,7 @@
           "id": "advancement.list",
           "keys": ["advancement", "list"],
           "label": "Spell list class",
-          "active": "=advancement.path == 'spellcaster' && spellLists[build.className] == null",
+          "active": "=needsList && spellLists[build.className] == null",
           "type": "choice",
           "options": "=choicesOf(keys(spellLists))"
         },
@@ -322,14 +435,14 @@
           "active": "=build.className == 'Sorcerer'",
           "type": "multiple",
           "options": "=choicesOf(['Careful','Distant','Quickened','Subtle','Transmuted','Vicious'])",
-          "min": 2,
-          "max": 2
+          "min": "=advancement.talent == 'expanded-meta' ? 4 : 2",
+          "max": "=advancement.talent == 'expanded-meta' ? 4 : 2"
         }
       ]
     },
-    "classSpell(spell)": "=let source = spellList.chooseSource ? advancement.source : spellList.source; source in spell.sources || spell.school == spellList.school || (spellList.chooseSchools != null && spell.school in listOf(advancement.schools)) || spell.tags.some(tag => tag in (spellList.tags ?? [])) || (build.className == 'Cleric' && spell.id in orderSpellIds)",
+    "classSpell(spell)": "=let source = spellList.chooseSource ? advancement.source : spellList.source; source in spell.sources || spell.school == spellList.school || (spellList.chooseSchools != null && spell.school in listOf(advancement.schools)) || spell.tags.some(tag => tag in (spellList.tags ?? [])) || (ownsFeature('order') && spell.id in orderSpellIds)",
     "expansionSpell(spell)": "=advancement.talent == 'spells' && (advancement.expansion == 'source' ? advancement.extraSource in spell.sources : spell.school in listOf(advancement.extraSchools))",
     "pathRegen": "=advancement.path == 'martial' && profile.stamina == 0 ? 'Once per round, using a Spell Enhancement can restore up to half your maximum Stamina.' : null",
-    "advancementSummary": "=[pathBenefit.detail,pathRegen,talentBenefit.detail,advancement.first == null ? null : `+1 ${advancement.first} · +1 ${advancement.second}`,advancement.regen == null ? null : `Stamina regeneration · ${advancement.regen}`,advancement.list == null ? null : `Spell list · ${advancement.list}`,...(listOf(advancement.maneuvers).map(id => let move = catalogEntry('maneuvers',id); `${move.label} · p. ${move.sourcePage}`))].filter(line => line != null)"
+    "advancementSummary": "=[pathBenefit.detail,pathRegen,talentBenefit.detail,...noviceDetails,advancement.first == null ? null : `+1 ${advancement.first} · +1 ${advancement.second}`,advancement.regen == null ? null : `Stamina regeneration · ${advancement.regen}`,advancement.list == null ? null : `Spell list · ${advancement.list}`,...(listOf(advancement.maneuvers).map(id => let move = catalogEntry('maneuvers',id); `${move.label} · p. ${move.sourcePage}`))].filter(line => line != null)"
   }
 }

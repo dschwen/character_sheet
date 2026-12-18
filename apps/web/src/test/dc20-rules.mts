@@ -22,6 +22,8 @@ export const dc20Document = characterDocumentShape({
     recovery: z
       .strictObject({ shorts: z.number(), long: z.boolean(), half: z.string(), dc: z.number() })
       .optional(),
+    terrain: z.string().optional(),
+    stance: z.string().optional(),
     health: z.number().int(),
     action: z.number().int(),
     actionDeficit: z.number().int().optional(),

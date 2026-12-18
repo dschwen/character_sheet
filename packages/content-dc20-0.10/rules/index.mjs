@@ -7,6 +7,7 @@ import inventory from "./inventory.json" with { type: "json" };
 import character from "./character.json" with { type: "json" };
 import evaluation from "./evaluation.json" with { type: "json" };
 import attacks from "./attacks.json" with { type: "json" };
+import features from "./features.json" with { type: "json" };
 import advancement from "./advancement.json" with { type: "json" };
 import build from "./build.json" with { type: "json" };
 import targeted from "./targeted.json" with { type: "json" };
@@ -21,6 +22,7 @@ export default {
     recovery,
     evaluation,
     attacks,
+    features,
     advancement,
     build,
     targeted,

@@ -28,7 +28,7 @@
       "id": "=id",
       "label": "=label ?? found.label",
       "modifier": "=found.modifier",
-      "detail": "=found.advantage == null ? detail : joined([detail, `DisADV ${-found.advantage}`], ' · ')",
+      "detail": "=found.advantage == null ? detail : joined([detail, found.advantage > 0 ? `ADV ${found.advantage}` : `DisADV ${-found.advantage}`], ' · ')",
       "marker": "=marker",
       "action": ["roll", "=id"]
     },

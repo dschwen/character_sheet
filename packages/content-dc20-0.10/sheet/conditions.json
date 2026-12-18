@@ -152,7 +152,7 @@
           "action": ["addCondition"]
         }
       ],
-      "help": "=joined([selectedCondition.description, `Beta 0.10 · p. ${selectedCondition.page}`, petrified ? 'Petrified prevents new conditions.' : selectedCondition.mode == 'single' && activeConditions.some(entry => entry.id == selectedCondition.id) ? 'Already active.' : selectedCondition.mode == 'overlap' ? 'Track each source independently. The effect applies once.' : null], ' ')"
+      "help": "=joined([selectedCondition.description, `Beta 0.10 · p. ${selectedCondition.page}`, petrified ? 'Petrified prevents new conditions.' : selectedCondition.id == 'surprised' && rules.read('inFavoredTerrain',[],{character}) ? 'Your current favored terrain prevents Surprise.' : selectedCondition.mode == 'single' && activeConditions.some(entry => entry.id == selectedCondition.id) ? 'Already active.' : selectedCondition.mode == 'overlap' ? 'Track each source independently. The effect applies once.' : null], ' ')"
     },
     "active-conditions": {
       "type": "cards",

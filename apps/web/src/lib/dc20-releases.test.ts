@@ -52,6 +52,30 @@ const magic = {
 };
 const documents = [
   document(
+    "multiclass",
+    {
+      level: 2,
+      advancement: { path: "martial", talent: "novice", feature: "stance", maneuvers: ["parry"] },
+      stances: ["Bear", "Gazelle"],
+    },
+    { stance: "Gazelle" },
+  ),
+  document(
+    "favored",
+    {
+      className: "Hunter",
+      level: 2,
+      terrains: ["Forest", "Grassland"],
+      advancement: {
+        path: "martial",
+        talent: "expanded-terrains",
+        terrains: ["Desert", "Coast"],
+        maneuvers: ["parry"],
+      },
+    },
+    { terrain: "Grassland" },
+  ),
+  document(
     "advanced",
     {
       level: 2,

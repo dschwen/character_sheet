@@ -1,0 +1,450 @@
+{
+  "definitions": {
+    "firstLevelFeatures": [
+      {
+        "owner": "Barbarian",
+        "page": 179,
+        "id": "rage",
+        "label": "Rage",
+        "detail": "Spend 1 AP and 1 SP to rage for up to one minute. Resolve rage effects at the table."
+      },
+      {
+        "owner": "Barbarian",
+        "page": 179,
+        "id": "berserker",
+        "label": "Berserker",
+        "detail": "Gain 1 Speed. While unarmored, gain 2 AD. You can jump using Might and charge before a melee attack."
+      },
+      {
+        "owner": "Bard",
+        "page": 182,
+        "id": "inspiration",
+        "label": "Font of Inspiration",
+        "detail": "Help an attack from up to 10 spaces away or react to help with a check."
+      },
+      {
+        "owner": "Bard",
+        "page": 182,
+        "id": "repertoire",
+        "label": "Remarkable Repertoire",
+        "detail": "Gain two Skill Points, two spells from any list and a form of magical expression.",
+        "skills": 2
+      },
+      {
+        "owner": "Champion",
+        "page": 185,
+        "id": "arms",
+        "label": "Master-at-Arms",
+        "detail": "Learn a maneuver. Swap weapons at turn start and reduce a maneuver’s SP cost by 1 once per round.",
+        "maneuvers": 1
+      },
+      {
+        "owner": "Champion",
+        "page": 185,
+        "id": "spirit",
+        "label": "Fighting Spirit",
+        "detail": "Choose Brace or Advance on your first combat turn. Use Second Wind once per combat while Bloodied."
+      },
+      {
+        "owner": "Cleric",
+        "page": 188,
+        "id": "order",
+        "label": "Cleric Order",
+        "detail": "Choose a divine damage type and two domains.",
+        "group": "order"
+      },
+      {
+        "owner": "Cleric",
+        "page": 189,
+        "id": "blessing",
+        "label": "Divine Blessing",
+        "detail": "Spend 1 AP to prepare a blessing for a spell within the next minute. Apply the chosen blessing’s MP cost."
+      },
+      {
+        "owner": "Commander",
+        "page": 192,
+        "id": "presence",
+        "label": "Inspiring Presence",
+        "detail": "In combat, distribute healing equal to SP spent among creatures within 5 spaces that see or hear you."
+      },
+      {
+        "owner": "Commander",
+        "page": 192,
+        "id": "call",
+        "label": "Commander’s Call",
+        "detail": "Spend 1 AP and 1 SP to grant a willing creature within 5 spaces an attack, dodge or move as a reaction."
+      },
+      {
+        "owner": "Druid",
+        "page": 195,
+        "id": "domain",
+        "label": "Druid Domain",
+        "detail": "Spend 1 AP and 1 MP to create up to eight domain spaces. Resolve domain actions at the table."
+      },
+      {
+        "owner": "Druid",
+        "page": 195,
+        "id": "wild",
+        "label": "Wild Form",
+        "detail": "Transform for 1 AP and 1 MP. Once per Long Rest you can waive the MP cost without enhancements."
+      },
+      {
+        "owner": "Hunter",
+        "page": 200,
+        "id": "mark",
+        "label": "Hunter’s Mark",
+        "detail": "Spend 1 AP and 1 SP to mark a visible quarry within 15 spaces, or study its tracks for a minute."
+      },
+      {
+        "owner": "Hunter",
+        "page": 200,
+        "id": "terrain",
+        "label": "Favored Terrain",
+        "detail": "Choose two terrains. While in a favored terrain, gain advantage on Stealth and Survival and prevent Surprise.",
+        "group": "terrains"
+      },
+      {
+        "owner": "Monk",
+        "page": 205,
+        "id": "training",
+        "label": "Monk Training",
+        "detail": "Choose an Iron Palm style. Gain 2 PD without armor, 1 Speed and 1 jump distance. You may jump using Prime.",
+        "group": "palm"
+      },
+      {
+        "owner": "Monk",
+        "page": 205,
+        "id": "stance",
+        "label": "Monk Stance",
+        "detail": "Choose two stances. Shift freely at turn start or spend 1 AP or 1 SP on your turn.",
+        "group": "stances"
+      },
+      {
+        "owner": "Rogue",
+        "page": 208,
+        "id": "strike",
+        "label": "Debilitating Strike",
+        "detail": "Spend 1 SP on a weapon attack to force a Physical Save against a one-round condition."
+      },
+      {
+        "owner": "Rogue",
+        "page": 208,
+        "id": "finesse",
+        "label": "Roguish Finesse",
+        "detail": "Gain one Skill Point and a higher mastery limit. Move half your Speed with Disengage, Feint or Hide.",
+        "skills": 1
+      },
+      {
+        "owner": "Sorcerer",
+        "page": 211,
+        "id": "innate",
+        "label": "Innate Power",
+        "detail": "Gain 1 Mana, a one-point focus property and a sorcerous origin.",
+        "mana": 1
+      },
+      {
+        "owner": "Sorcerer",
+        "page": 211,
+        "id": "overload",
+        "label": "Overload Magic",
+        "detail": "Spend 1 AP and 1 MP in combat for a temporary +5 to spell attacks and checks. Save immediately and each turn against Exhaustion."
+      },
+      {
+        "owner": "Spellblade",
+        "page": 214,
+        "id": "bound",
+        "label": "Bound Weapon",
+        "detail": "Choose a damage type for your weapon bond. Resolve smites, casting and recall at the table."
+      },
+      {
+        "owner": "Spellblade",
+        "page": 215,
+        "id": "disciplines",
+        "label": "Spellblade Disciplines",
+        "detail": "Choose two disciplines.",
+        "group": "disciplines"
+      },
+      {
+        "owner": "Warlock",
+        "page": 219,
+        "id": "contract",
+        "label": "Warlock Contract",
+        "detail": "Trade 1 HP for advantage on a check once per turn. Desperate Bargain restores HP at the cost of exposure."
+      },
+      {
+        "owner": "Warlock",
+        "page": 219,
+        "id": "pact",
+        "label": "Pact Boon",
+        "detail": "Choose a patron’s boon.",
+        "group": "pact"
+      },
+      {
+        "owner": "Wizard",
+        "page": 223,
+        "id": "initiate",
+        "label": "Spell School Initiate",
+        "detail": "Choose a school and two Arcane spells from it. Track Signature School at the table.",
+        "group": "initiate"
+      },
+      {
+        "owner": "Wizard",
+        "page": 223,
+        "id": "sigil",
+        "label": "Arcane Sigil",
+        "detail": "Spend 1 AP and 1 MP to draw a sigil tied to a school or tag in your space."
+      }
+    ],
+    "classTalents": [
+      {
+        "id": "expanded-order",
+        "owner": "Cleric",
+        "requires": "order",
+        "label": "Expanded Order",
+        "page": 156,
+        "detail": "Choose two additional domains, distinct from one another and your original choices.",
+        "group": "order"
+      },
+      {
+        "id": "expanded-terrains",
+        "owner": "Hunter",
+        "requires": "terrain",
+        "label": "Expanded Terrains",
+        "page": 157,
+        "detail": "Choose two more favored terrains."
+      },
+      {
+        "id": "expanded-stances",
+        "owner": "Monk",
+        "requires": "stance",
+        "label": "Expanded Stances",
+        "page": 157,
+        "detail": "Learn two more stances. Enter a stance without paying SP once on each of your turns."
+      },
+      {
+        "id": "expanded-meta",
+        "owner": "Sorcerer",
+        "requires": "meta",
+        "label": "Expanded Meta Magic",
+        "page": 158,
+        "mana": 2,
+        "detail": "Gain 2 Mana and choose four different Meta Magic enhancements in total."
+      },
+      {
+        "id": "expanded-disciplines",
+        "owner": "Spellblade",
+        "requires": "disciplines",
+        "label": "Expanded Disciplines",
+        "page": 158,
+        "detail": "Choose two additional disciplines."
+      },
+      {
+        "id": "expanded-boon",
+        "owner": "Warlock",
+        "requires": "pact",
+        "label": "Expanded Boon",
+        "page": 159,
+        "detail": "Choose a second, different Pact Boon."
+      },
+      {
+        "id": "expanded-school",
+        "owner": "Wizard",
+        "requires": "initiate",
+        "label": "Expanded Spell School",
+        "page": 159,
+        "detail": "Choose a different school and two Arcane spells from it. Signature School is available once per school."
+      }
+    ],
+    "nativeFeatures": "=firstLevelFeatures.filter(item => item.owner == build.className).map(item => item.id)",
+    "noviceOptions": "=firstLevelFeatures.filter(item => !(item.id in nativeFeatures))",
+    "noviceFeature": "=advancement.talent == 'novice' ? noviceOptions.find(item => item.id == advancement.feature) : null",
+    "ownsFeature(id)": "=id in nativeFeatures || noviceFeature.id == id",
+    "eligibleTalents": "=[...talents,...classTalents.filter(item => item.owner == build.className && (item.requires in nativeFeatures || item.requires == levelFeature.id))]",
+    "featureGroup": "=noviceFeature.group ?? talentBenefit.group",
+    "featureSkillPoints": "=levelBonus('skills') + attributeGain('Intelligence') + terrainCredit + sumOf(domains,'skillPoints')",
+    "terrainNames": "=keys(terrainRules)",
+    "stanceNames": "=keys(stanceRules)",
+    "terrains": "=ownsFeature('terrain') ? [...listOf(build.terrains),...listOf(advancement.terrains)] : []",
+    "terrainCreditFor(terrain,skills)": "=!(terrain in terrains) ? 0 : min(2,skills.map(skill => skill in listOf(build.adeptSkills) ? 3 : skill in listOf(build.skills) ? 1 : 0).sum())",
+    "terrainCredit": "=terrainCreditFor('Forest',['Animal','Awareness','Medicine','Survival','Stealth']) + terrainCreditFor('Urban',['Influence','Insight','Investigation','Intimidation','Trickery'])",
+    "stances": "=ownsFeature('stance') ? [...listOf(build.stances),...listOf(advancement.stances)] : []",
+    "disciplineChoices": [
+      {
+        "id": "magus",
+        "label": "Magus"
+      },
+      {
+        "id": "warrior",
+        "label": "Warrior"
+      },
+      {
+        "id": "acolyte",
+        "label": "Acolyte"
+      },
+      {
+        "id": "hex-warrior",
+        "label": "Hex Warrior"
+      },
+      {
+        "id": "spell-breaker",
+        "label": "Spell Breaker"
+      },
+      {
+        "id": "spell-warder",
+        "label": "Spell Warder"
+      },
+      {
+        "id": "blink-blade",
+        "label": "Blink Blade"
+      }
+    ],
+    "boonChoices": [
+      {
+        "id": "weapon",
+        "label": "Weapon"
+      },
+      {
+        "id": "armor",
+        "label": "Armor"
+      },
+      {
+        "id": "spell",
+        "label": "Spell"
+      },
+      {
+        "id": "familiar",
+        "label": "Familiar"
+      }
+    ],
+    "disciplines": "=ownsFeature('disciplines') ? [...listOf(build.disciplines),...listOf(advancement.disciplines)] : []",
+    "newDisciplines": "=noviceFeature.id == 'disciplines' ? listOf(build.disciplines) : advancement.talent == 'expanded-disciplines' ? listOf(advancement.disciplines) : []",
+    "boons": "=ownsFeature('pact') ? [build.pact,advancement.boon].filter(id => id != null) : []",
+    "arcaneSchools": "=spellSchools.filter(school => schoolSpells(school).length >= 2)",
+    "schoolSpells(school)": "=catalogs.taggedSpells.filter(spell => spell.school == school && 'Arcane' in spell.sources).map(spell => {id:spell.id,label:spell.label})",
+    "featureSpells": "=[...listOf(build.initiate.spells),...listOf(advancement.schoolSpells),...listOf(advancement.secrets),...('familiar' in boons ? ['dc20.spell.summon-familiar'] : [])]",
+    "featureMove": "=(ownsFeature('training') ? 1 : 0) + ('Grassland' in terrains ? 1 : 0)",
+    "jumpAttribute": "=ownsFeature('training') ? primeModifier : ownsFeature('berserker') ? max(attribute('Might'),attribute('Agility')) : attribute('Agility')",
+    "innateProperty(id)": "=noviceFeature.id == 'innate' && advancement.property == id",
+    "noviceDetails": "=noviceFeature == null ? [] : [`${noviceFeature.owner} · ${noviceFeature.label} · p. ${noviceFeature.page}`,noviceFeature.detail,advancement.expression,advancement.origin,advancement.property,advancement.damage == null ? null : `Damage type · ${advancement.damage}`].filter(line => line != null)",
+    "featureSummary": "=[...(build.palm != null ? [`Iron Palm · ${build.palm}`] : []),...(disciplines.length > 0 ? [`Disciplines · ${disciplineChoices.filter(item => item.id in disciplines).map(item => item.label).join(', ')}`] : []),...(boons.length > 0 ? [`Pact · ${boonChoices.filter(item => item.id in boons).map(item => item.label).join(', ')}`] : []),...(build.initiate != null ? [`Signature School · ${[build.initiate.school,advancement.school].filter(name => name != null).join(', ')}`] : [])]",
+    "domainSlots": "=advancement.talent == 'expanded-order' ? ['first','second','third','fourth'] : ['first','second']",
+    "domainFields(slot,index)": [
+      {
+        "id": "=`order.${slot}.domain`",
+        "keys": "=['order',slot,'domain']",
+        "label": "=`Domain ${index+1}`",
+        "active": true,
+        "type": "choice",
+        "options": "=catalogs.domains.filter(item => (item.repeatable == true && index < 2) || !domainSlots.some(other => other != slot && build.order[other].domain == item.id)).map(item => {id:item.id,label:item.label})"
+      },
+      {
+        "id": "=`order.${slot}.tag`",
+        "keys": "=['order',slot,'tag']",
+        "label": "=`Spell tag ${index+1}`",
+        "active": "=build.order[slot].domain == 'magic'",
+        "type": "choice",
+        "options": "=optionsOf('spellTags')"
+      },
+      {
+        "id": "=`order.${slot}.spell`",
+        "keys": "=['order',slot,'spell']",
+        "label": "=`Granted spell ${index+1}`",
+        "active": "=build.order[slot].domain == 'magic' && (build.order[slot].tag ?? '') != ''",
+        "type": "choice",
+        "options": "=taggedWith(build.order[slot].tag).map(spell => {id:spell.id,label:spell.label})"
+      },
+      {
+        "id": "=`order.${slot}.maneuver`",
+        "keys": "=['order',slot,'maneuver']",
+        "label": "=build.order[slot].domain == 'war' ? 'Granted attack maneuver' : 'Granted defense maneuver'",
+        "active": "=build.order[slot].domain in ['peace','war']",
+        "type": "choice",
+        "options": "=optionsOf(build.order[slot].domain == 'war' ? 'attackManeuvers' : 'defenseManeuvers')"
+      }
+    ],
+    "damageField": {
+      "id": "order.divineDamage",
+      "keys": ["order", "divineDamage"],
+      "label": "Divine Damage type",
+      "type": "choice",
+      "active": true,
+      "options": "=optionsOf('divineDamage')"
+    },
+    "cleanOrder": "=build.order == null || domainSlots.length == 4 ? build : {...build,order:removeAt(removeAt(build.order,['third']),['fourth'])}",
+    "domainMoves": "=domains.map(item => item.maneuver).filter(id => id != null)",
+    "needsList": "=advancement.path == 'spellcaster' || (noviceFeature.id == 'innate' && advancement.origin == 'Intuitive Magic')",
+    "terrainRules": {
+      "Coast": {
+        "detail": "Swim at your Speed. Double breath duration and gain advantage on underwater Awareness checks."
+      },
+      "Desert": {
+        "detail": "Halve fire damage and resist Exhaustion from heat."
+      },
+      "Forest": {
+        "detail": "Spend two extra points on Animal, Awareness, Medicine, Survival or Stealth."
+      },
+      "Grassland": {
+        "detail": "Speed and jump distance increase by 1."
+      },
+      "Jungle": {
+        "detail": "Ignore difficult terrain and resist Poisoned and Diseased."
+      },
+      "Mountain": {
+        "detail": "Climb at your Speed. Resist altitude Exhaustion and halve falling damage."
+      },
+      "Swamp": {
+        "detail": "Halve poison damage and resist Poisoned and Diseased."
+      },
+      "Tundra": {
+        "detail": "Halve cold damage and resist Exhaustion from cold."
+      },
+      "Subterranean": {
+        "detail": "Gain Darkvision 10 and Tremorsense 3, or extend existing senses by 5 and 2 spaces respectively."
+      },
+      "Urban": {
+        "detail": "Spend two extra points on Influence, Insight, Investigation, Intimidation or Trickery."
+      }
+    },
+    "stanceRules": {
+      "Bear": {
+        "detail": "On a melee or unarmed heavy or critical hit, deal 1 extra damage. A miss can grant advantage on your next melee attack once per turn."
+      },
+      "Bull": {
+        "detail": "Push one extra space and optionally follow. A successful physical push check also deals 1 bludgeoning damage."
+      },
+      "Cobra": {
+        "detail": "Deal 1 extra melee damage against recent attackers. React to a melee miss for 1 AP to counterattack."
+      },
+      "Gazelle": {
+        "detail": "Ignore difficult terrain. Gain 1 Speed, 1 jump distance and advantage on Acrobatics and Agility saves.",
+        "speed": 1,
+        "jump": 1,
+        "advantage": ["acrobatics", "agility-save"]
+      },
+      "Mantis": {
+        "detail": "Gain advantage on physical grapple checks and saves. If grappling at turn start, gain 1 AP for a grapple maneuver against that target."
+      },
+      "Mongoose": {
+        "detail": "Melee attacks can use one roll against two targets. Deal 1 extra melee damage when flanked."
+      },
+      "Scorpion": {
+        "detail": "Enemies entering melee reach provoke opportunity attacks. Spend 1 AP on a melee strike for extra damage and a save against Impaired."
+      },
+      "Turtle": {
+        "detail": "Cap Speed at 1. Halve physical, elemental and mystical attack damage except on heavy or critical hits. Gain advantage on Might saves and saves against forced movement or Prone.",
+        "speedCap": 1,
+        "advantage": ["might-save"]
+      },
+      "Wolf": {
+        "detail": "Move one space free after a melee or unarmed attack. Gain advantage on opportunity attacks and impose disadvantage on those against you."
+      }
+    },
+    "featureModes": "=[{id:'terrain',label:'Current favored terrain',options:terrains,notes:terrainRules,help:'While here, gain advantage on Stealth and Survival and prevent Surprise. Other terrain benefits apply wherever you are.'},{id:'stance',label:'Active Monk stance',options:stances,notes:stanceRules,help:'Change freely at turn start. Resolve other action costs and situational effects at the table.'}]",
+    "activeFeatures": "=object(featureModes.filter(mode => state[mode.id] in mode.options).map(mode => [mode.id,state[mode.id]]))",
+    "validActiveFeatures": "=featureModes.every(mode => !(mode.id in keys(state)) || (isText(state[mode.id]) && state[mode.id] in mode.options))",
+    "selectFeature(id,value)": "=let mode = featureModes.find(item => item.id == id); mode == null || mode.options.length == 0 ? fail('This feature is unavailable.') : value == '' ? removeAt(state,[id]) : value in mode.options ? {...state,[id]:value} : fail('Choose a learned option.')",
+    "activeStance": "=stanceRules[activeFeatures.stance]",
+    "inFavoredTerrain": "=activeFeatures.terrain != null",
+    "featureAdvantage(id)": "=(id in (activeStance.advantage ?? []) ? 1 : 0) + (inFavoredTerrain && id in ['stealth','survival'] ? 1 : 0)"
+  }
+}

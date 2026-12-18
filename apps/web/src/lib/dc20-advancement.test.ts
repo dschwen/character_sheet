@@ -13,7 +13,11 @@ import {
 } from "../test/dc20-rules.mjs";
 import { packageForms, completeForm, openPackageForm } from "./package-forms";
 import { loadRulesPackages } from "./server-data";
-import { parseRulesCharacter, loadCampaignSystems } from "../../scripts/campaign-rules.mjs";
+import {
+  parseRulesCharacter,
+  loadCampaignSystems,
+  proposeCheck,
+} from "../../scripts/campaign-rules.mjs";
 
 const installed = loadRulesPackages().dc20;
 if (!installed) throw new Error("Missing DC20 package.");
@@ -106,7 +110,7 @@ describe("DC20 level 2", () => {
   );
   it("binds the form, requires choices and rejects invalid imports", () => {
     const empty = session(rook);
-    expect(empty.issues()).toEqual(["Review character path.", "Review general talent."]);
+    expect(empty.issues()).toEqual(["Review character path.", "Review talent."]);
     expect(
       openPackageForm(pkg, "advance", { character: rook }).describe(() => undefined).title,
     ).toBe("Level up");
@@ -227,5 +231,239 @@ describe("DC20 level 2", () => {
     expect(summary.join(" ")).toContain("Spell Enhancement");
     expect(summary).toContain("Recover · p. 57");
     expect(session(rook, { ...martial, maneuvers: ["throw-creature"] }).issues()).toEqual([]);
+  });
+});
+
+describe("DC20 class and multiclass talents", () => {
+  const character = (className: string, build: object = {}) =>
+    makeDc20Character("Rowan", { ...defaultBuild, className, ...build });
+  const expanded = (talent: string, extra: Record<string, unknown> = {}) => ({
+    ...martial,
+    talent: "expanded-" + talent,
+    ...extra,
+  });
+  const novice = (feature: string, extra: Record<string, unknown> = {}) =>
+    session(rook, { ...martial, talent: "novice", feature, ...extra });
+  const spell = (id: string) => "dc20.spell." + id;
+
+  it("filters the seven class talents by prerequisite and rejects unavailable choices on import", () => {
+    const expected: Record<string, string> = {
+      Cleric: "order",
+      Hunter: "terrains",
+      Monk: "stances",
+      Sorcerer: "meta",
+      Spellblade: "disciplines",
+      Warlock: "boon",
+      Wizard: "school",
+    };
+    for (const className of Object.keys(gains)) {
+      const owned = expected[className];
+      const options = engine.read<{ id: string }[]>(
+        "eligibleTalents",
+        [],
+        inputOf({ build: { ...defaultBuild, className, level: 2 } }),
+      );
+      expect(options.map((item) => item.id).filter((id) => id.startsWith("expanded-"))).toEqual(
+        owned ? ["expanded-" + owned] : [],
+      );
+    }
+    const next = session(rook, martial).complete();
+    for (const choices of [
+      expanded("meta"),
+      expanded("school"),
+      { ...martial, talent: "novice", feature: "arms" },
+      { ...martial, talent: "novice", feature: "flavor" },
+    ]) {
+      expect(() =>
+        parseRulesCharacter(campaign, { ...next, build: { ...next.build, advancement: choices } }),
+      ).toThrow();
+    }
+  });
+  it("adds two distinct domains and removes their granted spells and budgets when switching away", () => {
+    const base = character("Cleric", cleric);
+    const form = session(base, expanded("order"));
+    form.set("third", { domain: "life" }, ["order", "third"]);
+    form.set("fourth", { domain: "knowledge" }, ["order", "fourth"]);
+    expect(form.issues()).toContain("Review domain 3.");
+    form.set("third", { domain: "magic", tag: "Fire", spell: spell("fireball") }, [
+      "order",
+      "third",
+    ]);
+    expect(form.issues()).toEqual([]);
+    const next = form.complete();
+    expect(next.state.mana).toBe(base.state.mana + 1);
+    expect(engine.read("learnedSpells", [], inputOf(next))).toContain(spell("fireball"));
+    expect(engine.read("unspent", [], inputOf(next))).toMatchObject({ skills: "7 skill points" });
+    form.set("talent", "ancestry");
+    const original = form.complete();
+    expect(original.build.order).toEqual(base.build.order);
+    expect(original.state.mana).toBe(base.state.mana);
+    expect(() =>
+      parseRulesCharacter(campaign, {
+        ...original,
+        build: { ...original.build, order: next.build.order },
+      }),
+    ).toThrow();
+  });
+  it("counts terrain points only for eligible skills and applies Grassland movement", () => {
+    const base = character("Hunter", { skills: ["Survival", "Stealth", "Athletics"] });
+    const form = session(base, expanded("terrains", { terrains: ["Coast", "Grassland"] }));
+    expect(form.issues()).toContain("Review additional favored terrains.");
+    form.set("terrains", ["Forest", "Grassland"]);
+    const next = form.complete();
+    expect(factsOf(next).speed).toBe((factsOf(base).speed ?? 0) + 1);
+    expect(factsOf(next).jump).toBe((factsOf(base).jump ?? 0) + 1);
+    expect(engine.read("unspent", [], inputOf(next))).toMatchObject({ skills: "4 skill points" });
+  });
+  it("requires different stances, enhancements and boons", () => {
+    const monk = session(character("Monk"), expanded("stances", { stances: ["Bear", "Wolf"] }));
+    expect(monk.issues()).toContain("Review additional monk stances.");
+    monk.set("stances", ["Cobra", "Wolf"]);
+    expect(engine.read("stances", [], inputOf(monk.complete()))).toHaveLength(4);
+    const sorcerer = character("Sorcerer");
+    sorcerer.state.mana = 2;
+    const meta = session(sorcerer, expanded("meta", { meta: ["Careful", "Distant"] }));
+    expect(meta.issues()).toContain("Review meta magic enhancements.");
+    meta.set("meta", ["Careful", "Distant", "Quickened", "Subtle"]);
+    expect(meta.complete().state.mana).toBe(4);
+    const warlock = session(character("Warlock"), expanded("boon", { boon: "spell" }));
+    expect(warlock.issues()).toContain("Review additional pact boon.");
+    warlock.set("boon", "familiar");
+    expect(engine.read("learnedSpells", [], inputOf(warlock.complete()))).toContain(
+      spell("summon-familiar"),
+    );
+  });
+  it("grants training, a maneuver and a spell for newly learned Spellblade disciplines", () => {
+    const blade = character("Spellblade", { disciplines: ["spell-breaker", "acolyte"] });
+    const form = session(blade, expanded("disciplines", { disciplines: ["warrior", "magus"] }));
+    expect(form.issues()).toContain("Review new maneuvers.");
+    form.set("maneuvers", ["heroic-bash", "parry"]);
+    form.set("schools", ["Invocation", "Elemental"]);
+    form.set("spells", [spell("heal")]);
+    expect(form.issues()).toEqual([]);
+    const next = form.complete();
+    expect(next.state.mana).toBe(blade.state.mana + 1);
+    expect(engine.read("training", [], inputOf(next))).toContain("Heavy Armor");
+    expect(engine.read("learnedSpells", [], inputOf(next))).toContain(spell("heal"));
+  });
+  it("requires Arcane spells from the additional school and prevents repeated school choices", () => {
+    const form = session(character("Wizard"), expanded("school", { school: "Astromancy" }));
+    expect(form.issues()).toContain("Review additional spell school.");
+    form.set("school", "Elemental");
+    form.set("schoolSpells", [spell("fireball"), spell("heal")]);
+    expect(form.issues()).toContain("Review additional school spells.");
+    form.set("schoolSpells", [spell("fireball"), spell("fire-bolt")]);
+    expect(form.issues()).toEqual([]);
+    expect(engine.read("learnedSpells", [], inputOf(form.complete()))).toHaveLength(4);
+  });
+  it("offers only other classes' first-level features, without changing class or adding a second path", () => {
+    const options = engine.read<{ id: string }[]>("noviceOptions", [], inputOf(rook));
+    expect(options).toHaveLength(24);
+    expect(options.map(({ id }) => id)).not.toContain("arms");
+    const form = novice("repertoire", {
+      expression: "Visual",
+      secrets: [spell("heal"), spell("light")],
+    });
+    const next = form.complete();
+    expect(next.build.className).toBe("Champion");
+    expect(next.state).toMatchObject({ mana: 0, stamina: 3 });
+    expect(engine.read("unspent", [], inputOf(next))).toMatchObject({ skills: "7 skill points" });
+    expect(engine.read("learnedSpells", [], inputOf(next))).toContain(spell("heal"));
+    form.set("feature", "initiate");
+    const wizard = form.complete();
+    expect(wizard.build.advancement).not.toHaveProperty("secrets");
+    expect(wizard.build.initiate).toBeDefined();
+    form.set("feature", "berserker");
+    const trained = form.complete();
+    expect(trained.build).not.toHaveProperty("initiate");
+    expect(factsOf(trained).jump).toBe(3);
+    expect(factsOf(trained).speed).toBe((factsOf(rook).speed ?? 0) + 1);
+    expect(engine.read("learnedSpells", [], inputOf(trained))).toEqual([]);
+  });
+  it("uses shared class choices and damage prerequisites for novice features", () => {
+    const order = novice("order");
+    expect(order.issues()).toContain("Review divine damage type.");
+    order.set("order", cleric.order, ["order"]);
+    expect(order.complete().build.order).toEqual(cleric.order);
+    const spellblade = novice("bound");
+    expect(spellblade.issues()).toContain("Review feature damage type.");
+    spellblade.set("damage", "Fire");
+    expect(spellblade.issues()).toEqual([]);
+    const innate = novice("innate", {
+      origin: "Resilient Magic",
+      property: "Channeling",
+    }).complete();
+    expect(innate.state.mana).toBe(1);
+    expect(checkModifier(innate, "spell")).toBe((checkModifier(rook, "spell") ?? 0) + 1);
+  });
+});
+
+describe("DC20 active class features", () => {
+  function select(character: Dc20Character, id: string, value: string) {
+    const state = engine.read<Dc20Character["state"]>(
+      "selectFeature",
+      [id, value],
+      inputOf(character),
+    );
+    const next = { ...character, state };
+    expect(parseRulesCharacter(campaign, next).character).toEqual(next);
+    return next;
+  }
+  function advantage(character: Dc20Character, id: string) {
+    const proposal = proposeCheck(campaign, character, id);
+    if (!proposal) throw new Error("Missing check " + id);
+    return (proposal.keep === "highest" ? 1 : -1) * (proposal.request.diceCount - 1);
+  }
+  it("switches stance bonuses and drops an unlearned stance after editing", () => {
+    const monk = makeDc20Character("Jun", {
+      ...defaultBuild,
+      className: "Monk",
+      stances: ["Gazelle", "Turtle"],
+    });
+    const fast = select(monk, "stance", "Gazelle");
+    expect(factsOf(fast).speed).toBe((factsOf(monk).speed ?? 0) + 1);
+    expect(factsOf(fast).jump).toBe((factsOf(monk).jump ?? 0) + 1);
+    expect(advantage(fast, "agility-save")).toBe(1);
+    expect(advantage(fast, "acrobatics")).toBe(1);
+    const armored = select(fast, "stance", "Turtle");
+    expect(factsOf(armored).speed).toBe(1);
+    expect(advantage(armored, "acrobatics")).toBe(0);
+    expect(advantage(armored, "might-save")).toBe(1);
+    const rest = engine.read(
+      "restRoll",
+      [{ kind: "long", first: "light", second: "light" }],
+      inputOf(armored),
+    );
+    expect(rest).toMatchObject({ available: true, dice: { diceCount: 2 }, keep: "highest" });
+    const result = engine.read<{ expression: string }>(
+      "localRest",
+      [rest, [1, 20]],
+      inputOf(armored),
+    );
+    expect(result.expression).toMatch(/^20 /u);
+    expect(select(armored, "stance", "").state).toEqual(monk.state);
+    expect(
+      makeDc20Character("Jun", { ...monk.build, stances: ["Bear", "Gazelle"] }, armored).state,
+    ).not.toHaveProperty("stance");
+    expect(() => select(monk, "stance", "Wolf")).toThrow();
+    expect(() =>
+      parseRulesCharacter(campaign, { ...monk, state: { ...monk.state, stance: "Wolf" } }),
+    ).toThrow();
+  });
+  it("grants advantage and prevents Surprise only in a learned terrain", () => {
+    const hunter = makeDc20Character("Ash", { ...defaultBuild, className: "Hunter" });
+    const here = select(hunter, "terrain", "Coast");
+    const surprise = (c: Dc20Character) =>
+      engine.read(
+        "canAddCondition",
+        [{ id: "surprised", source: "", rounds: 0, stacks: 1 }],
+        inputOf(c),
+      );
+    expect(surprise(hunter)).toBe(true);
+    expect(surprise(here)).toBe(false);
+    expect(advantage(here, "stealth")).toBe(1);
+    expect(advantage(here, "survival")).toBe(1);
+    expect(advantage(select(here, "terrain", ""), "survival")).toBe(0);
+    expect(() => select(rook, "terrain", "Coast")).toThrow();
   });
 });

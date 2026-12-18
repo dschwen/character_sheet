@@ -54,7 +54,7 @@
       "targets": "=request.targets",
       "dice": {
         "label": "=roll.rollLabel",
-        "diceCount": "=1 - (roll.advantage ?? 0)",
+        "diceCount": "=1 + absolute(roll.advantage ?? 0)",
         "diceSize": "=roll.diceSize"
       },
       "keep": "=(roll.advantage ?? 0) < 0 ? 'lowest' : 'highest'",

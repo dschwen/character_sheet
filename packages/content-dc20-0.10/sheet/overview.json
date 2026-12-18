@@ -49,7 +49,19 @@
           "options": "={character, id: character.id}"
         }
       }
-    ]
+    ],
+    "selectFeature": {
+      "parameters": ["id", "label"],
+      "steps": [
+        {
+          "$run": "save",
+          "$with": [
+            "=rules.read('selectFeature',[id,value],{character})",
+            "=`${label} · ${value == '' ? 'None' : value}`"
+          ]
+        }
+      ]
+    }
   },
   "blocks": {
     "attributes": {
@@ -154,6 +166,31 @@
     "progression": {
       "type": "cards",
       "cards": [
+        {
+          "$each": "=rules.read('featureModes',[],{character}).filter(mode => mode.options.length > 0)",
+          "id": "=item.id",
+          "title": "=item.id == 'stance' ? 'Monk Stance' : 'Favored Terrain'",
+          "fields": [
+            {
+              "id": "=`active-${item.id}`",
+              "label": "=item.label",
+              "type": "select",
+              "options": "=[{id:'',label:'None'},...item.options.map(name => {id:name,label:name})]",
+              "value": "=state[item.id] ?? ''",
+              "action": ["selectFeature", "=item.id", "=item.label"]
+            }
+          ],
+          "lines": "=[item.id == 'terrain' ? `Favored terrain · ${item.options.join(', ')}` : `Stances · ${item.options.join(', ')}`,item.help,...(item.id == 'terrain' ? item.options.map(name => `${name} · ${item.notes[name].detail}`) : state.stance == null ? [] : [item.notes[state.stance].detail])]"
+        },
+        {
+          "$let": {
+            "lines": "=rules.read('featureSummary',[],{character})"
+          },
+          "$when": "=lines.length > 0",
+          "id": "class-choices",
+          "title": "Class choices",
+          "lines": "=lines"
+        },
         {
           "$when": "=build.level == 2",
           "$let": {

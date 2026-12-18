@@ -1762,9 +1762,7 @@
     "taggedWith(tag)": "=tag == null ? [] : catalogs.taggedSpells.filter(spell => tag in spell.tags)",
     "combinedCatalogs": {
       "maneuvers": "=[...catalogs.attackManeuvers,...catalogs.defenseManeuvers,...catalogs.grappleManeuvers,...catalogs.utilityManeuvers]",
-      "tagged-first": "=taggedWith(build.order.first.tag)",
-      "tagged-second": "=taggedWith(build.order.second.tag)",
-      "orderSpells": "=catalogs.taggedSpells.filter(spell => 'Divine' in spell.sources || [build.order.first,build.order.second].some(choice => choice.domain == 'magic' && choice.tag in spell.tags))",
+      "orderSpells": "=catalogs.taggedSpells.filter(spell => 'Divine' in spell.sources || domainSlots.map(slot => build.order[slot]).some(choice => choice.domain == 'magic' && choice.tag in spell.tags))",
       "adeptSkills": "=catalogs.skills.filter(skill => skill.id in (build.skills ?? []))"
     },
     "catalog(id)": "=combinedCatalogs[id] ?? catalogs[id] ?? fail(`Unknown catalog ${id}.`)",

@@ -1,5 +1,5 @@
 import { defaultBuild, makeDc20Character } from "../src/test/dc20-rules.mjs";
-import { chooseOption, expect, openApp, openSection, test } from "./support";
+import { chooseOption, expect, expectChosen, openApp, openSection, test } from "./support";
 
 test("advance through the shared form, undo, edit and reload the advanced character", async ({
   page,
@@ -22,7 +22,7 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await button("Level up").click();
   await expect(advance).toBeDisabled();
   await select("Character path", "martial");
-  await select("General talent", "attributes");
+  await select("Talent", "attributes");
   await select("First attribute +1", "Might");
   await select("Second attribute +1", "Agility");
   await form.getByRole("checkbox", { name: "Heroic Bash" }).check();
@@ -37,7 +37,7 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await expect(page.getByLabel("Health (11 max)")).toHaveValue("7");
   await button("Level up").click();
   await select("Character path", "spellcaster");
-  await select("General talent", "ancestry");
+  await select("Talent", "ancestry");
   await select("Spell list class", "Cleric");
   await form.getByRole("checkbox", { name: "Heal", exact: true }).check();
   await advance.click();
@@ -51,4 +51,54 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await expect(button("Level up")).toBeDisabled();
   await openSection(page, "Spellcasting");
   await expect(page.getByRole("heading", { name: "Heal", exact: true })).toBeVisible();
+});
+
+test("new Hunter choices constrain Expanded Terrains and survive changing talents", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "New character", exact: true }).click();
+  await page.getByRole("button", { name: "DC20 Beta 0.10" }).click();
+  const create = page.getByRole("dialog", { name: "Create a DC20 character" });
+  await create.getByLabel("Character name").fill("Juniper");
+  await chooseOption(create.getByLabel("Class", { exact: true }), "Hunter");
+  await create.getByRole("button", { name: "Class features", exact: true }).click();
+  await create.getByRole("checkbox", { name: "Mountain", exact: true }).uncheck();
+  await create.getByRole("checkbox", { name: "Grassland", exact: true }).check();
+  await create.getByRole("button", { name: "Review", exact: true }).click();
+  await create.getByRole("button", { name: "Create character", exact: true }).click();
+  await expect(page.getByText("Favored terrain · Coast, Grassland")).toBeVisible();
+  await page.getByRole("button", { name: "Level up", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Level up" });
+  const select = (name: string, id: string) =>
+    chooseOption(form.getByLabel(name, { exact: true }), id);
+  await select("Character path", "martial");
+  await select("Talent", "expanded-terrains");
+  await expect(form.getByRole("checkbox", { name: "Coast", exact: true })).toHaveCount(0);
+  await form.getByRole("checkbox", { name: "Desert", exact: true }).check();
+  await form.getByRole("checkbox", { name: "Jungle", exact: true }).check();
+  await form.getByRole("checkbox", { name: "Parry", exact: true }).check();
+  await form.getByRole("button", { name: "Advance to level 2" }).click();
+  await expect(page.getByText("Favored terrain · Coast, Grassland, Desert, Jungle")).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Level up", exact: true }).click();
+  await select("Character path", "martial");
+  await select("Talent", "novice");
+  await select("First-level feature", "stance");
+  await form.getByRole("checkbox", { name: "Parry", exact: true }).check();
+  await form.getByRole("checkbox", { name: "Bull", exact: true }).uncheck();
+  await form.getByRole("checkbox", { name: "Wolf", exact: true }).check();
+  await form.getByRole("button", { name: "Advance to level 2" }).click();
+  await expect(page.getByText("Stances · Bear, Wolf")).toBeVisible();
+  const stance = page.getByLabel("Active Monk stance", { exact: true });
+  const terrain = page.getByLabel("Current favored terrain", { exact: true });
+  await chooseOption(stance, "Wolf");
+  await chooseOption(terrain, "Grassland");
+  await page.reload();
+  await expectChosen(stance, "Wolf");
+  await expectChosen(terrain, "Grassland");
+  await expect(page.getByText(/Move one space free/)).toBeVisible();
+  await expect(page.getByText("Stances · Bear, Wolf")).toBeVisible();
+  await expect(page.getByText("Favored terrain · Coast, Grassland")).toBeVisible();
+  await expect(page.getByText(/Monk · Monk Stance/)).toBeVisible();
 });

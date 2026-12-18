@@ -5,15 +5,15 @@
     "combatCheck": "=primeModifier + combatMastery",
     "baseHealth": "=max(1, profile.health + levelBonus('health') + attribute('Might') + bonus('health'))",
     "maximumHealth": "=maxHealth(conditions)",
-    "precisionDefense": "=8 + combatMastery + attribute('Agility') + attribute('Intelligence') + bonus('precision') + firstOf(armor, 'precision') + firstOf(held('shield'), 'precision') + largestOf(held('weapon'), 'precision')",
-    "areaDefense": "=8 + combatMastery + attribute('Might') + attribute('Charisma') + bonus('area') + firstOf(armor, 'area') + firstOf(held('shield'), 'area') + largestOf(held('focus'), 'area')",
+    "precisionDefense": "=8 + combatMastery + attribute('Agility') + attribute('Intelligence') + bonus('precision') + firstOf(armor, 'precision') + firstOf(held('shield'), 'precision') + largestOf(held('weapon'), 'precision') + (ownsFeature('training') && armor.length == 0 ? 2 : 0)",
+    "areaDefense": "=8 + combatMastery + attribute('Might') + attribute('Charisma') + bonus('area') + firstOf(armor, 'area') + firstOf(held('shield'), 'area') + largestOf(held('focus'), 'area') + (ownsFeature('berserker') && armor.length == 0 ? 2 : 0) + (innateProperty('Protective') ? 1 : 0)",
     "saveDc": "=10 + combatCheck - exhaustion",
     "initiativeModifier": "=combatMastery + attribute('Agility')",
     "deathThreshold": "=-1 * combatCheck",
-    "speedSpaces": "=rooted || incapacitated ? 0 : max(0, 5 + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty') - exhaustion)",
-    "jumpSpaces": "=max(1, attribute('Agility'))",
+    "speedSpaces": "=rooted || incapacitated ? 0 : min(activeStance.speedCap ?? 999,max(0, 5 + (activeStance.speed ?? 0) + featureMove + (ownsFeature('berserker') ? 1 : 0) + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty') - exhaustion))",
+    "jumpSpaces": "=max(1,jumpAttribute) + featureMove + (activeStance.jump ?? 0)",
     "classManeuvers": "=profile.maneuvers + levelBonus('maneuvers')",
-    "classSpells": "=profile.spells + levelBonus('spells')",
+    "classSpells": "=profile.spells + levelBonus('spells') + featureSpells.length",
     "facts": {
       "prime": "=primeModifier",
       "combatMastery": "=combatMastery",
@@ -85,7 +85,7 @@
         "id": "mana",
         "label": "Mana points",
         "min": "=0",
-        "max": "=max(0, profile.mana + levelBonus('mana') + bonus('mana') + sumOf(domains, 'mana'))",
+        "max": "=max(0, profile.mana + ('magus' in disciplines ? 1 : 0) + levelBonus('mana') + bonus('mana') + sumOf(domains, 'mana'))",
         "keep": 1
       },
       {
@@ -151,7 +151,7 @@
           "failure": 1
         },
         "group": "combat",
-        "modifier": "=combatCheck + largestOf(held('focus'), 'spellCheck')"
+        "modifier": "=combatCheck + largestOf(held('focus'), 'spellCheck') + (innateProperty('Channeling') ? 1 : 0)"
       },
       {
         "id": "might-save",
@@ -454,7 +454,7 @@
         }
       },
       {
-        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit','loadout','temp','recovery']) && !(id in keys(resourceLimits)))",
+        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit','loadout','temp','recovery','terrain','stance']) && !(id in keys(resourceLimits)))",
         "issue": {
           "code": "DC20_RESOURCE",
           "message": "Unknown character resource.",
@@ -547,6 +547,14 @@
           "code": "DC20_RECOVERY",
           "message": "Check temporary HP, rest limits and the recovery save DC.",
           "paths": ["state.temp", "state.recovery"]
+        }
+      },
+      {
+        "$when": "=!validActiveFeatures",
+        "issue": {
+          "code": "DC20_FEATURE",
+          "message": "Choose only learned stances and favored terrains.",
+          "paths": ["state.stance", "state.terrain"]
         }
       }
     ],

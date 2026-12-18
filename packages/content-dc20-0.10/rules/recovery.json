@@ -100,17 +100,17 @@
       "changes": "=problem == '' ? restChanges(r) : {}",
       "dc": "=recovery.dc",
       "dice": {
-        "diceCount": "=1 - (save.advantage ?? 0)",
+        "diceCount": "=1 + absolute(save.advantage ?? 0)",
         "diceSize": "=save.diceSize",
         "label": "=save.rollLabel"
       },
       "modifier": "=save.modifier",
-      "keep": "lowest"
+      "keep": "=(save.advantage ?? 0) > 0 ? 'highest' : 'lowest'"
     },
     "restRoll(request)": "=let plan = restProposal(request); {...plan,available:plan.available && plan.needsRoll}",
     "restOutcome(proposal,dice,bonus)": {
       "$let": {
-        "face": "=min(...dice)",
+        "face": "=proposal.keep == 'highest' ? max(...dice) : min(...dice)",
         "total": "=face + proposal.modifier",
         "failed": "=face == 1 || (face != 20 && total < proposal.dc)",
         "next": "=proposal.changes",

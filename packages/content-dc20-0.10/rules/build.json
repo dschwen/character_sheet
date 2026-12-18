@@ -9,7 +9,7 @@
         "defaults": []
       },
       "order": {
-        "applies": "=build.className == 'Cleric'",
+        "applies": "=ownsFeature('order')",
         "unavailable": "This class has no Cleric Order.",
         "defaults": {
           "divineDamage": "",
@@ -22,12 +22,12 @@
         }
       },
       "disciplines": {
-        "applies": "=build.className == 'Spellblade'",
+        "applies": "=ownsFeature('disciplines')",
         "unavailable": "Only a Spellblade can choose this feature.",
         "defaults": ["magus", "warrior"]
       },
       "pact": {
-        "applies": "=build.className == 'Warlock'",
+        "applies": "=ownsFeature('pact')",
         "unavailable": "Only a Warlock can choose this feature.",
         "defaults": "spell"
       },
@@ -35,6 +35,29 @@
         "applies": "=build.level == 2",
         "defaults": {},
         "unavailable": "Only level 2 characters can make advancement choices."
+      },
+      "terrains": {
+        "applies": "=ownsFeature('terrain')",
+        "defaults": ["Coast", "Mountain"],
+        "unavailable": "This character does not have Favored Terrain."
+      },
+      "stances": {
+        "applies": "=ownsFeature('stance')",
+        "defaults": ["Bear", "Bull"],
+        "unavailable": "This character does not have Monk Stance."
+      },
+      "palm": {
+        "applies": "=ownsFeature('training')",
+        "defaults": "Fist",
+        "unavailable": "This character does not have Monk Training."
+      },
+      "initiate": {
+        "applies": "=ownsFeature('initiate')",
+        "defaults": {
+          "school": "Astromancy",
+          "spells": ["dc20.spell.arcane-bolt", "dc20.spell.arcane-wave"]
+        },
+        "unavailable": "This character does not have Spell School Initiate."
       }
     },
     "buildSections": [
@@ -127,7 +150,7 @@
         "id": "background",
         "label": "Background masteries",
         "budgets": ["skills", "trades", "languages"],
-        "help": "=[]",
+        "help": "=terrainCredit > 0 ? [`Favored Terrain covers ${terrainCredit} points spent on qualifying skills.`] : []",
         "unexpected": "Remove choices that no longer apply.",
         "fields": [
           {
@@ -138,7 +161,7 @@
             "active": true,
             "min": 0,
             "options": "=optionsOf('skills')",
-            "max": "=min((8 + levelBonus('skills') + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length)), optionsOf('skills').length)"
+            "max": "=optionsOf('skills').length"
           },
           {
             "id": "adeptSkills",
@@ -159,7 +182,7 @@
             "type": "integer",
             "active": true,
             "min": 0,
-            "max": "=(8 + levelBonus('skills') + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length))"
+            "max": "=8 + levelBonus('skills') + sumOf(domains,'skillPoints')"
           },
           {
             "id": "tradeConversions",
@@ -168,7 +191,7 @@
             "type": "integer",
             "active": true,
             "min": 0,
-            "max": "=(19 + 2 * levelBonus('skills') + (4 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length))"
+            "max": "=19 + 2 * (levelBonus('skills') + sumOf(domains,'skillPoints'))"
           }
         ]
       },
@@ -177,7 +200,7 @@
         "label": "Trades",
         "collapsible": true,
         "budgets": [],
-        "help": "=[...((build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? [`Adept costs 2 points for Knowledge Trades and 3 points for other trades.`] : [])]",
+        "help": "=[...(hasDomain('knowledge') ? [`Adept costs 2 points for Knowledge Trades and 3 points for other trades.`] : [])]",
         "unexpected": "Remove choices that no longer apply.",
         "fields": [
           {
@@ -187,7 +210,7 @@
             "type": "ranked",
             "active": true,
             "options": "=optionsOf('trades')",
-            "ranks": "=[{value: 1, cost: 1, label: 'Novice (1 point)'}, {value: 2, cost: 3, label: (build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? 'Adept (2–3 points)' : 'Adept (3 points)'}]"
+            "ranks": "=[{value: 1, cost: 1, label: 'Novice (1 point)'}, {value: 2, cost: 3, label: hasDomain('knowledge') ? 'Adept (2–3 points)' : 'Adept (3 points)'}]"
           }
         ]
       },
@@ -344,98 +367,9 @@
         "label": "Cleric Order",
         "group": "order",
         "budgets": [],
-        "help": "=[...(true ? [`Choose two domains. You can choose Magic twice.`] : []), ...((build.order.first.domain ?? '') != '' ? [`${catalogEntry('domains', build.order.first.domain).label ?? build.order.first.domain ?? ''}. ${catalogEntry('domains', build.order.first.domain).detail ?? ''}`] : []), ...((build.order.second.domain ?? '') != '' ? [`${catalogEntry('domains', build.order.second.domain).label ?? build.order.second.domain ?? ''}. ${catalogEntry('domains', build.order.second.domain).detail ?? ''}`] : [])]",
+        "help": "=[domainSlots.length == 4 ? 'Choose two new domains. Neither may repeat an existing domain.' : 'Choose two domains. You can choose Magic twice.',...domains.map(item => `${item.label}. ${item.detail}`)]",
         "unexpected": "Review the choices granted by this domain.",
-        "fields": [
-          {
-            "id": "order.divineDamage",
-            "keys": ["order", "divineDamage"],
-            "label": "Divine Damage type",
-            "type": "choice",
-            "active": true,
-            "options": "=optionsOf('divineDamage')"
-          },
-          {
-            "id": "order.first.domain",
-            "keys": ["order", "first", "domain"],
-            "label": "Domain 1",
-            "type": "choice",
-            "active": true,
-            "options": "=optionsOf('domains').filter(option => option.id != build.order.second.domain || option.id in ['magic'])"
-          },
-          {
-            "id": "order.first.tag",
-            "keys": ["order", "first", "tag"],
-            "label": "Spell tag 1",
-            "type": "choice",
-            "active": "=build.order.first.domain == 'magic'",
-            "options": "=optionsOf('spellTags')"
-          },
-          {
-            "id": "order.first.spell",
-            "keys": ["order", "first", "spell"],
-            "label": "Granted spell 1",
-            "type": "choice",
-            "active": "=(build.order.first.domain == 'magic' && (build.order.first.tag ?? '') != '')",
-            "options": "=optionsOf('tagged-first')"
-          },
-          {
-            "id": "order.first.maneuver",
-            "keys": ["order", "first", "maneuver"],
-            "label": "Granted attack maneuver",
-            "type": "choice",
-            "active": "=build.order.first.domain == 'war'",
-            "options": "=optionsOf('attackManeuvers')"
-          },
-          {
-            "id": "order.first.maneuver",
-            "keys": ["order", "first", "maneuver"],
-            "label": "Granted defense maneuver",
-            "type": "choice",
-            "active": "=build.order.first.domain == 'peace'",
-            "options": "=optionsOf('defenseManeuvers')"
-          },
-          {
-            "id": "order.second.domain",
-            "keys": ["order", "second", "domain"],
-            "label": "Domain 2",
-            "type": "choice",
-            "active": true,
-            "options": "=optionsOf('domains').filter(option => option.id != build.order.first.domain || option.id in ['magic'])"
-          },
-          {
-            "id": "order.second.tag",
-            "keys": ["order", "second", "tag"],
-            "label": "Spell tag 2",
-            "type": "choice",
-            "active": "=build.order.second.domain == 'magic'",
-            "options": "=optionsOf('spellTags')"
-          },
-          {
-            "id": "order.second.spell",
-            "keys": ["order", "second", "spell"],
-            "label": "Granted spell 2",
-            "type": "choice",
-            "active": "=(build.order.second.domain == 'magic' && (build.order.second.tag ?? '') != '')",
-            "options": "=optionsOf('tagged-second')"
-          },
-          {
-            "id": "order.second.maneuver",
-            "keys": ["order", "second", "maneuver"],
-            "label": "Granted attack maneuver",
-            "type": "choice",
-            "active": "=build.order.second.domain == 'war'",
-            "options": "=optionsOf('attackManeuvers')"
-          },
-          {
-            "id": "order.second.maneuver",
-            "keys": ["order", "second", "maneuver"],
-            "label": "Granted defense maneuver",
-            "type": "choice",
-            "active": "=build.order.second.domain == 'peace'",
-            "options": "=optionsOf('defenseManeuvers')"
-          }
-        ]
+        "fields": "=[damageField,...domainSlots.flatMap((slot,index) => domainFields(slot,index))]"
       },
       {
         "id": "disciplines",
@@ -452,36 +386,7 @@
             "label": "Spellblade disciplines",
             "type": "multiple",
             "active": true,
-            "options": [
-              {
-                "id": "magus",
-                "label": "Magus"
-              },
-              {
-                "id": "warrior",
-                "label": "Warrior"
-              },
-              {
-                "id": "acolyte",
-                "label": "Acolyte"
-              },
-              {
-                "id": "hex-warrior",
-                "label": "Hex Warrior"
-              },
-              {
-                "id": "spell-breaker",
-                "label": "Spell Breaker"
-              },
-              {
-                "id": "spell-warder",
-                "label": "Spell Warder"
-              },
-              {
-                "id": "blink-blade",
-                "label": "Blink Blade"
-              }
-            ],
+            "options": "=disciplineChoices",
             "min": 2,
             "max": 2
           }
@@ -502,24 +407,95 @@
             "label": "Pact boon",
             "type": "choice",
             "active": true,
-            "options": [
-              {
-                "id": "weapon",
-                "label": "Weapon"
-              },
-              {
-                "id": "armor",
-                "label": "Armor"
-              },
-              {
-                "id": "spell",
-                "label": "Spell"
-              },
-              {
-                "id": "familiar",
-                "label": "Familiar"
-              }
-            ]
+            "options": "=boonChoices"
+          }
+        ]
+      },
+      {
+        "id": "terrains",
+        "label": "Favored Terrain",
+        "group": "terrains",
+        "budgets": [],
+        "help": [
+          "Choose two terrains. Forest and Urban apply their restricted points to qualifying skills."
+        ],
+        "unexpected": "Review Favored Terrain choices.",
+        "fields": [
+          {
+            "id": "terrains",
+            "keys": ["terrains"],
+            "label": "Favored terrains",
+            "type": "multiple",
+            "options": "=choicesOf(terrainNames)",
+            "active": true,
+            "min": 2,
+            "max": 2
+          }
+        ]
+      },
+      {
+        "id": "stances",
+        "label": "Monk Stance",
+        "group": "stances",
+        "budgets": [],
+        "help": [],
+        "unexpected": "Review Monk Stance choices.",
+        "fields": [
+          {
+            "id": "stances",
+            "keys": ["stances"],
+            "label": "Monk stances",
+            "type": "multiple",
+            "options": "=choicesOf(stanceNames)",
+            "active": true,
+            "min": 2,
+            "max": 2
+          }
+        ]
+      },
+      {
+        "id": "palm",
+        "label": "Monk Training",
+        "group": "palm",
+        "budgets": [],
+        "help": [],
+        "unexpected": "Review Monk Training choices.",
+        "fields": [
+          {
+            "id": "palm",
+            "keys": ["palm"],
+            "label": "Iron Palm style",
+            "type": "choice",
+            "options": "=choicesOf(['Axe','Fist','Hammer','Pick','Spear','Staff','Sword','Whip'])",
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "initiate",
+        "label": "Spell School Initiate",
+        "group": "initiate",
+        "budgets": [],
+        "help": ["Choose a school with at least two available Arcane spells."],
+        "unexpected": "Review Spell School Initiate choices.",
+        "fields": [
+          {
+            "id": "initiate.school",
+            "keys": ["initiate", "school"],
+            "label": "Signature School",
+            "type": "choice",
+            "options": "=choicesOf(arcaneSchools)",
+            "active": true
+          },
+          {
+            "id": "initiate.spells",
+            "keys": ["initiate", "spells"],
+            "label": "School spells",
+            "type": "multiple",
+            "options": "=schoolSpells(build.initiate.school)",
+            "active": true,
+            "min": 2,
+            "max": 2
           }
         ]
       },
@@ -565,7 +541,7 @@
       {
         "id": "skills",
         "label": "skill points",
-        "amount": "=(5 + (2 * [build.order.first.domain, build.order.second.domain].filter(value => value == 'knowledge').length)) + levelBonus('skills') + attributeGain('Intelligence')",
+        "amount": "=5 + featureSkillPoints",
         "gains": [
           {
             "field": "attributes.Intelligence",
@@ -596,7 +572,7 @@
       {
         "id": "trades",
         "label": "trade points",
-        "amount": "=(3 + ((build.order.first.domain == 'knowledge' || build.order.second.domain == 'knowledge') ? (build.trades ?? []).filter(entry => entry.rank == 2 && entry.name in ['Arcana', 'Engineering', 'History', 'Nature', 'Occultism', 'Religion']).length : 0))",
+        "amount": "=(3 + (hasDomain('knowledge') ? (build.trades ?? []).filter(entry => entry.rank == 2 && entry.name in ['Arcana', 'Engineering', 'History', 'Nature', 'Occultism', 'Religion']).length : 0))",
         "gains": [
           {
             "field": "skillConversions",
@@ -652,12 +628,11 @@
     "standardIssues": "=let sorted = standardFields.map(field => valueAt(field.split('.'))).sortBy(value => -value); build.method == 'standard' && !standardFields.some(field => field in invalidFields) && [3, 1, 0, -2].some((minimum, index) => sorted[index] < minimum) ? [{message: 'Assign 3, 1, 0 and −2, then add exactly two points without exceeding 3.'}] : []",
     "groupIssues": "=entries(buildGroups).filter(group => build[group.key] != null && !group.value.applies).map(group => {path: group.key, message: group.value.unavailable})",
     "staleIssues": "=activeSections.flatMap(section => let active = section.fields.filter(field => field.active).map(field => field.id); let stale = section.fields.find(field => !(field.id in active) && valueAt(field.keys) != null); stale == null ? [] : [{path: stale.id, message: section.unexpected}])",
-    "distinctPaths": ["spells", "order.first.spell", "order.second.spell", "advancement.spells"],
-    "distinctIssues": "=let chosen = distinctPaths.flatMap(path => let value = valueAt(path.split('.')); isList(value) ? value : value == null || value == '' ? [] : [value]); chosen.unique().length == chosen.length ? [] : [{message: 'Choose a different spell for each learned spell.'}]",
+    "distinctIssues": "=learnedSpells.unique().length == learnedSpells.length ? [] : [{message: 'Choose a different spell for each learned spell.'}]",
     "buildIssues": "=[...fieldIssues, ...budgetIssues, ...standardIssues, ...groupIssues, ...staleIssues, ...distinctIssues, ...advancementIssues]",
     "unspent": "=object(budgetBalances.map(budget => [budget.id, `${budget.remaining} ${budget.label}`]))",
     "removeAt(value, keys)": "=keys.length == 1 ? object(entries(value).filter(entry => entry.key != keys[0]).map(entry => [entry.key, entry.value])) : value[keys[0]] == null ? value : {...value, [keys[0]]: removeAt(value[keys[0]], keys.slice(1))}",
     "finishedBuild": "=let inactive = buildSections.flatMap(section => section.fields).filter(field => !(field.id in activeFields.map(active => active.id)) && valueAt(field.keys) != null); let empty = activeFields.filter(field => field.optional == true && (valueAt(field.keys) ?? []).length == 0); let groups = keys(buildGroups).filter(id => !buildGroups[id].applies); [...inactive.map(field => field.keys), ...empty.map(field => field.keys), ...groups.map(id => [id])].reduce((value, keys) => removeAt(value, keys), {...build, level: build.level ?? 1})",
-    "fittedState(previous)": "={...(state.recovery != null ? {recovery:state.recovery} : {}), ...(state.temp != null ? {temp:state.temp} : {}), loadout: state.loadout ?? starterPlan({}).loadout, ...(conditions.length > 0 ? {conditions} : {}), ...(state.actionDeficit != null ? {actionDeficit: state.actionDeficit} : {}), ...object(resourceDefinitions.map(resource => let before = (previous ?? []).find(entry => entry.id == resource.id); let value = before == null || before.value == null ? resource.max : resource.id == 'health' && before.value <= 0 ? before.value : max(before.value + resource.max - before.max, min(before.value, resource.keep)); [resource.id, max(resource.min, min(value, resource.max))]))}"
+    "fittedState(previous)": "={...activeFeatures,...(state.recovery != null ? {recovery:state.recovery} : {}), ...(state.temp != null ? {temp:state.temp} : {}), loadout: state.loadout ?? starterPlan({}).loadout, ...(conditions.length > 0 ? {conditions} : {}), ...(state.actionDeficit != null ? {actionDeficit: state.actionDeficit} : {}), ...object(resourceDefinitions.map(resource => let before = (previous ?? []).find(entry => entry.id == resource.id); let value = before == null || before.value == null ? resource.max : resource.id == 'health' && before.value <= 0 ? before.value : max(before.value + resource.max - before.max, min(before.value, resource.keep)); [resource.id, max(resource.min, min(value, resource.max))]))}"
   }
 }
