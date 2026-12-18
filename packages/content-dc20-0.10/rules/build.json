@@ -63,6 +63,11 @@
         "applies": "=hasSubclass",
         "defaults": {},
         "unavailable": "Subclass choices require level 3."
+      },
+      "fourth": {
+        "applies": "=hasFourth",
+        "defaults": {},
+        "unavailable": "Level 4 choices require level 4."
       }
     },
     "buildSections": [
@@ -333,7 +338,7 @@
         "id": "notes",
         "label": "",
         "budgets": [],
-        "help": "=[...(true ? [`Record equipment, spells, maneuvers and class features here. The beta grants five ancestry points for traits recorded at the table.`] : [])]",
+        "help": "=[`Record equipment, spells, maneuvers and class features here. Spend ${ancestryPoints} ancestry points on traits at the table.`]",
         "unexpected": "Remove choices that no longer apply.",
         "fields": [
           {
@@ -372,7 +377,7 @@
         "label": "Cleric Order",
         "group": "order",
         "budgets": [],
-        "help": "=[domainSlots.length == 4 ? 'Choose two new domains. Neither may repeat an existing domain.' : 'Choose two domains. You can choose Magic twice.',...domains.map(item => `${item.label}. ${item.detail}`)]",
+        "help": "=[domainSlots.length > 2 ? 'Choose two new domains. Neither may repeat an existing domain.' : 'Choose two domains. You can choose Magic twice.',...domains.map(item => `${item.label}. ${item.detail}`)]",
         "unexpected": "Review the choices granted by this domain.",
         "fields": "=[damageField,...domainSlots.flatMap((slot,index) => domainFields(slot,index))]"
       },
@@ -508,6 +513,10 @@
       {
         "$when": "=hasSubclass",
         "$value": "=specializationSection"
+      },
+      {
+        "$when": "=hasFourth",
+        "$value": "=fourthSection"
       }
     ],
     "activeSections": "=buildSections.filter(section => section.group == null || buildGroups[section.group].applies)",

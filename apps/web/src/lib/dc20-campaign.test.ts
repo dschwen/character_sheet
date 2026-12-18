@@ -113,6 +113,25 @@ describe("DC20 campaign commands", () => {
     expect(saved(patient).state.health).toBe(5 + healed);
   });
 
+  it("authorizes healing learned on a different path at level 4 from the stored build", () => {
+    const { healer, patient, act, saved } = table({
+      level: 4,
+      advancement: { path: "martial", talent: "ancestry", maneuvers: ["parry"] },
+      specialization: { attribute: "Agility", subclass: "hero", maneuvers: ["brace"] },
+      fourth: {
+        path: "spellcaster",
+        talent: "adept",
+        feature: "performance",
+        list: "Cleric",
+        spells: ["dc20.spell.heal"],
+      },
+    });
+    expect(() => act("sheet.mass-heal", healer, heal, patient)).toThrow();
+    const { healed } = act("sheet.heal-target", healer, heal, patient);
+    expect(saved(patient).state.health).toBe(5 + healed);
+    expect(saved(healer).state).toMatchObject({ mana: 2, action: 3 });
+  });
+
   it("only spends AP for weapons currently held in the saved inventory", () => {
     const { patient, act, saved, set } = table();
     const request = { item: "longbow", defense: 11 };

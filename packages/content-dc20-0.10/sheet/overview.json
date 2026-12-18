@@ -220,6 +220,17 @@
           "title": "=`${subclass.label} · ${subclass.feature}`",
           "detail": "=`Level 3 · p. ${subclass.page} · Resolve actions at the table`",
           "lines": "=rules.read('specializationLines',[],{character})"
+        },
+        {
+          "$when": "=build.level >= 4",
+          "$let": {
+            "path": "=rules.read('fourthPath',[],{character})",
+            "talent": "=rules.read('fourthTalent',[],{character})"
+          },
+          "id": "fourth",
+          "title": "=`${path.label} path · ${talent.label}`",
+          "detail": "=`Level 4 · ${rules.read('ancestryPoints',[],{character})} ancestry points in total`",
+          "lines": "=rules.read('fourthSummary',[],{character})"
         }
       ]
     }

@@ -305,7 +305,7 @@
     "subclasses": "=growth.subclasses ?? []",
     "subclass": "=subclasses.find(item => item.id == specialization.subclass)",
     "thirdBonus(key)": "=!hasSubclass ? 0 : (growth[key] ?? 0) + (key in ['skills','trades'] ? 1 : 0) + (key == 'maneuvers' && subclass.id == 'spirit-guardian' ? 1 : 0) + (key == 'maneuvers' && grantedDiscipline == 'warrior' ? 1 : 0) + (key == 'spells' && grantedDiscipline == 'magus' ? 1 : 0)",
-    "levelBonus(key)": "=secondBonus(key) + thirdBonus(key)",
+    "levelBonus(key)": "=secondBonus(key) + thirdBonus(key) + fourthBonus(key)",
     "priorDisciplines": "=ownsFeature('disciplines') ? [...listOf(build.disciplines),...listOf(advancement.disciplines)] : []",
     "grantedDiscipline": "=subclass.id != 'paladin' ? null : 'acolyte' in priorDisciplines ? specialization.discipline : 'acolyte'",
     "thirdMeta": "=subclass.meta in listOf(advancement.meta) ? specialization.meta : subclass.meta",
@@ -498,6 +498,6 @@
     "grantedLanguage": "=replaceLanguage ? specialization.language : subclass.language",
     "knownLanguages": "=let languages = listOf(build.languages); grantedLanguage == null ? languages : [...languages.filter(entry => entry.name != grantedLanguage),{name:grantedLanguage,rank:subclass.fluent == true ? 2 : min(2,languageRank(grantedLanguage)+1)}]",
     "charmNotice": "=subclass.grant != null && subclass.grant in priorSpells ? ['Charm is already known. The beta catalog has no other Charmed spell. Agree on a replacement with the GM.'] : []",
-    "hasSubclass": "=build.level == 3"
+    "hasSubclass": "=build.level in [3,4]"
   }
 }

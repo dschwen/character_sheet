@@ -60,9 +60,25 @@ test("advance through the shared form, undo, edit and reload the advanced charac
   await expect(page.getByRole("heading", { name: "Hero · Hero’s Resolve" })).toBeVisible();
   await expect(page.getByLabel("Health (15 max)")).toHaveValue("11");
   await expect(page.getByLabel("Stamina points (3 max)")).toHaveValue("2");
+  await button("Level up").click();
+  await select("Character path", "martial");
+  await select("Talent", "adept");
+  await select("Second-level feature", "meta");
+  const finishFourth = form.getByRole("button", { name: "Advance to level 4" });
+  await expect(finishFourth).toBeDisabled();
+  await expect(form.getByRole("checkbox", { name: "Parry", exact: true })).toHaveCount(0);
+  for (const name of ["Brace", "Careful", "Distant"])
+    await form.getByRole("checkbox", { name, exact: true }).check();
+  await finishFourth.click();
+  await expect(page.getByLabel("Health (17 max)")).toHaveValue("13");
+  await expect(page.getByLabel("Stamina points (4 max)")).toHaveValue("3");
   await expect(button("Level up")).toBeDisabled();
 
   await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Martial path · Adept Multiclass" }),
+  ).toBeVisible();
+  await expect(page.getByText("Meta Magic · Careful, Distant", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hero · Hero’s Resolve" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Adaptive Tactics" })).toBeVisible();
   await openSection(page, "Spellcasting");
@@ -117,4 +133,55 @@ test("new Hunter choices constrain Expanded Terrains and survive changing talent
   await expect(page.getByText("Stances · Bear, Wolf")).toBeVisible();
   await expect(page.getByText("Favored terrain · Coast, Grassland")).toBeVisible();
   await expect(page.getByText(/Monk · Monk Stance/)).toBeVisible();
+});
+
+test("level 4 Expanded Order keeps earlier domains and discards unused choices", async ({
+  page,
+}) => {
+  await openApp(page);
+  const character = makeDc20Character("Dawn", {
+    ...defaultBuild,
+    className: "Cleric",
+    level: 3,
+    spells: ["heal", "mass-heal", "bless", "light"].map((id) => "dc20.spell." + id),
+    order: {
+      divineDamage: "Radiant",
+      first: { domain: "life" },
+      second: { domain: "peace", maneuver: "parry" },
+    },
+    advancement: { path: "martial", talent: "ancestry", maneuvers: ["heroic-bash"] },
+    specialization: { subclass: "priest", attribute: "Intelligence", spells: ["dc20.spell.bane"] },
+  });
+  await page.getByLabel("Import a character JSON file").setInputFiles({
+    name: "dawn.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(character)),
+  });
+  await expect(page).toHaveURL(/\/character-sheet\?browser=/);
+  await page.getByRole("button", { name: "Level up", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Level up" });
+  const select = (label: string, value: string) =>
+    chooseOption(form.getByLabel(label, { exact: true }), value);
+  await select("Character path", "martial");
+  await form.getByRole("checkbox", { name: "Brace", exact: true }).check();
+  await select("Talent", "expanded-order");
+  const finish = form.getByRole("button", { name: "Advance to level 4" });
+  await expect(finish).toBeDisabled();
+  await expect(form.getByLabel("Domain 1", { exact: true })).toHaveCount(0);
+  await select("Domain 3", "knowledge");
+  await select("Domain 4", "death");
+  await expect(finish).toBeEnabled();
+  await select("Talent", "skills");
+  await expect(form.getByLabel("Domain 3", { exact: true })).toHaveCount(0);
+  await select("Talent", "expanded-order");
+  await expect(finish).toBeDisabled();
+  await select("Domain 3", "knowledge");
+  await select("Domain 4", "death");
+  await finish.click();
+  await expect(page.getByRole("heading", { name: "Martial path · Expanded Order" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit character", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit DC20 character" });
+  for (const [index, name] of ["life", "peace", "knowledge", "death"].entries()) {
+    await expectChosen(editor.getByLabel("Domain " + String(index + 1), { exact: true }), name);
+  }
 });

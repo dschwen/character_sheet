@@ -19,7 +19,10 @@
     "advancement.secrets",
     "advancement.schoolSpells",
     "initiate.spells",
-    "specialization.spells"
+    "specialization.spells",
+    "fourth.spells",
+    "fourth.secrets",
+    "fourth.schoolSpells"
   ],
   "label(option)": "=option.label ?? option.id",
   "inputField(field)": "=let value = valueAt(field.keys); field.type == 'text' ? {id: field.id, label: field.label, type: 'text', value: value ?? '', multiline: field.multiline, maxLength: field.maxLength, action: ['setValue', field.keys]} : field.type == 'integer' ? (field.select == true ? {id: field.id, label: field.label, type: 'select', appearance: field.id in cardFields ? 'card' : null, value: `${value ?? ''}`, options: range(field.min, field.max).map(number => {id: `${number}`, label: field.id in cardFields ? signed(number) : `${number}`}), action: ['setNumber', field.keys]} : {id: field.id, label: field.label, type: 'integer', value: isInteger(value) ? value : number('NaN'), min: field.min, max: field.max, action: ['setValue', field.keys]}) : field.type == 'choice' ? choiceField(field, value) : field.type == 'multiple' ? (field.slots == null ? listField(field, value ?? []) : slotField(field, value ?? [])) : rankedField(field, value ?? [])",
@@ -123,8 +126,9 @@
     "help": ["Choose what to carry and hold. Change your gear later in Inventory."],
     "fields": "=starter.fields.map(field => {...field,type:'select',action:['pickGear',field.id]})"
   },
-  "advancement": "={eligible:options.character.build.level in [1,2], reason:options.character.build.level == 1 ? 'Choose your level 2 path and talent.' : options.character.build.level == 2 ? 'Choose your level 3 subclass and attribute.' : 'Level 3 is the highest supported level.'}",
-  "advancementSections": "=draft.build.level == 3 ? sections.filter(section => section.id == 'specialization') : [...sections.filter(section => section.id == 'advancement'),...sections.filter(section => section.group != null && section.group == read('featureGroup')),...(showMasteries ? masterySections : [])]",
-  "showMasteries": "=read('featureSkillPoints') > 0 || read('featureGroup') == 'order' || read('terrains').some(id => id in ['Forest','Urban']) || ['skills','adeptSkills','trades','languages','skillConversions','tradeConversions'].some(id => draft.build[id] != options.character.build[id])",
-  "masterySections": "=sections.filter(section => section.id in ['background','trades','languages'])"
+  "advancement": "=let current = options.character.build.level; {eligible:current in [1,2,3], reason:current == 2 ? 'Choose your level 3 subclass and attribute.' : current in [1,3] ? `Choose your level ${current+1} path and talent.` : 'Level 4 is the highest supported level.'}",
+  "advancementSections": "=draft.build.level == 3 ? sections.filter(section => section.id == 'specialization') : [...sections.filter(section => section.id == (draft.build.level == 4 ? 'fourth' : 'advancement')),...advanceGroups,...(showMasteries ? masterySections : [])]",
+  "showMasteries": "=(draft.build.level == 4 ? rules.read('fourthBonus',['skills'],input) > 0 || draft.build.fourth.talent == 'attributes' : read('featureSkillPoints') > 0) || read('featureGroup') == 'order' || read('terrains').some(id => id in ['Forest','Urban']) || ['skills','adeptSkills','trades','languages','skillConversions','tradeConversions'].some(id => draft.build[id] != options.character.build[id])",
+  "masterySections": "=sections.filter(section => section.id in ['background','trades','languages'])",
+  "advanceGroups": "=sections.filter(section => section.group != null && section.group == read('featureGroup')).map(section => section.group == 'order' && draft.build.level == 4 && draft.build.fourth.talent == 'expanded-order' ? {...section,fields:section.fields.filter(field => field.keys[1] in read('domainSlots').slice(-2))} : section)"
 }

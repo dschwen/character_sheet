@@ -1,0 +1,108 @@
+{
+  "definitions": {
+    "hasFourth": "=build.level == 4",
+    "fourth": "=hasFourth && isRecord(build.fourth) ? build.fourth : {}",
+    "fourthHealth": {
+      "Barbarian": 2,
+      "Bard": 1,
+      "Champion": 2,
+      "Cleric": 1,
+      "Commander": 2,
+      "Druid": 1,
+      "Hunter": 2,
+      "Monk": 2,
+      "Rogue": 1,
+      "Sorcerer": 1,
+      "Spellblade": 1,
+      "Warlock": 1,
+      "Wizard": 1
+    },
+    "ownedAtSecond": "=[...nativeFeatures,levelFeature.id]",
+    "ownedBeforeFourth": "=[...ownedAtSecond,...(noviceFeature == null ? [] : [noviceFeature.id])]",
+    "classOwners": "=[build.className,noviceFeature.owner]",
+    "talentsAt(level,owners,owned,taken)": "=[...talents,...classTalents.filter(item => item.owner in owners && item.requires.every(id => id in owned))].filter(item => (item.level ?? 1) <= level && !(item.once == true && item.id in taken))",
+    "fourthTalents": "=talentsAt(4,classOwners,ownedBeforeFourth,[advancement.talent]).filter(item => item.id != 'expanded-meta' || remainingMeta.length >= 2)",
+    "fourthPath": "=paths.find(item => item.id == fourth.path)",
+    "fourthTalent": "=fourthTalents.find(item => item.id == fourth.talent)",
+    "fourthNoviceOptions": "=noviceOptions.filter(item => !(item.id in ownedBeforeFourth))",
+    "adeptOptions": "=entries(secondLevel).filter(entry => !(entry.value.id in ownedBeforeFourth)).map(entry => {id:entry.value.id,owner:entry.key,label:entry.value.feature,detail:entry.value.detail,page:entry.value.page})",
+    "fourthFeature": "=fourth.talent == 'novice' ? fourthNoviceOptions.find(item => item.id == fourth.feature) : fourth.talent == 'adept' ? adeptOptions.find(item => item.id == fourth.feature) : null",
+    "fourthDisciplines": "=disciplinesAt(fourth,fourthFeature)",
+    "fourthBonus(key)": "=hasFourth ? pathBonus(key,fourth,fourthPath,fourthTalent,fourthFeature,fourthDisciplines) + (key == 'health' ? fourthHealth[build.className] ?? 0 : 0) + (key == 'ancestry' ? 2 : 0) + (key == 'spells' && replaceBane ? 1 : 0) : 0",
+    "remainingMeta": "=metaOptions.filter(id => !(id in listOf(advancement.meta)) && id != thirdMeta)",
+    "ancestryPoints": "=5 + levelBonus('ancestry') + sumOf(domains,'ancestryPoints')",
+    "beforeFourthMoves": "=[...priorManeuvers,...listOf(specialization.maneuvers),specialization.protection]",
+    "beforeFourthSpells": "=[...priorSpells,...thirdSpells]",
+    "replaceBane": "=fourth.talent == 'pact-bane' && 'dc20.spell.bane' in beforeFourthSpells",
+    "fourthGrants": "=[...listOf(fourth.schoolSpells),...listOf(fourth.secrets),...(fourth.talent == 'pact-bane' && !replaceBane ? ['dc20.spell.bane'] : [])]",
+    "fourthNeedsList": "=needsSpellList(fourth,fourthFeature) && spellLists[build.className] == null && advancement.list == null",
+    "fourthList": "=spellLists[fourth.list] ?? spellLists[listClass] ?? ('magus' in fourthDisciplines ? spellLists.Spellblade : {})",
+    "fourthSource": "=advancement.source ?? specialization.source ?? fourth.source",
+    "fourthSchools": "=advancement.schools ?? specialization.schools ?? fourth.schools",
+    "fourthSpellOptions": "=fourthBonus('spells') == 0 ? [] : catalogs.taggedSpells.filter(spell => !(spell.id in beforeFourthSpells) && !(spell.id in fourthGrants) && (onSpellList(spell,fourthList,fourthSource,fourthSchools) || expandedSpell(spell,advancement) || expandedSpell(spell,fourth) || subclass.tag in spell.tags || (ownsFeature('order') && spell.id in allOrderSpellIds))).map(spell => {id:spell.id,label:spell.label})",
+    "fourthHelp": "=[`+${fourthHealth[build.className]} HP · +2 Ancestry Points · p. ${thirdLevel[build.className].page}`,fourthPath.detail,fourthRegen,fourthTalent.detail,...featureDetails(fourth,fourthFeature),...featureReminder].filter(line => line != null)",
+    "fourthSection": "=pathSection('fourth',4,fourth,fourthFeature,fourthHelp)",
+    "fourthKeys": "=fourthSection.fields.filter(field => field.active).map(field => field.keys[1])",
+    "fourthIssues": "=hasFourth && (!isRecord(build.fourth) || keys(fourth).some(key => !(key in fourthKeys))) ? [{message:'Review level 4 choices.'}] : []",
+    "fourthRegen": "=fourth.path == 'martial' && advancement.path != 'martial' && profile.stamina == 0 ? martialRegen : null",
+    "fourthSummary": "=[...pathSummary(fourth,fourthPath,fourthTalent,fourthFeature,fourthRegen),...(fourth.meta == null ? [] : [`Meta Magic · ${listOf(fourth.meta).join(', ')}`]),...(fourth.talent == 'greater-innate' ? [fourth.origin,fourth.property] : []),...featureReminder].filter(line => line != null)",
+    "flavors": {
+      "Barbarian": {
+        "label": "Shattering Force",
+        "page": 179
+      },
+      "Bard": {
+        "label": "Crowd Pleaser",
+        "page": 182
+      },
+      "Champion": {
+        "label": "Know Your Enemy",
+        "page": 185
+      },
+      "Cleric": {
+        "label": "Divine Omen",
+        "page": 189
+      },
+      "Commander": {
+        "label": "Natural Leader",
+        "page": 192
+      },
+      "Druid": {
+        "label": "Wild Speech",
+        "page": 196
+      },
+      "Hunter": {
+        "label": "Bestiary",
+        "page": 200
+      },
+      "Monk": {
+        "label": "Meditation",
+        "page": 206
+      },
+      "Rogue": {
+        "label": "Cypher Speech",
+        "page": 208
+      },
+      "Sorcerer": {
+        "label": "Sorcery",
+        "page": 211
+      },
+      "Spellblade": {
+        "label": "Sense Magic",
+        "page": 215
+      },
+      "Warlock": {
+        "label": "Beseech Patron",
+        "page": 220
+      },
+      "Wizard": {
+        "label": "Ritual Caster",
+        "page": 223
+      }
+    },
+    "gainedFlavor": "=fourthFeature.owner == noviceFeature.owner && fourthFeature != null ? flavors[fourthFeature.owner] : null",
+    "featureReminder": "=[...(gainedFlavor == null ? [] : [`${fourthFeature.owner} flavor feature · ${gainedFlavor.label} (p. ${gainedFlavor.page})`]),...(fourthFeature.id == 'channel' && fourth.damage == null ? [`Divine Damage · ${build.order.divineDamage ?? advancement.damage ?? 'Choose a damage type'}`] : []),...(replaceBane ? ['Bane is already known. Select a replacement spell from your list.'] : [])]",
+    "movesBeforeDomains": "=[...listOf(advancement.maneuvers),...listOf(specialization.maneuvers),specialization.protection]",
+    "allOrderSpellIds": "=catalog('orderSpells').map(spell => spell.id)"
+  }
+}

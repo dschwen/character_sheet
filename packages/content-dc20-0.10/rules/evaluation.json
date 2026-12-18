@@ -11,9 +11,9 @@
     "initiativeModifier": "=combatMastery + attribute('Agility')",
     "deathThreshold": "=-1 * combatCheck",
     "speedSpaces": "=rooted || incapacitated ? 0 : min(activeStance.speedCap ?? 999,max(0, 5 + (activeStance.speed ?? 0) + featureMove + (ownsFeature('berserker') ? 1 : 0) + bonus('speed') - firstOf(armor, 'speedPenalty') - firstOf(held('shield'), 'speedPenalty') - exhaustion))",
-    "jumpSpaces": "=max(1,jumpAttribute) + featureMove + (activeStance.jump ?? 0)",
+    "jumpSpaces": "=max(1,jumpAttribute) + featureMove + (activeStance.jump ?? 0) + levelBonus('jump')",
     "classManeuvers": "=profile.maneuvers + levelBonus('maneuvers')",
-    "classSpells": "=profile.spells + levelBonus('spells') + featureSpells.length + (extraSpell != null && !(extraSpell in priorSpells) ? 1 : 0)",
+    "classSpells": "=profile.spells + levelBonus('spells') + featureSpells.length + (extraSpell != null && !(extraSpell in priorSpells) ? 1 : 0) + fourthGrants.length",
     "facts": {
       "prime": "=primeModifier",
       "combatMastery": "=combatMastery",
@@ -510,10 +510,10 @@
         }
       },
       {
-        "$when": "=!(build.level in [1,2,3])",
+        "$when": "=!(build.level in [1,2,3,4])",
         "issue": {
           "code": "DC20_BUILD",
-          "message": "Choose a level from 1 to 3.",
+          "message": "Choose a level from 1 to 4.",
           "paths": ["build.level"]
         }
       },

@@ -107,6 +107,6 @@
     "firstOf(items, property)": "=items[0][property] ?? 0",
     "largestOf(items, property)": "=items.reduce((largest, item) => max(largest, item[property] ?? 0), 0)",
     "sumOf(items, property)": "=items.map(item => item[property] ?? 0).sum()",
-    "learnedSpells": "=[...priorSpells,...thirdSpells]"
+    "learnedSpells": "=[...beforeFourthSpells,...fourthGrants,...listOf(fourth.spells)]"
   }
 }

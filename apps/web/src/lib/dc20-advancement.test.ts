@@ -41,7 +41,14 @@ function session(character: Dc20Character, choices: Record<string, unknown> = {}
   function set(
     key: string,
     value: unknown,
-    keys = [character.build.level === 2 ? "specialization" : "advancement", key],
+    keys = [
+      character.build.level === 3
+        ? "fourth"
+        : character.build.level === 2
+          ? "specialization"
+          : "advancement",
+      key,
+    ],
   ) {
     draft = advance.act(draft, "setValue", { args: [keys], value }, options);
   }
@@ -601,12 +608,48 @@ describe("DC20 level 3", () => {
           trades: "4 trade points",
         });
         expect(parseRulesCharacter(campaign, after).character).toEqual(after);
-        expect(session(after).issues()).toContain("Level 3 is the highest supported level.");
+        expect(session(after).issues()).toEqual(["Review character path.", "Review talent."]);
         const options = { character: after, id: after.id };
         expect(completeForm(pkg, "edit", forms.form("edit").start(options), options)).toEqual(
           after,
         );
       }
+    },
+  );
+  it.each(tables)(
+    "fits the level 4 %s class table and preserves prior choices",
+    (className, _hp, _sp, _mp, first) => {
+      const before = makeDc20Character("Star", {
+        ...defaultBuild,
+        ...(className === "Cleric" ? cleric : { className }),
+        level: 3,
+        advancement: {
+          ...martial,
+          ...(className === "Sorcerer" ? { meta: ["Careful", "Quickened"] } : {}),
+        },
+        specialization: { attribute: "Intelligence", ...first },
+      });
+      before.state.health -= 3;
+      before.state.rest -= 1;
+      before.state.stamina = 0;
+      const choices = { path: "martial", talent: "ancestry", maneuvers: ["protect"] };
+      const form = session(before, choices);
+      expect(form.issues()).toEqual([]);
+      const after = form.complete();
+      expect(after.build).toEqual({ ...before.build, level: 4, fourth: choices });
+      const gain = gains[className as keyof typeof gains];
+      expect(after.state).toEqual({
+        ...before.state,
+        health: before.state.health + gain,
+        rest: before.state.rest + gain,
+        stamina: 1,
+      });
+      expect(factsOf(after).combatMastery).toBe(2);
+      expect(engine.read("ancestryPoints", [], inputOf(after))).toBe(15);
+      expect(parseRulesCharacter(campaign, after).character).toEqual(after);
+      const options = { character: after, id: after.id };
+      expect(completeForm(pkg, "edit", forms.form("edit").start(options), options)).toEqual(after);
+      expect(session(after).issues()).toEqual(["Level 4 is the highest supported level."]);
     },
   );
   it("rejects unavailable subclasses, capped attributes, duplicate maneuvers and inactive choices", () => {
@@ -739,5 +782,282 @@ describe("DC20 level 3", () => {
     expect(knight.build.specialization).not.toHaveProperty("discipline");
     expect(knight.state.mana).toBe(before.state.mana + 2);
     expect(engine.read("learnedSpells", [], inputOf(knight))).toEqual([]);
+  });
+});
+
+describe("DC20 level 4 paths and talents", () => {
+  const third = { subclass: "hero", attribute: "Agility", maneuvers: ["parry"] };
+  const step = { path: "martial", talent: "skills", maneuvers: ["brace"] };
+  function champion(choices: object = martial, extras: object = {}) {
+    return makeDc20Character("Rook", {
+      ...defaultBuild,
+      level: 3,
+      advancement: choices,
+      specialization: third,
+      ...extras,
+    });
+  }
+  function ids(before: Dc20Character, rule = "fourthTalents") {
+    return engine.read<{ id: string }[]>(rule, [], inputOf(before)).map((item) => item.id);
+  }
+  it("keeps the first spell list and rejects already learned spells and injected choices", () => {
+    const before = champion(magic);
+    const form = session(before, { path: "spellcaster", talent: "resolve", spells: magic.spells });
+    expect(form.issues()).toContain("Review new spells.");
+    form.set("spells", ["dc20.spell.fireball"]);
+    expect(form.issues()).toContain("Review new spells.");
+    form.set("spells", ["dc20.spell.bless"]);
+    const after = form.complete();
+    expect(after.state.mana).toBe(6);
+    expect(engine.read("learnedSpells", [], inputOf(after))).toEqual([
+      "dc20.spell.heal",
+      "dc20.spell.bless",
+    ]);
+    for (const invalid of [
+      { list: "Druid" },
+      { talent: "pack" },
+      { maneuvers: ["brace"] },
+      { bogus: true },
+    ]) {
+      expect(() =>
+        parseRulesCharacter(campaign, {
+          ...after,
+          build: {
+            ...after.build,
+            fourth: {
+              path: "spellcaster",
+              talent: "resolve",
+              spells: ["dc20.spell.bless"],
+              ...invalid,
+            },
+          },
+        }),
+      ).toThrow();
+    }
+    expect(() =>
+      parseRulesCharacter(campaign, { ...before, build: { ...before.build, fourth: step } }),
+    ).toThrow();
+    expect(() =>
+      parseRulesCharacter(campaign, { ...before, build: { ...before.build, level: 4 } }),
+    ).toThrow();
+  });
+  it("allows repeated skill and attribute increases but enforces the cumulative cap", () => {
+    const skilled = session(champion({ ...martial, talent: "skills" }), step).complete();
+    expect(engine.read("unspent", [], inputOf(skilled))).toMatchObject({
+      skills: "14 skill points",
+    });
+    const before = champion({
+      ...martial,
+      talent: "attributes",
+      first: "Intelligence",
+      second: "Intelligence",
+    });
+    const form = session(before, {
+      ...step,
+      talent: "attributes",
+      first: "Intelligence",
+      second: "Intelligence",
+    });
+    expect(form.issues()).toContain("An attribute cannot exceed 3 at this level.");
+    form.set("second", "Charisma");
+    const after = form.complete();
+    expect(checkModifier(after, "intelligence-check")).toBe(3);
+    expect(engine.read("unspent", [], inputOf(after))).toMatchObject({ skills: "9 skill points" });
+  });
+  it("excludes both single-use expansions and rejects repeated maneuvers", () => {
+    const before = champion({
+      ...martial,
+      talent: "martial",
+      regen: "Champion",
+      maneuvers: ["heroic-bash", "protect", "brace"],
+    });
+    expect(ids(before)).not.toContain("martial");
+    const expander = champion({
+      ...magic,
+      talent: "spells",
+      expansion: "source",
+      extraSource: "Primal",
+      spells: ["heal", "bless", "light", "fireball"].map((id) => "dc20.spell." + id),
+    });
+    expect(ids(expander)).not.toContain("spells");
+    expect(
+      session(expander, {
+        path: "spellcaster",
+        talent: "disciplined",
+        spells: ["dc20.spell.fire-bolt"],
+      }).issues(),
+    ).toEqual([]);
+    expect(session(before, step).issues()).toContain("Review new maneuvers.");
+    expect(
+      session(before, { ...step, talent: "martial", maneuvers: ["parry"] }).issues(),
+    ).toContain("Review talent.");
+  });
+  it("uses previous multiclass features for prerequisites but does not grant the other class’s HP", () => {
+    const before = champion({ ...martial, talent: "novice", feature: "rage" });
+    expect(ids(before)).toEqual(
+      expect.arrayContaining(["strength", "resolve", "disciplined", "novice", "adept"]),
+    );
+    expect(ids(before)).not.toContain("swift");
+    expect(ids(before, "fourthNoviceOptions")).not.toContain("rage");
+    expect(ids(before, "adeptOptions")).toHaveLength(12);
+    expect(ids(before, "adeptOptions")).not.toContain("tactics");
+    const form = session(before, { ...step, talent: "strength" });
+    expect(factsOf(form.complete()).jump).toBe((factsOf(before).jump ?? 0) + 1);
+    form.set("talent", "adept");
+    form.set("feature", "battlecry");
+    const after = form.complete();
+    expect(after.state.health).toBe(before.state.health + 2);
+    expect(factsOf(after).jump).toBe(factsOf(before).jump);
+    expect(engine.read<string[]>("fourthSummary", [], inputOf(after)).join(" ")).toContain(
+      "Barbarian flavor feature",
+    );
+    form.set("feature", "tactics");
+    expect(form.issues()).toContain("Review second-level feature.");
+    form.set("talent", "novice");
+    form.set("feature", "rage");
+    expect(form.issues()).toContain("Review first-level feature.");
+  });
+  it("requires the Adept feature's own choices and clears them on replacement", () => {
+    const before = champion();
+    const form = session(before, { ...step, talent: "adept", feature: "meta" });
+    expect(form.issues()).toContain("Review meta magic enhancements.");
+    form.set("meta", ["Distant", "Careful"]);
+    expect(form.issues()).toEqual([]);
+    form.set("feature", "channel");
+    expect(form.issues()).toContain("Review feature damage type.");
+    form.set("damage", "Radiant");
+    expect(form.complete().build.fourth).not.toHaveProperty("meta");
+    const clericOrder = champion(
+      { ...martial, talent: "novice", feature: "order" },
+      {
+        order: {
+          divineDamage: "Radiant",
+          first: { domain: "life" },
+          second: { domain: "knowledge" },
+        },
+      },
+    );
+    expect(session(clericOrder, { ...step, talent: "adept", feature: "channel" }).issues()).toEqual(
+      [],
+    );
+  });
+  it("reuses the new feature's build controls and removes it when changing talent", () => {
+    const form = session(champion(), { ...step, talent: "novice", feature: "stance" });
+    form.set("stances", ["Wolf", "Gazelle"], ["stances"]);
+    const monk = form.complete();
+    expect(engine.read("stances", [], inputOf(monk))).toEqual(["Wolf", "Gazelle"]);
+    form.set("talent", "skills");
+    expect(form.complete().build).not.toHaveProperty("stances");
+  });
+  it("allows repeated domain expansion with six distinct slots", () => {
+    const before = makeDc20Character("Star", {
+      ...defaultBuild,
+      ...cleric,
+      level: 3,
+      order: {
+        ...cleric.order,
+        third: { domain: "knowledge" },
+        fourth: { domain: "war", maneuver: "heroic-bash" },
+      },
+      advancement: { path: "martial", talent: "expanded-order", maneuvers: ["protect"] },
+      specialization: { subclass: "priest", attribute: "Agility", spells: ["dc20.spell.bane"] },
+    });
+    const form = session(before, { ...step, talent: "expanded-order" });
+    expect(form.issues()).toContain("Review domain 5.");
+    form.set("fifth", { domain: "magic", tag: "Fire", spell: "dc20.spell.fireball" }, [
+      "order",
+      "fifth",
+    ]);
+    form.set("sixth", { domain: "death" }, ["order", "sixth"]);
+    expect(form.issues()).toEqual([]);
+    const after = form.complete();
+    expect(after.state.mana).toBe(before.state.mana + 1);
+    form.set("talent", "skills");
+    expect(form.complete().build.order).toEqual(before.build.order);
+  });
+  it("stacks two terrain expansions without offering any already owned terrain", () => {
+    const hunter = makeDc20Character("Reed", {
+      ...defaultBuild,
+      className: "Hunter",
+      level: 3,
+      advancement: { ...martial, talent: "expanded-terrains", terrains: ["Desert", "Jungle"] },
+      specialization: { ...third, subclass: "trapper" },
+    });
+    const form = session(hunter, {
+      ...step,
+      talent: "expanded-terrains",
+      terrains: ["Desert", "Forest"],
+    });
+    expect(form.issues()).toContain("Review additional favored terrains.");
+    form.set("terrains", ["Grassland", "Forest"]);
+    const after = form.complete();
+    expect(engine.read("terrains", [], inputOf(after))).toHaveLength(6);
+    expect(factsOf(after).speed).toBe((factsOf(hunter).speed ?? 0) + 1);
+  });
+  it("applies spell and skill grants from a class talent unlocked by Novice Multiclass", () => {
+    const before = champion({
+      ...martial,
+      talent: "novice",
+      feature: "repertoire",
+      secrets: ["dc20.spell.heal", "dc20.spell.charm"],
+      expression: "Visual",
+    });
+    const form = session(before, {
+      ...step,
+      talent: "expanded-repertoire",
+      secrets: ["dc20.spell.fireball", "dc20.spell.charm"],
+    });
+    expect(form.issues()).toContain("Review magical secrets.");
+    form.set("secrets", ["dc20.spell.fireball", "dc20.spell.bless"]);
+    const after = form.complete();
+    expect(engine.read("learnedSpells", [], inputOf(after))).toHaveLength(4);
+    expect(engine.read("unspent", [], inputOf(after))).toMatchObject({ skills: "10 skill points" });
+  });
+  it("learns Bane or a replacement, retaining earlier Warlock schools", () => {
+    const build = { ...defaultBuild, className: "Warlock", level: 3, advancement: martial };
+    const specialization = {
+      subclass: "fey",
+      aspect: "Charmed",
+      attribute: "Agility",
+      schools: ["Elemental", "Invocation", "Nullification"],
+    };
+    for (const known of ["fireball", "bane"]) {
+      const before = makeDc20Character("Shade", {
+        ...build,
+        specialization: { ...specialization, spells: ["dc20.spell." + known] },
+      });
+      const form = session(before, { ...step, talent: "pact-bane" });
+      if (known === "bane") {
+        expect(form.issues()).toContain("Review new spells.");
+        form.set("spells", ["dc20.spell.fireball"]);
+      }
+      const after = form.complete();
+      expect(engine.read<string[]>("learnedSpells", [], inputOf(after)).sort()).toEqual([
+        "dc20.spell.bane",
+        "dc20.spell.fireball",
+      ]);
+    }
+  });
+  it("filters expanded Meta Magic against the earlier talent and subclass", () => {
+    const sorcerer = makeDc20Character("Lark", {
+      ...defaultBuild,
+      className: "Sorcerer",
+      level: 3,
+      advancement: { ...martial, meta: ["Distant", "Subtle"] },
+      specialization: {
+        attribute: "Intelligence",
+        subclass: "angelic",
+        source: "Divine",
+        spells: ["dc20.spell.heal"],
+      },
+    });
+    const form = session(sorcerer, {
+      ...step,
+      talent: "expanded-meta",
+      meta: ["Careful", "Vicious"],
+    });
+    expect(form.issues()).toContain("Review meta magic enhancements.");
+    form.set("meta", ["Transmuted", "Quickened"]);
+    expect(form.complete().state.mana).toBe(sorcerer.state.mana + 2);
   });
 });

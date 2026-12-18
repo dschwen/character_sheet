@@ -291,8 +291,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
-4. The shared host, engine, forms, character document, DC20 conditions, inventory, rests and Death’s Door are implemented. Level 2 supports general talents, class talents and Novice Multiclass. Level 3 supports all 26 subclass choices and class table gains.
-   Continue with [DC20 level 4 progression and repeatable talents](multi-system-plan.md#next-steps).
+4. The shared host, engine, forms, character document, DC20 conditions, inventory, rests and Death’s Door are implemented. Level 2 supports general talents, class talents and Novice Multiclass. Level 3 supports the 26 class-specific subclasses and class table gains. Level 4 adds another path and talent, two ancestry points and Adept Multiclass.
+   Continue with [the optional DC20 Paragon subclass and level 5 progression](multi-system-plan.md#next-steps).
 5. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.
 
