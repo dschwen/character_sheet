@@ -34,7 +34,7 @@ function table() {
     order,
   });
   const patient = makeDc20Character("Rook", defaultBuild);
-  patient.state = { ...patient.state, health: -4, stamina: 0 };
+  patient.state = { ...patient.state, health: 5, stamina: 0 };
   const insert = db.prepare(
     "INSERT INTO characters (id,campaign_id,owner_id,source_id,name,document) VALUES (?,?,?,?,?,?)",
   );
@@ -187,6 +187,47 @@ describe("DC20 campaign commands", () => {
     });
   });
 
+  it("recomputes rest choices, enforces limits and cannot skip a required roll", () => {
+    const { act, patient, saved } = table();
+    const light = { kind: "long", first: "light", second: "light" };
+    const initial = saved(patient);
+    expect(() => act("sheet.rest", patient, { kind: "quick", before: 99 })).toThrow("unavailable");
+    expect(() => act("sheet.rest", patient, { ...light, needsRoll: false })).toThrow("unavailable");
+    expect(() => act("sheet.rest-save", patient, { kind: "short" })).toThrow("Might save");
+    expect(saved(patient)).toEqual(initial);
+    act("sheet.rest", patient, { kind: "short", before: 2, health: 11 });
+    expect(saved(patient).state).toMatchObject({ health: 7, rest: 9, stamina: 2 });
+    act("sheet.rest", patient, { kind: "short" });
+    expect(() => act("sheet.rest", patient, { kind: "short" })).toThrow("unavailable");
+    const { roll } = act("sheet.rest-save", patient, light);
+    expect(roll.detail).toContain("Long Rest");
+    expect(roll).not.toHaveProperty("changes");
+    expect(saved(patient).state.recovery?.long).toBe(true);
+    expect(() => act("sheet.rest", patient, { kind: "long" })).toThrow("unavailable");
+  });
+
+  it("blocks resting during combat and resolves a Death Save on the character’s turn", () => {
+    const { act, patient, healer, set, fight, saved } = table();
+    expect(() => act("sheet.death-save", patient, {})).toThrow("Death’s Door");
+    fight();
+    expect(() => act("sheet.rest", patient, { kind: "short" })).toThrow("Finish combat");
+    expect(() =>
+      act("sheet.rest-save", patient, { kind: "long", first: "light", second: "light" }),
+    ).toThrow("Finish combat");
+    set(healer, { health: 0, action: 1 });
+    set(patient, { health: 0, action: 1 });
+    expect(() => act("sheet.death-save", healer, { timing: "reaction" })).toThrow("Wait for");
+    expect(() => act("sheet.death-save", patient, { grit: -1 })).toThrow("Grit");
+    const before = saved(patient);
+    const { roll } = act("sheet.death-save", patient, { grit: 1 });
+    expect(roll).toMatchObject({ label: "Death Save" });
+    expect(roll).not.toHaveProperty("changes");
+    expect(saved(patient)).toMatchObject({
+      revision: before.revision + 1,
+      state: { grit: before.state.grit - 1 },
+    });
+  });
+
   it("restores Stamina when combat or a rest ends", () => {
     const { patient, saved, act, team, set, fight } = table();
     set(patient, { health: 5 });
@@ -194,9 +235,9 @@ describe("DC20 campaign commands", () => {
     expect(() => act("sheet.recover-stamina", patient, {})).toThrow("when combat ends");
     team("team.control", { operation: "end" });
     expect(saved(patient).state).toMatchObject({ stamina: 2, health: 5 });
-    for (const action of ["recover-stamina", "finish-long-rest"]) {
+    for (const kind of ["short", "long"]) {
       set(patient, { stamina: 0 });
-      act("sheet." + action, patient, {});
+      act("sheet.rest", patient, { kind });
       expect(saved(patient).state.stamina).toBe(2);
     }
   });
@@ -210,8 +251,9 @@ describe("DC20 campaign commands", () => {
 
   it("refuses to heal a dead target and still heals one on Death's Door", () => {
     const { healer, patient, saved, act, set } = table();
+    set(patient, { health: -4, action: 0 });
     expect(() => act("sheet.heal-target", healer, heal, patient)).toThrow("requirements");
-    set(patient, { health: -3 });
+    set(patient, { health: -3, action: 1 });
     const { healed } = act("sheet.heal-target", healer, heal, patient);
     expect(saved(patient).state.health).toBe(healed - 3);
   });

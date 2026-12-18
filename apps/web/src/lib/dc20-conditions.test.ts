@@ -12,6 +12,7 @@ import {
   inputOf,
   makeDc20Character,
   updateChanges,
+  restPlan,
   type Dc20Character,
 } from "../test/dc20-rules.mjs";
 import { withInitiativeGrants } from "../../../../packages/system-workflows/initiative-benefits.mjs";
@@ -160,14 +161,10 @@ describe("DC20 Beta 0.10 conditions, pp. 142–145", () => {
     expect(factsOf(c).maximumHealth).toBe(9);
     const injured = change(c, "takeTurnDamage");
     expect(injured.state.health).toBe(6);
-    expect(updateChanges(injured, "heal-from-rest")).toBeUndefined();
+    expect(restPlan(injured, "quick", { before: 1 }).available).toBe(false);
     const healed = change(injured, "applyResourceChanges", { health: 7 });
     expect(healed.state.conditions).toEqual([condition("doomed", 2), condition("burning")]);
-    const rested = change(
-      healed,
-      "applyResourceChanges",
-      updateChanges(healed, "finish-long-rest"),
-    );
+    const rested = change(healed, "applyResourceChanges", restPlan(healed, "long").changes);
     expect(rested.state.conditions).toEqual([condition("burning")]);
     expect(factsOf(rested).maximumHealth).toBe(11);
   });

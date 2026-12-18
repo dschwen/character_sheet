@@ -18,6 +18,17 @@ export function requireActiveTurn({ db, campaignId, actor }, message) {
     throw new RequestError(409, message);
 }
 
+/** Actions limited to downtime are unavailable from initiative through the last turn. */
+export function requireOutsideCombat({ db, campaignId, actor }) {
+  const state = loadEncounter(db, campaignId);
+  const team = state.teamEncounter;
+  if (
+    state.round !== null ||
+    (team && team.phase !== "idle" && team.participants.some((entry) => entry.id === actor.id))
+  )
+    throw new RequestError(409, "Finish combat before using this action.");
+}
+
 /** Checks the chosen timing and returns the resources it already paid for. */
 export function resolveTiming(context, timing) {
   const option = timing?.options.find(({ id }) => id === context.inputs[timing.input]);

@@ -97,12 +97,13 @@
     "checks": "checks",
     "updates": "updates",
     "applyChanges": "applyResourceChanges",
-    "updateIds": [
-      "refresh-action-points",
-      "heal-from-rest",
-      "recover-rest-points",
-      "finish-long-rest",
-      "recover-stamina"
+    "updateIds": ["refresh-action-points", "recover-stamina"],
+    "inputUpdates": [
+      {
+        "id": "rest",
+        "window": "outside-combat",
+        "propose": "restProposal"
+      }
     ]
   },
   "rolledActions": [
@@ -112,6 +113,20 @@
       "resolve": "attackOutcome",
       "benefits": true,
       "unavailable": "The weapon must be held and the character needs 1 AP."
+    },
+    {
+      "id": "sheet.death-save",
+      "propose": "deathSave",
+      "resolve": "deathOutcome",
+      "window": "turn",
+      "unavailable": "Check Death’s Door and available Grit."
+    },
+    {
+      "id": "sheet.rest-save",
+      "propose": "restRoll",
+      "resolve": "restOutcome",
+      "window": "outside-combat",
+      "unavailable": "This rest does not allow a Might save."
     }
   ],
   "targetedRolls": {

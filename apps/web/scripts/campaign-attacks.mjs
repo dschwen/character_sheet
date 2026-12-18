@@ -2,7 +2,12 @@ import { applyStateChanges } from "../src/lib/system-packages.mjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { withInitiativeGrants } from "../../../packages/system-workflows/initiative-benefits.mjs";
-import { requireActiveTurn, resolveTiming, timingInput } from "./campaign-action-timing.mjs";
+import {
+  requireActiveTurn,
+  requireOutsideCombat,
+  resolveTiming,
+  timingInput,
+} from "./campaign-action-timing.mjs";
 import { RequestError } from "./campaign-errors.mjs";
 import { claimRollGrants, rollBonusDice, spendGrants } from "./campaign-initiative-benefits.mjs";
 import { appendCampaignRoll } from "./campaign-rolls.mjs";
@@ -24,8 +29,8 @@ const benefitsInput = z
  * weapon attack. The package's `propose` rule works out the roll and the state changes from the
  * inputs; its `resolve` rule turns the dice into the result.
  */
-export function rolledActionCommand(rules, { propose, resolve, benefits, unavailable }) {
-  const { timing } = rules;
+export function rolledActionCommand(rules, { propose, resolve, benefits, unavailable, window }) {
+  const timing = window ? undefined : rules.timing;
   return {
     actor: "revision",
     inputs: z
@@ -36,9 +41,11 @@ export function rolledActionCommand(rules, { propose, resolve, benefits, unavail
       .catchall(z.unknown()),
     apply(context) {
       const { db, campaignId, actor, user, inputs } = context;
-      if (!timing) requireActiveTurn(context, "Wait for this character’s turn.");
-      resolveTiming(context, timing);
-      const claim = inputs.benefits && claimRollGrants({ ...context, inputs: inputs.benefits });
+      if (window === "outside-combat") requireOutsideCombat(context);
+      else if (!timing) requireActiveTurn(context, "Wait for this character’s turn.");
+      else resolveTiming(context, timing);
+      const claim =
+        benefits && inputs.benefits && claimRollGrants({ ...context, inputs: inputs.benefits });
       const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
       const proposal = readCharacterRule(rules, propose, [inputs], character);
       if (!proposal?.available) throw new RequestError(422, unavailable);
@@ -49,13 +56,13 @@ export function rolledActionCommand(rules, { propose, resolve, benefits, unavail
       const { diceCount, diceSize } = boosted.proposal.request;
       const dice = Array.from({ length: diceCount }, () => randomInt(1, diceSize + 1));
       const bonus = rollBonusDice(boosted.bonusDice);
-      const roll = readCharacterRule(
+      const { changes, ...roll } = readCharacterRule(
         rules,
         resolve,
         [{ ...proposal, keep: boosted.proposal.keep, dice: boosted.proposal.request }, dice, bonus],
         character,
       );
-      const next = applyStateChanges(rules.rulesPackage, character, proposal.changes);
+      const next = applyStateChanges(rules.rulesPackage, character, changes ?? proposal.changes);
       const document = parseRulesCharacter(rules, next).character;
       const { revision } = db
         .prepare(

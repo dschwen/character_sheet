@@ -1,0 +1,131 @@
+{
+  "definitions": {
+    "dead": "=(isInteger(state.health) && state.health <= deathThreshold) || exhaustion >= 6",
+    "atDoor": "=!dead && state.health <= 0",
+    "lifeStatus": "=dead ? 'Dead' : atDoor ? 'At Death’s Door' : state.health <= baseHealth * 0.25 ? 'Well-Bloodied' : state.health <= baseHealth * 0.5 ? 'Bloodied' : null",
+    "validTemp(value)": "=isInteger(value) && value >= 0 && value <= 999",
+    "damageChanges(amount)": "=let pool = state.temp ?? 0; {temp:max(0,pool - amount),health:max(deathThreshold,state.health - max(0,amount - pool))}",
+    "afflict(list,id,amount,source)": "=[...list,{id,stacks:amount,rounds:0,source}]",
+    "healthWith(list)": "=let limit = maxHealth(list); state.health <= deathThreshold ? state.health : max(deathThreshold, min(limit, state.health + limit - maximumHealth))",
+    "lifeChange(changes)": {
+      "$let": {
+        "list": "=changes.conditions ?? conditions",
+        "hp": "=changes.health ?? healthWith(list)",
+        "healed": "=changes.health != null && hp > state.health",
+        "active": "=list.filter(entry => !(healed && entry.id == 'bleeding') && !(state.health <= 0 && hp >= 1 && entry.id == 'unconscious' && entry.source == 'Death Save'))",
+        "next": "=state.health > 0 && hp <= 0 && hp > deathThreshold ? afflict(active,'exhaustion',1,'Death’s Door') : active"
+      },
+      "$spread": "={...removeAt(state,['actionDeficit']), ...adjustActions(next,hp), ...changes, health:hp, conditions:next}"
+    },
+    "deathSave(request)": {
+      "$let": {
+        "grit": "=request.grit ?? 0",
+        "valid": "=validSpend(grit,state.grit)"
+      },
+      "available": "=atDoor && !stone(conditions) && valid",
+      "dice": {
+        "diceCount": "=valid ? 1 + grit : 1",
+        "diceSize": 20,
+        "label": "Death Save"
+      },
+      "keep": "highest",
+      "modifier": "=-exhaustion",
+      "changes": {
+        "grit": "=valid ? state.grit - grit : state.grit"
+      }
+    },
+    "deathResult(face,total)": {
+      "$let": {
+        "gain": "=face == 20 ? 1 - state.health : total >= 15 ? max(0,1 - stacks('doomed')) : 0",
+        "wounds": "=total <= 5 ? 2 : 1",
+        "hurt": "=afflict(conditions,'bleeding',wounds,'Death Save')",
+        "collapse": "=face == 1 && stacks('unconscious') == 0"
+      },
+      "$spread": "=gain > 0 ? {health:state.health + gain} : total >= 10 ? {} : {conditions:collapse ? afflict(hurt,'unconscious',1,'Death Save') : hurt}"
+    },
+    "saveResult(proposal,dice,face,total,dc,detail,changes)": {
+      "label": "=proposal.dice.label",
+      "total": "=total",
+      "expression": "=`${face} ${proposal.modifier < 0 ? '−' : '+'} ${absolute(proposal.modifier)} = ${total}`",
+      "detail": "=[dice.length > 1 ? `Rolled ${dice.join(', ')}` : '', `DC ${dc}`, detail].filter(part => part != '').join(' · ')",
+      "changes": "=changes"
+    },
+    "deathOutcome(proposal,dice,bonus)": {
+      "$let": {
+        "face": "=max(...dice)",
+        "total": "=face + proposal.modifier",
+        "result": "=deathResult(face,total)",
+        "detail": "=face == 20 ? 'Critical success · Restored to 1 HP' : face == 1 ? 'Critical failure · Bleeding 2 · Unconscious' : result.health != null ? 'Regain 1 HP' : total >= 10 ? 'Success' : total <= 5 ? 'Bleeding 2' : 'Bleeding 1'"
+      },
+      "$spread": "=saveResult(proposal,dice,face,total,10,detail,{...proposal.changes,...result})"
+    },
+    "localDeath(proposal,dice)": "=deathOutcome(proposal,dice,[])",
+    "freshDay(dc)": "={shorts:0,long:false,half:'none',dc}",
+    "recovery": "=state.recovery ?? freshDay(10)",
+    "validRecovery(value)": "=isRecord(value) && keys(value).length == 4 && isInteger(value.shorts) && value.shorts >= 0 && value.shorts <= 2 && (value.long == true || value.long == false) && (value.half == 'none' || (value.half in ['idle','light'] && !value.long)) && isInteger(value.dc) && value.dc >= 10 && value.dc <= 100000 && value.dc % 5 == 0",
+    "restOptions(request)": {
+      "$let": {
+        "kind": "=request.kind",
+        "finish": "=kind == 'long' && recovery.half != 'none'"
+      },
+      "kind": "=kind",
+      "refill": "=kind in ['half','full'] || (kind == 'long' && !finish)",
+      "complete": "=kind in ['long','full']",
+      "first": "=finish ? recovery.half : request.first ?? 'idle'",
+      "second": "=request.second ?? 'light'",
+      "before": "=request.before ?? 0",
+      "after": "=request.after ?? 0"
+    },
+    "validSpend(value,limit)": "=isInteger(value) && value >= 0 && value <= limit",
+    "restProblem(r)": "=dead || stone(conditions) ? 'Cannot rest while dead or petrified.' : !(r.kind in ['day','quick','short','half','long','full']) || !(r.first in ['idle','light']) || !(r.second in ['idle','light']) ? 'Check the rest and activity choices.' : dailyProblem(r) ?? spendProblem(r)",
+    "loseExhaustion(list)": "=let at = list.findIndex(entry => entry.id == 'exhaustion'); list.flatMap((entry,index) => at != index ? [entry] : entry.stacks == 1 ? [] : [{...entry,stacks:entry.stacks - 1}])",
+    "restConditions(r)": "=let list = r.complete ? conditions.filter(entry => entry.id != 'doomed') : conditions; let first = r.refill && r.first == 'idle' ? loseExhaustion(list) : list; r.kind == 'full' ? list.filter(entry => entry.id != 'exhaustion') : r.complete && r.second == 'idle' ? loseExhaustion(first) : first",
+    "nextRecovery(r)": "=r.kind == 'full' ? freshDay(10) : r.kind == 'day' ? freshDay(recovery.dc) : {...recovery,shorts: recovery.shorts + (r.kind == 'short' ? 1 : 0),long: recovery.long || r.complete,half:r.complete ? 'none' : r.kind == 'half' ? r.first : recovery.half}",
+    "restChanges(r)": {
+      "$let": {
+        "list": "=restConditions(r)",
+        "gain": "=max(0,r.before - stacks('doomed')) + max(0,r.after - stacks('doomed'))"
+      },
+      "$spread": "=r.kind == 'day' ? {recovery:nextRecovery(r)} : {...periodBenefits(r),conditions:list,...(gain > 0 ? {health:min(maxHealth(list),healthWith(list) + gain)} : {})}"
+    },
+    "restProposal(request)": {
+      "$let": {
+        "r": "=restOptions(request)",
+        "problem": "=restProblem(r)",
+        "save": "=checkDefinitions.find(entry => entry.id == 'might-save')"
+      },
+      "available": "=problem == ''",
+      "problem": "=problem",
+      "needsRoll": "=r.kind == 'long' && r.first == 'light' && r.second == 'light'",
+      "changes": "=problem == '' ? restChanges(r) : {}",
+      "dc": "=recovery.dc",
+      "dice": {
+        "diceCount": "=1 - (save.advantage ?? 0)",
+        "diceSize": "=save.diceSize",
+        "label": "=save.rollLabel"
+      },
+      "modifier": "=save.modifier",
+      "keep": "lowest"
+    },
+    "restRoll(request)": "=let plan = restProposal(request); {...plan,available:plan.available && plan.needsRoll}",
+    "restOutcome(proposal,dice,bonus)": {
+      "$let": {
+        "face": "=min(...dice)",
+        "total": "=face + proposal.modifier",
+        "failed": "=face == 1 || (face != 20 && total < proposal.dc)",
+        "next": "=proposal.changes",
+        "changes": "=failed ? {...next,conditions:afflict(next.conditions,'exhaustion',1,'Long Rest'),recovery:{...next.recovery,dc:proposal.dc + 5}} : next"
+      },
+      "$spread": "=saveResult(proposal,dice,face,total,proposal.dc,failed ? 'Long Rest · Exhaustion 1' : 'Long Rest · Success',changes)"
+    },
+    "localRest(proposal,dice)": "=restOutcome(proposal,dice,[])",
+    "dailyProblem(r)": "=r.kind == 'short' && recovery.shorts >= 2 ? 'Both Short Rests have been used.' : r.kind in ['half','long'] && recovery.long ? 'Long Rest already completed.' : r.kind == 'half' && recovery.half != 'none' ? 'Finish the second period with a Long Rest.' : null",
+    "spendProblem(r)": "=!validSpend(r.before,r.kind == 'day' ? 0 : state.rest) || !validSpend(r.after,r.refill ? baseHealth : 0) ? 'Check available Rest Points.' : r.kind == 'quick' && state.health == maximumHealth ? 'Health is full.' : r.kind == 'quick' && r.before <= stacks('doomed') ? 'Spend enough Rest Points to restore HP.' : ''",
+    "periodBenefits(r)": {
+      "recovery": "=nextRecovery(r)",
+      "rest": "=r.refill ? baseHealth - r.after : state.rest - r.before",
+      "stamina": "=r.refill || r.kind == 'short' ? resourceMaximum('stamina') : state.stamina",
+      "$spread": "=r.complete ? {mana:resourceMaximum('mana'),grit:resourceMaximum('grit'),temp:0} : {}"
+    }
+  }
+}

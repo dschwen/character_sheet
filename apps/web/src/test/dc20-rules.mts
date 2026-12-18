@@ -18,6 +18,10 @@ export const dc20Document = characterDocumentShape({
       armor: z.string(),
       held: z.array(z.string()),
     }),
+    temp: z.number().int().optional(),
+    recovery: z
+      .strictObject({ shorts: z.number(), long: z.boolean(), half: z.string(), dc: z.number() })
+      .optional(),
     health: z.number().int(),
     action: z.number().int(),
     actionDeficit: z.number().int().optional(),
@@ -141,4 +145,14 @@ export function checkModifier(character: Dc20Character, id: string) {
 /** The validation codes of a saved character. */
 export function validationCodes(character: Pick<Dc20Character, "build" | "state">) {
   return evaluateDc20(character).validations.map(({ code }) => code);
+}
+
+export function restPlan(character: Dc20Character, kind: string, options: object = {}) {
+  return engine.read<{
+    available: boolean;
+    problem: string;
+    changes: Partial<Dc20Character["state"]>;
+    needsRoll: boolean;
+    dc: number;
+  }>("restProposal", [{ kind, ...options }], inputOf(character));
 }

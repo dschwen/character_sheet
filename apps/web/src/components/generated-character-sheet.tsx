@@ -474,7 +474,7 @@ export function GeneratedCharacterSheet({
     }
   }
 
-  async function applyAction(id: string, changes: z.JSONType) {
+  async function applyAction(id: string, changes: z.JSONType, inputs?: Record<string, unknown>) {
     if (!character || !sheet) return;
     if (!campaignId || !snapshot || !navigator.onLine) {
       save(sheet.updateResources(changes));
@@ -487,6 +487,7 @@ export function GeneratedCharacterSheet({
       const receipt = z.object({ revision: z.number().int().positive() }).parse(
         await submitCampaignCommand("/api/campaigns/" + campaignId, {
           actionId: "sheet." + id,
+          ...(inputs && { inputs }),
           requestId: window.crypto.randomUUID(),
           expectedViewer: snapshot.viewerId,
           actor: { id: character.id, revision: readyRevision },
@@ -508,8 +509,9 @@ export function GeneratedCharacterSheet({
         );
         return action.resolve(dice.dice);
       });
-      save(sheet.updateResources(action.changes), result.detail);
-      setLastRoll(result);
+      const { changes, ...roll } = result;
+      save(sheet.updateResources(changes ?? action.changes), roll.detail);
+      setLastRoll(roll);
       return;
     }
     if (!snapshot || readyRevision === undefined || !navigator.onLine)

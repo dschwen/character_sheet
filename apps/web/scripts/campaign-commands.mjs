@@ -14,6 +14,7 @@ import {
   descendingInitiative,
   parseRulesCharacter,
   proposeUpdate,
+  readCharacterRule,
   sheetUpdateIds,
 } from "./campaign-rules.mjs";
 import {
@@ -24,6 +25,7 @@ import {
 import { delayedTurnCommand, teamEncounterCommands } from "./campaign-team-encounter.mjs";
 import { initiativeBenefitCommands } from "./campaign-initiative-benefits.mjs";
 import { targetedRollCommand } from "./campaign-targeted-actions.mjs";
+import { requireOutsideCombat } from "./campaign-action-timing.mjs";
 import { rolledActionCommand } from "./campaign-attacks.mjs";
 import { rulesEngineOf } from "../src/lib/system-packages.mjs";
 
@@ -127,9 +129,15 @@ const descendingInitiativeCommands = new Map([
 
 const emptyInputs = z.object({}).strict();
 
-function applySheetUpdate({ db, rules, campaignId, actor }, id) {
+function applySheetUpdate({ db, rules, campaignId, actor, inputs }, id, propose) {
   const { character } = parseRulesCharacter(rules, JSON.parse(actor.document));
-  const changes = proposeUpdate(rules, character, id);
+  // Only the package computes changes. Never accept a client-supplied resource delta.
+  const proposal = propose && readCharacterRule(rules, propose, [inputs], character);
+  const changes = propose
+    ? proposal?.available && !proposal.needsRoll
+      ? proposal.changes
+      : undefined
+    : proposeUpdate(rules, character, id);
   if (!changes) throw new RequestError(422, "This action is unavailable on the saved sheet.");
   const next = applyStateChanges(rules.rulesPackage, character, changes);
   const validated = parseRulesCharacter(rules, next).character;
@@ -159,6 +167,16 @@ export function campaignCommandDefinitions(rules) {
   if (rules.delayedInitiative) definitions.set("team.delay-turn", delayedTurnCommand);
   for (const action of rules.campaign?.rolledActions ?? [])
     definitions.set(action.id, rolledActionCommand(rules, action));
+  for (const action of rules.campaign?.sheet?.inputUpdates ?? []) {
+    definitions.set("sheet." + action.id, {
+      actor: "revision",
+      inputs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+      apply(context) {
+        if (action.window === "outside-combat") requireOutsideCombat(context);
+        return applySheetUpdate(context, action.id, action.propose);
+      },
+    });
+  }
   for (const id of sheetUpdateIds(rules)) {
     definitions.set("sheet." + id, {
       actor: "revision",

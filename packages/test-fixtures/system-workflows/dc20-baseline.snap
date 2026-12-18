@@ -9,10 +9,10 @@
   "team.resolve-incoming-attack",
   "team.delay-turn",
   "sheet.weapon-attack",
+  "sheet.death-save",
+  "sheet.rest-save",
+  "sheet.rest",
   "sheet.refresh-action-points",
-  "sheet.heal-from-rest",
-  "sheet.recover-rest-points",
-  "sheet.finish-long-rest",
   "sheet.recover-stamina"
  ],
  "encounter": [
@@ -608,27 +608,6 @@
      "type": "update",
      "changes": {
       "action": 4
-     }
-    },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 11
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 0,
-      "grit": 2,
-      "stamina": 2
      }
     },
     "initiative": {
@@ -1486,7 +1465,7 @@
     },
     "state": {
      "health": -4,
-     "action": 3,
+     "action": 0,
      "stamina": 0,
      "mana": 0,
      "grit": 1,
@@ -1536,8 +1515,8 @@
     "action": {
      "label": "Action points",
      "min": 0,
-     "max": 4,
-     "value": 3
+     "max": 0,
+     "value": 0
     },
     "stamina": {
      "label": "Stamina points",
@@ -1568,21 +1547,7 @@
     "refresh-action-points": {
      "type": "update",
      "changes": {
-      "action": 4
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 11
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 0,
-      "grit": 2,
-      "stamina": 2
+      "action": 0
      }
     },
     "initiative": {
@@ -2523,27 +2488,6 @@
      "type": "update",
      "changes": {
       "action": 4
-     }
-    },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 10
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 6,
-      "grit": 2,
-      "stamina": 0
      }
     },
     "initiative": {
@@ -3490,27 +3434,6 @@
      "type": "update",
      "changes": {
       "action": 4
-     }
-    },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 10
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 6,
-      "grit": 2,
-      "stamina": 0
      }
     },
     "initiative": {
@@ -4641,27 +4564,6 @@
      "type": "update",
      "changes": {
       "action": 4
-     }
-    },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 10
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 6,
-      "grit": 2,
-      "stamina": 0
      }
     },
     "initiative": {
@@ -5832,27 +5734,6 @@
       "action": 4
      }
     },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 10
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 8,
-      "grit": 2,
-      "stamina": 0
-     }
-    },
     "initiative": {
      "proposal": {
       "type": "roll",
@@ -7021,27 +6902,6 @@
      "type": "update",
      "changes": {
       "action": 4
-     }
-    },
-    "heal-from-rest": {
-     "type": "update",
-     "changes": {
-      "health": 6,
-      "rest": 3
-     }
-    },
-    "recover-rest-points": {
-     "type": "update",
-     "changes": {
-      "rest": 10
-     }
-    },
-    "finish-long-rest": {
-     "type": "update",
-     "changes": {
-      "mana": 6,
-      "grit": 2,
-      "stamina": 0
      }
     },
     "initiative": {

@@ -25,7 +25,7 @@ interface Evaluated {
   updates: { id: string; available: boolean; changes: Record<string, number> }[];
 }
 
-// The results that release 11, recorded, with equipment moved to the inventory.
+// The release 11 baseline with current inventory, AP limits and static actions.
 const recorded = (
   JSON.parse(
     readFileSync(
@@ -41,7 +41,7 @@ const recorded = (
 describe("DC20 on the shared rules engine", () => {
   const engine = openRules(rules);
   it.each(recorded.map((entry) => [entry.id, entry] as const))(
-    "%s keeps the facts, resources and actions of release 11",
+    "%s matches the baseline for facts, resources and static actions",
     (_id, entry) => {
       const { character } = entry;
       if (!character) throw new Error("Missing character.");

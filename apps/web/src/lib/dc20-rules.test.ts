@@ -9,7 +9,7 @@ import {
   makeDc20Character,
   engine,
   inputOf,
-  updateChanges,
+  restPlan,
   validationCodes,
   type Dc20Character,
 } from "../test/dc20-rules.mjs";
@@ -98,11 +98,11 @@ describe("DC20 Beta 0.10 on the shared engine", () => {
   it("spends a Rest Point and heals together within the package limits", () => {
     const rook = makeDc20Character("Rook", champion);
     const heal = (health: number, rest: number) =>
-      updateChanges({ ...rook, state: { ...rook.state, health, rest } }, "heal-from-rest");
-    expect(heal(8, 1)).toEqual({ health: 9, rest: 0 });
-    expect(heal(11, 1)).toBeUndefined();
-    expect(heal(8, 0)).toBeUndefined();
-    expect(heal(-4, 1)).toBeUndefined();
+      restPlan({ ...rook, state: { ...rook.state, health, rest } }, "quick", { before: 1 });
+    expect(heal(8, 1).changes).toMatchObject({ health: 9, rest: 0 });
+    expect(heal(11, 1).available).toBe(false);
+    expect(heal(8, 0).available).toBe(false);
+    expect(heal(-4, 1).available).toBe(false);
   });
 });
 
@@ -226,7 +226,7 @@ describe("DC20 Cleric Order", () => {
     const aster = makeDc20Character("Aster", { ...cleric, spells: known, order: magic }, older);
     expect(evaluateDc20(aster).resources.find(({ id }) => id === "mana")?.max).toBe(8);
     expect(aster.state.mana).toBe(6);
-    expect(updateChanges(aster, "finish-long-rest")).toMatchObject({ mana: 8 });
+    expect(restPlan(aster, "long").changes).toMatchObject({ mana: 8 });
     for (const build of [
       { spells: [...known.slice(0, 3), "dc20.spell.heal"] },
       { order: { ...magic, second: { ...magic.second, spell: "dc20.spell.light" } } },

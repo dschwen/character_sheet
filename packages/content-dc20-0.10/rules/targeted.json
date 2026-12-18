@@ -42,7 +42,7 @@
     "unpaid(spell, prepaid)": "=entries(spell.cost).filter(cost => !(cost.key in prepaid))",
     "healingCaster(id, prepaid)": "=let spell = healingSpell(id); {eligible: spell.spell in learnedSpells, canPay: !cannotAct && unpaid(spell, prepaid).every(cost => accepts(cost.key, (state[cost.key] ?? 0) - cost.value))}",
     "healingChoices(id, prepaids)": "=let spell = healingSpell(id); prepaids.some(prepaid => let caster = healingCaster(id, prepaid); caster.eligible && caster.canPay) ? [{value: 1, maximumTargets: spell.maximum}] : []",
-    "healingTarget(id)": "=let spell = healingSpell(id); let value = state[spell.resource]; {eligible: isInteger(value) && value < resourceMaximum(spell.resource) && value > deathThreshold, reduction: stacks('doomed'), value: value, max: resourceMaximum(spell.resource)}",
+    "healingTarget(id)": "=let spell = healingSpell(id); let value = state[spell.resource]; {eligible: isInteger(value) && value < resourceMaximum(spell.resource) && !dead, reduction: stacks('doomed'), value: value, max: resourceMaximum(spell.resource)}",
     "healingCast(request)": {
       "$let": {
         "spell": "=healingSpell(request.action)",

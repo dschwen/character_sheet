@@ -52,7 +52,8 @@ const magic = {
 };
 const documents = [
   document("champion", { skills: ["Athletics", "Awareness"] }, { stamina: 1 }),
-  document("dead", {}, { health: -4 }),
+  document("dead", {}, { health: -4, action: 0 }),
+  document("down", {}, { health: 0, action: 1 }),
   document("cleric", cleric, { mana: 3 }),
   document("learned", { ...cleric, spells }, { mana: 3 }),
   document("equipped", { ...cleric, spells }, { loadout: loadout(), mana: 3 }),
@@ -154,8 +155,13 @@ function traceCharacters(rules: Rules) {
       }),
       rolled: rules.campaign.rolledActions.map(({ id, propose, resolve }) => ({
         id,
-        results: ["short-sword", "longbow"].map((item) => {
-          const proposal = read(propose, [{ item, defense: 10, advantage: 0 }], character);
+        results: (id === "sheet.weapon-attack"
+          ? ["short-sword", "longbow"].map((item) => ({ item, defense: 10, advantage: 0 }))
+          : id === "sheet.rest-save"
+            ? [{ kind: "long", first: "light", second: "light" }]
+            : [{ grit: 1 }]
+        ).map((request) => {
+          const proposal = read(propose, [request], character);
           return proposal.available
             ? [1, 4, 12, 20].map((die) => read(resolve, [proposal, [die], []], character))
             : false;

@@ -17,7 +17,7 @@ export interface SheetRollAction {
   id: string;
   inputs: Record<string, unknown>;
   request: DicePoolRollRequest;
-  resolve: (dice: readonly number[]) => DiceExpressionResult;
+  resolve: (dice: readonly number[]) => DiceExpressionResult & { changes?: z.JSONType | undefined };
   changes: z.JSONType;
 }
 
@@ -109,7 +109,7 @@ export interface SheetRuntime {
   rollPool: (request: DicePoolRollRequest) => Promise<DicePoolRollResult>;
   rollAction: (action: SheetRollAction) => Promise<void>;
   /** Changes the character's state; a campaign carries it out as the command `sheet.<id>`. */
-  applyUpdate: (id: string, changes: z.JSONType) => Promise<void>;
+  applyUpdate: (id: string, changes: z.JSONType, inputs?: Record<string, unknown>) => Promise<void>;
   rollAlternativePools: (
     name: string,
     request: DicePoolRollRequest,

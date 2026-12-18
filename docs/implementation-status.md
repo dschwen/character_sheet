@@ -291,8 +291,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
-4. The shared host, engine, forms, character document, DC20 conditions and inventory are implemented.
-   Continue with [DC20 rests and Death’s Door](multi-system-plan.md#next-steps).
+4. The shared host, engine, forms, character document, DC20 conditions, inventory, rests and Death’s Door are implemented.
+   Continue with [DC20 advancement on the shared level-up host](multi-system-plan.md#next-steps).
 5. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.
 

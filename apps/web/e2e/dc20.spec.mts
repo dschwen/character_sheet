@@ -84,7 +84,7 @@ test("chooses DC20, opens its sheet, syncs to the shared library and keeps D&D c
     await sheetSections.getByRole("button", { name: "Overview", exact: true }).click();
     const health = page.getByRole("spinbutton", { name: "Health (11 max)" });
     await expect(health).toHaveValue("11");
-    const heal = page.getByRole("button", { name: "Spend a Rest Point to heal" });
+    const heal = page.getByRole("button", { name: "Take Quick Rest" });
     const rest = page.getByRole("spinbutton", { name: "Rest points (11 max)" });
     await expect(heal).toBeDisabled();
     const localRecord = () =>
@@ -215,7 +215,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 16")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 17")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(
@@ -264,7 +264,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     const sheetPath = path + "/characters/" + characterId;
     const health = editor.getByRole("spinbutton", { name: "Health (11 max)" });
     await expect(health).toHaveValue("11");
-    const healing = editor.getByRole("button", { name: "Spend a Rest Point to heal" });
+    const healing = editor.getByRole("button", { name: "Take Quick Rest" });
     await expect(healing).toBeDisabled();
     await health.fill("8");
     await expect(editor.getByText("Revision 3 · Saved to campaign")).toBeVisible();
@@ -274,7 +274,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     const sent = editor.waitForRequest((request) => request.url().endsWith("/commands"));
     await healing.click();
     const command = (await sent).postDataJSON() as CampaignCommand;
-    expect(command.actionId).toBe("sheet.heal-from-rest");
+    expect(command.actionId).toBe("sheet.rest");
     await expect(editor.getByText("Revision 4 · Saved to campaign")).toBeVisible();
     await expect(health).toHaveValue("9");
     await expect(editor.getByRole("spinbutton", { name: "Rest points (11 max)" })).toHaveValue(

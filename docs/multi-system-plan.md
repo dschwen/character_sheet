@@ -76,14 +76,14 @@ This proposed excerpt shows how character creation and encounter setup can share
 
 Reference the supplied _DC20 RPG 0.10 Beta v1.0_ PDF. The implementation uses its rule mechanics and original UI wording. The PDF stays outside the web export.
 
-| Area               | Implemented                                                                                                                                                                                     | PDF pages                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Level-one creation | Point buy, standard array, one or two ancestry names, all 13 base class choices, background skill, trade and language selections and point conversions                                          | 11, 15, 19–23, 151–154, 163–164, 177–223   |
-| Derived sheet      | Prime modifier, combat mastery, class HP and resources, PD, AD, save DC, initiative, speed, jump, Death’s Door threshold and editable damage reduction                                          | 12, 23–28, 34–38, 41–42, 115, class tables |
-| Play               | Flat attribute and skill checks, attribute saves, attack, martial, spell and initiative checks, stacked advantage or disadvantage, critical dice, HP and resource tracking, manual rest actions | 24–32, 35, 41–42, 115–116, 146             |
-| Storage            | Browser sheets, account synchronization, revision-aware autosave, edit and delete, JSON export and import                                                                                       | Application behavior                       |
+| Area               | Implemented                                                                                                                                                                           | PDF pages                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Level-one creation | Point buy, standard array, one or two ancestry names, all 13 base class choices, background skill, trade and language selections and point conversions                                | 11, 15, 19–23, 151–154, 163–164, 177–223   |
+| Derived sheet      | Prime modifier, combat mastery, class HP and resources, PD, AD, save DC, initiative, speed, jump, Death’s Door threshold and editable damage reduction                                | 12, 23–28, 34–38, 41–42, 115, class tables |
+| Play               | Flat attribute and skill checks, attribute saves, attack, martial, spell and initiative checks, stacked advantage or disadvantage, critical dice, temporary HP, Death Saves and rests | 24–32, 35, 41–42, 115–116, 146             |
+| Storage            | Browser sheets, account synchronization, revision-aware autosave, edit and delete, JSON export and import                                                                             | Application behavior                       |
 
-The DC20 [sheet program](../packages/content-dc20-0.10/sheet/index.mjs) groups the rules into Overview, Combat, and Spellcasting. It draws attribute cards and mastery rows with the same blocks as D&D, and every check reads the rules' evaluation. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. It also displays the Cleric’s learned spells and resolves two targeted healing spells.
+The DC20 [sheet program](../packages/content-dc20-0.10/sheet/index.mjs) groups the rules into Overview, Combat, Spellcasting, Inventory and Conditions. It draws attribute cards and mastery rows with the same blocks as D&D, and every check reads the rules' evaluation. Combat surfaces die rolls and resources alongside the campaign encounter tracker. Spellcasting provides the spell check, Save DC, class-table spell count and AP and Mana inputs. It also displays the Cleric’s learned spells and resolves two targeted healing spells.
 
 The character creation examples and class tables disagree on some base values. Use the class tables for class HP, mana and stamina. Use the general formulas for checks and defenses. Class and ancestry features, equipment, spells and maneuvers can be recorded in notes. Numeric ancestry, class, or equipment adjustments can be entered separately where the sheet exposes a corresponding bonus.
 
@@ -124,7 +124,7 @@ The sheet presents the selected domains and their other benefits for use at the 
 These rules also apply to play and editing:
 
 - Stamina refills when combat ends, after a Short Rest, and on a Long Rest (beta page 42).
-- Heal and Mass Heal reject a target at or below its Death Threshold (page 35).
+- Heal and Mass Heal reject a target at or below its Death Threshold or with six stacks of Exhaustion (pp. 35, 142).
 - A weapon attack, Heal, or Mass Heal outside the character’s turn must be declared as a Reaction or Held Action. A Held Action spends no more AP because the player paid when declaring it (page 46).
 - A weapon attack can spend the selected initiative benefits. The Heal and Mass Heal dialog does not apply them.
 - Editing a build keeps the points already spent when a maximum changes, so a new class starts with its resources available.
@@ -169,11 +169,11 @@ Progress on step 2, in six slices:
 
 6. Done. The old engine is gone: expression trees, the sheet evaluator, the old creation, attack and targeted-action logic, the system loader and release patches, `system-content.ts`, and both packages' `sheet.json` stubs. The sheet host draws only what a package's sheet program produces, and the line under a character's name is the program's `subtitle`. The test that ran an invented system on the old engine went with it; a [test](../apps/web/src/lib/system-neutral-code.test.ts) still checks that shared code names no system.
 
-### Where things stand (2026-12-17)
+### Where things stand (2026-12-18)
 
-Steps 1 and 2 are deployed. Steps 3, 4.1 and 4.2 are implemented in the repository. DC20 rests and Death’s Door are next.
+Steps 1 and 2 are deployed. Steps 3 and 4.1–4.3 are implemented in the repository. DC20 advancement is next.
 
-**Breaking change.** D&D 0.18.0 and DC20 release 16 each install one release. DC20 requires a saved inventory in `state.loadout` and rejects the former `build.equipment` kit. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
+**Breaking change.** The installed releases are D&D 0.18.0 and DC20 17. DC20 requires a saved inventory in `state.loadout` and rejects the former `build.equipment` kit. The new AP limits also apply to imported characters at zero or negative HP and characters with six stacks of Exhaustion. The shared reader rejects the former D&D document format, including top-level `ruleset`, `metadata` and `loadout`. Old browser saves and campaign pins have no automatic conversion. A pin upgrade validates every character and cannot convert an old character. Back up the database before deployment and use new characters for unsupported saves.
 
 ### Step 3 completed
 
@@ -199,11 +199,20 @@ Steps 1 and 2 are deployed. Steps 3, 4.1 and 4.2 are implemented in the reposito
 - Resolve ammunition, reloads, draw and stow costs, range, armor timing, damage reduction, situational properties and weapon enhancements at the table. Custom equipment, shield attacks and additional class effects such as bonding a particular pact item remain open.
 - [Inventory tests](../apps/web/src/lib/dc20-inventory.test.ts) cover legal starting kits, invalid saves, ownership, two-handed gear, training, shields and stacked effects. [Browser tests](../apps/web/e2e/dc20-inventory.spec.mts) cover the generated controls, Undo, edits and reload. [Campaign tests](../apps/web/src/lib/dc20-campaign.test.ts) verify the saved weapon before spending AP.
 
+### Step 4.3 implemented — rests and Death’s Door
+
+- DC20 release 17 defines [recovery rules](../packages/content-dc20-0.10/rules/recovery.json) and [sheet controls](../packages/content-dc20-0.10/sheet/recovery.json) in package data. Overview and Combat use the same controls. A panel can display several declared blocks.
+- Damage consumes temporary HP first. Direct HP edits remain available for corrections. Bloodied and Well-Bloodied use the maximum before temporary changes. Entering Death’s Door adds one Exhaustion and reduces available and maximum AP by three. Healing restores the AP limit while preserving points already spent. Death occurs at the Death Threshold or six Exhaustion (Beta 0.10 pp. 34–35, 142).
+- Players roll Death Saves at the start of their turn or every 12 seconds outside combat. The sheet applies Exhaustion, optional Grit for advantage, Bleeding, Unconscious and recovery. Players handle the timing of saves and start-of-turn damage. The sheet does not advance wall-clock timers or enforce one save per turn (pp. 23, 28, 35, 42, 141–143).
+- Quick and Short Rests spend Rest Points. A Long Rest can be entered in one go or as two four-hour periods. The first period restores Stamina and refills Rest Points once. Each period of no activity removes one Exhaustion. Two periods of light activity require a Might save. Failure adds one Exhaustion and raises the next DC by five. Completion clears Doomed and temporary HP and restores Mana and Grit. A safe Full Rest also clears Exhaustion and resets the save DC (pp. 42, 146).
+- Players record uninterrupted periods and reset the daily allowance of two Short Rests and one Long Rest after 24 hours of game time. The reset discards an unfinished period and keeps the save DC. The campaign clock counts rounds. Rest interruptions, situational adjustments, optional GM benefits and feature-specific recovery remain at the table.
+- The shared command runner accepts package-declared inputs in `sheet.inputUpdates`. It evaluates the proposal against the current actor revision, rejects a proposal that needs a roll and blocks downtime actions for encounter participants. A rolled action can supply changes with its result. Only the roll goes into the campaign dice history.
+- [Rules tests](../apps/web/src/lib/dc20-recovery.test.ts) cover damage, thresholds, save outcomes, AP, daily limits, recovery after editing and invalid input. [Campaign tests](../apps/web/src/lib/dc20-campaign.test.ts) check timing and server validation. [Browser tests](../apps/web/e2e/dc20-recovery.spec.mts) exercise the generated forms, Undo, local rolls and reload.
+
 ### Next steps
 
 **Step 4: DC20 content.** Each slice cites the beta PDF's pages and has rules, unit tests and a browser test, like the D&D levels. Reuse D&D's blocks, effects and forms wherever the rules match.
 
-3. Rests and Death's Door: short and long rest forms, Rest Points, and the Death's Door track.
 4. Level-up: a DC20 advancement form on the shared level-up host, then levels 2 and later from the class tables, with talents.
 5. Classes and ancestries: class features and subclass paths for all 13 classes, and ancestry traits with their point budgets.
 6. Spells and maneuvers: the full spell lists and maneuvers, each as rules the sheet can roll.
@@ -286,7 +295,7 @@ These steps followed the conversion:
 - The D&D release digest covers the `rules` directory and the multiclassing data.
 - A campaign always has a complete pin. The server no longer guesses the system, edition or rules of a campaign or character that does not name them, and the older roll and encounter endpoints are gone. Every change goes through the campaign command endpoint.
 - A D&D save must record its tool choices and the feat chosen at each level. The dialog that filled in missing tool choices is gone.
-- DC20 release 16 adds an inventory to every character. The [baseline](../packages/test-fixtures/system-workflows/dc20-baseline.snap) keeps the earlier expected results with the input gear represented in the current format.
+- DC20 release 16 adds an inventory to every character. The [baseline](../packages/test-fixtures/system-workflows/dc20-baseline.snap) tracks the shared behavior with current equipment, AP limits and static actions. Release 17 replaces the three static rest actions with a parameterized command and a rolled action.
 
 ### Releasing a rules package
 

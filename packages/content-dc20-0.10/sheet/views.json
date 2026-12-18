@@ -41,6 +41,14 @@
           {
             "type": "projection",
             "source": "health-and-resources"
+          },
+          {
+            "type": "projection",
+            "source": "wounds"
+          },
+          {
+            "type": "projection",
+            "source": "death-save"
           }
         ]
       },
@@ -51,6 +59,10 @@
           {
             "type": "projection",
             "source": "recovery"
+          },
+          {
+            "type": "projection",
+            "source": "rest-form"
           }
         ]
       },
@@ -127,6 +139,14 @@
           {
             "type": "projection",
             "source": "health-and-resources"
+          },
+          {
+            "type": "projection",
+            "source": "wounds"
+          },
+          {
+            "type": "projection",
+            "source": "death-save"
           }
         ]
       },
@@ -137,6 +157,10 @@
           {
             "type": "projection",
             "source": "recovery"
+          },
+          {
+            "type": "projection",
+            "source": "rest-form"
           }
         ]
       },

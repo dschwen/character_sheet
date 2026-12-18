@@ -208,13 +208,12 @@
     "stacks(id)": "=countCondition(conditions, id)",
     "incapacitated": "=stacks('stunned') >= 4 || ['incapacitated','petrified','paralyzed','unconscious'].some(id => stacks(id) > 0)",
     "rooted": "=stacks('immobilized') + stacks('restrained') > 0",
-    "cannotAct": "=incapacitated || stacks('terrified') > 0 || exhaustion >= 6",
+    "cannotAct": "=incapacitated || stacks('terrified') > 0 || dead",
     "exhaustion": "=stacks('exhaustion')",
-    "maxActions(list)": "=max(0, 4 - countCondition(list,'stunned') - 2 * countCondition(list,'surprised'))",
+    "maxActions(list)": "=actionCap(list,state.health)",
     "maxHealth(list)": "=max(1, baseHealth - countCondition(list,'doomed'))",
     "spentActions": "=maxActions(conditions) - state.action + (state.actionDeficit ?? 0)",
-    "adjustActions(list)": "=let available = maxActions(list) - spentActions; available < 0 ? {action: 0, actionDeficit: -available} : {action: available}",
-    "withConditions(list)": "=let limit = maxHealth(list); {...removeAt(state, ['actionDeficit']), ...adjustActions(list), conditions: list, health: state.health <= deathThreshold ? state.health : max(deathThreshold, min(limit, state.health + limit - maximumHealth))}",
+    "withConditions(list)": "=conditionState({conditions:list})",
     "canAddCondition(entry)": "=!stone(conditions) && validCondition(entry) && validConditions([...conditions,entry])",
     "addCondition(entry)": "=canAddCondition(entry) ? withConditions([...conditions, entry]) : fail('Check this condition, its stacks and duration.')",
     "removeCondition(index, one)": "=withConditions(conditions.flatMap((entry, at) => at != index ? [entry] : one && entry.stacks > 1 ? [{...entry, stacks: entry.stacks - 1}] : []))",
@@ -226,11 +225,13 @@
     "passConditionRound": "=withConditions(conditions.flatMap(entry => entry.rounds == 0 || (stone(conditions) && entry.id != 'petrified') ? [entry] : entry.rounds == 1 ? [] : [{...entry, rounds: entry.rounds - 1}]))",
     "expireConditions(timers, endingCast)": "=timers.some(timer => timer.kind == 'condition' && timer.effectId == 'condition-round') ? passConditionRound : state",
     "turnDamage": "=stacks('bleeding') + stacks('burning')",
-    "takeTurnDamage": "={...state, health: max(deathThreshold, state.health - turnDamage)}",
+    "takeTurnDamage": "=conditionState(damageChanges(turnDamage))",
     "conditionCheck(check)": "=let penalty = gearPenalty(check.id) + checkPenalty(check) + savePenalty(check.id) + (check.id == 'attack' ? stacks('hindered') + stacks('restrained') : 0); {...check, modifier: check.modifier - exhaustion, ...(penalty > 0 ? {advantage: -min(10,penalty)} : {})}",
-    "conditionState(changes)": "=let healed = changes.health != null && changes.health > state.health; let next = changes.conditions == null ? state : withConditions(changes.conditions); let result = {...(changes.action == null ? next : removeAt(next, ['actionDeficit'])), ...changes}; healed && stacks('bleeding') > 0 ? {...result, conditions: result.conditions.filter(entry => entry.id != 'bleeding')} : result",
+    "conditionState(changes)": "=changes.conditions != null || changes.health != null ? lifeChange(changes) : {...(changes.action == null ? state : removeAt(state,['actionDeficit'])), ...changes}",
     "singleConditions(list)": "=list.filter(entry => conditionOf(entry.id).mode == 'single').map(entry => entry.id)",
     "checkPenalty(check)": "=let id = check.id; let attr = check.group == 'skill' ? skillAttributes[check.label] : null; let physical = attr in ['Might','Agility'] || id in ['might-check','agility-check','martial','attack','initiative']; let mental = attr in ['Intelligence','Charisma'] || id in ['intelligence-check','charisma-check','spell']; physical ? stacks('impaired') : mental ? stacks('dazed') : 0",
-    "savePenalty(id)": "=id in ['might-save','agility-save'] ? stacks('weakened') + (id == 'agility-save' && rooted ? 1 : 0) : id in ['intelligence-save','charisma-save'] ? stacks('disoriented') : 0"
+    "savePenalty(id)": "=id in ['might-save','agility-save'] ? stacks('weakened') + (id == 'agility-save' && rooted ? 1 : 0) : id in ['intelligence-save','charisma-save'] ? stacks('disoriented') : 0",
+    "actionCap(list,hp)": "=let down = isInteger(hp) && hp <= 0; (down && hp <= deathThreshold) || countCondition(list,'exhaustion') >= 6 ? 0 : max(0, (down ? 1 : 4) - countCondition(list,'stunned') - 2 * countCondition(list,'surprised'))",
+    "adjustActions(list,hp)": "=let available = actionCap(list,hp) - spentActions; available < 0 ? {action: 0, actionDeficit: -available} : {action: available}"
   }
 }

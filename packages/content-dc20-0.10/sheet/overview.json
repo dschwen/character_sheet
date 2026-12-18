@@ -81,7 +81,7 @@
     },
     "recovery": {
       "type": "commands",
-      "commands": "=['refresh-action-points', 'heal-from-rest', 'recover-rest-points', 'finish-long-rest', 'recover-stamina'].filter(id => !hiddenActions.includes(id)).map(updateButton)"
+      "commands": "=['refresh-action-points','recover-stamina'].filter(id => !hiddenActions.includes(id)).map(updateButton)"
     },
     "roll-options": {
       "type": "commands",

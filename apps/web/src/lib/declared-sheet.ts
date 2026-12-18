@@ -26,6 +26,7 @@ const pool = z.custom<DicePoolRollRequest>(
     z.object({ label: text, diceCount: z.number(), diceSize: z.number() }).safeParse(value).success,
 );
 const resolved = z.object({
+  changes: z.json().optional(),
   label: text,
   total: z.number(),
   expression: text,
@@ -37,6 +38,7 @@ const rolled = z.custom<DiceRollResult>(
 
 /** What the steps of a command can do. `content` connects the controls of a presented panel. */
 function sheetEffects(
+  character: StoredCharacter,
   runtime: SheetRuntime,
   rulesPackage: LoadedRulesPackage,
   content: (source: unknown) => SheetContent,
@@ -91,8 +93,10 @@ function sheetEffects(
       return runtime.rollWithBenefits(check, advantage);
     },
     applyUpdate: (value) => {
-      const { id, changes } = z.object({ id: text, changes: z.json() }).parse(value);
-      return runtime.applyUpdate(id, changes);
+      const { id, changes, inputs } = z
+        .object({ id: text, changes: z.json(), inputs: z.record(text, z.unknown()).optional() })
+        .parse(value);
+      return runtime.applyUpdate(id, changes, inputs);
     },
     // Rolls dice for a command that the campaign server can also carry out, such as an attack.
     // The rule named by `outcome` turns the dice into the result.
@@ -112,7 +116,12 @@ function sheetEffects(
         request,
         changes,
         resolve: (dice) =>
-          resolved.parse(rulesEngineOf(rulesPackage).read(outcome.rule, [...outcome.args, dice])),
+          resolved.parse(
+            rulesEngineOf(rulesPackage).read(outcome.rule, [...outcome.args, dice], {
+              character,
+              packages: [rulesPackage],
+            }),
+          ),
       });
     },
     rollAlternatives: (value) => {
@@ -234,7 +243,7 @@ export function bindSheet(
     const sheet = open(runtime);
     const binder: ReturnType<typeof sheetBinder> = sheetBinder({
       sheet,
-      effects: sheetEffects(runtime, rulesPackage, (source) => binder.content(source)),
+      effects: sheetEffects(character, runtime, rulesPackage, (source) => binder.content(source)),
       change: (id, value) => {
         runtime.change(id, controls.valueType.parse(value));
       },
@@ -256,7 +265,10 @@ export function bindSheet(
     content(runtime, section) {
       const { sheet, content } = bind(runtime);
       const view = views.find(({ id }) => id === section) ?? views[0];
-      const blocks = (view?.panels ?? []).flatMap(({ id }) => {
+      const sources = new Set(
+        view?.panels.flatMap((panel) => panel.blocks.map((block) => block.source)),
+      );
+      const blocks = [...sources].flatMap((id) => {
         const source = sheet.block(id);
         if (source === undefined) return [];
         const block = content(source);

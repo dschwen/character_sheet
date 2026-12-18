@@ -404,34 +404,8 @@
         }
       },
       {
-        "id": "heal-from-rest",
-        "label": "Spend a Rest Point to heal",
-        "when": "=state.rest > 0 && state.health < maximumHealth && state.health > deathThreshold && stacks('doomed') == 0",
-        "changes": {
-          "health": "=state.health + 1",
-          "rest": "=state.rest - 1"
-        }
-      },
-      {
-        "id": "recover-rest-points",
-        "label": "Recover Rest Points",
-        "changes": {
-          "rest": "=baseHealth"
-        }
-      },
-      {
-        "id": "finish-long-rest",
-        "label": "Finish long rest",
-        "changes": {
-          "mana": "=resourceMaximum('mana')",
-          "grit": "=resourceMaximum('grit')",
-          "stamina": "=resourceMaximum('stamina')",
-          "$spread": "=stacks('doomed') > 0 ? {conditions: conditions.filter(entry => entry.id != 'doomed')} : {}"
-        }
-      },
-      {
         "id": "recover-stamina",
-        "label": "Recover Stamina after combat or a Short Rest",
+        "label": "Recover Stamina after combat",
         "changes": {
           "stamina": "=resourceMaximum('stamina')"
         }
@@ -480,7 +454,7 @@
         }
       },
       {
-        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit','loadout']) && !(id in keys(resourceLimits)))",
+        "$each": "=keys(state).filter(id => !(id in ['conditions','actionDeficit','loadout','temp','recovery']) && !(id in keys(resourceLimits)))",
         "issue": {
           "code": "DC20_RESOURCE",
           "message": "Unknown character resource.",
@@ -565,6 +539,14 @@
           "code": "DC20_INVENTORY",
           "message": "Check inventory items, quantities, held items and worn armor.",
           "paths": ["state.loadout"]
+        }
+      },
+      {
+        "$when": "=('temp' in keys(state) && !validTemp(state.temp)) || ('recovery' in keys(state) && !validRecovery(state.recovery))",
+        "issue": {
+          "code": "DC20_RECOVERY",
+          "message": "Check temporary HP, rest limits and the recovery save DC.",
+          "paths": ["state.temp", "state.recovery"]
         }
       }
     ],

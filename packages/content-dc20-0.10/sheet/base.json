@@ -32,7 +32,7 @@
       "marker": "=marker",
       "action": ["roll", "=id"]
     },
-    "lifeStatus": "=let health = state.health; let maximum = fact('maximumHealth'); rules.read('exhaustion', [], {character}) >= 6 || health <= fact('deathThreshold') ? 'Dead' : health <= 0 ? 'At Death’s Door' : health <= maximum * 0.25 ? 'Well-Bloodied' : health <= maximum * 0.5 ? 'Bloodied' : null",
+    "lifeStatus": "=rules.read('lifeStatus',[],{character})",
     "resourceCard(id)": {
       "$let": {
         "found": "=resource(id)"

@@ -1,0 +1,256 @@
+{
+  "definitions": {
+    "damageAmount": "=controls['damage-amount'] ?? 1",
+    "deathRequest": "={grit:state.grit > 0 ? controls['death-grit'] ?? 0 : 0}",
+    "deathPlan": "=rules.read('deathSave',[deathRequest],{character})",
+    "daily": "=rules.read('recovery',[],{character})",
+    "inCombat": "=hiddenActions.includes('refresh-action-points')",
+    "restKinds": [
+      {
+        "id": "quick",
+        "label": "Quick Rest · 10 minutes",
+        "button": "Take Quick Rest"
+      },
+      {
+        "id": "short",
+        "label": "Short Rest · 1 hour",
+        "button": "Take Short Rest"
+      },
+      {
+        "id": "half",
+        "label": "Half Long Rest · 4 hours",
+        "button": "Take Half Long Rest"
+      },
+      {
+        "id": "long",
+        "label": "=daily.half == 'none' ? 'Long Rest · 8 hours' : 'Finish Long Rest · 4 hours'",
+        "button": "Take Long Rest"
+      },
+      {
+        "id": "full",
+        "label": "Full Rest · 24 hours in safety",
+        "button": "Take Full Rest"
+      },
+      {
+        "id": "day",
+        "label": "Reset limits · 24 hours passed"
+      }
+    ],
+    "activities": [
+      {
+        "id": "idle",
+        "label": "No activity"
+      },
+      {
+        "id": "light",
+        "label": "Light activity"
+      }
+    ],
+    "restKind": "=controls['rest-kind'] ?? 'quick'",
+    "restRequest": {
+      "kind": "=restKind",
+      "before": "=restKind == 'day' ? 0 : controls['rest-before'] ?? (restKind == 'quick' ? min(1,state.rest) : 0)",
+      "after": "=refill ? controls['rest-after'] ?? 0 : 0",
+      "first": "=controls['rest-first'] ?? 'idle'",
+      "second": "=controls['rest-second'] ?? 'light'"
+    },
+    "refill": "=restKind in ['half','full'] || (restKind == 'long' && daily.half == 'none')",
+    "restPlan": "=rules.read('restProposal',[restRequest],{character})",
+    "restLabel": "=restKind == 'day' ? 'Reset daily limits' : restPlan.needsRoll ? `Finish Long Rest · Might save DC ${daily.dc}` : restKind == 'long' && daily.half != 'none' ? 'Finish Long Rest' : restKinds.find(option => option.id == restKind).button",
+    "restHelp": "=joined([restSummary,restHint,restPlan.problem,restPreview], ' · ')",
+    "restSummary": "=inCombat ? 'Finish combat to rest.' : `Short Rests ${daily.shorts}/2 · Long Rest ${daily.long ? 'used' : daily.half == 'none' ? 'available' : daily.half == 'idle' ? 'halfway after no activity' : 'halfway after light activity'}`",
+    "restHint": "=restKind == 'day' ? 'Reset only when 24 hours have passed in game. This ends any unfinished rest.' : refill ? 'Rest Points refill after the first four hours. Only record uninterrupted periods.' : null",
+    "restPreview": "=let result = restPlan.changes; restKind == 'day' || !restPlan.available || inCombat ? null : `After rest · ${result.health ?? rules.read('healthWith',[result.conditions],{character})} HP · ${result.rest} Rest Points`"
+  },
+  "commands": {
+    "setTemp": [
+      {
+        "$require": "=rules.read('validTemp',[value]) && value != state.temp"
+      },
+      {
+        "$run": "save",
+        "$with": ["={...state,temp:value}", "=`Temporary HP set to ${value}.`"]
+      }
+    ],
+    "takeDamage": [
+      {
+        "$require": "=rules.read('validTemp',[damageAmount]) && damageAmount > 0"
+      },
+      {
+        "$run": "save",
+        "$with": [
+          "=rules.read('applyResourceChanges',[rules.read('damageChanges',[damageAmount],{character})],{character})",
+          "=`Applied ${damageAmount} damage.`"
+        ]
+      }
+    ],
+    "rollDeath": [
+      {
+        "$require": "=deathPlan.available"
+      },
+      {
+        "$rollAction": {
+          "id": "sheet.death-save",
+          "inputs": "=deathRequest",
+          "changes": {},
+          "request": "=deathPlan.dice",
+          "outcome": {
+            "rule": "localDeath",
+            "args": ["=deathPlan"]
+          }
+        }
+      },
+      {
+        "$set": {
+          "death-grit": 0
+        }
+      }
+    ],
+    "takeRest": [
+      {
+        "$require": "=!inCombat && restPlan.available"
+      },
+      {
+        "$when": "=!restPlan.needsRoll",
+        "$applyUpdate": {
+          "id": "rest",
+          "inputs": "=restRequest",
+          "changes": "=restPlan.changes"
+        }
+      },
+      {
+        "$when": "=restPlan.needsRoll",
+        "$rollAction": {
+          "id": "sheet.rest-save",
+          "inputs": "=restRequest",
+          "changes": {},
+          "request": "=restPlan.dice",
+          "outcome": {
+            "rule": "localRest",
+            "args": ["=restPlan"]
+          }
+        }
+      },
+      {
+        "$set": {
+          "rest-before": "=restKind == 'quick' ? min(1,restPlan.changes.rest) : 0",
+          "rest-after": 0
+        }
+      }
+    ]
+  },
+  "blocks": {
+    "wounds": {
+      "type": "commands",
+      "fields": [
+        {
+          "type": "integer",
+          "id": "temp-hp",
+          "label": "Temporary HP",
+          "value": "=state.temp ?? 0",
+          "min": 0,
+          "max": 999,
+          "action": ["setTemp"]
+        },
+        {
+          "type": "integer",
+          "id": "damage-amount",
+          "label": "Incoming damage",
+          "value": "=damageAmount",
+          "min": 1,
+          "max": 999
+        }
+      ],
+      "commands": [
+        {
+          "id": "apply-damage",
+          "label": "Apply damage",
+          "action": ["takeDamage"],
+          "disabled": "=lifeStatus == 'Dead' || !rules.read('validTemp',[damageAmount]) || damageAmount < 1"
+        }
+      ],
+      "help": "=lifeStatus == 'Dead' ? 'Dead · Check the Death Threshold and Exhaustion.' : 'Damage uses temporary HP first. New temporary HP replaces the previous amount.'"
+    },
+    "death-save": {
+      "type": "commands",
+      "fields": [
+        {
+          "$when": "=lifeStatus == 'At Death’s Door' && state.grit > 0",
+          "type": "integer",
+          "id": "death-grit",
+          "label": "Grit for advantage",
+          "min": 0,
+          "max": "=state.grit",
+          "value": "=deathRequest.grit"
+        }
+      ],
+      "commands": [
+        {
+          "$when": "=lifeStatus == 'At Death’s Door'",
+          "id": "roll-death",
+          "label": "Roll Death Save",
+          "action": ["rollDeath"],
+          "importance": "primary",
+          "disabled": "=!deathPlan.available"
+        }
+      ],
+      "help": "=lifeStatus == 'At Death’s Door' ? `DC 10 · ${signed(deathPlan.modifier)} from Exhaustion · Roll at the start of each turn or every 12 seconds outside combat. Death at ${fact('deathThreshold')} HP.` : null"
+    },
+    "rest-form": {
+      "type": "commands",
+      "fields": [
+        {
+          "type": "select",
+          "id": "rest-kind",
+          "label": "Rest type",
+          "options": "=restKinds.map(option => {id:option.id,label:option.label})",
+          "value": "=restKind"
+        },
+        {
+          "$when": "=restKind == 'half' || (restKind == 'long' && refill)",
+          "type": "select",
+          "id": "rest-first",
+          "label": "First four hours",
+          "options": "=activities",
+          "value": "=restRequest.first"
+        },
+        {
+          "$when": "=restKind == 'long'",
+          "type": "select",
+          "id": "rest-second",
+          "label": "Second four hours",
+          "options": "=activities",
+          "value": "=restRequest.second"
+        },
+        {
+          "$when": "=restKind != 'day'",
+          "type": "integer",
+          "id": "rest-before",
+          "label": "=refill ? 'Spend before refill' : 'Rest Points to spend'",
+          "min": 0,
+          "max": "=state.rest",
+          "value": "=restRequest.before"
+        },
+        {
+          "$when": "=refill",
+          "type": "integer",
+          "id": "rest-after",
+          "label": "Spend after refill",
+          "min": 0,
+          "max": "=resource('rest').max",
+          "value": "=restRequest.after"
+        }
+      ],
+      "commands": [
+        {
+          "id": "take-rest",
+          "label": "=restLabel",
+          "disabled": "=inCombat || !restPlan.available",
+          "action": ["takeRest"],
+          "importance": "primary"
+        }
+      ],
+      "help": "=restHelp"
+    }
+  }
+}
