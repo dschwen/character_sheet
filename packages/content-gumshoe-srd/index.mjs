@@ -1,3 +1,4 @@
+import roster from "./roster.json" with { type: "json" };
 import releases from "./releases.json" with { type: "json" };
 import document from "./document.json" with { type: "json" };
 import presentation from "./presentation.json" with { type: "json" };
@@ -14,6 +15,7 @@ import sheet_play from "./sheet/play.json" with { type: "json" };
 
 export default {
   releases,
+  roster,
   document,
   presentation,
   campaign,

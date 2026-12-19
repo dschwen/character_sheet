@@ -1,3 +1,4 @@
+import { loadRosterPanels } from "./campaign-board.mjs";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { authoringIrSchema, contentEntitySchema, packageManifestSchema } from "@dnd/content-schema";
@@ -44,9 +45,11 @@ function loadEngineSystem(releases, system, manifest) {
   /** @type {{ encounter?: { type?: string }, initiativeBenefits?: unknown, delayedInitiative?: unknown, timing?: unknown, sheet?: { checks: string, updates: string, updateIds: string[] }, rolledActions?: unknown[], targetedRolls?: Record<string, string> }} */
   const campaign = manifest.campaign;
   const release = systemRelease(releases, system.systemId);
+  const rulesPackage = loadPackageContent(system.directory);
   return {
     ...release,
-    rulesPackage: loadPackageContent(system.directory),
+    rulesPackage,
+    panels: loadRosterPanels(manifest.roster, rulesPackage),
     campaign,
     targetedPresentations: targetedActionPresentation.array().parse(manifest.targetedActions ?? []),
     // An encounter of alternating teams, with its initiative benefits and delayed turns.

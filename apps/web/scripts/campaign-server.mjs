@@ -1,3 +1,4 @@
+import { readBoard, updateBoard } from "./campaign-board.mjs";
 import { campaignPasskeys, initPasskeys } from "./campaign-passkeys.mjs";
 import {
   auditRequest,
@@ -68,6 +69,10 @@ export function openDatabase(filename) {
       hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users, expires INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS campaign_boards (
+      campaign_id TEXT PRIMARY KEY REFERENCES campaigns ON DELETE CASCADE,
+      revision INTEGER NOT NULL, public_revision INTEGER NOT NULL, entries TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS campaign_rules (
       campaign_id TEXT PRIMARY KEY REFERENCES campaigns, engine_version TEXT NOT NULL, bundle_digest TEXT NOT NULL,
       system_id TEXT NOT NULL, edition TEXT NOT NULL, package_version TEXT NOT NULL
@@ -488,7 +493,7 @@ export function campaignServer(
       });
     }
     const match =
-      /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters|commands|rolls|encounter|members|delete)(?:\/([\w-]+)(?:\/(edit\/events|edit|action-options|delete|rename|unassign))?)?)?$/.exec(
+      /^\/api\/campaigns\/([\w-]+)(?:\/(invite|characters|commands|rolls|encounter|members|delete|board)(?:\/([\w-]+)(?:\/(edit\/events|edit|action-options|delete|rename|unassign))?)?)?$/.exec(
         path,
       );
     if (!match) throw missing();
@@ -571,6 +576,18 @@ export function campaignServer(
       events.notify(id);
       return {};
     }
+    if (action === "board" && !characterAction) {
+      if (!requireRules().panels?.board) throw missing();
+      if (characterId && characterId !== membership.role)
+        throw new RequestError(403, "Your role changed. Refresh the roster.");
+      if (method === "GET") return readBoard(db, id, membership.role);
+      if (method === "POST") {
+        const result = atomic(() => updateBoard(db, id, membership.role, body));
+        events.notify(result.publishedChange ? id : user.id);
+        return result.snapshot;
+      }
+      throw missing();
+    }
     if (action === "rolls" && !characterAction) {
       if (!characterId && method === "GET")
         return listCampaignRolls(db, id, user.id, membership.role);
@@ -651,6 +668,7 @@ export function campaignServer(
     if (!action && method === "GET") {
       return {
         viewerRole: membership.role,
+        panels: installedRules?.panels?.render(db, id),
         rules: {
           systemId: membership.systemId,
           edition: membership.edition,

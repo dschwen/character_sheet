@@ -1,0 +1,18 @@
+{
+  "coverage": {
+    "title": "Investigative coverage",
+    "help": "Coordinate ratings before the next case. An empty pool still gives access to core clues. Refresh the roster after changes.",
+    "definitions": {
+      "catalog": "=rules.read('abilities')",
+      "ids": "=rules.read('investigativeIds')",
+      "investigators": "=characters.filter(c => !rules.read('dead',[],c))",
+      "items": "=ids.map(id => {label:catalog[id].label,group:catalog[id].group,members:investigators.filter(c => (c.build.ratings[id] ?? 0) > 0).map(c => c.id)})"
+    }
+  },
+  "board": {
+    "title": "Case board",
+    "entry": "Clue",
+    "add": "New clue",
+    "empty": "No clues shared yet."
+  }
+}

@@ -13,7 +13,8 @@ already delivered slices. Generated [coverage](coverage/README.md) is the curren
 
 - [GUMSHOE SRD](gumshoe-plan.md) supports investigator creation, session-based advancement,
   investigative spends, tests, damage and Health recovery. The campaign editor now checks for
-  a declared initiative policy before loading a tracker. Shared actions and variants remain open.
+  a declared initiative policy before loading a tracker. The roster shows ability coverage and
+  the GM can share clues through the campaign board. Cross-character actions and variants remain open.
 - The [system-specific code audit](audits/system-specific-code-2026-12-19.md) confirms one engine and shared
   forms and sheets. Six areas still depend on the installed games. The existing source scan
   passes even when the host fixes a resource choice or an initiative label. The

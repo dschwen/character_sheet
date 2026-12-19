@@ -109,7 +109,7 @@ the optional Paragon subclass in release 22. Coverage of individual actions rema
 | 5. D&D rules engine (`packages/rules-core`) as data | Done |
 | 6. Multiclassing as data ([rules and limits](docs/rules-engine/multiclassing.md)) | Done |
 | 7. Release digest for the rules, and removal of support for old saves and releases | One release per system. Old character formats are rejected. |
-| 7a. Play GUMSHOE without levels or an encounter tracker | Implemented for modern investigations. Party actions and variant profiles remain open. |
+| 7a. Play GUMSHOE without levels or an encounter tracker | Implemented for modern investigations, including party coverage and GM-published clues. Party actions and variant profiles remain open. |
 | 8. Install and play Blades in the Dark SRD through data alone | Planned. Verify generated playbooks, local and campaign pools, shared clocks, teamwork, packaging and import. |
 
 The following completed slices track the D&D rules conversion in stage 5. The shared host

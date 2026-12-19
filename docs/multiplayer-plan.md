@@ -148,6 +148,14 @@ The [data-driven multi-system plan](multi-system-plan.md) defines the target pac
 
 [GUMSHOE SRD](gumshoe-plan.md) uses the roster and shared rolls without an encounter policy. The sheet opens an encounter stream only when the server reports a supported initiative policy. The server computes the spend and die result together and returns the same receipt on retry.
 
+### Campaign boards and coverage
+
+A package can supply [roster data](../packages/content-gumshoe-srd/roster.json) for either tool. The server evaluates the coverage formulas against the campaign's stored characters on roster refresh. Members receive group labels and matching character IDs. The roster contains no board entries.
+
+The board has its own SQLite record per campaign. After verifying active membership, the server returns the role-specific view at `/api/campaigns/{id}/board/{role}`. GM writes require the signed-in viewer ID and the current revision. An outdated edit returns HTTP 409. Private edits only advance the GM revision and notify the GM. Publishing, withdrawing or deleting a shared entry advances the public revision and notifies campaign members. The server filters private entries out of the player response. The GM role owns drafts across a transfer. Deleting the campaign cascades to the board.
+
+Each board holds up to 100 entries of 100 title characters and 2,000 body characters. These are notes. A document that affects game rules, such as a crew's resources, needs its own pinned rules and atomic commands.
+
 ### Planned shared documents
 
 [Blades in the Dark SRD](blades-in-the-dark-plan.md#campaign-data-and-permissions) needs a shared crew and clocks. Give campaign-owned documents their own revisions and package-defined fields. Use the existing command transaction and receipt to combine approved participant costs and a roll. Test two owners, a GM, retries, stale changes and reconnects. A campaign without initiative must work without a tracker. This is planned work. The installed system choices remain D&D and DC20.

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
+import { rosterPanels } from "../../../../packages/system-workflows/roster.mjs";
+import { PartyCoverage, CampaignBoard } from "./campaign-panels";
 import type { RulesPackages } from "../lib/server-data";
 import { CharacterLibrary, type OpenSheetActions } from "./character-library";
 import { ApiError, campaignRequest as request } from "../lib/campaign-api";
@@ -33,6 +35,7 @@ const homeSchema = z.object({
   ),
 });
 const rosterSchema = z.object({
+  panels: rosterPanels.optional(),
   viewerRole: z.enum(["gm", "player"]),
   rules: z.object({
     available: z.boolean(),
@@ -387,6 +390,13 @@ export function CampaignPanel({
                     />
                   </label>
                 )}
+                {roster.panels?.coverage && (
+                  <PartyCoverage
+                    key={campaign.id}
+                    definition={roster.panels.coverage}
+                    characters={roster.characters}
+                  />
+                )}
                 <h4>Characters</h4>
                 {!roster.rules.available && (
                   <p role="status">
@@ -499,6 +509,15 @@ export function CampaignPanel({
           </>
         )}
       </fieldset>
+      {campaign && home && roster?.panels?.board && (
+        <CampaignBoard
+          key={[home.user.id, campaign.id, roster.viewerRole].join("/")}
+          definition={roster.panels.board}
+          userId={home.user.id}
+          campaignId={campaign.id}
+          role={roster.viewerRole}
+        />
+      )}
       {home && (
         <CharacterLibrary
           key={home.user.id + ":" + String(libraryVersion)}

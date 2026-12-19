@@ -1,3 +1,4 @@
+import { readBoard, updateBoard } from "./campaign-board.mjs";
 import { strict as assert } from "node:assert";
 import { randomUUID, scryptSync } from "node:crypto";
 import { once, EventEmitter } from "node:events";
@@ -235,4 +236,41 @@ test("GM rolls stay secret from players unless the GM shows them", () => {
   roll(gm, randomUUID(), twenty);
   assert.equal(seenBy(player, "player").rolls.length, 3);
   assert.equal(seenBy(gm, "gm").gmRollsPublic, true);
+});
+
+test("boards isolate campaigns, reject invalid edits and remove all entries on deletion", (t) => {
+  const db = openDatabase(":memory:");
+  t.after(() => db.close());
+  db.exec("INSERT INTO campaigns VALUES ('one','One'),('two','Two')");
+  const entry = { action: "save", title: "A title", text: "Some text", published: false };
+  const request = { expectedViewer: randomUUID(), revision: 0, edit: entry };
+  for (const invalid of [
+    { title: "  " },
+    { text: "a".repeat(2001) },
+    { published: "false" },
+    { revision: 1 },
+  ]) {
+    assert.throws(
+      () => updateBoard(db, "one", "gm", { ...request, edit: { ...entry, ...invalid } }),
+      { status: 400 },
+    );
+  }
+  assert.throws(() => updateBoard(db, "one", "player", request), { status: 403 });
+  const { snapshot } = updateBoard(db, "one", "gm", request);
+  assert.deepEqual(readBoard(db, "one", "gm"), snapshot);
+  assert.throws(() => updateBoard(db, "one", "gm", request), { status: 409 });
+  assert.deepEqual(readBoard(db, "one", "player"), { revision: 0, entries: [] });
+  assert.deepEqual(readBoard(db, "two", "gm"), { revision: 0, entries: [] });
+  const shared = updateBoard(db, "one", "gm", {
+    ...request,
+    revision: 1,
+    edit: { ...entry, title: "Public", published: true },
+  });
+  assert.equal(shared.publishedChange, true);
+  assert.deepEqual(
+    readBoard(db, "one", "player").entries.map((item) => item.title),
+    ["Public"],
+  );
+  db.prepare("DELETE FROM campaigns WHERE id=?").run("one");
+  assert.equal(db.prepare("SELECT count(*) AS n FROM campaign_boards").get().n, 0);
 });

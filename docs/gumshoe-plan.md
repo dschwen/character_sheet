@@ -15,11 +15,18 @@ The source is the supplied _GUMSHOE SRD_, version 3, December 2024, 303 pages. T
 - **Refresh pools** restores each listed physical ability after 24 hours without spending it. New case restores investigative and remaining general pools. Health recovers separately. Players confirm elapsed time (pp. 75–76).
 - **Case file** holds notes visible to everyone with access to the character. Keep hidden GM information elsewhere.
 
+## Campaign tools
+
+Open **Campaigns** and select the campaign.
+
+- **Investigative coverage** shows which living investigators have each ability. Choose **Show gaps only** to find missing ratings during party creation (p. 7). Depleted pools still count. Use **Refresh roster** after someone updates a sheet.
+- On the **Case board**, the GM can create, edit and delete clues. Use **Save for GM** to prepare a private entry, or check **Share with players** and choose **Save and share**. Players receive updates through the shared campaign stream with a polling fallback. Removing a clue from public view cannot retract copies someone has already read or saved.
+- GM-only entries belong to the campaign. They pass to the new GM when the role changes. Deleting the campaign removes the board. Character notes remain part of the downloadable sheet.
+
 ## Verification and remaining work
 
-[Engine and form tests](../apps/web/src/lib/gumshoe.test.ts) exercise budgets, advancement, validation, roll outcomes, injuries and refresh. [Browser tests](../apps/web/e2e/gumshoe.spec.mts) cover local play, reload, campaign assignment, server rolls, replay protection and the absence of encounter requests on desktop and narrow screens.
+[Engine and form tests](../apps/web/src/lib/gumshoe.test.ts) exercise budgets, advancement, validation, roll outcomes, injuries and refresh. [Browser tests](../apps/web/e2e/gumshoe.spec.mts) cover local play, reload, campaign assignment, server rolls, replay protection and the absence of encounter requests on desktop and narrow screens. Separate GM and player sessions verify publication, withdrawal and loss of membership. The [server tests](../apps/web/scripts/campaign-security.test.mjs) exercise rejected edits, private revisions, isolation between campaigns and deletion.
 
-1. Add party coverage and shared case records with explicit GM visibility. Check that a player cannot see unpublished clues.
-2. Model cooperation, piggybacking, contests, two-character treatment and attacks with revision checks for every affected sheet. Keep the GM in charge of fictional consequences.
-3. Add optional rules as separate profiles, starting with Stability and psychological recovery. One-2-One and QuickShock need their own creation, test and consequence data.
-4. Include this package in the [host cleanup](multi-system-plan.md#next-steps). Browser registration and Docker inclusion still require explicit entries. Blades remains the test for multi-die outcomes, stress and shared crew records.
+1. Model cooperation, piggybacking, contests, two-character treatment and attacks with revision checks for every affected sheet. Keep the GM in charge of fictional consequences.
+2. Add optional rules as separate profiles, starting with Stability and psychological recovery. One-2-One and QuickShock need their own creation, test and consequence data.
+3. Include this package in the [host cleanup](multi-system-plan.md#next-steps). Browser registration and Docker inclusion still require explicit entries. Blades remains the test for multi-die outcomes, stress and shared crew records.

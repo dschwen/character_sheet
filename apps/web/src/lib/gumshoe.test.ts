@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+import { loadRosterPanels } from "../../scripts/campaign-board.mjs";
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { openRules } from "@dnd/rules-core";
@@ -198,4 +200,32 @@ describe("GUMSHOE rules", () => {
     expect(fresh.state.spent).toEqual({ health: 2 });
     expect(read("health", [], update(fresh, "rest"))).toBe(9);
   });
+});
+
+it("counts rated investigators with empty pools and excludes dead or unrelated characters", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("CREATE TABLE characters(id TEXT, name TEXT, campaign_id TEXT, document TEXT)");
+    const insert = db.prepare("INSERT INTO characters VALUES(?,?,?,?)");
+    for (const [id, campaign, c] of [
+      ["live", "one", actor({ research: 1 })],
+      ["dead", "one", actor({ health: 21 })],
+      ["other", "two", actor()],
+    ] as const)
+      insert.run(id, c.name, campaign, JSON.stringify({ ...c, id }));
+    const panels = loadRosterPanels(program.roster, pkg);
+    const result = panels?.render(db, "one");
+    expect(result?.coverage?.items).toContainEqual({
+      group: "Academic",
+      label: "Research",
+      members: ["live"],
+    });
+    expect(result?.coverage?.items).toContainEqual({
+      group: "Academic",
+      label: "Botany",
+      members: [],
+    });
+  } finally {
+    db.close();
+  }
 });

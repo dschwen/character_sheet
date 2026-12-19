@@ -3947,3 +3947,111 @@ button.builder-choice:disabled {
 .filter-select-empty {
   color: var(--muted);
 }
+
+.party-coverage,
+.campaign-board {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.party-coverage summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 700;
+}
+.party-coverage summary span {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  border-radius: 1rem;
+  padding: 0.15rem 0.55rem;
+  background: #eff7f3;
+  font-size: 0.83rem;
+}
+.party-coverage p,
+.party-coverage h4,
+.campaign-board article p {
+  margin-top: 0.75rem;
+}
+.party-coverage p,
+.party-coverage dd,
+.campaign-board small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.campaign-panel .party-coverage label,
+.campaign-panel .board-publish {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.party-coverage dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+}
+.party-coverage dl div {
+  border-radius: 0.3rem;
+  padding: 0.5rem;
+  background: #eff7f3;
+}
+.party-coverage dl .missing {
+  background: #fcf3de;
+}
+.party-coverage dt {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.party-coverage dd {
+  margin: 0.2rem 0 0;
+}
+.party-coverage .missing dd {
+  color: #865613;
+}
+.campaign-board {
+  margin-block: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+.campaign-board header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.campaign-board :is(h3, h4) {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.campaign-board article {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.campaign-board article p {
+  white-space: pre-wrap;
+}
+.campaign-board header svg {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+}
+.campaign-board header button:not(.icon-button) svg {
+  margin-right: 0.3rem;
+}
+.campaign-panel .campaign-board form {
+  display: grid;
+  align-items: stretch;
+}
+.campaign-board textarea {
+  resize: vertical;
+  padding: 0.6rem;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  font: inherit;
+}
