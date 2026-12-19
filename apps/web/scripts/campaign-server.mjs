@@ -803,6 +803,7 @@ export function campaignServer(
           bundleDigest: rules.bundleDigest,
           packageVersion: rules.packageVersion,
           teamEncounter: !!rules.encounter,
+          descendingInitiative: descendingInitiative(rules),
           effects: campaignEffects(db, id, characterId),
           viewerId: user.id,
           targetedActions,

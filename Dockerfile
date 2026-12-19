@@ -35,6 +35,7 @@ COPY apps/web/src/lib/system-packages.mjs apps/web/src/lib/installed-packages.mj
 COPY packages/system-workflows/ ./packages/system-workflows/
 COPY packages/content-srd-5.2.1/ ./packages/content-srd-5.2.1/
 COPY packages/content-dc20-0.10/ ./packages/content-dc20-0.10/
+COPY packages/content-gumshoe-srd/ ./packages/content-gumshoe-srd/
 USER 10001:10001
 EXPOSE 9991
 HEALTHCHECK --interval=30s --timeout=5s --start-period=12s --retries=3 \

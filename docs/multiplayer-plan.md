@@ -144,6 +144,14 @@ pnpm campaign upgrade-rules CAMPAIGN_ID --apply
 
 The [data-driven multi-system plan](multi-system-plan.md) defines the target package format, generated encounter controls, shared command interpreter, and migration from the current D&D campaign rules.
 
+### Campaigns without a tracker
+
+[GUMSHOE SRD](gumshoe-plan.md) uses the roster and shared rolls without an encounter policy. The sheet opens an encounter stream only when the server reports a supported initiative policy. The server computes the spend and die result together and returns the same receipt on retry.
+
+### Planned shared documents
+
+[Blades in the Dark SRD](blades-in-the-dark-plan.md#campaign-data-and-permissions) needs a shared crew and clocks. Give campaign-owned documents their own revisions and package-defined fields. Use the existing command transaction and receipt to combine approved participant costs and a roll. Test two owners, a GM, retries, stale changes and reconnects. A campaign without initiative must work without a tracker. This is planned work. The installed system choices remain D&D and DC20.
+
 ### Campaign data and command boundaries
 
 | Record                                | Authority and lifecycle                                                                                                                                                                                                                                           |

@@ -1,0 +1,220 @@
+{
+  "definitions": {
+    "build": "=character.build",
+    "read(key)": "=rules.read(key,[],{character})",
+    "catalog": "=read('abilities')",
+    "rating(id)": "=build.ratings[id] ?? 0",
+    "pool(id)": "=rules.read('pool',[id],{character})",
+    "health": "=read('health')",
+    "cost(id)": "=controls[id] ?? 0",
+    "difficulty": "=controls.difficulty ?? 0",
+    "amount": "=controls.damage ?? 1",
+    "testInput(id)": "={id:id,spend:cost(id),difficulty:id == 'consciousness' ? 0 : difficulty}",
+    "proposal(id)": "=rules.read('testProposal',[testInput(id)],{character})",
+    "request(kind,id,points)": "={kind:kind,id:id,amount:points}",
+    "change(input)": "=rules.read('poolAction',[input],{character})",
+    "button(label,kind,id,points)": "=let input = request(kind,id,points); {id:kind,label:label,disabled:!change(input).available,action:['update',input]}",
+    "numberField(id,label,current,limit)": "={type:'integer',id:id,label:label,value:current,min:0,max:limit,action:['set',id]}",
+    "testButton(id)": "={id:'test',label:'Roll d6',name:`Test ${catalog[id].label ?? 'Consciousness'}`,importance:'primary',disabled:!proposal(id).available,action:['test',id]}",
+    "known(group)": "=keys(catalog).filter(id => catalog[id].group == group && rating(id)>0)",
+    "reference(id)": "=`Pool ${pool(id)} / ${rating(id)} · p. ${catalog[id].page}`",
+    "investigative(group)": {
+      "type": "cards",
+      "layout": "action-rows",
+      "empty": "No ratings in this group.",
+      "cards": "=known(group).map(id => {id:id,title:catalog[id].label,detail:reference(id),primaryAction:{...button('Spend 1','spend',id,1),name:`Spend 1 ${catalog[id].label}`}})"
+    },
+    "weapons": "=read('weapons')",
+    "weaponRequest": "={weapon:controls.weapon ?? 'fist'}",
+    "damagePlan": "=rules.read('damageProposal',[weaponRequest],{character})",
+    "generalCard(id)": {
+      "id": "=id",
+      "title": "=catalog[id].label",
+      "detail": "=reference(id)",
+      "fields": ["=numberField(id,`${catalog[id].label} spend`,cost(id),pool(id))"],
+      "primaryAction": "=testButton(id)",
+      "commands": ["=button('Spend only','spend',id,cost(id))"]
+    }
+  },
+  "commands": {
+    "edit": [
+      {
+        "$openForm": {
+          "id": "edit",
+          "options": "={character,id:character.id}"
+        }
+      }
+    ],
+    "undo": [
+      {
+        "$undo": true
+      }
+    ],
+    "set": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$set": "={[id]:value}"
+        }
+      ]
+    },
+    "update": {
+      "parameters": ["input"],
+      "steps": [
+        {
+          "$require": "=change(input).available"
+        },
+        {
+          "$applyUpdate": {
+            "id": "pool",
+            "inputs": "=input",
+            "changes": "=change(input).changes"
+          }
+        },
+        {
+          "$when": "=input.kind == 'spend'",
+          "$set": "={[input.id]:0}"
+        }
+      ]
+    },
+    "damage": [
+      {
+        "$require": "=damagePlan.available"
+      },
+      {
+        "$rollAction": {
+          "id": "sheet.damage",
+          "inputs": "=weaponRequest",
+          "request": "=damagePlan.dice",
+          "changes": "=damagePlan.changes",
+          "outcome": {
+            "rule": "damageResult",
+            "args": "=[damagePlan]"
+          }
+        }
+      }
+    ],
+    "test": {
+      "parameters": ["id"],
+      "steps": [
+        {
+          "$require": "=proposal(id).available"
+        },
+        {
+          "$rollAction": {
+            "id": "sheet.test",
+            "inputs": "=testInput(id)",
+            "request": "=proposal(id).dice",
+            "changes": "=proposal(id).changes",
+            "outcome": {
+              "rule": "testResult",
+              "args": "=[proposal(id)]"
+            }
+          }
+        },
+        {
+          "$set": "={[id]:0}"
+        }
+      ]
+    }
+  },
+  "blocks": {
+    "damage": {
+      "type": "commands",
+      "fields": [
+        {
+          "type": "select",
+          "id": "weapon",
+          "label": "Weapon",
+          "options": "=keys(weapons).map(id => {id:id,label:weapons[id].label})",
+          "value": "=weaponRequest.weapon",
+          "action": ["set", "weapon"]
+        }
+      ],
+      "commands": [
+        {
+          "id": "damage",
+          "label": "Roll damage",
+          "action": ["damage"],
+          "disabled": "=!damagePlan.available"
+        }
+      ],
+      "help": "=`Test Scuffling or Shooting against the target’s hit threshold first. Roll damage only on a hit. Apply armor separately.${rating(weapons[weaponRequest.weapon].ability) == 0 ? ' Untrained · Declare first, act last, −2 damage included. A firearm attack roll of 1 hits you or an ally.' : ''}`"
+    },
+    "test-options": {
+      "type": "commands",
+      "fields": ["=numberField('difficulty','Difficulty · 0 for hidden',difficulty,999)"],
+      "commands": [],
+      "help": "=read('hurt') ? 'Hurt · Add 1 to the difficulty, including hidden tests.' : 'Choose the spend before rolling. Leave difficulty at 0 for the GM to judge. Ties succeed. Spend only pays a fixed cost without a roll.'"
+    },
+    "tests": {
+      "type": "cards",
+      "layout": "action-rows",
+      "cards": "=keys(catalog).filter(id => catalog[id].group == 'General' && id != 'health' && (rating(id)>0 || id in read('combat'))).map(generalCard)",
+      "empty": "Buy a general ability in Edit character to test it."
+    },
+    "clues": {
+      "type": "paragraphs",
+      "lines": [
+        "Use a relevant rated ability to find core information, even with an empty pool. Tell the GM how you investigate. Spend points only for extra benefits.",
+        "=health <= 0 ? 'Injury prevents investigative spending.' : read('balance')"
+      ]
+    },
+    "notes": {
+      "type": "paragraphs",
+      "lines": ["=build.notes || 'Add case notes in Edit character.'"]
+    },
+    "recovery": {
+      "type": "commands",
+      "fields": ["=numberField('damage','Health loss',amount,999)"],
+      "commands": [
+        "=button('Take damage','damage','health',amount)",
+        "=button('Self aid · 1 Medic','aid','medic',1)",
+        "=button('Treated by another Medic','treated','health',0)",
+        "=button('Restful day · +2','rest','health',0)"
+      ],
+      "help": "=`${read('condition')} · ${health} / ${rating('health')} Health. Self aid restores 1 per Medic point. Record 2 per point spent by another Medic on their sheet. Both stop at the last injury. SRD pp. 59–60, 76.`"
+    },
+    "trauma": {
+      "type": "commands",
+      "fields": [
+        {
+          "$when": "=health < 0 && health > -12",
+          "$value": "=numberField('consciousness','Strain · Health spent',cost('consciousness'),12+health)"
+        }
+      ],
+      "commands": [
+        {
+          "$when": "=health < 0 && health > -12",
+          "$value": "=testButton('consciousness')"
+        },
+        "=button('First aid received','stabilize','health',0)",
+        "=button('Hospital discharge','hospital','health',0)",
+        "=button('Day after discharge','discharge','health',0)"
+      ],
+      "help": "=read('dead') ? 'Dead · Retire this investigator.' : read('wounded') ? 'No fighting. Check consciousness. Lose 1 Health every 30 minutes until another Medic spends 2 to stabilize you. Record hospital discharge after one day per point below zero at your worst.' : 'Below zero, check consciousness against the size of the deficit before strain. Use discharge recovery only after hospitalization.'"
+    },
+    "refresh": {
+      "type": "commands",
+      "commands": [
+        {
+          "$each": "=read('physical')",
+          "$when": "=rating(item) > 0",
+          "$value": "=button(catalog[item].label,'day',item,0)"
+        },
+        "=button('New case','case','all',0)"
+      ],
+      "help": "Restore each listed ability after 24 hours without spending it. New case refills investigative and other general abilities. Health recovers separately. Record completed sessions in Edit character to earn build points."
+    },
+    "source": {
+      "type": "paragraphs",
+      "lines": [
+        "GUMSHOE SRD © 2024 Pelgrane Press · Modern investigation profile",
+        "This work is based on the GUMSHOE SRD (found at https://pelgranepress.com/2013/10/24/the-gumshoe-system-reference-document/), a product of Pelgrane Press, developed, written, and edited by Robin D. Laws with additional material by Kenneth Hite and Kevin Kulp, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/)."
+      ]
+    },
+    "academic": "=investigative('Academic')",
+    "technical": "=investigative('Technical')",
+    "interpersonal": "=investigative('Interpersonal')"
+  }
+}

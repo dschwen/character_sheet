@@ -16,6 +16,7 @@ const snapshotSchema = z.object({
   character: storedCharacterSchema,
   effects: campaignEffectsSchema,
   teamEncounter: z.boolean().default(false),
+  descendingInitiative: z.boolean().default(false),
   targetedActions: targetedActionPresentation.array().default([]),
   packageVersion: z.string(),
 });

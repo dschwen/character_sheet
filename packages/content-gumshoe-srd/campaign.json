@@ -1,0 +1,26 @@
+{
+  "sheet": {
+    "applyChanges": "applyChanges",
+    "updateIds": [],
+    "inputUpdates": [
+      {
+        "id": "pool",
+        "propose": "poolAction"
+      }
+    ]
+  },
+  "rolledActions": [
+    {
+      "id": "sheet.test",
+      "propose": "testProposal",
+      "resolve": "testResult",
+      "unavailable": "Check the rating, spend, difficulty and current condition."
+    },
+    {
+      "id": "sheet.damage",
+      "propose": "damageProposal",
+      "resolve": "damageResult",
+      "unavailable": "Check your weapon and condition."
+    }
+  ]
+}

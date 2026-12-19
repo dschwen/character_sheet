@@ -1,0 +1,29 @@
+{
+  "name": [
+    {
+      "name": "=value"
+    }
+  ],
+  "set": {
+    "parameters": ["key"],
+    "steps": [
+      {
+        "build": "={...draft.build,[key]:value}"
+      }
+    ]
+  },
+  "rate": {
+    "parameters": ["id"],
+    "steps": [
+      {
+        "build": "={...draft.build,ratings:{...draft.build.ratings,[id]:value}}"
+      }
+    ]
+  },
+  "preset": [
+    {
+      "starter": "=value",
+      "build": "={...draft.build,ratings:value == 'custom' ? {health:1} : rules.read('defaultBuild').ratings}"
+    }
+  ]
+}

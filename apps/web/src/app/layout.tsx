@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Adventurer's Ledger",
-  description: "A local-first D&D SRD 5.2.1 character manager",
+  description: "Character sheets and shared campaigns for tabletop roleplaying games",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

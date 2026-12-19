@@ -1,0 +1,42 @@
+{
+  "quickActions": [
+    {
+      "id": "edit",
+      "label": "Edit character",
+      "action": ["edit"]
+    },
+    {
+      "$when": "=canUndo",
+      "id": "undo",
+      "label": "Undo",
+      "action": ["undo"]
+    }
+  ],
+  "subtitle": "=`GUMSHOE · ${build.concept}`",
+  "summary": {
+    "type": "facts",
+    "layout": "vitals",
+    "values": [
+      {
+        "label": "Health",
+        "value": "=`${health} / ${rating('health')}`"
+      },
+      {
+        "label": "Condition",
+        "value": "=read('condition')"
+      },
+      {
+        "label": "Hit threshold",
+        "value": "=`${read('threshold')}`"
+      },
+      {
+        "label": "Investigative skills",
+        "value": "=`${read('investigativeIds').filter(id => rating(id)>0).length}`"
+      },
+      {
+        "label": "Build points left",
+        "value": "=`${max(0,read('investigativeLeft'))+max(0,read('generalLeft'))+read('available')}`"
+      }
+    ]
+  }
+}

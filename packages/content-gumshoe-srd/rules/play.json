@@ -1,0 +1,73 @@
+{
+  "definitions": {
+    "used(id)": "=state.spent[id] ?? 0",
+    "applyChanges(changes)": "={...state,...changes}",
+    "changePool(id, amount)": "={spent:{...state.spent,[id]:used(id)+amount}}",
+    "injury(points)": "={spent:{...state.spent,health:min(rating('health')+12,used('health')+points)},priorDamage:used('health'),stable:false,discharged:false}",
+    "heal(amount)": "=let remaining = max(0,used('health')-amount); {spent:{...state.spent,health:remaining},priorDamage:min(state.priorDamage,remaining),stable:false,discharged:false}",
+    "canPay(id,points)": "=id in ids && isInteger(points) && points >= 0 && points <= pool(id)",
+    "poolAction(request)": {
+      "$let": {
+        "id": "=request.id",
+        "kind": "=request.kind",
+        "amount": "=isInteger(request.amount) ? request.amount : 0"
+      },
+      "available": "=!dead && (kind == 'spend' ? id != 'health' && canPay(id,amount) && amount > 0 && (id in generalIds || health > 0) : kind == 'damage' ? isInteger(amount) && amount > 0 && amount <= 999 : kind == 'rest' ? !wounded && used('health') > 0 : kind == 'treated' ? !wounded && used('health') > state.priorDamage : kind == 'aid' ? !wounded && used('health') > state.priorDamage && pool('medic') > 0 : kind == 'stabilize' ? wounded && !state.stable : kind == 'hospital' ? wounded && state.stable : kind == 'discharge' ? state.discharged && used('health') > 0 : kind == 'day' ? id in physical && used(id) > 0 : kind == 'case' && ids.some(key => key != 'health' && !(key in physical) && used(key) > 0))",
+      "changes": "=kind == 'spend' ? changePool(id,amount) : kind == 'damage' ? injury(amount) : kind == 'rest' ? heal(2) : kind == 'treated' ? heal(min(2,used('health')-state.priorDamage)) : kind == 'aid' ? {spent:{...state.spent,health:used('health')-1,medic:used('medic')+1},discharged:false} : kind == 'stabilize' ? {stable:true} : kind == 'hospital' ? {...heal(ceil(rating('health') / 2)-health),discharged:true} : kind == 'discharge' ? heal(used('health')) : kind == 'day' ? changePool(id,-used(id)) : {spent:object([...physical,'health'].map(key => [key,used(key)]).filter(pair => pair[1] > 0))}"
+    },
+    "damageProposal(request)": {
+      "$let": {
+        "weapon": "=weapons[request.weapon]"
+      },
+      "available": "=!dead && !wounded && request.weapon in keys(weapons)",
+      "dice": {
+        "diceCount": 1,
+        "diceSize": 6,
+        "label": "=weapon.label"
+      },
+      "modifier": "=(weapon.modifier ?? 0) - (rating(weapon.ability) == 0 ? 2 : 0)",
+      "changes": {}
+    },
+    "damageResult(proposal,dice)": {
+      "$let": {
+        "total": "=max(0,dice[0]+proposal.modifier)",
+        "mod": "=proposal.modifier < 0 ? `− ${-proposal.modifier}` : `+ ${proposal.modifier}`"
+      },
+      "label": "=`Damage · ${proposal.dice.label}`",
+      "total": "=total",
+      "expression": "=`1d6 ${mod} = ${total}`",
+      "detail": "=`${proposal.dice.label} · Rolled ${dice[0]} ${mod} for ${total} damage before armor`"
+    },
+    "testProposal(request)": {
+      "$let": {
+        "id": "=request.id",
+        "cost": "=isInteger(request.spend) ? request.spend : -1",
+        "target": "=request.difficulty",
+        "conscious": "=id == 'consciousness'",
+        "name": "=conscious ? 'Consciousness' : abilities[id].label"
+      },
+      "available": "=!dead && isInteger(cost) && cost >= 0 && isInteger(target) && target >= 0 && target <= 999 && (conscious ? health < 0 && cost <= 12 + health : id in generalIds && id != 'health' && (rating(id) > 0 || id in combat) && canPay(id,cost) && (!wounded || !(id in combat)))",
+      "dice": {
+        "diceCount": 1,
+        "diceSize": 6,
+        "label": "=name"
+      },
+      "spend": "=cost",
+      "untrainedShot": "=id == 'shooting' && rating(id) == 0",
+      "penalty": "=!conscious && hurt ? 1 : 0",
+      "difficulty": "=conscious ? -health : target",
+      "changes": "=conscious ? (cost > 0 ? injury(cost) : {}) : changePool(id,cost)"
+    },
+    "testResult(proposal,dice)": {
+      "$let": {
+        "total": "=dice[0]+proposal.spend",
+        "target": "=proposal.difficulty+proposal.penalty",
+        "outcome": "=proposal.untrainedShot && dice[0] == 1 ? 'Accidental hit on self or ally' : proposal.difficulty == 0 ? 'GM adjudicates' : total >= target ? 'Success' : 'Failure'"
+      },
+      "label": "=`${proposal.dice.label} · ${outcome}`",
+      "total": "=total",
+      "expression": "=`1d6 + ${proposal.spend} = ${total}`",
+      "detail": "=`${outcome} · Rolled ${dice[0]} + ${proposal.spend} spent${proposal.difficulty > 0 ? ` · Difficulty ${target} · Margin ${total-target}` : ''}${proposal.penalty > 0 ? ' · Hurt (+1 difficulty)' : ''}`"
+    }
+  }
+}

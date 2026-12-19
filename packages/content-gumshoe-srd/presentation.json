@@ -1,0 +1,7 @@
+{
+  "label": "GUMSHOE SRD",
+  "shortLabel": "GUMSHOE",
+  "browserPath": "/character-sheet",
+  "showSystemInLibrary": true,
+  "summaryRule": "characterSummary"
+}

@@ -1,0 +1,23 @@
+{
+  "systemId": "gumshoe",
+  "edition": "3",
+  "label": "GUMSHOE SRD",
+  "engineVersion": "0.1.0",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "files": [
+        "generated/manifest.json",
+        "generated/entities.json",
+        "generated/authoring-ir/",
+        "document.json",
+        "presentation.json",
+        "campaign.json",
+        "rules/",
+        "creation/",
+        "sheet/"
+      ],
+      "contentDigest": "7375bbaaae99fe4b738844cd716e3e75b919c4059c664f461ed320b3e2905d71"
+    }
+  ]
+}

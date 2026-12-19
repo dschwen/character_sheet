@@ -1,0 +1,357 @@
+{
+  "definitions": {
+    "weapons": {
+      "fist": {
+        "label": "Fist or kick",
+        "modifier": -2,
+        "ability": "scuffling"
+      },
+      "knife": {
+        "label": "Knife, baton or small improvised weapon",
+        "modifier": -1,
+        "ability": "scuffling"
+      },
+      "club": {
+        "label": "Machete or heavy club",
+        "modifier": 0,
+        "ability": "scuffling"
+      },
+      "sword": {
+        "label": "Sword",
+        "modifier": 1,
+        "ability": "scuffling"
+      },
+      "gun": {
+        "label": "Light firearm",
+        "modifier": 0,
+        "ability": "shooting"
+      },
+      "heavy-gun": {
+        "label": "Heavy firearm",
+        "modifier": 1,
+        "ability": "shooting"
+      },
+      "gun-close": {
+        "label": "Light firearm at point blank",
+        "modifier": 2,
+        "ability": "shooting"
+      },
+      "heavy-gun-close": {
+        "label": "Heavy firearm at point blank",
+        "modifier": 3,
+        "ability": "shooting"
+      }
+    },
+    "combat": ["scuffling", "shooting"],
+    "abilities": {
+      "anthropology": {
+        "label": "Anthropology",
+        "group": "Academic",
+        "page": 9
+      },
+      "archaeology": {
+        "label": "Archaeology",
+        "group": "Academic",
+        "page": 10
+      },
+      "architecture": {
+        "label": "Architecture",
+        "group": "Academic",
+        "page": 10
+      },
+      "art-history": {
+        "label": "Art History",
+        "group": "Academic",
+        "page": 10
+      },
+      "botany": {
+        "label": "Botany",
+        "group": "Academic",
+        "page": 11
+      },
+      "comparative-religion": {
+        "label": "Comparative Religion",
+        "group": "Academic",
+        "page": 13
+      },
+      "forensic-accounting": {
+        "label": "Forensic Accounting",
+        "group": "Academic",
+        "page": 17
+      },
+      "forensic-psychology": {
+        "label": "Forensic Psychology",
+        "group": "Academic",
+        "page": 18
+      },
+      "history": {
+        "label": "History",
+        "group": "Academic",
+        "page": 20
+      },
+      "languages": {
+        "label": "Languages",
+        "group": "Academic",
+        "page": 21
+      },
+      "law": {
+        "label": "Law",
+        "group": "Academic",
+        "page": 22
+      },
+      "linguistics": {
+        "label": "Linguistics",
+        "group": "Academic",
+        "page": 22
+      },
+      "natural-history": {
+        "label": "Natural History",
+        "group": "Academic",
+        "page": 24
+      },
+      "pathology": {
+        "label": "Pathology",
+        "group": "Academic",
+        "page": 26
+      },
+      "research": {
+        "label": "Research",
+        "group": "Academic",
+        "page": 27
+      },
+      "authority": {
+        "label": "Authority",
+        "group": "Interpersonal",
+        "page": 10
+      },
+      "bullshit-detector": {
+        "label": "Bullshit Detector",
+        "group": "Interpersonal",
+        "page": 12
+      },
+      "bureaucracy": {
+        "label": "Bureaucracy",
+        "group": "Interpersonal",
+        "page": 12
+      },
+      "charm": {
+        "label": "Charm",
+        "group": "Interpersonal",
+        "page": 13
+      },
+      "cop-talk": {
+        "label": "Cop Talk",
+        "group": "Interpersonal",
+        "page": 14
+      },
+      "flattery": {
+        "label": "Flattery",
+        "group": "Interpersonal",
+        "page": 17
+      },
+      "high-society": {
+        "label": "High Society",
+        "group": "Interpersonal",
+        "page": 19
+      },
+      "interrogation": {
+        "label": "Interrogation",
+        "group": "Interpersonal",
+        "page": 21
+      },
+      "intimidation": {
+        "label": "Intimidation",
+        "group": "Interpersonal",
+        "page": 21
+      },
+      "negotiation": {
+        "label": "Negotiation",
+        "group": "Interpersonal",
+        "page": 24
+      },
+      "reassurance": {
+        "label": "Reassurance",
+        "group": "Interpersonal",
+        "page": 27
+      },
+      "streetwise": {
+        "label": "Streetwise",
+        "group": "Interpersonal",
+        "page": 29
+      },
+      "ballistics": {
+        "label": "Ballistics",
+        "group": "Technical",
+        "page": 11
+      },
+      "chemistry": {
+        "label": "Chemistry",
+        "group": "Technical",
+        "page": 13
+      },
+      "cryptography": {
+        "label": "Cryptography",
+        "group": "Technical",
+        "page": 14
+      },
+      "data-retrieval": {
+        "label": "Data Retrieval",
+        "group": "Technical",
+        "page": 15
+      },
+      "document-analysis": {
+        "label": "Document Analysis",
+        "group": "Technical",
+        "page": 15
+      },
+      "electronic-surveillance": {
+        "label": "Electronic Surveillance",
+        "group": "Technical",
+        "page": 15
+      },
+      "evidence-collection": {
+        "label": "Evidence Collection",
+        "group": "Technical",
+        "page": 15
+      },
+      "fingerprinting": {
+        "label": "Fingerprinting",
+        "group": "Technical",
+        "page": 16
+      },
+      "forensic-anthropology": {
+        "label": "Forensic Anthropology",
+        "group": "Technical",
+        "page": 17
+      },
+      "forgery": {
+        "label": "Forgery",
+        "group": "Technical",
+        "page": 18
+      },
+      "medical-expertise": {
+        "label": "Medical Expertise",
+        "group": "Technical",
+        "page": 23
+      },
+      "notice": {
+        "label": "Notice",
+        "group": "Technical",
+        "page": 24
+      },
+      "photography": {
+        "label": "Photography",
+        "group": "Technical",
+        "page": 27
+      },
+      "athletics": {
+        "label": "Athletics",
+        "group": "General",
+        "page": 34
+      },
+      "burglary": {
+        "label": "Burglary",
+        "group": "General",
+        "page": 34
+      },
+      "disguise": {
+        "label": "Disguise",
+        "group": "General",
+        "page": 35
+      },
+      "driving": {
+        "label": "Driving",
+        "group": "General",
+        "page": 35
+      },
+      "health": {
+        "label": "Health",
+        "group": "General",
+        "page": 37
+      },
+      "infiltration": {
+        "label": "Infiltration",
+        "group": "General",
+        "page": 38
+      },
+      "mechanics": {
+        "label": "Mechanics",
+        "group": "General",
+        "page": 39
+      },
+      "medic": {
+        "label": "Medic",
+        "group": "General",
+        "page": 39
+      },
+      "preparedness": {
+        "label": "Preparedness",
+        "group": "General",
+        "page": 40
+      },
+      "scuffling": {
+        "label": "Scuffling",
+        "group": "General",
+        "page": 42
+      },
+      "sense-trouble": {
+        "label": "Sense Trouble",
+        "group": "General",
+        "page": 42
+      },
+      "shooting": {
+        "label": "Shooting",
+        "group": "General",
+        "page": 43
+      },
+      "surveillance": {
+        "label": "Surveillance",
+        "group": "General",
+        "page": 43
+      }
+    },
+    "investigativeGroups": ["Academic", "Interpersonal", "Technical"],
+    "physical": ["athletics", "driving", "scuffling", "shooting"],
+    "defaultBuild": {
+      "concept": "Private investigator",
+      "players": "4",
+      "sessions": 0,
+      "ratings": {
+        "anthropology": 1,
+        "architecture": 1,
+        "forensic-accounting": 1,
+        "forensic-psychology": 1,
+        "history": 1,
+        "law": 1,
+        "pathology": 1,
+        "research": 1,
+        "bullshit-detector": 1,
+        "bureaucracy": 1,
+        "cop-talk": 1,
+        "interrogation": 1,
+        "reassurance": 1,
+        "streetwise": 1,
+        "ballistics": 1,
+        "data-retrieval": 1,
+        "document-analysis": 1,
+        "evidence-collection": 1,
+        "notice": 1,
+        "photography": 1,
+        "athletics": 8,
+        "burglary": 3,
+        "disguise": 3,
+        "driving": 4,
+        "health": 9,
+        "infiltration": 5,
+        "mechanics": 3,
+        "medic": 4,
+        "preparedness": 6,
+        "scuffling": 4,
+        "sense-trouble": 5,
+        "shooting": 4,
+        "surveillance": 3
+      },
+      "notes": ""
+    }
+  }
+}

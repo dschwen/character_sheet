@@ -1,0 +1,85 @@
+{
+  "definitions": {
+    "build": "=character.build",
+    "state": "=character.state",
+    "characterSummary": "=build.concept",
+    "ids": "=keys(abilities)",
+    "generalIds": "=ids.filter(id => abilities[id].group == 'General')",
+    "investigativeIds": "=ids.filter(id => !(id in generalIds))",
+    "rating(id)": "=build.ratings[id] ?? 0",
+    "pool(id)": "=rating(id) - (state.spent[id] ?? 0)",
+    "ranked": "=generalIds.map(rating).sortBy(n => -n)",
+    "investigativeLimit": "=ceil(investigativeIds.length * (build.players == '2' ? 80 : build.players == '3' ? 60 : build.players == '4' ? 55 : 50) / 100)",
+    "generalLimit": 61,
+    "earned": "=2 * build.sessions",
+    "investigativeLeft": "=investigativeLimit - investigativeIds.map(rating).sum()",
+    "generalLeft": "=generalLimit - ranked.sum()",
+    "available": "=earned + min(0,investigativeLeft) + min(0,generalLeft)",
+    "balance": "=`Investigative · ${max(0,investigativeLeft)} of ${investigativeLimit} left   /   General · ${max(0,generalLeft)} of ${generalLimit - 1} left   /   ${available < 0 ? `${-available} over budget` : `Earned · ${available} of ${earned} left`}`",
+    "validRating(id)": "=id in ids && isInteger(build.ratings[id]) && rating(id) >= 0 && rating(id) <= 61 + earned",
+    "validBuild": "=isRecord(build) && keys(build).every(key => key in keys(defaultBuild)) && isText(build.concept) && build.concept.trim() != '' && build.concept.length <= 120 && isText(build.notes) && build.notes.length <= 6000 && build.players in ['2','3','4','5+'] && isInteger(build.sessions) && build.sessions >= 0 && build.sessions <= 1000 && isRecord(build.ratings) && keys(build.ratings).every(validRating) && rating('health') >= 1",
+    "buildIssues": "= !validBuild ? ['Enter a concept, player count and valid whole ratings, including at least 1 Health.'] : [...(available < 0 ? [`Remove ${-available} excess rating points. Starting budgets are separate.`] : []),...(ranked[1] * 2 < ranked[0] ? ['The second highest general rating must be at least half the highest.'] : [])]",
+    "health": "=pool('health')",
+    "dead": "=health <= -12",
+    "wounded": "=health <= -6 && !dead",
+    "hurt": "=health <= 0 && health > -6",
+    "condition": "=dead ? 'Dead' : wounded ? (state.stable ? 'Stabilized' : 'Seriously wounded') : hurt ? 'Hurt' : 'Healthy'",
+    "threshold": "=rating('athletics') >= 8 ? 4 : 3",
+    "validState": "=isRecord(state) && keys(state).every(key => key in ['spent','stable','priorDamage','discharged']) && isRecord(state.spent) && keys(state.spent).every(id => id in ids && isInteger(state.spent[id]) && state.spent[id] >= 0 && pool(id) >= (id == 'health' ? -12 : 0)) && state.stable in [true,false] && state.discharged in [true,false] && (!state.discharged || health > 0) && (!state.stable || wounded) && isInteger(state.priorDamage) && state.priorDamage >= 0 && state.priorDamage <= (state.spent.health ?? 0)",
+    "fittedState": "=let spent = object(entries(state.spent ?? {}).map(entry => [entry.key,min(entry.value,rating(entry.key) + (entry.key == 'health' ? 12 : 0))])); {spent:spent,discharged:state.discharged == true && health > 0,stable:state.stable == true && wounded,priorDamage:min(state.priorDamage ?? 0,spent.health ?? 0)}",
+    "facts": {
+      "health": "=health",
+      "hitThreshold": "=threshold",
+      "investigativeUnspent": "=max(0,investigativeLeft)",
+      "generalUnspent": "=max(0,generalLeft)",
+      "earnedUnspent": "=available"
+    },
+    "factLabels": {
+      "health": "Health after injuries",
+      "hitThreshold": "Athletics rating of 8 raises the threshold",
+      "investigativeUnspent": "Investigation budget by regular players",
+      "generalUnspent": "General budget including free Health",
+      "earnedUnspent": "Two build points per completed session"
+    }
+  },
+  "steps": {
+    "facts": [
+      {
+        "$each": "=keys(facts)",
+        "derive": "=item",
+        "result": "=facts[item]",
+        "nodes": [
+          {
+            "id": "formula",
+            "operation": "=item",
+            "inputs": [],
+            "label": "=factLabels[item]"
+          }
+        ]
+      }
+    ]
+  },
+  "evaluation": {
+    "guards": [
+      {
+        "$when": "=buildIssues.length > 0",
+        "issue": {
+          "code": "GUMSHOE_BUILD",
+          "message": "=buildIssues.join(' ')",
+          "paths": ["build"]
+        }
+      },
+      {
+        "$when": "=!validState",
+        "issue": {
+          "code": "GUMSHOE_POOLS",
+          "message": "Check ability pools, Health and stabilization.",
+          "paths": ["state"]
+        }
+      }
+    ],
+    "start": {},
+    "steps": ["facts"],
+    "result": "=partial"
+  }
+}

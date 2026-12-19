@@ -131,7 +131,7 @@ export function GeneratedCharacterSheet({
     campaignId && snapshot?.teamEncounter ? `/api/campaigns/${campaignId}/encounter` : undefined;
   const encounter = useTeamEncounter(encounterPath);
   const descendingPath =
-    campaignPath && snapshot && !snapshot.teamEncounter ? campaignPath + "/encounter" : undefined;
+    campaignPath && snapshot?.descendingInitiative ? campaignPath + "/encounter" : undefined;
   const descending = useCampaignEncounter(descendingPath);
   const activeEncounter =
     encounter.latest &&

@@ -62,6 +62,7 @@ describe("released game systems", () => {
     expect(Object.fromEntries(unreleased)).toEqual({
       // The forms and the sheet only prepare a character, and the rules check every saved one.
       dc20: ["creation/", "presentation.json", "releases.json", "sheet/"],
+      gumshoe: ["releases.json"],
       // The forms and the sheet only prepare a character, and the rules check every saved one.
       // `generated` also holds extraction reports and copies split by type.
       dnd5e: [

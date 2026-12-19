@@ -4,11 +4,11 @@
 
 **Target ruleset:** System Reference Document 5.2.1 (2024/“5.5e” rules)
 
-**Plan version:** 0.4 — character management, campaign play, and multiple systems
+**Plan version:** 0.7 — GUMSHOE and the shared engine
 
 **Prepared:** 2026-07-29
 
-**Updated:** 2026-12-13. Campaign foundation checkpoint: `eb1f991`. The November 21 rules-coverage baseline below refers to `92e5acf`.
+**Updated:** 2026-12-19 against `72c7c4a`. Campaign foundation checkpoint `eb1f991`. The November 21 rules-coverage baseline below refers to `92e5acf`.
 
 ## 0. Current execution plan and handoff
 
@@ -20,6 +20,14 @@ directory layouts, original estimates and initial tickets are not descriptions o
 The checked-in schemas, ADRs and package scripts describe the current implementation.
 
 See the [multi-system plan](docs/multi-system-plan.md) for DC20 Beta 0.10 coverage and the package-driven architecture for character creation, sheets and campaign play.
+
+The [system-specific code audit](docs/audits/system-specific-code-2026-12-19.md) confirms one rules engine and shared
+renderers. Campaign handling, check rules, UI copy, package installation and content validation
+still contain game-specific assumptions. The [cleanup plan](docs/multi-system-plan.md#next-steps)
+defines how to verify their removal. [GUMSHOE SRD](docs/gumshoe-plan.md) now uses the shared
+builder and sheet for modern investigations. [Blades in the Dark SRD](docs/blades-in-the-dark-plan.md)
+is the next system target. It tests shared play without levels or an initiative queue,
+including d6 pools, stress costs, crew records and progress clocks.
 
 ### 0.1 Delivered versus verified
 
@@ -87,20 +95,25 @@ browser responsibilities and defines migration, conflict and release tests for e
 
 ### 0.4 Data-driven systems
 
-A system contains no code of its own. Its package data describes forms, sheets and play, and shared
-engines interpret it.
+The goal is to install a game through data alone. The three packages currently assemble JSON
+through JavaScript entry points. Shared interpreters run the forms, sheets and rules. D&D
+supports advancement through level 14. DC20 supports all 13 classes through level 4, including
+the optional Paragon subclass in release 22. Coverage of individual actions remains incomplete.
 
 | Stage | Status |
 | --- | --- |
-| 1. DC20 rules, creation, sheet and encounters as data | Done |
-| 2. Campaign pins that cover the rules data and stay valid across rebuilds | Done |
+| 1. DC20 rules, creation, sheet and encounters as data | Shared runtime in use. Encounter and check policies remain partly hardcoded. |
+| 2. Campaign pins that cover the rules data and stay valid across rebuilds | Listed JSON is pinned. Package assembly still needs coverage. |
 | 3. D&D creation and level-up forms as data | Done |
-| 4. D&D character sheet, rolls and spell preparation as data | Done |
+| 4. D&D character sheet, rolls and spell preparation as data | Converted. Shared check defaults and UI assumptions remain. |
 | 5. D&D rules engine (`packages/rules-core`) as data | Done |
 | 6. Multiclassing as data ([rules and limits](docs/rules-engine/multiclassing.md)) | Done |
-| 7. Release digest for the rules, and removal of support for old saves and releases | Done |
+| 7. Release digest for the rules, and removal of support for old saves and releases | One release per system. Old character formats are rejected. |
+| 7a. Play GUMSHOE without levels or an encounter tracker | Implemented for modern investigations. Party actions and variant profiles remain open. |
+| 8. Install and play Blades in the Dark SRD through data alone | Planned. Verify generated playbooks, local and campaign pools, shared clocks, teamwork, packaging and import. |
 
-Stage 5 proceeds in slices. Each one is compared with the code it replaces on random characters and requests.
+The following completed slices track the D&D rules conversion in stage 5. The shared host
+still needs the cross-system checks in stage 8.
 
 | Slice | Status |
 | --- | --- |
@@ -1522,7 +1535,7 @@ Deliverables:
 
 Exit criteria:
 
-- engine evaluates a synthetic character package;
+- engine evaluates a Blades in the Dark SRD character and resolves fixed d6 pools using package data;
 - deterministic and property tests pass;
 - cycles and conflicting operations produce useful errors.
 

@@ -1,0 +1,143 @@
+[
+  {
+    "id": "general",
+    "label": "General",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "test-options",
+        "title": "Simple tests",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "test-options"
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "title": "Health & first aid",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "recovery"
+          }
+        ]
+      },
+      {
+        "id": "tests",
+        "title": "General abilities",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "tests"
+          }
+        ]
+      },
+      {
+        "id": "refresh",
+        "title": "Refresh pools",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "refresh"
+          }
+        ]
+      },
+      {
+        "id": "damage",
+        "title": "Weapon damage",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "damage"
+          }
+        ]
+      },
+      {
+        "id": "trauma",
+        "title": "Consciousness & hospital",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "trauma"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "investigate",
+    "label": "Investigation",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "clues",
+        "title": "Core clues",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "clues"
+          }
+        ]
+      },
+      {
+        "id": "interpersonal",
+        "title": "Interpersonal",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "interpersonal"
+          }
+        ]
+      },
+      {
+        "id": "academic",
+        "title": "Academic",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "academic"
+          }
+        ]
+      },
+      {
+        "id": "technical",
+        "title": "Technical",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "technical"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "case",
+    "label": "Case file",
+    "columns": "two",
+    "panels": [
+      {
+        "id": "notes",
+        "title": "Case notes",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "notes"
+          }
+        ]
+      },
+      {
+        "id": "source",
+        "title": "Rules & credits",
+        "blocks": [
+          {
+            "type": "projection",
+            "source": "source"
+          }
+        ]
+      }
+    ]
+  }
+]

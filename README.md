@@ -1,6 +1,6 @@
 # Character Manager
 
-D&D 5e (2024, SRD 5.2.1) and DC20 Beta 0.10 share one rules engine, character builder,
+D&D 5e (2024, SRD 5.2.1), DC20 Beta 0.10 and [GUMSHOE SRD](docs/gumshoe-plan.md) share one rules engine, character builder,
 sheet renderer and campaign service. Each [system package](docs/multi-system-plan.md) supplies
 its forms, rules, sheet and character validation. DC20 characters start at level 1. Use **Level up**
 to choose a path and a general talent, eligible class talent or Novice Multiclass at level 2.
@@ -13,8 +13,11 @@ remain manual.
 Characters with Favored Terrain or Monk Stance can set their current terrain or stance on the sheet.
 The sheet applies movement and check modifiers and shows reminders for situational effects.
 
-**Breaking change.** Both systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
-`build` and `state`. Both packages store inventory in `state.loadout`. D&D also stores spell
+Choose **GUMSHOE SRD** to create a modern investigator or a campaign. The sheet tracks
+rated abilities, optional spends, d6 tests, injuries and recovery.
+
+**Breaking change.** All systems store `system`, `edition`, `schemaVersion`, `id`, `name`,
+`build` and `state`. D&D and DC20 store inventory in `state.loadout`. D&D also stores spell
 preparation there. Older D&D documents and DC20 saves without an inventory cannot be imported.
 DC20 release 19 also requires terrain choices for Hunters, an Iron Palm style and stances for Monks,
 and a school and spells for Wizards. Earlier saves missing these choices have no automatic conversion.

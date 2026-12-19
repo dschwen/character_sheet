@@ -1,0 +1,36 @@
+{
+  "create": {
+    "start": [
+      {
+        "name": "=options.character.name ?? ''",
+        "build": "=options.character.build ?? rules.read('defaultBuild')"
+      }
+    ],
+    "issues": "=[...(draft.name.trim() == '' ? ['Enter a character name.'] : []),...read('buildIssues')]",
+    "form": {
+      "title": "Create a GUMSHOE investigator",
+      "subtitle": "=balance",
+      "submitLabel": "Create character",
+      "steps": "=steps",
+      "issues": "=issues"
+    },
+    "document": "=document"
+  },
+  "edit": {
+    "start": [
+      {
+        "name": "=options.character.name ?? ''",
+        "build": "=options.character.build ?? rules.read('defaultBuild')"
+      }
+    ],
+    "issues": "=[...(draft.name.trim() == '' ? ['Enter a character name.'] : []),...read('buildIssues')]",
+    "form": {
+      "title": "Edit GUMSHOE investigator",
+      "subtitle": "=balance",
+      "submitLabel": "Save changes",
+      "steps": "=steps",
+      "issues": "=issues"
+    },
+    "document": "=document"
+  }
+}

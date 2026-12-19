@@ -1,0 +1,12 @@
+{
+  "id": "gumshoe-3",
+  "version": "0.1.0",
+  "ruleset": "gumshoe-3",
+  "source": {
+    "id": "gumshoe-srd-cc-v3",
+    "sha256": "430b138ed17054b507b29c7c77e8c51d17874cd000e4176f427749fb014fabc0"
+  },
+  "license": "CC-BY-3.0",
+  "dependencies": [],
+  "engineCompatibility": ">=0.1.0 <0.2.0"
+}

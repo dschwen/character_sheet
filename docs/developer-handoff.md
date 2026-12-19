@@ -1,8 +1,8 @@
 # Developer handoff
 
-Updated 2026-11-21. Implementation baseline: `92e5acf` (Scholar and land-rest repairs).
-This is an existing local-first product with incomplete rules coverage, not a greenfield build.
-The next priority is repairing the audited level-1–5 choices, not adding another frontend.
+Architecture reviewed 2026-12-19 at `72c7c4a`. Read the [system-specific code audit](audits/system-specific-code-2026-12-19.md)
+and [next steps](multi-system-plan.md#next-steps) for the current work on the shared host.
+The older setup and verification notes below use the 2026-11-21 baseline `92e5acf`.
 
 ## Read first
 
@@ -19,7 +19,7 @@ When documents disagree, distinguish requirements from delivered evidence: the o
 the product scope; checked-in schemas and scripts are the actual interfaces; generated coverage
 is a snapshot, not a correctness certificate. Update the affected docs when a slice lands.
 
-## Current product and boundaries
+## Product and boundaries at the November baseline
 
 The Next.js app in `apps/web` exports a static site to `apps/web/out`. It has a guided builder,
 same-class advancement, sheet/Combat/Spells/Play/Diagnostics views, inventory, import/export,
@@ -130,6 +130,12 @@ Tests are engineering evidence, not proof of every source rule or human review a
   Keep fullscreen dice dark green with light cream labels and retain numerical fallback behavior.
 
 ## Next work and acceptance criteria
+
+D&D, DC20 and [GUMSHOE](gumshoe-plan.md) use the same engine, forms and sheet renderer. The [cleanup plan](multi-system-plan.md#next-steps)
+uses [Blades in the Dark SRD](blades-in-the-dark-plan.md) as the next system target.
+Start with declarative package discovery, level-free playbooks and d6 pools. Test the absence
+of initiative and the ability to share crew records. D&D advancement reaches level 14 for all twelve classes. DC20 reaches
+level 4 for all thirteen classes. Level 5 is the next DC20 milestone.
 
 The findings F1–F8 of the [level 1–5 audit](audits/level-1-5-feats-and-choices.md) are addressed; its
 remediation note links to each slice.

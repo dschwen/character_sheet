@@ -18,7 +18,7 @@ describe("installed packages", () => {
           .filter((file) => /\.(mjs|tsx?)$/.test(file) && !file.endsWith(".test.ts"))
           .filter((file) => !file.startsWith("test/"))
           .filter((file) =>
-            /dc20|dnd5e|srd521|@dnd\/character-model|requireDnd|isSystemCharacter|\bloadout\b|\babilityScores\b|\bpreparedSpells\b|\bcurrentHitPoints\b|\bactiveEffectIds\b|\bclassId\b|\blearnedSpells\b|\bcharacter\.(?:build|state)(?:\.|\[)|\.\.\.character\.state\b/i.test(
+            /gumshoe|dc20|dnd5e|srd521|@dnd\/character-model|requireDnd|isSystemCharacter|\bloadout\b|\babilityScores\b|\bpreparedSpells\b|\bcurrentHitPoints\b|\bactiveEffectIds\b|\bclassId\b|\blearnedSpells\b|\bcharacter\.(?:build|state)(?:\.|\[)|\.\.\.character\.state\b/i.test(
               file + " " + readFileSync(new URL(file, root), "utf8"),
             ),
           )

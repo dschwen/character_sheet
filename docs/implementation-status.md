@@ -4,13 +4,23 @@ This tracks the original `dnd_srd_character_manager_implementation_plan.md`; it 
 reduce its scope. The full goal is not yet complete. A milestone is not considered finished just
 because some of its functionality exists or tests pass.
 
-Handoff updated 2026-11-21 against implementation commit `92e5acf`. Start with the
+Architecture reviewed 2026-12-19 at `72c7c4a`. The original handoff baseline is `92e5acf`. Start with the
 [developer handoff](developer-handoff.md) for setup, current limits and the active backlog.
 The detailed progression entries below are chronological evidence, not instructions to repeat
 already delivered slices. Generated [coverage](coverage/README.md) is the current level-cap snapshot.
 
 ## Current evidence
 
+- [GUMSHOE SRD](gumshoe-plan.md) supports investigator creation, session-based advancement,
+  investigative spends, tests, damage and Health recovery. The campaign editor now checks for
+  a declared initiative policy before loading a tracker. Shared actions and variants remain open.
+- The [system-specific code audit](audits/system-specific-code-2026-12-19.md) confirms one engine and shared
+  forms and sheets. Six areas still depend on the installed games. The existing source scan
+  passes even when the host fixes a resource choice or an initiative label. The
+  [implementation order](multi-system-plan.md#next-steps) now uses
+  [Blades in the Dark SRD](blades-in-the-dark-plan.md) as the next system target. A temporary
+  engine test verified 1,626 d6 outcomes. The package, generated screens and crew features
+  are pending.
 - The [level-1-5 feat and progression-choice audit](audits/level-1-5-feats-and-choices.md) finds
   all ten eligible SRD feat names represented, but eight groups of incomplete/incorrect choices.
   All eight are now addressed by [Scholar and land rest](rules-engine/scholar-and-land-rest.md),
@@ -291,8 +301,8 @@ deployment gates. Homebrew overlays, broader source-version upgrades and monster
    semantics, metadata-driven UI, interaction/browser tests, documentation and checkpoint commits.
 3. Finish magic items; close extraction, provenance, reproducibility and
    hardening gaps without treating automated passes as human review approvals.
-4. The shared host, engine, forms, character document, DC20 conditions, inventory, rests and Death’s Door are implemented. Level 2 supports general talents, class talents and Novice Multiclass. Level 3 supports the 26 class-specific subclasses, Paragon and class table gains. Level 4 adds another path and talent, two ancestry points and Adept Multiclass.
-   Continue with [DC20 level 5 progression](multi-system-plan.md#next-steps).
+4. The shared engine, forms and character document are in use. DC20 supports conditions, inventory, rests and Death’s Door. Level 2 supports general talents, class talents and Novice Multiclass. Level 3 supports the 26 class-specific subclasses, Paragon and class table gains. Level 4 adds another path and talent, two ancestry points and Adept Multiclass.
+   Track [host cleanup and DC20 level 5 progression](multi-system-plan.md#next-steps) separately.
 5. Audit each requirement and exit criterion in the original plan against authoritative artifacts,
    commands, tests, and rendered behavior before marking the overall goal complete.
 

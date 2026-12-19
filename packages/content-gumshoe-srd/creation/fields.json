@@ -1,0 +1,162 @@
+{
+  "input": "={character:{build:draft.build,state:options.character.state ?? {}}}",
+  "read(key)": "=rules.read(key,[],input)",
+  "catalog": "=read('abilities')",
+  "build": "=draft.build",
+  "balance": "=read('validBuild') ? read('balance') : 'Review the character details and ratings.'",
+  "nameField": {
+    "id": "name",
+    "type": "text",
+    "label": "Character name",
+    "required": true,
+    "value": "=draft.name",
+    "maxLength": 80,
+    "action": ["name"]
+  },
+  "concept": {
+    "id": "concept",
+    "type": "text",
+    "label": "Concept",
+    "value": "=build.concept",
+    "maxLength": 120,
+    "required": true,
+    "action": ["set", "concept"]
+  },
+  "players": {
+    "id": "players",
+    "type": "select",
+    "label": "Regular players",
+    "value": "=build.players",
+    "options": [
+      {
+        "id": "2",
+        "label": "2 players · 32 investigative points"
+      },
+      {
+        "id": "3",
+        "label": "3 players · 24 investigative points"
+      },
+      {
+        "id": "4",
+        "label": "4 players · 22 investigative points"
+      },
+      {
+        "id": "5+",
+        "label": "5+ players · 20 investigative points"
+      }
+    ],
+    "action": ["set", "players"],
+    "help": ["Count regular players only. Occasional players receive the same budget."]
+  },
+  "sessions": {
+    "id": "sessions",
+    "type": "integer",
+    "label": "Sessions in completed investigations",
+    "value": "=build.sessions",
+    "min": 0,
+    "max": 1000,
+    "action": ["set", "sessions"],
+    "help": ["Each session earns 2 points at case end. Spend them on either ability group."]
+  },
+  "notes": {
+    "id": "notes",
+    "type": "text",
+    "label": "Case notes",
+    "value": "=build.notes",
+    "multiline": true,
+    "maxLength": 6000,
+    "action": ["set", "notes"]
+  },
+  "fieldsFor(group)": {
+    "id": "=group",
+    "type": "group",
+    "layout": "grid",
+    "appearance": "fieldset",
+    "label": "=group",
+    "fields": "=keys(catalog).filter(id => catalog[id].group == group).map(id => {id:id,label:catalog[id].label,type:'integer',min:id == 'health' ? 1 : 0,max:61+(isInteger(build.sessions) ? build.sessions*2 : 0),value:build.ratings[id] ?? 0,action:['rate',id]})"
+  },
+  "summary": {
+    "id": "review",
+    "label": "Review",
+    "type": "summary",
+    "entries": "=[{label:'Investigator',value:draft.name},{label:'Concept',value:build.concept},{label:'Build points',value:balance},...['Academic','Interpersonal','Technical','General'].map(group => {label:group,value:keys(catalog).filter(id => catalog[id].group == group && (build.ratings[id] ?? 0) > 0).map(id => `${catalog[id].label} ${build.ratings[id]}`).join(' · ') || 'None'})]"
+  },
+  "document": {
+    "system": "gumshoe",
+    "edition": "3",
+    "schemaVersion": "0.1.0",
+    "id": "=options.character.id ?? options.id",
+    "name": "=draft.name.trim()",
+    "build": "=build",
+    "state": "=read('fittedState')"
+  },
+  "budget(id,detail)": {
+    "id": "=id",
+    "label": "=balance",
+    "help": ["=detail"],
+    "type": "group",
+    "appearance": "plain",
+    "fields": []
+  },
+  "steps": [
+    {
+      "id": "profile",
+      "label": "Profile",
+      "fields": [
+        "=nameField",
+        "=concept",
+        "=players",
+        {
+          "$when": "=options.character != null",
+          "$value": "=sessions"
+        },
+        {
+          "$when": "=options.character == null",
+          "id": "starter",
+          "label": "Starting ratings",
+          "type": "select",
+          "options": [
+            {
+              "id": "balanced",
+              "label": "Balanced investigator"
+            },
+            {
+              "id": "custom",
+              "label": "Start with only free Health"
+            }
+          ],
+          "value": "=draft.starter ?? 'balanced'",
+          "action": ["preset"],
+          "help": [
+            "This replaces all current ratings. Adjust individual ratings on the next two steps."
+          ]
+        },
+        "=notes"
+      ]
+    },
+    {
+      "id": "investigation",
+      "label": "Investigative",
+      "fields": [
+        "=budget('investigative-info','One point gives access to core clues. Coordinate coverage with the other players. You can save unused points.')",
+        {
+          "$each": "=read('investigativeGroups')",
+          "$value": "=fieldsFor(item)"
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "label": "General",
+      "fields": [
+        "=budget('general-info','Includes 1 free Health. The second highest rating must be at least half the highest.')",
+        "=fieldsFor('General')"
+      ]
+    },
+    {
+      "id": "review",
+      "label": "Review",
+      "fields": ["=summary"]
+    }
+  ]
+}
