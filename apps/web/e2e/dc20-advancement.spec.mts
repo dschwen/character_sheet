@@ -185,3 +185,39 @@ test("level 4 Expanded Order keeps earlier domains and discards unused choices",
     await expectChosen(editor.getByLabel("Domain " + String(index + 1), { exact: true }), name);
   }
 });
+
+test("Paragon talent resets on subclass change and persists through reload", async ({ page }) => {
+  await openApp(page);
+  const character = makeDc20Character("Oak", {
+    ...defaultBuild,
+    level: 2,
+    advancement: { path: "martial", talent: "ancestry", maneuvers: ["heroic-bash"] },
+  });
+  await page.getByLabel("Import a character JSON file").setInputFiles({
+    name: "oak.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(character)),
+  });
+  await expect(page).toHaveURL(/\/character-sheet\?browser=/);
+  await page.getByRole("button", { name: "Level up", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Level up" });
+  const subclass = form.getByRole("combobox", { name: "Subclass", exact: true });
+  const talent = form.getByLabel("Paragon talent", { exact: true });
+  await chooseOption(subclass, "paragon");
+  await chooseOption(talent, "resolve");
+  await chooseOption(subclass, "hero");
+  await expect(talent).toHaveCount(0);
+  await chooseOption(subclass, "paragon");
+  await expectChosen(talent, "");
+  await chooseOption(talent, "resolve");
+  await chooseOption(form.getByLabel("Level 3 attribute +1", { exact: true }), "Agility");
+  await form.getByRole("checkbox", { name: "Parry", exact: true }).check();
+  await form.getByRole("button", { name: "Masteries", exact: true }).click();
+  await expect(form.getByText(/5 trade points/)).toBeVisible();
+  await form.getByRole("button", { name: "Advance to level 3" }).click();
+  await expect(page.getByRole("heading", { name: "Paragon · Novice Paragon" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Champion’s Resolve · p. 156", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit character", exact: true }).click();
+  await expectChosen(page.getByLabel("Paragon talent", { exact: true }), "resolve");
+});

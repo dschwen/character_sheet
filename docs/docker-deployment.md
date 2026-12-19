@@ -4,7 +4,7 @@ Production runs from the repository root with Docker Compose. The campaign proce
 
 ## Network and startup
 
-The current deployment publishes HTTP at `192.168.1.25:9991`. The HTTPS reverse proxy on `192.168.1.49` serves `https://rpg.schwen.de`. Keep the proxy password enabled during rollout.
+The current deployment publishes HTTP at `192.168.1.25:9991`. The HTTPS reverse proxy on `192.168.1.49` serves `https://rpg.schwen.de`. The proxy password has been removed. Account sign-in is handled by the application.
 
 On a new installation, copy [the example](../deploy/docker.env.example) to `.env` and adjust these values. The repository ignores the local file.
 
@@ -48,7 +48,7 @@ Sign in once with your password or legacy access key. In **Account security → 
 
 Next time, choose **Sign in with a passkey** and select an account on your device. No username or password is needed. If you use an authenticator app, enter a fresh six-digit code before selecting the passkey button. You also need a fresh code when adding or removing a passkey.
 
-Use the public HTTPS hostname. The server checks the configured origin and uses its hostname as the WebAuthn relying party ID. Changing the hostname requires enrolling new passkeys. For local development use `http://localhost:9991` as both the browser URL and `CAMPAIGN_ORIGIN`. A pending sign-in or setup expires after two minutes or a server restart. The outer reverse proxy password remains separate.
+Use the public HTTPS hostname. The server checks the configured origin and uses its hostname as the WebAuthn relying party ID. Changing the hostname requires enrolling new passkeys. For local development use `http://localhost:9991` as both the browser URL and `CAMPAIGN_ORIGIN`. A pending sign-in or setup expires after two minutes or a server restart.
 
 If you lose a device, sign in with a different method and remove the passkey from **Account security**. Removing one signs out all other sessions. Redeeming a password reset link, rotating a legacy key or deleting the account revokes all its registered passkeys. You may also need to delete stale entries in your device’s password manager.
 

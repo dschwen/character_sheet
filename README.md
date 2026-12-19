@@ -4,8 +4,9 @@ D&D 5e (2024, SRD 5.2.1) and DC20 Beta 0.10 share one rules engine, character bu
 sheet renderer and campaign service. Each [system package](docs/multi-system-plan.md) supplies
 its forms, rules, sheet and character validation. DC20 characters start at level 1. Use **Level up**
 to choose a path and a general talent, eligible class talent or Novice Multiclass at level 2.
-At level 3, choose one of your class’s two subclasses, increase an attribute and spend mastery
-points. At level 4, choose another talent and keep or switch your path. Adept Multiclass lets
+At level 3, choose one of your class’s two subclasses or Paragon, increase an attribute and
+spend mastery points. Paragon grants a talent from your primary class and an extra trade point.
+At level 4, choose another talent and keep or switch your path. Adept Multiclass lets
 you learn a second-level feature from another class. The form keeps earlier choices and checks
 new spells, maneuvers and prerequisites. Ancestry point spending and situational class actions
 remain manual.

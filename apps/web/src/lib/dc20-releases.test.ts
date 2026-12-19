@@ -51,6 +51,13 @@ const magic = {
   second: { domain: "magic", tag: "Healing", spell: "dc20.spell.close-wound" },
 };
 const documents = [
+  document("paragon", {
+    level: 3,
+    advancement: { path: "martial", talent: "ancestry", maneuvers: ["parry"] },
+    specialization: { subclass: "paragon", attribute: "Agility", maneuvers: ["brace"] },
+    paragon: { talent: "strength" },
+    className: "Barbarian",
+  }),
   document(
     "level-four",
     {

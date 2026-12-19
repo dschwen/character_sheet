@@ -68,6 +68,11 @@
         "applies": "=hasFourth",
         "defaults": {},
         "unavailable": "Level 4 choices require level 4."
+      },
+      "paragon": {
+        "applies": "=isParagon",
+        "defaults": {},
+        "unavailable": "This talent requires the Paragon subclass."
       }
     },
     "buildSections": [
@@ -513,6 +518,10 @@
       {
         "$when": "=hasSubclass",
         "$value": "=specializationSection"
+      },
+      {
+        "$when": "=isParagon",
+        "$value": "=paragonSection"
       },
       {
         "$when": "=hasFourth",

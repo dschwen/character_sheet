@@ -568,6 +568,200 @@ describe("DC20 level 3", () => {
       { subclass: "witch", bonusSpell: "dc20.spell.hex", spells: ["dc20.spell.bane"] },
     ],
   ];
+  const paragonExamples: [string, string, Record<string, unknown>][] = [
+    ["Barbarian", "strength", move],
+    ["Champion", "resolve", move],
+    ["Commander", "coordinated", move],
+    ["Hunter", "pack", move],
+    ["Monk", "steel", move],
+    ["Rogue", "sinister", move],
+    ["Spellblade", "adaptive", move],
+    ["Bard", "helping-hands", { spells: ["dc20.spell.heal"] }],
+    ["Cleric", "bountiful", { spells: ["dc20.spell.bane"] }],
+    ["Druid", "vortex", fire],
+    ["Sorcerer", "font", { source: "Arcane", ...fire }],
+    ["Warlock", "pact-bane", { schools, ...fire }],
+    ["Wizard", "prepared-caster", fire],
+  ];
+  function paragonForm(
+    className: string,
+    choices: Record<string, unknown>,
+    advancement: object = martial,
+  ) {
+    const base = makeDc20Character("Star", {
+      ...defaultBuild,
+      ...(className === "Cleric" ? cleric : { className }),
+      level: 2,
+      advancement: {
+        ...advancement,
+        ...(className === "Sorcerer" ? { meta: ["Careful", "Quickened"] } : {}),
+      },
+    });
+    base.state.health -= 3;
+    return session(base, { subclass: "paragon", attribute: "Agility", ...choices });
+  }
+  it.each(paragonExamples)(
+    "offers the %s Paragon talent and extra trade point",
+    (className, talent, choices) => {
+      const form = paragonForm(className, choices);
+      form.set("talent", talent, ["paragon", "talent"]);
+      expect(form.issues()).toEqual([]);
+      const after = form.complete();
+      expect(after.build.paragon).toEqual({ talent });
+      expect(engine.read("unspent", [], inputOf(after))).toMatchObject({
+        trades: "5 trade points",
+      });
+      expect(parseRulesCharacter(campaign, after).character).toEqual(after);
+      const options = { character: after, id: after.id };
+      expect(completeForm(pkg, "edit", forms.form("edit").start(options), options)).toEqual(after);
+      expect(
+        session(after, { path: "martial", talent: "ancestry", maneuvers: ["protect"] }).issues(),
+      ).toEqual([]);
+    },
+  );
+  it("limits Paragon to the primary class and removes its choices when switching subclasses", () => {
+    const form = paragonForm("Champion", move, { ...martial, talent: "novice", feature: "rage" });
+    for (const talent of ["strength", "skills", "novice"]) {
+      form.set("talent", talent, ["paragon", "talent"]);
+      expect(form.issues()).toContain("Review paragon talent.");
+    }
+    form.set("talent", "resolve", ["paragon", "talent"]);
+    const after = form.complete();
+    for (const paragon of [
+      { talent: "strength" },
+      { talent: "resolve", feature: "rage" },
+      undefined,
+    ]) {
+      expect(() =>
+        parseRulesCharacter(campaign, { ...after, build: { ...after.build, paragon } }),
+      ).toThrow();
+    }
+    const fourth = session(after, { path: "martial", talent: "strength", maneuvers: ["protect"] });
+    expect(fourth.issues()).toEqual([]);
+    form.set("subclass", "hero");
+    const hero = form.complete();
+    expect(hero.build).not.toHaveProperty("paragon");
+    expect(engine.read("unspent", [], inputOf(hero))).toMatchObject({ trades: "4 trade points" });
+    expect(() =>
+      parseRulesCharacter(campaign, {
+        ...hero,
+        build: { ...hero.build, paragon: after.build.paragon },
+      }),
+    ).toThrow();
+    form.set("subclass", "paragon");
+    expect(form.issues()).toContain("Review paragon talent.");
+  });
+  it("applies Expanded Repertoire once and keeps its spells distinct from class choices", () => {
+    const form = paragonForm("Bard", { spells: ["dc20.spell.heal"] });
+    form.set("talent", "expanded-repertoire", ["paragon", "talent"]);
+    form.set("secrets", ["dc20.spell.fireball", "dc20.spell.heal"], ["paragon", "secrets"]);
+    expect(form.issues()).not.toEqual([]);
+    form.set("secrets", ["dc20.spell.fireball", "dc20.spell.bless"], ["paragon", "secrets"]);
+    expect(form.issues()).toEqual([]);
+    const after = form.complete();
+    expect(engine.read("learnedSpells", [], inputOf(after))).toHaveLength(3);
+    expect(engine.read("unspent", [], inputOf(after))).toMatchObject({ skills: "8 skill points" });
+    expect(
+      session(after, {
+        ...martial,
+        talent: "expanded-repertoire",
+        maneuvers: ["protect"],
+      }).issues(),
+    ).toContain("Review talent.");
+  });
+  it("filters Meta Magic across all three talent choices", () => {
+    const form = paragonForm("Sorcerer", { source: "Arcane", ...fire });
+    form.set("talent", "expanded-meta", ["paragon", "talent"]);
+    form.set("meta", ["Careful", "Distant"], ["paragon", "meta"]);
+    expect(form.issues()).not.toEqual([]);
+    form.set("meta", ["Subtle", "Distant"], ["paragon", "meta"]);
+    expect(form.issues()).toEqual([]);
+    const fourth = session(form.complete(), {
+      ...martial,
+      talent: "expanded-meta",
+      meta: ["Subtle", "Distant"],
+      maneuvers: ["protect"],
+    });
+    expect(fourth.issues()).not.toEqual([]);
+  });
+  it("allows new domain spells from Paragon only from level 3 onward", () => {
+    const form = paragonForm(
+      "Cleric",
+      { spells: ["dc20.spell.fire-bolt"] },
+      { path: "spellcaster", talent: "ancestry", spells: ["dc20.spell.bane"] },
+    );
+    form.set("talent", "expanded-order", ["paragon", "talent"]);
+    expect(form.issues()).toContain("Review domain 3.");
+    form.set("third", { domain: "magic", tag: "Fire", spell: "dc20.spell.fireball" }, [
+      "order",
+      "third",
+    ]);
+    form.set("fourth", { domain: "knowledge" }, ["order", "fourth"]);
+    expect(form.issues()).toEqual([]);
+    const after = form.complete();
+    expect(engine.read("learnedSpells", [], inputOf(after))).toContain("dc20.spell.fireball");
+    const swapped = {
+      ...after.build,
+      advancement: { path: "spellcaster", talent: "ancestry", spells: ["dc20.spell.fire-bolt"] },
+      specialization: { subclass: "paragon", attribute: "Agility", spells: ["dc20.spell.bane"] },
+    };
+    expect(() => parseRulesCharacter(campaign, { ...after, build: swapped })).toThrow();
+    form.set("subclass", "priest");
+    form.set("spells", ["dc20.spell.charm"]);
+    expect(form.complete().build.order).toEqual(cleric.order);
+  });
+  it("keeps all eight domains after three Expanded Order picks", () => {
+    const before = makeDc20Character("Star", {
+      ...defaultBuild,
+      ...cleric,
+      level: 2,
+      order: { ...cleric.order, third: { domain: "knowledge" }, fourth: { domain: "death" } },
+      advancement: { ...martial, talent: "expanded-order" },
+    });
+    const form = session(before, {
+      subclass: "paragon",
+      attribute: "Agility",
+      spells: ["dc20.spell.bane"],
+    });
+    form.set("talent", "expanded-order", ["paragon", "talent"]);
+    form.set("fifth", { domain: "war", maneuver: "heroic-bash" }, ["order", "fifth"]);
+    form.set("sixth", { domain: "chaos" }, ["order", "sixth"]);
+    expect(form.issues()).toContain("Review granted attack maneuver.");
+    form.set("fifth", { domain: "war", maneuver: "savage-strike" }, ["order", "fifth"]);
+    expect(form.issues()).toEqual([]);
+    const fourth = session(form.complete(), {
+      ...martial,
+      talent: "expanded-order",
+      maneuvers: ["protect"],
+    });
+    fourth.set("seventh", { domain: "ancestral" }, ["order", "seventh"]);
+    fourth.set("eighth", { domain: "light" }, ["order", "eighth"]);
+    expect(fourth.issues()).toEqual([]);
+    const after = fourth.complete();
+    expect(engine.read("domains", [], inputOf(after))).toHaveLength(8);
+    expect(parseRulesCharacter(campaign, after).character).toEqual(after);
+  });
+  it("adds Paragon disciplines to training and level 3 spell and maneuver choices", () => {
+    const before = makeDc20Character("Aster", {
+      ...defaultBuild,
+      level: 2,
+      className: "Spellblade",
+      advancement: martial,
+      disciplines: ["acolyte", "hex-warrior"],
+    });
+    const form = session(before, { subclass: "paragon", attribute: "Agility", ...move });
+    form.set("talent", "expanded-disciplines", ["paragon", "talent"]);
+    form.set("disciplines", ["magus", "warrior"], ["paragon", "disciplines"]);
+    expect(form.issues()).not.toEqual([]);
+    form.set("maneuvers", ["parry", "brace"]);
+    form.set("schools", ["Invocation", "Elemental"]);
+    form.set("spells", ["dc20.spell.heal"]);
+    expect(form.issues()).toEqual([]);
+    const after = form.complete();
+    expect(engine.read("training", [], inputOf(after))).toContain("Heavy Armor");
+    expect(engine.read("learnedSpells", [], inputOf(after))).toContain("dc20.spell.heal");
+    expect(after.state.mana).toBe(before.state.mana + 3);
+  });
   it.each(tables)(
     "advances both %s subclasses and keeps level 2 choices and resource deficits",
     (className, hp, sp, mp, first, second) => {

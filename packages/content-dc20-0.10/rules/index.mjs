@@ -11,6 +11,7 @@ import features from "./features.json" with { type: "json" };
 import advancement from "./advancement.json" with { type: "json" };
 import subclasses from "./subclasses.json" with { type: "json" };
 import progression from "./progression.json" with { type: "json" };
+import paragon from "./paragon.json" with { type: "json" };
 import build from "./build.json" with { type: "json" };
 import targeted from "./targeted.json" with { type: "json" };
 
@@ -28,6 +29,7 @@ export default {
     advancement,
     subclasses,
     progression,
+    paragon,
     build,
     targeted,
   ],

@@ -1,0 +1,25 @@
+{
+  "definitions": {
+    "isParagon": "=subclass.id == 'paragon'",
+    "paragon": "=isParagon && isRecord(build.paragon) ? build.paragon : {}",
+    "paragonTalents": "=talentsAt(3,[build.className],ownedAtSecond,[advancement.talent]).filter(item => item.owner == build.className)",
+    "paragonTalent": "=paragonTalents.find(item => item.id == paragon.talent)",
+    "paragonDisciplines": "=disciplinesAt(paragon,null)",
+    "paragonBonus(key)": "=paragonTalent == null ? 0 : pathBonus(key,paragon,null,paragonTalent,null,paragonDisciplines) + (key == 'spells' && paragonReplacesBane ? 1 : 0)",
+    "paragonReplacesBane": "=replacesBane(paragon,priorSpells)",
+    "paragonGrants": "=talentSpells(paragon,priorSpells)",
+    "paragonHelp": "=[paragonTalent.detail,...(paragonReplacesBane ? ['Bane is already known. Select a replacement spell from your list.'] : [])].filter(line => line != null)",
+    "paragonSection": {
+      "id": "paragon",
+      "group": "paragon",
+      "label": "Novice Paragon",
+      "budgets": [],
+      "unexpected": "Remove unused Paragon choices.",
+      "help": "=paragonHelp",
+      "fields": "=talentControls('paragon',3,paragon,null,paragonTalents).fields"
+    },
+    "paragonKeys": "=paragonSection.fields.filter(field => field.active).map(field => field.keys[1])",
+    "paragonIssues": "=isParagon && (!isRecord(build.paragon) || keys(paragon).some(key => !(key in paragonKeys))) ? [{message:'Review Paragon choices.'}] : []",
+    "paragonLines": "=paragonTalent == null ? [] : [`${paragonTalent.label} · p. ${paragonTalent.page}`,paragonTalent.detail,...(paragon.meta == null ? [] : [`Meta Magic · ${listOf(paragon.meta).join(', ')}`]),...(paragon.talent == 'greater-innate' ? [paragon.origin,paragon.property] : [])]"
+  }
+}

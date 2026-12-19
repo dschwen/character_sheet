@@ -215,7 +215,7 @@ test("pins a DC20 campaign and moves, shares, and protects compatible sheets", a
     await chooseOption(page.getByRole("combobox", { name: "Game system", exact: true }), "dc20");
     await page.getByRole("button", { name: "Create campaign", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Moonwater" })).toBeVisible();
-    await expect(page.getByText("DC20 Beta 0.10 · Rules package 21")).toBeVisible();
+    await expect(page.getByText("DC20 Beta 0.10 · Rules package 22")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Initiative tracker" })).toHaveCount(0);
     const pin = db
       .prepare(

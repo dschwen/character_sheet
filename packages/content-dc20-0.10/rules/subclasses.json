@@ -302,9 +302,9 @@
     },
     "specialization": "=hasSubclass && isRecord(build.specialization) ? build.specialization : {}",
     "growth": "=hasSubclass ? thirdLevel[build.className] ?? {} : {}",
-    "subclasses": "=growth.subclasses ?? []",
+    "subclasses": "=hasSubclass ? [...(growth.subclasses ?? []),paragonSubclass] : []",
     "subclass": "=subclasses.find(item => item.id == specialization.subclass)",
-    "thirdBonus(key)": "=!hasSubclass ? 0 : (growth[key] ?? 0) + (key in ['skills','trades'] ? 1 : 0) + (key == 'maneuvers' && subclass.id == 'spirit-guardian' ? 1 : 0) + (key == 'maneuvers' && grantedDiscipline == 'warrior' ? 1 : 0) + (key == 'spells' && grantedDiscipline == 'magus' ? 1 : 0)",
+    "thirdBonus(key)": "=!hasSubclass ? 0 : (growth[key] ?? 0) + (subclass[key] ?? 0) + paragonBonus(key) + (key in ['skills','trades'] ? 1 : 0) + (key == 'maneuvers' && subclass.id == 'spirit-guardian' ? 1 : 0) + (key == 'maneuvers' && grantedDiscipline == 'warrior' ? 1 : 0) + (key == 'spells' && grantedDiscipline == 'magus' ? 1 : 0)",
     "levelBonus(key)": "=secondBonus(key) + thirdBonus(key) + fourthBonus(key)",
     "priorDisciplines": "=ownsFeature('disciplines') ? [...listOf(build.disciplines),...listOf(advancement.disciplines)] : []",
     "grantedDiscipline": "=subclass.id != 'paladin' ? null : 'acolyte' in priorDisciplines ? specialization.discipline : 'acolyte'",
@@ -314,8 +314,8 @@
     "guardianMoves": "=thirdManeuvers.filter(item => item.id in ['brace','parry','protect'])",
     "priorSpells": "=[...baseSpells,...bonusSpells]",
     "extraSpell": "=subclass.extraTag != null ? specialization.bonusSpell : subclass.grant",
-    "thirdSpells": "=[...listOf(specialization.spells),extraSpell].filter(id => id != null && !(id in priorSpells))",
-    "thirdSpellOptions": "=catalogs.taggedSpells.filter(spell => !(spell.id in priorSpells) && spell.id != extraSpell && (allowedSpell(spell) || subclass.tag in spell.tags)).map(spell => {id:spell.id,label:spell.label})",
+    "thirdSpells": "=[...paragonGrants,...listOf(specialization.spells),extraSpell].filter(id => id != null && !(id in priorSpells))",
+    "thirdSpellOptions": "=catalogs.taggedSpells.filter(spell => !(spell.id in priorSpells) && !(spell.id in paragonGrants) && spell.id != extraSpell && (allowedSpell(spell) || ('order' in ownedBeforeFourth && spell.id in thirdOrderSpellIds) || subclass.tag in spell.tags)).map(spell => {id:spell.id,label:spell.label})",
     "thirdHelp": "=growth.health == null ? [] : [`+${growth.health} HP · +${growth.mana ?? growth.stamina} ${growth.mana == null ? 'Stamina' : 'Mana'} · +1 Combat Mastery · p. ${growth.page}`, 'Gain one attribute point (maximum 3), one skill point and one trade point.',...(subclass == null ? [] : [`${subclass.feature} · p. ${subclass.page}`,subclass.detail]),...charmNotice]",
     "metaOptions": ["Careful", "Distant", "Quickened", "Subtle", "Transmuted", "Vicious"],
     "specializationSection": {
@@ -457,8 +457,8 @@
           "type": "multiple",
           "active": "=growth.maneuvers != null",
           "options": "=thirdManeuvers.filter(item => item.id != specialization.protection)",
-          "min": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0)",
-          "max": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0)"
+          "min": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0) + paragonBonus('maneuvers')",
+          "max": "=(growth.maneuvers ?? 0) + (grantedDiscipline == 'warrior' ? 1 : 0) + paragonBonus('maneuvers')"
         },
         {
           "id": "specialization.source",
@@ -492,12 +492,21 @@
     },
     "specializationKeys": "=specializationSection.fields.filter(field => field.active).map(field => field.keys[1])",
     "specializationIssues": "=hasSubclass && (!isRecord(build.specialization) || keys(specialization).some(key => !(key in specializationKeys))) ? [{message:'Review level 3 choices.'}] : []",
-    "specializationLines": "=[subclass.detail,...specializationSection.fields.filter(field => field.active && !(field.keys[1] in ['subclass','meta','discipline'])).map(field => let value = specialization[field.keys[1]]; let names = field.options.filter(option => option.id == value || option.id in listOf(value)).map(option => option.label ?? option.id); `${field.label} · ${names.join(', ')}`),...(thirdMeta == null ? [] : [`Additional Meta Magic · ${thirdMeta}`]),...charmNotice]",
+    "specializationLines": "=[subclass.detail,...paragonLines,...specializationSection.fields.filter(field => field.active && !(field.keys[1] in ['subclass','meta','discipline'])).map(field => let value = specialization[field.keys[1]]; let names = field.options.filter(option => option.id == value || option.id in listOf(value)).map(option => option.label ?? option.id); `${field.label} · ${names.join(', ')}`),...(thirdMeta == null ? [] : [`Additional Meta Magic · ${thirdMeta}`]),...charmNotice]",
     "languageRank(name)": "=listOf(build.languages).find(entry => entry.name == name).rank ?? 0",
     "replaceLanguage": "=subclass.language != null && subclass.fluent != true && languageRank(subclass.language) == 2",
     "grantedLanguage": "=replaceLanguage ? specialization.language : subclass.language",
     "knownLanguages": "=let languages = listOf(build.languages); grantedLanguage == null ? languages : [...languages.filter(entry => entry.name != grantedLanguage),{name:grantedLanguage,rank:subclass.fluent == true ? 2 : min(2,languageRank(grantedLanguage)+1)}]",
     "charmNotice": "=subclass.grant != null && subclass.grant in priorSpells ? ['Charm is already known. The beta catalog has no other Charmed spell. Agree on a replacement with the GM.'] : []",
-    "hasSubclass": "=build.level in [3,4]"
+    "hasSubclass": "=build.level in [3,4]",
+    "paragonSubclass": {
+      "id": "paragon",
+      "label": "Paragon",
+      "feature": "Novice Paragon",
+      "page": 161,
+      "trades": 1,
+      "detail": "Choose one class talent from your primary class. Jack of one Trade grants one additional trade point."
+    },
+    "thirdOrderSpellIds": "=orderSpellsFor(priorDomainSlots).map(spell => spell.id)"
   }
 }

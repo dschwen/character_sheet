@@ -498,14 +498,14 @@
     "noviceFeature": "=advancement.talent == 'novice' ? noviceOptions.find(item => item.id == advancement.feature) : null",
     "ownsFeature(id)": "=id in ownedBeforeFourth || fourthFeature.id == id",
     "eligibleTalents": "=talentsAt(2,[build.className],ownedAtSecond,[])",
-    "featureGroup": "=hasFourth ? fourthFeature.group ?? fourthTalent.group : noviceFeature.group ?? talentBenefit.group",
+    "featureGroup": "=hasFourth ? fourthFeature.group ?? fourthTalent.group : hasSubclass ? paragonTalent.group : noviceFeature.group ?? talentBenefit.group",
     "featureSkillPoints": "=levelBonus('skills') + attributeGain('Intelligence') + terrainCredit + sumOf(domains,'skillPoints')",
     "terrainNames": "=keys(terrainRules)",
     "stanceNames": "=keys(stanceRules)",
-    "terrains": "=ownsFeature('terrain') ? [...listOf(build.terrains),...listOf(advancement.terrains),...listOf(fourth.terrains)] : []",
+    "terrains": "=ownsFeature('terrain') ? [...listOf(build.terrains),...listOf(advancement.terrains),...listOf(paragon.terrains),...listOf(fourth.terrains)] : []",
     "terrainCreditFor(terrain,skills)": "=!(terrain in terrains) ? 0 : min(2,skills.map(skill => skill in listOf(build.adeptSkills) ? 3 : skill in listOf(build.skills) ? 1 : 0).sum())",
     "terrainCredit": "=terrainCreditFor('Forest',['Animal','Awareness','Medicine','Survival','Stealth']) + terrainCreditFor('Urban',['Influence','Insight','Investigation','Intimidation','Trickery'])",
-    "stances": "=ownsFeature('stance') ? [...listOf(build.stances),...listOf(advancement.stances),...listOf(fourth.stances)] : []",
+    "stances": "=ownsFeature('stance') ? [...listOf(build.stances),...listOf(advancement.stances),...listOf(paragon.stances),...listOf(fourth.stances)] : []",
     "disciplineChoices": [
       {
         "id": "magus",
@@ -556,15 +556,15 @@
     ],
     "disciplines": "=[...disciplinesBeforeFourth,...listOf(fourth.disciplines)]",
     "newDisciplines": "=disciplinesAt(advancement,noviceFeature)",
-    "boons": "=ownsFeature('pact') ? [build.pact,advancement.boon,fourth.boon].filter(id => id != null) : []",
+    "boons": "=ownsFeature('pact') ? [build.pact,advancement.boon,paragon.boon,fourth.boon].filter(id => id != null) : []",
     "arcaneSchools": "=spellSchools.filter(school => schoolSpells(school).length >= 2)",
     "schoolSpells(school)": "=catalogs.taggedSpells.filter(spell => spell.school == school && 'Arcane' in spell.sources).map(spell => {id:spell.id,label:spell.label})",
     "featureSpells": "=[...listOf(build.initiate.spells),...listOf(advancement.schoolSpells),...listOf(advancement.secrets),...('familiar' in boons ? ['dc20.spell.summon-familiar'] : [])]",
     "featureMove": "=(ownsFeature('training') ? 1 : 0) + ('Grassland' in terrains ? 1 : 0)",
     "jumpAttribute": "=ownsFeature('training') ? primeModifier : ownsFeature('berserker') ? max(attribute('Might'),attribute('Agility')) : attribute('Agility')",
-    "innateProperty(id)": "=(noviceFeature.id == 'innate' && advancement.property == id) || ((fourthFeature.id == 'innate' || fourth.talent == 'greater-innate') && fourth.property == id)",
-    "featureSummary": "=[...(build.palm != null ? [`Iron Palm · ${build.palm}`] : []),...(disciplines.length > 0 ? [`Disciplines · ${disciplineChoices.filter(item => item.id in disciplines).map(item => item.label).join(', ')}`] : []),...(boons.length > 0 ? [`Pact · ${boonChoices.filter(item => item.id in boons).map(item => item.label).join(', ')}`] : []),...(build.initiate != null ? [`Signature School · ${[build.initiate.school,advancement.school,fourth.school].filter(name => name != null).join(', ')}`] : [])]",
-    "domainSlots": "=domainNames.slice(0,2 + 2 * [advancement.talent,fourth.talent].filter(id => id == 'expanded-order').length)",
+    "innateProperty(id)": "=(noviceFeature.id == 'innate' && advancement.property == id) || ((fourthFeature.id == 'innate' || fourth.talent == 'greater-innate') && fourth.property == id) || (paragon.talent == 'greater-innate' && paragon.property == id)",
+    "featureSummary": "=[...(build.palm != null ? [`Iron Palm · ${build.palm}`] : []),...(disciplines.length > 0 ? [`Disciplines · ${disciplineChoices.filter(item => item.id in disciplines).map(item => item.label).join(', ')}`] : []),...(boons.length > 0 ? [`Pact · ${boonChoices.filter(item => item.id in boons).map(item => item.label).join(', ')}`] : []),...(build.initiate != null ? [`Signature School · ${[build.initiate.school,advancement.school,paragon.school,fourth.school].filter(name => name != null).join(', ')}`] : [])]",
+    "domainSlots": "=domainNames.slice(0,2 + 2 * [advancement.talent,paragon.talent,fourth.talent].filter(id => id == 'expanded-order').length)",
     "domainFields(slot,index)": [
       {
         "id": "=`order.${slot}.domain`",
@@ -596,7 +596,7 @@
         "label": "=build.order[slot].domain == 'war' ? 'Granted attack maneuver' : 'Granted defense maneuver'",
         "active": "=build.order[slot].domain in ['peace','war']",
         "type": "choice",
-        "options": "=optionsOf(build.order[slot].domain == 'war' ? 'attackManeuvers' : 'defenseManeuvers').filter(item => !(hasFourth && index >= domainSlots.length - 2 && fourth.talent == 'expanded-order') || !(item.id in movesBeforeDomains))"
+        "options": "=optionsOf(build.order[slot].domain == 'war' ? 'attackManeuvers' : 'defenseManeuvers').filter(item => !(item.id in earlierMoves(index)))"
       }
     ],
     "damageField": {
@@ -683,11 +683,14 @@
     "activeStance": "=stanceRules[activeFeatures.stance]",
     "inFavoredTerrain": "=activeFeatures.terrain != null",
     "featureAdvantage(id)": "=(id in (activeStance.advantage ?? []) ? 1 : 0) + (inFavoredTerrain && id in ['stealth','survival'] ? 1 : 0)",
-    "disciplinesBeforeFourth": "=[...priorDisciplines,...(grantedDiscipline == null ? [] : [grantedDiscipline])]",
+    "disciplinesBeforeFourth": "=[...priorDisciplines,...paragonDisciplines,...(grantedDiscipline == null ? [] : [grantedDiscipline])]",
     "disciplinesAt(choice,feature)": "=feature.id == 'disciplines' ? listOf(build.disciplines) : choice.talent == 'expanded-disciplines' ? listOf(choice.disciplines) : []",
     "featureDetails(choice,feature)": "=feature == null ? [] : [`${feature.owner} · ${feature.label} · p. ${feature.page}`,feature.detail,choice.expression,choice.origin,choice.property,choice.damage == null ? null : `Damage type · ${choice.damage}`].filter(line => line != null)",
-    "domainNames": ["first", "second", "third", "fourth", "fifth", "sixth"],
+    "domainNames": ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"],
     "needsSpellList(choice,feature)": "=choice.path == 'spellcaster' || ((feature.id == 'innate' || choice.talent == 'greater-innate') && choice.origin == 'Intuitive Magic')",
-    "priorDomainSlots": "=fourth.talent == 'expanded-order' ? domainSlots.slice(0,domainSlots.length - 2) : fourthFeature.id == 'order' ? [] : domainSlots"
+    "priorDomainSlots": "=fourth.talent == 'expanded-order' ? domainSlots.slice(0,domainSlots.length - 2) : fourthFeature.id == 'order' ? [] : domainSlots",
+    "expandingOrder": "=(hasFourth ? fourth : paragon).talent == 'expanded-order'",
+    "secondDomainSlots": "=paragon.talent == 'expanded-order' ? priorDomainSlots.slice(0,priorDomainSlots.length - 2) : priorDomainSlots",
+    "earlierMoves(index)": "=index >= priorDomainSlots.length ? movesBeforeDomains : index >= secondDomainSlots.length ? listOf(advancement.maneuvers) : []"
   }
 }
